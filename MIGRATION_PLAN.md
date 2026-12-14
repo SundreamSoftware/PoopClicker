@@ -1,0 +1,76 @@
+# Poop Clicker migration
+
+Baseline is main at bdfac90c1b0c4616f3f38dd66c76a6ce944e957e. Preserve the web/Capacitor tree, including its original release jobs. All native runtime paths are relative to godot/. Compare behavior to the executable TypeScript, especially where historical reports describe earlier builds. Each box has equal weight. Only mark an item after checking it. Outstanding work and evidence belong in MIGRATION_REPORT.md.
+
+## Source audit
+
+- [x] Read project, release, economy, Android incident, visual, testing and monetization documentation. Map engine calls, component interactions and save fields.
+- [x] Identify authoritative data and discrepancies. 22 generators, 53 upgrades, 31 Royal nodes, 86 achievements, 59 skin IDs mapped to 15 materials, 12 world IDs mapped to 10 environments. Only four active event definitions remain in src/content/events.ts. Do not silently add retired ones.
+- [x] Audit files and runtime paths. Reference tree contains 285 SVGs, 135 PNGs, 37 WebPs and four MP3s including store art, Android icons and unused variants. Runtime uses P4 backdrops, bodies, expressions, thumbnails, shower, chests and flush frames, P1 icons, recorded taps and synthesized cues.
+- [x] Identify risks. Pending offline awards can be lost before claim, completion can depend on itself, mounted panels rebuild frequently, WebView data is isolated, high generator levels exceed binary64, native advertising once crashed before startup. Confirm live SDK readiness separately.
+
+## Data and production
+
+- [ ] Native 4.7 project with typed scripts, scenes, resource catalog and no web runtime.
+- [ ] Import and verify content, runtime art, animations and audio.
+- [ ] Large values, comparisons, compact formatting, precision and non-finite guards.
+- [ ] Tap, crit, chain, splash, combo decay, speed bands, frenzy and quality effects.
+- [ ] Idle, best generator, temporary/permanent effects, bonus breakdown.
+- [ ] Generator unlocks, milestones, geometric 1/10/25/MAX and insufficient funds.
+- [ ] Upgrade categories, levels, unlocks, advisor and archetypes.
+- [ ] Auto-Buy unlock, speed, strategies, category switches and execution.
+- [ ] Flush preview, daily bonus, reset/retention, milestones and re-entry.
+- [ ] Royal tree prerequisites, threshold, GTP spend and effects.
+- [ ] Differential checks against the original economy with identical inputs.
+
+## Progression
+
+- [ ] UTC challenges, reroll, daily chest, seven-day streak, saver and Bathroom Break.
+- [ ] Session missions, daily cap, next goals and counters.
+- [ ] Daily Dump start, scoring, restoration, abandonment, reward and weekly grade.
+- [ ] Scheduling, cooldowns, restore, Golden Poop and Golden Rain targets.
+- [ ] Mega Clog, Plumber Inspection, success/failure, reward and retry.
+- [ ] Achievement conditions, secret entries, claims, permanent effects and completion.
+- [ ] Skins, aliases, Poopdex, world unlocks, purchase, equip and switch.
+- [ ] Chest/key inventory, tier offers, odds and reward outcomes.
+
+## Persistence and time
+
+- [ ] Versioned atomic local writes, checksum, revision, valid backup and recovery.
+- [ ] Read legacy JSON and migrate existing players without overwriting on invalid input.
+- [ ] Export, import and confirmed reset, retaining preferences.
+- [ ] Timed persistence, shutdown, pause, resume and long sleep.
+- [ ] Analytical offline cap, UTC, rollback, repeat resume and once-only claim.
+
+## Presentation
+
+- [ ] Shared native theme, typography, responsive portrait and side-by-side desktop.
+- [ ] Mouse, touch, shortcuts, resize, safe areas, Android back and fullscreen.
+- [ ] World, body and six face levels, tap feedback, animated totals, reduced motion.
+- [ ] Contextual HUD, multipliers, boosts, tutorial, goals and quick shop.
+- [ ] Shop tabs, bulk controls, recommended buys, Auto-Buy, chests and premium gates.
+- [ ] Daily, missions, Daily Dump and results, grade sharing.
+- [ ] Achievements, collection, flush confirmation and Royal panels.
+- [ ] Event controls, timing feedback, rewards, chest and flush sequences.
+- [ ] Statistics, settings, language switching, audio, haptics and FPS caps.
+- [ ] English and Polish native translations including content.
+- [ ] Repeated navigation and geometry checks at multiple resolutions.
+- [ ] Capture actual rendered game and compare to the source.
+
+## Platforms and delivery
+
+- [ ] Platform boundaries, local operation and missing-service failure tests.
+- [ ] Product IDs, grant handling, cooldowns, removal of ads and desktop policy.
+- [ ] Android Play Billing purchase, pending, consume, restore on a test account.
+- [ ] Android AdMob, consent/privacy, analytics and reminders on device.
+- [ ] Android Play Games sign-in, achievements and cloud conflict verification.
+- [ ] GodotSteam achievements, stats, cloud and offline verification with real App ID.
+- [ ] iOS extension points and plugin audit with license and version caveats.
+- [ ] GUT, automated regression, rapid input, FPS and 1h/24h/7d/30d simulations.
+- [ ] Measured performance with environment and limitations recorded.
+- [ ] GitHub Actions validation, tests, versioned exports and artifacts without publishing.
+- [ ] Linux export and launch.
+- [ ] Windows export and launch.
+- [ ] Android APK and AAB build, install and device verification.
+- [ ] English documentation, measured report, remaining issues and readiness assessment.
+- [ ] Pull request to main, no merge or store release.
