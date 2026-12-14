@@ -5,7 +5,18 @@ signal finished
 signal skipped
 
 const Trunk := preload("res://motion/trunk.gd")
+const Decor := preload("res://ui/room_decor.gd")
 const Sparks := preload("res://motion/sparks.gd")
+const Motif := preload("res://ui/decor/motif.gd")
+# Arms, spiral curvature, spin rate and contour depth.
+const CURRENTS := {
+	"sunrise": Vector4(8., 1.12, .81, .10),
+	"midnight": Vector4(3., 2.45, .70, .14),
+	"aurora": Vector4(4., 2.13, 1.08, .125),
+	"sunset": Vector4(6., 1.81, .90, .10),
+	"starlight": Vector4(5., 1.12, .95, .19),
+	"blossom": Vector4(7., .72, .66, .16),
+}
 const WHIRL := preload("res://motion/whirl.gdshader")
 const AURA := preload("res://motion/aura.gdshader")
 const FONT := preload("res://assets/fonts/Nunito_700Bold.ttf")
@@ -19,6 +30,7 @@ var trunk: Trunk
 var effects := Sparks.new()
 var rays := ShaderMaterial.new()
 var water := ShaderMaterial.new()
+var _crown: Control
 var viewport: SubViewport
 var time := 0.0
 var level: int
@@ -41,10 +53,15 @@ func setup(tier: String, reward: Dictionary, reduce_motion: bool) -> void:
 	assert(level >= 0)
 	hot = Color(["#FFD078", "#A2E3FF", "#FFD365", "#70F0DC"][level])
 	wash = Color(["#b9713c", "#4082bb", "#ce7326", "#137EC5"][level])
+	var current: String = reward.get("theme", "") if tier == "flush" else ""
+	if CURRENTS.has(current):
+		var palette: Array = Motif.THEMES[current]
+		wash = palette[0]
+		hot = (palette[1] as Color).lightened(.31)
 	GameStyle.full(self)
 	_build_background()
 	if tier == "flush":
-		_build_whirl()
+		_build_whirl(current, reward.get("crown", false))
 	else:
 		_build_trunk(tier)
 	effects.level = level
@@ -163,13 +180,24 @@ func _build_trunk(tier: String) -> void:
 	tex.position = Vector2(20.5, 65)
 
 
-func _build_whirl() -> void:
+func _build_whirl(current: String, crowned: bool) -> void:
 	water.shader = WHIRL
+	if CURRENTS.has(current):
+		var palette: Array = Motif.THEMES[current]
+		water.set_shader_parameter("tinted", true)
+		water.set_shader_parameter("depth", palette[0])
+		water.set_shader_parameter("foam", palette[1])
+		water.set_shader_parameter("current", CURRENTS[current])
+	water.set_shader_parameter("crowned", crowned)
 	var swirl := ColorRect.new()
 	swirl.size = Vector2(345., 345.)
 	swirl.position = Vector2(17.5, 56)
 	swirl.material = water
 	card.add_child(swirl)
+	if crowned:
+		_crown = Decor.preview("omni_throne", 65)
+		_crown.position = Vector2(157.5, 96)
+		card.add_child(_crown)
 
 
 func _build_header(tier: String) -> void:
@@ -226,6 +254,20 @@ func _set_prize(reward: Dictionary) -> void:
 		_value = Big.of(reward.fp)
 		_unit = "FP"
 		footer.text = "U_MULT_flush"
+	elif reward.get("kind") == "decor":
+		summary.text = tr("VAULT_" + reward.item)
+		footer.text = tr("VAULT_deployed")
+		effects.decoration = Decor.preview(reward.item, 116)
+		effects.add_child(effects.decoration)
+		effects.decoration.pivot_offset = Vector2(58, 58)
+		effects.decoration.hide()
+	elif reward.get("banked", false):
+		var minutes := int(reward.ppMinutes) + int(reward.idleBoostMinutes)
+		summary.text = tr("VAULT_saved") % minutes
+		if reward.gtp > 0:
+			footer.text = "+%d GTP · " % reward.gtp + tr("VAULT_bank")
+		else:
+			footer.text = tr("VAULT_boost") % minutes if reward.idleBoostMinutes > 0 else tr("VAULT_bank")
 	elif reward.goldenShower:
 		summary.text = tr("Golden Poop Shower")
 		footer.text = "U_REVEAL_RAIN_HINT"
@@ -320,6 +362,10 @@ func seek(t: float) -> void:
 	if trunk:
 		trunk.update_motion(t)
 	else:
+		if _crown:
+			var settle := smoothstep(1.31, 1.82, t)
+			_crown.position.y = 95. + 24. * settle
+			_crown.modulate.a = settle
 		water.set_shader_parameter("time", t)
 		water.set_shader_parameter("strength", smoothstep(.06, .32, t))
 		water.set_shader_parameter(

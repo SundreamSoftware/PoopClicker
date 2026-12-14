@@ -12,6 +12,7 @@ var multiplier := ""
 var time: float
 var tint: Color
 var glow: GradientTexture2D
+var decoration: Control
 var rnd := RandomNumberGenerator.new()
 var midpoint := Vector2(190, 242)
 
@@ -185,6 +186,10 @@ func _reveal(center: Vector2, t: float, burst: float, water: bool) -> void:
 	light(reward_pos, 99. * s, Color(tint, .63))
 	if water:
 		_token(FP, reward_pos, Vector2.ONE * 130. * s)
+	elif kind == "decor":
+		decoration.position = reward_pos - decoration.pivot_offset
+		decoration.scale = Vector2.ONE * s
+		decoration.visible = s > 0.01
 	elif kind == "pp_minutes":
 		_medallion(reward_pos, s, "PP")
 	elif kind == "idle_boost":

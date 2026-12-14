@@ -3,6 +3,7 @@ extends Label
 
 var _band: Dictionary = Progression.RULES.data.plumber
 var _speed := -1.0
+var _bonus := -1
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -16,13 +17,24 @@ func update_event(run: Dictionary, now: int, cps: float) -> void:
 	if new_speed != _speed:
 		_speed = new_speed
 		queue_redraw()
+	var rain: bool = run.get("type") == "golden_rain"
+	var legacy: bool = run.get("legacyPayout", false)
+	var bonus := LiveEvents.rain_percent(run.caughtCount, legacy) if rain else -1
+	if _bonus != bonus:
+		_bonus = bonus
+		queue_redraw()
 	if run.is_empty():
 		text = ""
 		return
 	var seconds := maxi(0, ceili((run.endsAt - run.get("fieldCoveredAt", now)) / 1000.0))
 	match run.type:
 		"golden_rain":
-			text = tr("U_SHOWER_SCORE") % [run.caughtCount, run.tapTarget, seconds]
+			var goal := LiveEvents.rain_goal(run.caughtCount, legacy)
+			var time := tr("GEV_TIME") % seconds if seconds > 0 else tr("GEV_TAIL")
+			if goal > 0:
+				text = tr("GEV_NEXT") % [run.caughtCount, goal, LiveEvents.rain_percent(goal, legacy), time]
+			else:
+				text = tr("GEV_MAX") % [run.caughtCount, run.tapTarget, time]
 		"golden_poop":
 			text = tr("U_GOLD") % seconds
 		"mega_clog":
@@ -37,7 +49,9 @@ func result(id: String, run: Dictionary, success: bool, gtp: int, pp: Big) -> St
 		"golden_poop":
 			description = tr("U_GOLD_CAUGHT" if success else "U_GOLD_MISSED")
 		"golden_rain":
-			description = (tr("U_RAIN_CAUGHT") % [run.caught,run.target]) if success else tr("U_RAIN_MISSED")
+			description = tr("U_RAIN_MISSED")
+			if success:
+				description = tr("GEV_RESULT") % [run.caught, run.target, run.bonusPercent]
 			pp = pp.add(run.caughtPP)
 		"mega_clog":
 			description = tr("U_CLOG_CLEARED" if success else "U_CLOG_TIMEOUT") % [run.taps,run.target]
@@ -51,6 +65,15 @@ func result(id: String, run: Dictionary, success: bool, gtp: int, pp: Big) -> St
 	return description
 
 func _draw() -> void:
+	if _bonus >= 0:
+		var steps: Array = LiveEvents.GOLD.data.rainSteps
+		var segment := minf(38.0, size.x * 0.14)
+		var left := (size.x - segment * steps.size()) * 0.5
+		for i: int in steps.size():
+			var color := GameStyle.HONEY if steps[i].percent <= _bonus else GameStyle.DARK
+			var start := Vector2(left + segment * i + 3.0, size.y - 10.0)
+			draw_line(start, start + Vector2(segment - 6, 0), color, 5)
+		return
 	if _speed < 0:
 		return
 	# Draw the inspection's live CPS marker just below the text. Keep the

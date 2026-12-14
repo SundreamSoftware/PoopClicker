@@ -11,7 +11,7 @@ const RIM_INK := {
 	"lava": "150101", "obsidian": "020210", "ooze": "090d02", "pink": "57021b",
 	"stone": "090a09", "wood": "471701",
 }
-const BLINK := preload("res://ui/blink.gdshader")
+const FacialRig := preload("res://ui/facial_rig.gd")
 
 # Left, top, width and height of each opaque silhouette in the square, aspect-fit
 # source frame. Includes the blank bars around the five landscape originals.
@@ -34,14 +34,13 @@ const CONTOURS := {
 }
 
 var body: TextureRect
-var face: TextureRect
+var face := FacialRig.new()
 var aura := Energy.new()
 var costume := Wardrobe.new()
 var stage := Control.new()
 var current_id := ""
 var idle: Tween
 var rim: ShaderMaterial
-var eyelids: ShaderMaterial
 var idle_allowed := false
 
 func _init() -> void:
@@ -55,8 +54,7 @@ func _init() -> void:
 	body = GameStyle.picture(stage)
 	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stage.add_child(costume)
-	face = GameStyle.picture(stage)
-	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	stage.add_child(face)
 	face.size = Vector2(374,249)
 	face.position = Vector2(69,147)
 	resized.connect(_fit)
@@ -89,8 +87,10 @@ func dress(id: String, thumbnail: bool = false) -> void:
 	body.self_modulate = costume.dress(id)
 	aura.tint(texture_id,body.self_modulate)
 
-func animate(level: int, reduced: bool) -> void:
-	var active := level >= 4 and not reduced
+func animate(level: int, reduced: bool, frenzy_ms: int) -> void:
+	var active := frenzy_ms > 0 and not reduced
+	if active:
+		aura.modulate.a = smoothstep(0.,520.,frenzy_ms)
 	if active and (not aura.visible or aura.overdrive != (level == 6)):
 		aura.overdrive = level == 6
 		aura.queue_redraw()
@@ -104,20 +104,12 @@ func _motion() -> void:
 	if idle:
 		idle.kill()
 		idle = null
-	stage.scale = Vector2.ONE
-	face.material = null
-	if not idle_allowed or not is_visible_in_tree() or not is_inside_tree():
+	if not is_visible_in_tree() or not idle_allowed:
+		stage.scale = Vector2.ONE
 		return
-	if not eyelids:
-		eyelids = ShaderMaterial.new()
-		eyelids.shader = BLINK
-	eyelids.set_shader_parameter("closed",0.0)
-	face.material = eyelids
 	idle = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	idle.tween_property(stage,"scale",Vector2(.992,1.017),1.95)
 	idle.tween_property(stage,"scale",Vector2.ONE,2.1)
-	idle.tween_property(eyelids,"shader_parameter/closed",1.,.075)
-	idle.tween_property(eyelids,"shader_parameter/closed",0.,.11)
 
 static func preview(row: PanelEntry, id: String) -> void:
 	var toggle := Button.new()

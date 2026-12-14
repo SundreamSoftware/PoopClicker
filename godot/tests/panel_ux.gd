@@ -102,15 +102,20 @@ func _run() -> void:
 	await _capture("auto")
 	app.navigate("boosts")
 	shop = app.panels.page as ShopPage
+	shop.show_vault()
 	await _settle()
 	shop.scroller.ensure_control_visible(shop.entries.regular)
 	await _settle()
 	await _capture("empty")
+	game.save.inventoryChests.regular = 1
+	shop.refresh()
+	await _settle()
 	shop._toggle_odds("regular")
 	await _settle()
 	_check(shop.odds_labels.regular.visible and shop.scroller.get_global_rect().encloses(shop.odds_labels.regular.get_global_rect()), "odds visible after expansion")
 	await _capture("odds")
 	if game.platform.premium():
+		shop._show_view("effects")
 		shop.scroller.scroll_vertical = 0
 		await _settle()
 		_check(game.act("boost", "income_boost"), "activate production boost")

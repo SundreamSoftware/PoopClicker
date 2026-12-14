@@ -23,6 +23,7 @@ func open(tab: String) -> void:
 	match tab:
 		"shop", "quick", "boosts": page = ShopPage.new()
 		"daily": page = DailyPage.new()
+		"rooms": page = RoomPage.new()
 		"achieve", "collection": page = CollectionPage.new()
 		"flush": page = PrestigePage.new()
 		"stats", "settings": page = OptionsPage.new()

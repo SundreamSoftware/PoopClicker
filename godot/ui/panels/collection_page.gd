@@ -49,6 +49,9 @@ func build() -> void:
 	segments(["overview", "skins", "worlds"], area, _select)
 	match area:
 		"overview":
+			var plan := entry("plan", tr("MAP_focus"))
+			plan.button(switch_to.bind("rooms"), tr("P_repairs"), &"Accent")
+			button(body, tr("VAULT_collection"), switch_to.bind("decor"))
 			var id: String = save.equippedSkinId
 			var skin := entry("skin", find_name(data.SKINS, id), tr("P_equipped"))
 			SkinPortrait.preview(skin, id)
@@ -63,8 +66,12 @@ func build() -> void:
 					if skin.id not in data.P4_COLLECTION_SKIN_IDS:
 						_skin(skin)
 		"worlds":
-			for world: Dictionary in data.WORLDS:
-				world_card(world)
+			button(body, tr("MAP_focus"), switch_to.bind("rooms"), &"Accent")
+			text_line(body, tr("MAP_chapter_info"), 14, PanelEntry.MUTED)
+			for index: int in data.WORLDS.size():
+				if index % 3 == 0:
+					text_line(body, "", 16, PanelEntry.MINT).name = "Chapter%d" % (index / 3)
+				world_card(data.WORLDS[index])
 
 
 func _select(value: String) -> void:
@@ -143,6 +150,9 @@ func refresh() -> void:
 		return
 	match area:
 		"overview":
+			var rooms := game.progress.rooms
+			entries.plan.describe(tr(rooms.status().intro))
+			entries.plan.highlight(tr("MAP_progress") % [rooms.parts(), rooms.completed()])
 			var unlocked := [save.ownedSkins.size(), save.unlockedWorlds.size(), 0, 0, 0]
 			for event: Dictionary in data.EVENTS:
 				unlocked[2] += int(save.eventCompletions.get(event.id, 0) > 0)
@@ -157,12 +167,19 @@ func refresh() -> void:
 				row.highlight("%d / %d" % [unlocked[index], totals[index]])
 				row.progress(float(unlocked[index]) / totals[index])
 		"worlds":
-			for world: Dictionary in data.WORLDS:
-				if world.id in save.unlockedWorlds:
-					var active: bool = world.id == save.currentWorldId
-					var btn := entries[String(world.id)].action
-					btn.disabled = active
-					btn.text = tr("P_active" if active else "P_enter")
+			var version := hash([save.currentWorldId, save.unlockedWorlds, save.campaign.progress, save.flushCount])
+			if status_version == version: return
+			status_version = version
+			var trophies := 0
+			for i: int in data.WORLDS.size():
+				var world: Dictionary = data.WORLDS[i]
+				var info := game.progress.rooms.status(world.id)
+				trophies += int(info.complete)
+				if i % 3 == 2:
+					var title := body.get_node("Chapter%d" % (i / 3)) as Label
+					title.text = tr("MAP_chapter") % [1 + i / 3, trophies]
+					trophies = 0
+				refresh_world(world, info)
 		"skins":
 			var version := hash([save.ownedSkins, save.gtp, save.equippedSkinId, save.dailyChallengesCompletedTotal])
 			if status_version != version:

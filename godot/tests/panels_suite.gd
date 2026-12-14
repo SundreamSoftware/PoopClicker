@@ -66,11 +66,14 @@ func _audit_guards() -> void:
 	_game.save.dailyChallenges[0] = before
 	_panels.open("quick")
 	_expect(_panels.page.entries.next_goal.visible, "next goal visible in quick shop")
+	for tier: String in _game.catalog.CHEST_ASSET:
+		_game.save.inventoryChests[tier] = 1
 	_panels.open("boosts")
 	var inventory := _panels.page as ShopPage
-	_expect(inventory.entries.regular.note.text.contains("20%"), "zero production warning with empty chance")
+	_expect(not inventory.entries.has("0"), "no new chest sale")
+	_expect(inventory.entries.legacy_regular.note.text == inventory.tr("VAULT_defer"), "zero production bank hint")
 	for tier: String in _game.catalog.CHEST_ASSET:
-		_expect(inventory.odds_labels[tier].text.contains("0 PP"), "zero PP in " + tier + " odds")
+		_expect(not inventory.odds_labels[tier].text.contains("≈ 0 PP"), "preserve zero-rate reward " + tier)
 	_expect(inventory._clock(599001) == "10:00" and inventory._clock(1) == "0:01", "shared countdown rounding")
 
 
@@ -88,7 +91,7 @@ func _shop_and_prestige() -> void:
 	_expect(not shop.entries.plunger_intern.has_theme_stylebox_override("panel"), "first purchase highlight cleared")
 	shop._change_area("powerups")
 	var expected := ChestInventory.production_reward(_game.production.pps, 10).fmt() + " PP"
-	_expect(shop.entries.regular.note.text.contains(expected) and shop.odds_labels.regular.text.contains(expected), "show current PP conversion before opening")
+	_expect(shop.entries.legacy_regular.note.text.contains(expected) and shop.odds_labels.regular.text.contains(expected), "show current PP conversion before opening")
 	shop._change_area("upgrades")
 	shop.groups.tap.pressed.emit()
 	_press("more_fiber")
@@ -99,6 +102,9 @@ func _shop_and_prestige() -> void:
 	_expect(_game.save.autoBuyUnlocked and _game.save.autoBuyEnabled, "auto-buy unlock")
 	_press("enabled")
 	_expect(not _game.save.autoBuyEnabled, "auto-buy toggle")
+	# A Flush now also requires two repairs to grant the next room.
+	_game.economy.credit(Big.of(2000))
+	_expect(_game.act("buy", "fiber_farmer") and _game.act("buy", "bathroom_bard"), "repair the lights")
 	_panels.open("flush")
 	_press("reward")
 	_expect(_game.save.flushCount == 0, "flush requires confirmation")
@@ -156,10 +162,14 @@ func _rewards_and_collection() -> void:
 	_press("office_toilet")
 	_expect(_game.save.currentWorldId == "office_toilet", "world switch")
 	_panels.open("boosts")
-	_press("0")
+	var choice := _panels.page.find_child("Choose_lamp_amber", true, false) as Button
+	_expect(choice != null and not choice.disabled, "first repair earns chest and key")
+	if choice:
+		choice.pressed.emit()
+	_expect(_game.save.vault.equipped.regular == "lamp_amber", "display chosen lamp")
 	_press("3")
 	_game.progress.inventory.rng.seed = 106
-	_press("regular")
+	_press("legacy_regular")
 	_expect(_game.save.inventoryChests.regular == 0 and _game.save.inventoryKeys.regular == 0, "chest and key consumed")
 
 

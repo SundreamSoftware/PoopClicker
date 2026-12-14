@@ -41,7 +41,7 @@ func _run() -> void:
 		game.tap()
 		if i in [2,6,10,13,17]:
 			var level: int = {2:2,6:3,10:4,13:5,17:6}[i]
-			_check(field.face.texture == field.expressions[level-1],"face %d" % level)
+			_check(field.portrait.face.pose == level and field.face.texture == field.expressions[0],"face %d" % level)
 	for finger: int in [0,1]:
 		var touch := InputEventScreenTouch.new()
 		touch.position = field.get_global_rect().get_center() + Vector2(30 * finger,0)
@@ -58,7 +58,7 @@ func _run() -> void:
 	field._gui_input(duplicate)
 	_check(game.save.tapCount == 19,"ignore emulated mouse after touch")
 	game.advance(4100)
-	_check(field.face.texture == field.expressions[0],"return to neutral")
+	_check(field.portrait.face.pose == 1,"return to neutral")
 	game.act("setting","reducedMotion",1)
 	var before := field.pointer
 	game.tap()

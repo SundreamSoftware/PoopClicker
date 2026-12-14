@@ -53,13 +53,13 @@ func _run() -> void:
 			await _unique(skin.id,images)
 	print("Wardrobe distinct images: ",images.size())
 	for level: int in [4,5,6]:
-		portrait.animate(level,false)
+		portrait.animate(level,false,8000)
 		_expect(portrait.aura.visible and portrait.aura.overdrive == (level == 6),"frenzy %d" % level)
-		portrait.animate(level,true)
+		portrait.animate(level,true,8000)
 		_expect(not portrait.aura.visible,"reduced frenzy %d" % level)
-	portrait.animate(1,false)
+	portrait.animate(1,false,0)
 	_expect(portrait.idle != null,"idle enabled")
-	portrait.animate(1,true)
+	portrait.animate(1,true,0)
 	_expect(portrait.idle == null and portrait.stage.scale == Vector2.ONE,"idle disabled")
 	images.clear()
 	for world: Dictionary in game.catalog.WORLDS:
@@ -84,6 +84,8 @@ func _run() -> void:
 	CostumePortrait.preview(row,"burrito_poop")
 	var button := row.line.get_child(0) as Button
 	var enlarged := rows.get_child(1) as PanelContainer
+	var thumbnail := button.get_child(0) as CostumePortrait
+	_expect(not thumbnail.face.is_processing() and not thumbnail.face.material,"static preview")
 	button.button_pressed = true
 	_expect(enlarged.visible and enlarged.get_child_count() == 1,"expand preview")
 	button.button_pressed = false

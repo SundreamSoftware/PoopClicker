@@ -2,7 +2,7 @@ class_name GameRoot
 extends Control
 
 const TABS := ["play","shop","daily","achieve","collection","settings"]
-const SHORTCUTS := {KEY_1:"play",KEY_2:"shop",KEY_3:"daily",KEY_4:"achieve",KEY_5:"collection",KEY_6:"settings",KEY_F:"flush",KEY_Q:"quick",KEY_B:"boosts",KEY_S:"stats"}
+const SHORTCUTS := {KEY_1:"play",KEY_2:"shop",KEY_3:"daily",KEY_4:"achieve",KEY_5:"collection",KEY_6:"settings",KEY_F:"flush",KEY_Q:"quick",KEY_B:"boosts",KEY_S:"stats",KEY_R:"rooms"}
 var game := GameSession.new()
 var panels := GamePanels.new()
 var dashboard := Dashboard.new()
@@ -17,6 +17,7 @@ var rail := PanelContainer.new()
 var sidebar := PanelContainer.new()
 var notice := NoticeFeed.new()
 var return_event: Button
+var daily_marker := Label.new()
 var buttons: Dictionary[String, Button] = {}
 var small_icons: Array[Texture2D] = []
 var large_icons: Array[Texture2D] = []
@@ -68,6 +69,19 @@ func _ready() -> void:
 		btn.expand_icon = true
 		btn.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		btn.add_theme_constant_override("h_separation",0)
+	buttons.daily.add_child(daily_marker)
+	daily_marker.mouse_filter = MOUSE_FILTER_IGNORE
+	daily_marker.add_theme_stylebox_override("normal", GameStyle.box(GameStyle.HONEY, 9, 0))
+	daily_marker.add_theme_color_override("font_color", GameStyle.DARK)
+	daily_marker.add_theme_font_size_override("font_size", 12)
+	daily_marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	daily_marker.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	daily_marker.set_anchors_preset(PRESET_TOP_RIGHT)
+	daily_marker.offset_left = -20
+	daily_marker.offset_right = -2
+	daily_marker.offset_top = 2
+	daily_marker.offset_bottom = 20
+	daily_marker.hide()
 	add_child(dialogs)
 	dialogs.setup(game)
 	dialogs.navigate.connect(navigate)
@@ -79,6 +93,8 @@ func _ready() -> void:
 	game.changed.connect(_refresh)
 	game.event_resolved.connect(_event)
 	game.achievement_unlocked.connect(_achievement)
+	game.room_repaired.connect(_repaired)
+	game.room_unlocked.connect(_unlocked_room)
 	game.platform.cloud.uploaded.connect(_toast.bind("U_SAVED"))
 	resized.connect(_layout)
 	get_window().size_changed.connect(_scale_window)
@@ -182,14 +198,29 @@ func _arrange_rail(narrow_desktop: bool) -> void:
 		index += 1
 
 func navigate(route: String) -> void:
-	if route not in TABS and route not in ["stats","flush","boosts","quick"]: return
+	var target := route
+	if route.begins_with("item/") or route == "upgrades": route = "shop"
+	if route == "worlds": route = "collection"
+	if route in ["chests", "decor"]: route = "boosts"
+	if route not in TABS and route not in ["stats","flush","boosts","quick","rooms"]: return
 	tab = route
 	dashboard.visible = wide or tab == "play"
 	sidebar.visible = wide or tab != "play"
 	var view := "quick" if wide and tab == "play" else tab
 	panels.open(view)
+	match target:
+		"worlds": (panels.page as CollectionPage)._select("worlds")
+		"upgrades": (panels.page as ShopPage)._change_area("upgrades")
+		"chests", "decor": (panels.page as ShopPage).show_vault(target == "decor")
+	if target.begins_with("item/"):
+		var id := target.trim_prefix("item/")
+		if panels.page.entries.has(id):
+			var item := panels.page.entries[id]
+			panels.page.reveal_after_layout(item)
+			if not item.action.disabled: item.action.grab_focus()
+	var selected := "collection" if route == "rooms" else route
 	for key: String in buttons:
-		buttons[key].theme_type_variation = &"Current" if key == tab else &"Nav"
+		buttons[key].theme_type_variation = &"Current" if key == selected else &"Nav"
 	if not game.save.settings.reducedMotion and sidebar.visible:
 		sidebar.modulate.a = 0.65
 		sidebar.create_tween().tween_property(sidebar,"modulate:a",1.0,0.14)
@@ -215,6 +246,14 @@ func _refresh() -> void:
 	if detail:
 		next_panel = game.now+250
 		panels.refresh()
+		var rewards := 0
+		for task: Dictionary in game.save.dailyChallenges:
+			if task.completed and not task.claimed: rewards += 1
+		if not game.save.dailyChestClaimed and rewards == 0 and not game.save.dailyChallenges.is_empty():
+			if game.save.dailyChallenges.all(func(task: Dictionary) -> bool: return task.claimed): rewards = 1
+		daily_marker.visible = rewards > 0
+		daily_marker.text = str(rewards)
+		buttons.daily.accessibility_name = tr("MAP_missions") % rewards if rewards else tr("U_daily")
 	dialogs.refresh()
 	_sync_event_visibility()
 	dashboard.refresh(detail)
@@ -233,8 +272,17 @@ func _action(action: String, id: String) -> void:
 			_apply_settings()
 			navigate.call_deferred("play")
 			_toast("U_RESET" if action == "reset" else "U_IMPORTED")
-		"flush": dialogs.animate("flush",{"fp":game.last_flush_gain})
+		"flush":
+			dialogs.animate("flush", {
+				"fp": game.last_flush_gain,
+				"theme": game.save.vault.equipped.golden,
+				"crown": game.progress.rooms.crowned(),
+			})
 		"chest_open": dialogs.animate(id, game.progress.last_chest)
+		"vault_choose": dialogs.animate(game.progress.last_chest.tier, game.progress.last_chest)
+		"vault_buy": _toast("U_BOUGHT")
+		"vault_equip": _toast("VAULT_updated")
+		"vault_claim", "vault_exchange": _toast("U_COLLECTED")
 		"buy":
 			_toast(tr("U_BOUGHT_RATE") % game.last_buy_increase.fmt() if game.last_buy_increase.gt(0) else "U_BOUGHT")
 		"restored": _toast("U_SYNCHRONIZED")
@@ -243,6 +291,20 @@ func _action(action: String, id: String) -> void:
 		"world","equip": navigate.call_deferred("play")
 		"golden_spawn","event_retry":
 			if not wide: navigate.call_deferred("play")
+
+func _repaired(id: String, stars: int) -> void:
+	var room := game.progress.rooms.status(id)
+	if stars == 3:
+		notice.push(tr("MAP_trophy") % tr(room.trophy), true)
+	elif room.nextId.is_empty():
+		notice.push(tr("MAP_built"), true)
+	else:
+		notice.push(tr("MAP_repair") % tr(room.part), true)
+	next_panel = 0
+
+func _unlocked_room(id: String) -> void:
+	notice.push(tr("MAP_unlocked") % tr(game.progress.rooms.status(id).title), true)
+	next_panel = 0
 
 func _event(id: String, success: bool, gtp: int, pp: Big) -> void:
 	notice.push(dashboard.field.event_result(id,success,gtp,pp),true)

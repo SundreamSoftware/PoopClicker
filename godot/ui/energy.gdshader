@@ -3,11 +3,11 @@ render_mode unshaded, blend_premul_alpha;
 
 varying vec2 point;
 varying vec4 pulse;
-varying vec2 state;
+varying vec3 state;
 
 void vertex() {
 	point = (VERTEX - vec2(256.0, 278.0)) / vec2(246.0, 220.0);
-	state = COLOR.rg;
+	state = COLOR.rga;
 	// Two desynchronised sides. Use the same time base when the tap tier changes.
 	pulse = sin(TIME * vec4(3.2, 3.8, 5.3, 5.9) + vec4(0.5, 2.8, 1.8, 0.2));
 }
@@ -59,5 +59,5 @@ void fragment() {
 	float alpha = min(1.0, arc + trace*(0.42 + 0.48*hot) + star);
 	vec3 rgb = gold*alpha + ember*(haze*(0.43+0.44*hot) + light*0.66) + vec3(1.0,0.90,0.54)*(core + star + light);
 	float edge = 1.0 - smoothstep(1.17, 1.31, r);
-	COLOR = vec4(rgb,alpha) * edge;
+	COLOR = vec4(rgb,alpha) * (edge * state.z);
 }

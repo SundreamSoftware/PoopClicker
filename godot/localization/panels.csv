@@ -253,3 +253,73 @@ P_analytics,Share usage analytics,Udostępniaj dane o użytkowaniu
 P_sound,Sound,Dźwięk
 P_running_boosts,Active boosts,Aktywne premie
 P_current_bonus,Tap ×%s · Idle ×%s,Klik ×%s · Produkcja ×%s
+VAULT_collection,Chest rewards,Nagrody ze skrzyń
+VAULT_tab_chests,Chests,Skrzynie
+VAULT_tab_decor,Decor,Wystrój
+VAULT_tab_effects,Boosts,Premie
+VAULT_choose,Choose,Wybierz
+VAULT_hint_regular,Choose one decoration to display.,Wybierz jedną dekorację do łazienki.
+VAULT_hint_silver,Choose one animated decoration.,Wybierz jedną animowaną dekorację.
+VAULT_hint_golden,Choose a lighting theme with a Flush animation.,Wybierz motyw światła z animacją spłukania.
+VAULT_missing_golden,A key unlocks one theme with lighting and a Flush animation.,Klucz odblokuje motyw ze światłem i animacją spłukania.
+VAULT_missing,Buy a key below to choose one reward.,Kup klucz poniżej i wybierz jedną nagrodę.
+VAULT_updated,Decor updated,Wystrój zmieniony
+VAULT_busy,Finish the event before opening.,Przed otwarciem zakończ wydarzenie.
+VAULT_complete,All items collected,Komplet nagród
+VAULT_rule_regular,Finish 2 goals in a room. Free key for the first room and every third one.,Wykonaj 2 cele w łazience. Darmowy klucz za pierwszą i co trzecią łazienkę.
+VAULT_rule_silver,Finish all goals in two rooms. Every second silver chest includes a key.,Wykonaj wszystkie cele w dwóch łazienkach. Co druga srebrna skrzynia zawiera klucz.
+VAULT_rule_golden,Finish all 9 goals in one chapter. Every second gold chest includes a key.,Wykonaj 9 celów jednego rozdziału. Co druga złota skrzynia zawiera klucz.
+VAULT_key,Buy one matching key.,Kup pasujący klucz.
+VAULT_refund,Trade one spare key for GTP.,Wymień zapasowy klucz na GTP.
+VAULT_legacy,Previous collection · original odds,Dawne skrzynie · pierwotne szanse
+VAULT_defer,Production minutes and boosts can be claimed after buying a generator.,Po zakupie generatora odbierzesz minuty produkcji i mnożniki.
+VAULT_saved,%d min saved,%d min w zapasie
+VAULT_bank,Saved production,Zapas produkcji
+VAULT_minutes,%d min of production,%d min produkcji
+VAULT_boost,2× production for %d min,Produkcja ×2 przez %d min
+VAULT_start,Buy a generator to claim.,Kup generator i odbierz nagrodę.
+VAULT_redeem,Claim at the current production rate.,Odbierz według obecnego tempa produkcji.
+VAULT_claim,Claim,Odbierz
+VAULT_deployed,Equipped · Change in Decor,W użyciu · Zmienisz w zakładce Wystrój
+VAULT_empty,Open a chest to choose your first decoration. This is where you can change it later.,Otwórz skrzynię i wybierz pierwszą dekorację. Tutaj można ją później zmienić.
+VAULT_slots,Display one item from each category in all rooms.,W każdej łazience widać po jednym wybranym elemencie z każdej kategorii.
+VAULT_declined,Missed choices,Pominięte nagrody
+VAULT_market,Buy a previous choice with GTP or wait for it to appear again. No key needed.,Kup pominiętą nagrodę za GTP bez klucza lub poczekaj na nią w kolejnej skrzyni.
+VAULT_confirm,Confirm,Potwierdź
+VAULT_hide,Hide,Schowaj
+VAULT_show,Display,Ustaw
+VAULT_type_regular,Decoration,Dekoracja
+VAULT_type_silver,Animated decor,Animowana dekoracja
+VAULT_type_golden,Lighting and Flush animation,Światło i animacja spłukania
+VAULT_lamp_amber,Amber lamp,Bursztynowa lampa
+VAULT_lamp_jade,Jade lamp,Jadeitowa lampa
+VAULT_lamp_rose,Rose lamp,Różowa lampa
+VAULT_lamp_sky,Sky lamp,Błękitna lampa
+VAULT_fern_amber,Amber fern,Złota paproć
+VAULT_fern_jade,Jade fern,Jadeitowa paproć
+VAULT_fern_rose,Rose fern,Różowa paproć
+VAULT_fern_sky,Sky fern,Błękitna paproć
+VAULT_mat_amber,Amber rug,Złoty dywanik
+VAULT_mat_jade,Jade rug,Jadeitowy dywanik
+VAULT_mat_rose,Rose rug,Różowy dywanik
+VAULT_mat_sky,Sky rug,Błękitny dywanik
+VAULT_vase_amber,Amber vase,Bursztynowy wazon
+VAULT_vase_jade,Jade vase,Jadeitowy wazon
+VAULT_vase_rose,Rose vase,Różowy wazon
+VAULT_vase_sky,Sky vase,Błękitny wazon
+VAULT_mirror_amber,Amber mirror,Złote lustro
+VAULT_mirror_jade,Jade mirror,Jadeitowe lustro
+VAULT_mirror_rose,Rose mirror,Różowe lustro
+VAULT_fountain_amber,Amber fountain,Złota fontanna
+VAULT_fountain_jade,Jade fountain,Jadeitowa fontanna
+VAULT_fountain_rose,Rose fountain,Różowa fontanna
+VAULT_neon_amber,Amber neon,Złoty neon
+VAULT_neon_jade,Jade neon,Jadeitowy neon
+VAULT_neon_rose,Rose neon,Różowy neon
+VAULT_sunrise,First light,Świt
+VAULT_midnight,Midnight,Północ
+VAULT_aurora,Aurora + music,Zorza z muzyką
+VAULT_sunset,Golden hour,Złota godzina
+VAULT_starlight,Starlight,Blask gwiazd
+VAULT_blossom,Spring blossom,Wiosenny rozkwit
+P_audio_aurora,Northern Lights,Zorza polarna

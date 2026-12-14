@@ -12,7 +12,8 @@ var streak: Button
 var boost: Button
 var prestige: Button
 var progress := ProgressBar.new()
-var goal_route := "daily"
+var goal_route := "rooms"
+var rooms_button: Button
 var pp: Label
 var pps: Label
 var gtp: Label
@@ -25,7 +26,7 @@ var splits: Array[ColorRect] = []
 var coin: TextureRect
 var shortcuts: Array[Button] = []
 var shortcut_art: Array[Texture2D] = []
-var reward_icon := GameStyle.art(6)
+var reward_icon := GameStyle.art(1)
 var goal_name: Label
 var goal_info: Label
 var reward_hint: Label
@@ -48,6 +49,17 @@ func setup(session: GameSession) -> void:
 	field.setup(game)
 	var goals := HBoxContainer.new()
 	add_child(goals)
+	rooms_button = GameStyle.button(goals,"", navigate.emit.bind("rooms"))
+	rooms_button.custom_minimum_size = Vector2(53, 56)
+	rooms_button.tooltip_text = "MAP_play"
+	rooms_button.accessibility_name = "MAP_focus"
+	rooms_button.icon = GameStyle.art(4)
+	rooms_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rooms_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	rooms_button.add_theme_constant_override("icon_max_width", 26)
+	rooms_button.add_theme_constant_override("v_separation", 0)
+	rooms_button.add_theme_font_size_override("font_size", 13)
+	rooms_button.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	goal = GameStyle.button(goals,"",_go_to_goal)
 	goal.size_flags_horizontal = SIZE_EXPAND_FILL
 	# The goal changes as a direct consequence of a purchase. Two anchored
@@ -194,11 +206,13 @@ func arrange(desktop: bool) -> void:
 	fp.add_theme_font_size_override("font_size",19 if wide else 16)
 	mult.custom_minimum_size.x = 68 if wide else 44
 	mult.add_theme_font_size_override("font_size",17 if wide else 14)
-	goal.icon = reward_icon if wide else null
-	goal_name.offset_left = 48 if wide else 10
+	goal.icon = reward_icon if generous else null
+	goal_name.offset_left = 48 if generous else 10
 	goal_info.offset_left = goal_name.offset_left
 	goal_info.offset_right = -26 if wide else -10
 	streak.custom_minimum_size.x = 128 if generous else 0
+	streak.text = "U_STREAK" if header_width >= 415 else "MAP_streak"
+	streak.tooltip_text = "U_STREAK"
 	for i: int in shortcuts.size():
 		var item := shortcuts[i]
 		item.icon = shortcut_art[i] if generous else null
@@ -259,25 +273,54 @@ func refresh(detail: bool) -> void:
 	if not visible: return
 	field.refresh()
 	if not detail: return
-	var ratio: float = minf(1,Big.of(save.runPPEarned).div(game.catalog.ECONOMY.firstFlushRequirement).num())
+	var ratio: float = minf(1,Big.of(save.runPPEarned).div(game.economy.flush_requirement()).num())
 	progress.value = ratio*100.0
-	prestige.text = tr("U_flush") + " %d%%" % floori(progress.value)
+	prestige.text = tr("U_flush") + " %d%%" % floori(ratio * 100.0)
 	prestige.theme_type_variation = &"Primary" if ratio >= 1.0 else &""
 	boost.text = tr("U_boosts") + (" · %d" % save.activeBoosts.size() if save.activeBoosts else "")
-	var list := game.progress.next_goals(game.now)
-	if not list.is_empty():
-		var entry: Dictionary = list.front()
-		goal_name.text = entry.title
-		goal_info.text = entry.subtitle
-		goal.tooltip_text = entry.title + " · " + entry.subtitle
-		goal.accessibility_name = goal.tooltip_text
-		goal_progress.value = entry.progress
-		goal_route = {"upgrade":"shop","world":"collection","milestone":"shop","flush":"flush"}.get(entry.kind,"daily")
-	else:
-		goal_progress.value = 0
-		goal_name.text = tr("U_daily")
-		goal_info.text = ""
-		goal.tooltip_text = goal_name.text
-		goal.accessibility_name = goal_name.text
-		goal_route = "daily"
+	_goal(game.progress.rooms.status(), ratio)
 	streak.visible = game.progress.streak_day(game.now) > 0
+
+func _goal(room: Dictionary, ratio: float) -> void:
+	rooms_button.text = "%d/3" % room.count
+	rooms_button.accessibility_name = tr("MAP_repairs") % room.count
+	goal_route = "rooms"
+	var title := tr(room.intro)
+	var info := tr("MAP_repairs") % room.count
+	var amount: float = room.count / 3.0
+	if room.repaired and not room.nextId.is_empty():
+		title = tr(room.nextName)
+		if room.nextUnlocked:
+			info = tr("MAP_open")
+			amount = 1.0
+		else:
+			goal_route = "flush"
+			info = tr("MAP_after") % [game.save.flushCount, room.nextFlush]
+			amount = ratio
+	elif room.complete:
+		title = tr("MAP_coronation")
+		info = tr("MAP_ready") if game.progress.rooms.crowned() else tr("MAP_after") % [game.save.flushCount, 100]
+		amount = minf(1, game.save.flushCount / 100.0)
+	else:
+		for index: int in room.goals.size():
+			var task: Dictionary = room.goals[index]
+			if task.done: continue
+			var count := "%s/%s" % [Big.of(task.current).fmt(), Big.of(task.target).fmt()]
+			title = tr("MAP_focus") + "  ·  " + count
+			info = tr(task.label)
+			if task.action == "buy":
+				title = tr("MAP_level") % count
+				info = tr("MAP_lever")
+				goal_route = "item/" + str(task.id)
+			elif task.action == "shop":
+				var next_item := game.progress.rooms.suggest_item(index)
+				goal_route = "shop" if next_item.is_empty() else "item/" + next_item
+			elif task.action in ["upgrades", "flush"]:
+				goal_route = task.action
+			amount = float(task.current) / maxf(1, task.target)
+			break
+	goal_name.text = title
+	goal_info.text = info
+	goal.tooltip_text = title + " · " + info
+	goal.accessibility_name = goal.tooltip_text
+	goal_progress.value = amount

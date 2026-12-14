@@ -132,14 +132,34 @@ func find_name(items: Array, id: String) -> String:
 
 
 func world_card(world: Dictionary) -> void:
-	var owned: bool = world.id in save.unlockedWorlds
-	var active: bool = world.id == save.currentWorldId
-	var row := entry(world.id, tr(world.name), tr(world.description))
-	if owned:
-		row.highlight(tr("P_world_bonus") % percent(world.productionBonus), PanelEntry.MINT)
+	var row := entry(world.id, tr(world.name))
+	var art: Control = preload("res://ui/room_decor.gd").preview(world.id, 49)
+	row.line.add_child(art)
+	row.line.move_child(art, 0)
+	row.button(_visit.bind(world.id))
+	refresh_world(world, game.progress.rooms.status(world.id))
+
+
+func _visit(id: String) -> void:
+	if id == save.currentWorldId:
+		switch_to("rooms")
 	else:
-		row.highlight(tr("P_flush_req") % world.unlockFlushCount)
-	row.button(dispatch.bind("world", world.id), tr("P_active" if active else ("P_enter" if owned else "P_locked"))).disabled = not owned or active
+		dispatch("world", id)
+
+
+func refresh_world(world: Dictionary, info: Dictionary) -> void:
+	var row := entries[String(world.id)]
+	var active: bool = world.id == save.currentWorldId
+	row.action.disabled = not info.unlocked
+	row.action.text = tr("MAP_focus" if active else ("P_enter" if info.unlocked else "P_locked"))
+	row.action.theme_type_variation = &"Accent" if active else &"Primary"
+	if info.unlocked:
+		row.describe(tr("MAP_room_summary") % [tr(info.intro), info.count])
+		row.highlight(tr("MAP_room_bonus") % percent(eco.income.world_bonus(save.unlockedWorlds)) if active else tr("P_world_bonus") % percent(world.productionBonus), PanelEntry.MINT)
+	else:
+		var previous: Dictionary = data.WORLDS[data.WORLDS.find(world) - 1]
+		row.describe(tr(info.intro))
+		row.highlight(tr("MAP_requirement") % [tr(previous.name), world.unlockFlushCount])
 
 
 func percent(ratio: float) -> String:

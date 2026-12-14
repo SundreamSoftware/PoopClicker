@@ -4,6 +4,9 @@ extends Control
 var game: GameSession
 const Portrait := preload("res://ui/skin_portrait.gd")
 const Palace := preload("res://ui/palace.gd")
+const Decor := preload("res://ui/room_decor.gd")
+var decor: Decor
+var regalia := Decor.preview("cloud_restroom",0)
 var frame := ColorRect.new()
 var trim := ShaderMaterial.new()
 var is_desktop := false
@@ -22,6 +25,8 @@ var event_label := EventReadout.new()
 var current_location := ""
 var location_key := ""
 var current_expression := 0
+var _last_press := 0
+var _hold_ms := 0
 var squish: Tween
 var floaters: Array[Label] = []
 var tweens: Array[Tween] = []
@@ -32,7 +37,15 @@ var targets: Array[TextureButton] = []
 var catch_ids: Array[String] = []
 var movement: Array[Tween] = []
 var destinations: Array[Vector2] = []
+# Existing gold sprites have different transparent margins. Trim for
+# singles, so the art and its input area cross the bottom edge together.
+const GOLD_BOUNDS := [
+	Rect2(30,4,69,75), Rect2(30,4,68,76), Rect2(30,4,69,73),
+	Rect2(29,2,71,80), Rect2(27,3,76,78), Rect2(12,7,103,110),
+]
 var target_layout := Vector2.ZERO
+var _gold_clock := -1
+var _gold_offset_ms := 0.0
 var pointer: int = 0
 var tip: Label
 
@@ -46,6 +59,10 @@ func setup(session: GameSession) -> void:
 	character.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(character)
 	character.add_child(portrait)
+	portrait.stage.add_child(regalia)
+	regalia.size = Vector2.ONE*277
+	regalia.position = Vector2(117,283)
+	regalia.hide()
 	body = portrait.body
 	face = portrait.face
 	for i: int in range(1,7):
@@ -69,6 +86,10 @@ func setup(session: GameSession) -> void:
 		label.clip_text = true
 		label.add_theme_constant_override("outline_size",5)
 		label.add_theme_color_override("font_outline_color",Color("#071319cc"))
+	# Interpolate after the game clock. Drawing before a tick repeats that
+	# simulation sample for a frame, which is especially visible at 30 FPS.
+	process_priority = 1
+	set_process(false)
 	for i: int in 3:
 		var target := TextureButton.new()
 		target.ignore_texture_size = true
@@ -97,6 +118,7 @@ func setup(session: GameSession) -> void:
 	GameStyle.full(frame)
 	resized.connect(_layout)
 	game.tapped.connect(_bounce)
+	game.tapped.connect(_decorate_tap)
 	_layout()
 	refresh()
 
@@ -162,6 +184,8 @@ func _gui_input(event: InputEvent) -> void:
 	game.tap()
 
 func _bounce(result: Dictionary) -> void:
+	_last_press = game.now
+	_hold_ms = 600 if game.economy.instant_cps < 6 else 350
 	if game.save.settings.reducedMotion: return
 	if squish: squish.kill()
 	# Preserve the rhythm at high CPS without snapping the entire aura up and down.
@@ -219,8 +243,11 @@ func _show_gain(gain: Big, critical: bool) -> void:
 	tweens[lane] = tween
 
 func _catch(index: int) -> void:
-	if not catch_ids[index].is_empty():
+	if targets[index].is_visible_in_tree() and not catch_ids[index].is_empty():
 		game.act("catch",catch_ids[index])
+
+func _decorate_tap(_result: Dictionary) -> void:
+	decor.respond()
 
 func _new_room() -> void:
 	scene = GameStyle.picture(self)
@@ -229,6 +256,9 @@ func _new_room() -> void:
 	palace = Palace.new()
 	scene.add_child(palace)
 	GameStyle.full(palace)
+	decor = Decor.new()
+	scene.add_child(decor)
+	GameStyle.full(decor)
 
 func _room(world: String, reduced: bool) -> void:
 	if fade and fade.is_valid():
@@ -256,6 +286,8 @@ func refresh() -> void:
 			if world.id == current_location:
 				location_key = world.name
 				break
+	decor.refresh(game)
+	regalia.visible = current_location=="cloud_restroom" and decor.third
 	var title := tr(location_key)
 	if title != location.text:
 		location.text = title
@@ -263,15 +295,24 @@ func refresh() -> void:
 		_fit_text(location, 18)
 	if portrait.current_id != save.equippedSkinId:
 		portrait.dress(save.equippedSkinId)
+	# Return directly to rest on release instead of replaying every speed tier
+	# backwards while taps slowly expire from the one-second economic window.
 	var cps := game.economy.instant_cps
-	var level: int = 1 if cps < 2 else 2 if cps < 6 else 3 if cps < 10 else 4 if cps < 13 else 5 if cps <= 16 else 6
-	var band: String = game.economy.tap_state
-	level = maxi(level, {"active":2,"fast":3,"frenzy":4,"overdrive":6}.get(band,1))
-	if band == "idle": level = 1
-	if current_expression != level:
-		current_expression = level
-		face.texture = expressions[level-1]
-	portrait.animate(level,save.settings.reducedMotion)
+	var level := 1 if cps < 2 else 2 if cps < 6 else 3 if cps < 10 else 4 if cps < 13 else 5 if cps <= 16 else 6
+	var pause_ms := game.now - _last_press
+	if pause_ms >= _hold_ms:
+		level = 1
+	elif level < current_expression and pause_ms > 0:
+		level = current_expression
+	current_expression = level
+	var gaze := Vector2.ZERO
+	if save.activeEvent and save.activeEvent.type == "golden_poop" and not save.activeEvent.targets.is_empty():
+		var track := catch_ids.find(save.activeEvent.targets[0].id)
+		if track >= 0:
+			var delta_target := targets[track].get_rect().get_center() - size*.5
+			gaze = (delta_target/maxf(1.,size.y*.4)).limit_length()*16.
+	portrait.face.drive(level,save.settings.reducedMotion,gaze,expressions)
+	portrait.animate(level,save.settings.reducedMotion,game.economy.frenzy_until-game.now)
 	speed.text = "CPS " + Big.of(game.economy.rolling_cps).fmt(1)
 	var info := tr("U_TAP") % game.production.tapPower.fmt()
 	if game.economy.combo >= 2.0:
@@ -289,13 +330,13 @@ func event_result(id: String, success: bool, gtp: int, pp: Big) -> String:
 func _track_margin() -> float:
 	return minf(size.x * 0.32, character.position.x + character.size.x * 0.09)
 
-func _target_rect(i: int, point: Dictionary, rain: bool) -> Rect2:
+func _rain_rect(i: int, point: Dictionary) -> Rect2:
 	# One full-height track on the right, two half-height tracks on the left.
 	# Map the same simulated fall into each track without altering its lifetime.
-	var right: bool = i == 1 if rain else point.originX >= 50.0
+	var right := i == 1
 	var top := 72.0
 	var height := maxf(0.0, tip.position.y - top)
-	if rain and not right:
+	if not right:
 		height = maxf(0.0, (height - 6.0) * 0.5)
 		if i == 2: top += height + 6.0
 	var margin := _track_margin()
@@ -307,9 +348,53 @@ func _target_rect(i: int, point: Dictionary, rain: bool) -> Rect2:
 	var y := top + descent * (height - diameter)
 	return Rect2(size.x - x - diameter if right else x, y, diameter, diameter)
 
+# Advance only the visible single pickup between simulation samples. A purchase,
+# tap, or resize can refresh the field multiple times within one sample.
+func _process(delta: float) -> void:
+	if game.paused or not is_visible_in_tree():
+		return
+	var current: Variant = game.save.activeEvent
+	if current == null or current.type != "golden_poop" or current.targets.is_empty():
+		set_process(false)
+		return
+	if current.has("fieldCoveredAt"):
+		return
+	if _gold_clock == game.now:
+		_gold_offset_ms += delta * 1000.0
+	else:
+		_gold_clock = game.now
+		_gold_offset_ms = 0.0
+	_draw_single(current, current.targets[0])
+
+func _draw_single(run: Dictionary, point: Dictionary) -> void:
+	var target := targets[0]
+	var elapsed := float(run.get("fieldCoveredAt", game.now) - run.startedAt)
+	if _gold_clock == game.now and not run.has("fieldCoveredAt"):
+		elapsed += _gold_offset_ms
+	var fraction := clampf(elapsed / maxf(1, run.endsAt - run.startedAt), 0.0, 1.0)
+	target.visible = fraction < 1.0
+	event_label.visible = target.visible
+	if not target.visible:
+		return
+	var top := 72.0
+	var margin := _track_margin()
+	var diameter := clampf(margin - 16.0, 44.0, game.catalog.GOLDEN_SHOWER.targetSizePx)
+	var direction := 1.0 if point.originX < 50.0 else -1.0
+	var wave := 0.0 if game.save.settings.reducedMotion else sin(fraction * TAU)
+	var drift := clampf((margin - diameter) * 0.5 - 4.0, 0.0, diameter * 0.14)
+	var center := margin * 0.5 + wave * drift
+	target.size = Vector2.ONE * diameter
+	target.pivot_offset = target.size * 0.5
+	target.rotation = direction * deg_to_rad(7.0) * wave
+	target.position = Vector2(
+		(center if direction > 0 else size.x - center) - diameter * 0.5,
+		lerpf(top, size.y, LiveEvents.single_distance(fraction))
+	)
+
 func _show_event(run: Dictionary) -> void:
 	var previous := event_label.text
 	if previous.is_empty() and run.is_empty(): return
+	event_label.show()
 	event_label.update_event(run, game.now, game.economy.rolling_cps)
 	if previous != event_label.text:
 		_fit_text(event_label, 17)
@@ -317,6 +402,8 @@ func _show_event(run: Dictionary) -> void:
 			for item: Label in floaters:
 				item.hide()
 	var live: Array = run.get("targets", [])
+	var single: bool = run.get("type") == "golden_poop" and not live.is_empty()
+	set_process(single and not run.has("fieldCoveredAt"))
 	# Keep survivors in their assigned slots even when the first target is
 	# caught and the simulation compacts the array.
 	for i: int in targets.size():
@@ -327,6 +414,10 @@ func _show_event(run: Dictionary) -> void:
 				break
 		if not found:
 			targets[i].hide()
+			if movement[i]:
+				movement[i].kill()
+				movement[i] = null
+			targets[i].rotation = 0
 			catch_ids[i] = ""
 	for point: Dictionary in live:
 		var i := catch_ids.find(point.id)
@@ -337,9 +428,22 @@ func _show_event(run: Dictionary) -> void:
 		if fresh:
 			catch_ids[i] = point.id
 			var frame := clampi(point.get("frame",1),1,6)
-			target.texture_normal = GameCatalog.texture("P4_misc/golden_poop_shower/_display/golden_poop_0%d.png" % frame)
+			var icon := GameCatalog.texture("P4_misc/golden_poop_shower/_display/golden_poop_0%d.png" % frame)
+			if single:
+				var crop := AtlasTexture.new()
+				crop.atlas = icon
+				crop.region = GOLD_BOUNDS[frame - 1]
+				target.texture_normal = crop
+			else:
+				target.texture_normal = icon
 			target.show()
-		var rect := _target_rect(i,point,run.type == "golden_rain")
+		if single:
+			if fresh:
+				_gold_clock = -1
+				_gold_offset_ms = 0.0
+			_draw_single(run, point)
+			continue
+		var rect := _rain_rect(i,point)
 		target.size = rect.size
 		var snap: bool = fresh or game.save.settings.reducedMotion or target_layout != size
 		if not snap and destinations[i] == rect.position: continue

@@ -11,7 +11,7 @@ U_flush,Flush,Spłucz
 U_STATS,Statistics,Statystyki
 U_PARTS,Production multiplier,Mnożnik produkcji
 U_MULT_flush,Flush Power,Moc spłukania
-U_MULT_world,World,Świat
+U_MULT_world,Best unlocked room,Najlepsza odblokowana lokacja
 U_MULT_permanent,Milestones,Kamienie milowe
 U_MULT_paid,Legacy pack,Poprzedni pakiet
 U_MULT_royal,Royal and permanent perks,Królewskie i stałe premie
@@ -47,11 +47,11 @@ U_HELP_core,Tap the poop for PP. Fast taps build a combo. Buy generators to earn
 U_T_generators,Your first generator,Pierwszy generator
 U_HELP_generators,Buy a Plunger Intern in the shop to produce PP automatically.,Kup w sklepie stażystę z przepychaczką. Zacznie automatycznie produkować PP.
 U_T_flush,Ready to Flush,Czas na spłukanie
-U_HELP_flush,Convert this run into permanent Flush Power. Review your gains before confirming.,Zamień postęp tej rundy na stałą moc spłukania. Przed potwierdzeniem sprawdź zyski.
+U_HELP_flush,Flush for permanent power. The next target increases. Room repairs and your collection stay.,Spłucz po stałą moc. Następny próg wzrośnie. Naprawy i kolekcja pozostaną.
 U_T_daily,Daily rewards,Nagrody dzienne
 U_HELP_daily,Finish challenges and try the 60-second Daily Dump in Missions.,Wykonuj zadania i zagraj w 60-sekundowy Codzienny zrzut w zakładce Misje.
 U_T_collection,Your collection,Twoja kolekcja
-U_HELP_collection,Equip unlocked skins and visit new worlds from Collection.,Wybieraj odblokowane skórki i odwiedzaj nowe światy w zakładce Kolekcja.
+U_HELP_collection,Complete two room goals and meet the Flush target to travel. View your throne parts in Collection.,Wykonaj dwa zadania lokacji i osiągnij próg spłukań. Postęp budowy tronu znajdziesz w Kolekcji.
 U_SKIP,Skip tutorial,Pomiń samouczek
 U_GOT,OK,OK
 U_CANCEL,Cancel,Anuluj
@@ -138,3 +138,8 @@ P_explain_tap,Favour tap upgrades.,Priorytet dla ulepszeń kliknięć.
 P_explain_smart,Choose the highest estimated gain per PP.,Największy szacowany przyrost za wydane PP.
 P_scale_limit,Maximum for this window,Maksimum dla tego okna
 U_CHOOSE,Choose which reward to claim.,Wybierz nagrodę do odebrania.
+GEV_NEXT,Gold · %d/%d → %d%%  ·  %s,Złoto · %d/%d → %d%%  ·  %s
+GEV_MAX,Gold · %d/%d · 100%%  ·  %s,Złoto · %d/%d · 100%%  ·  %s
+GEV_TAIL,Last drops,Ostatnie
+GEV_TIME,%d s,%d s
+GEV_RESULT,Golden rain · %d/%d caught · %d%% bonus,Deszcz złota · Złapano %d/%d · premia %d%%

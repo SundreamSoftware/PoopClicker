@@ -70,10 +70,105 @@ func _rain() -> void:
 	_check(field.catch_ids[1] == survivor, "a catch does not move the other targets")
 	_reload(0)
 	_tick(17_000)
-	_check(game.save.activeEvent == null and game.save.gtp == 15 and Big.of(game.save.currentPP).num() == 40,
+	_check(game.save.activeEvent == null and game.save.gtp == 3 and Big.of(game.save.currentPP).num() == 40,
 		"single rain reward")
-	_check("+40 PP" in field.event_result("golden_rain", true, 15, Big.new()),
+	_check("+40 PP" in field.event_result("golden_rain", true, 3, Big.new()),
 		"rain receipt includes pickups after restore")
+
+func _single() -> void:
+	for fps: int in [30, 60]:
+		_load(SaveSchema.fresh(START), START)
+		var events := game.progress.events
+		_check(events.spawn("golden_poop", START), "single spawned")
+		var run: Dictionary = game.save.activeEvent
+		var point: Dictionary = run.targets[0]
+		_check(run.endsAt == START + 4000 and point.expiresAt == run.endsAt, "one flight deadline")
+		field.refresh()
+		field._process(0.0)
+		var button := field.targets[0]
+		var y := button.position.y
+		var first_distance := 0.0
+		for i: int in range(1, fps * 4):
+			if i % (fps / 10) == 0:
+				_tick(100)
+			field._process(1.0 / fps)
+			if i % 7 == 0:
+				field.refresh() # A purchase must not restart interpolation.
+			var dy := button.position.y - y
+			_check(button.visible and dy > 0.0, "continuous descent at %d FPS #%d" % [fps,i])
+			if i == 1: first_distance = dy
+			if i == fps * 4 - 1:
+				_check(dy > first_distance and field.size.y - button.position.y < dy * 1.1,
+					"accelerates through bottom at %d FPS" % fps)
+			y = button.position.y
+		_check(not events.catch_target(point.id, START + 4000, game.production), "reject boundary tap")
+		_tick(100)
+		_check(game.save.activeEvent == null and field.event_label.text.is_empty()
+			and not button.visible and not field.is_processing(), "remove timer and hitbox at four seconds")
+		_check(not events.catch_target(point.id, game.now, game.production) and game.save.gtp == 0,
+			"miss pays nothing")
+		game.save.nextGoldenPoopAt = game.now
+		game.save.nextRandomEventAt = game.now + 600_000
+		_tick(179_999)
+		_check(game.save.activeEvent == null and not events.spawn("golden_poop", game.now),
+			"cooldown on scheduled and direct spawns")
+		_tick(1)
+		_check(game.save.activeEvent.type == "golden_poop", "single eligible again at 180 seconds")
+
+func _single_restore() -> void:
+	_load(SaveSchema.fresh(START), START)
+	game.save.settings.reducedMotion = true
+	game.progress.events.spawn("golden_poop", START)
+	var old: Dictionary = game.save.activeEvent
+	old.endsAt = START + 8000
+	old.targets[0].expiresAt = old.endsAt
+	_reload(2000)
+	_check(game.save.activeEvent.endsAt - game.now == 3000, "old eight-second save keeps elapsed fraction")
+	field.refresh()
+	var y := field.targets[0].position.y
+	_check(field.targets[0].rotation == 0.0, "reduced motion suppresses rotation")
+	game.progress.events.set_field_available(false, game.now)
+	_reload(60_000)
+	game.progress.events.set_field_available(true, game.now)
+	field.refresh()
+	_check(field.targets[0].position.y == y and game.save.activeEvent.endsAt - game.now == 3000,
+		"one pause across reload")
+	_tick(2999)
+	var id: String = game.save.activeEvent.targets[0].id
+	_check(game.progress.events.catch_target(id, game.now, game.production), "last visible millisecond")
+	_check(not game.progress.events.catch_target(id, game.now, game.production)
+		and game.save.gtp == 5 and game.save.goldenPoopsCaught == 1, "single pays once")
+
+func _rain_steps() -> void:
+	for count: int in [0,1,4,5,11,12,19,20,30]:
+		var state := SaveSchema.fresh(START)
+		state.generators = {"plunger_intern":10}
+		_load(state, START)
+		game.progress.events.spawn("golden_rain", START)
+		for index: int in count:
+			var id: String = game.save.activeEvent.targets[0].id
+			_check(game.progress.events.catch_target(id, game.now, game.production), "rain pickup")
+			_tick(100)
+		var step := int(count >= 1) + int(count >= 5) + int(count >= 12) + int(count >= 20)
+		var goal := [1,5,12,20,30]
+		for locale: String in ["en","pl"]:
+			TranslationServer.set_locale(locale)
+			field.refresh()
+			var expected := "%d/%d" % [count, goal[step]]
+			_check(expected in field.event_label.text and "%" in field.event_label.text, "next step " + locale)
+		_tick(20_000)
+		_check(game.save.gtp == floori(15 * step / 4.0), "rain GTP floor " + str(count))
+		var expected_pp: Big = game.production.pps.mul(30 * step).add(game.production.tapPower.mul(40 * count))
+		_check(is_equal_approx(Big.of(game.save.currentPP).num(), expected_pp.num()),
+			"pickups plus one tier " + str(count))
+		_check(game.progress.events.last_result.bonusPercent == 25 * step, "receipt tier")
+	_load(SaveSchema.fresh(START), START)
+	game.progress.events.spawn("golden_rain", START)
+	game.save.activeEvent.legacyPayout = true
+	var legacy_id: String = game.save.activeEvent.targets[0].id
+	_check(game.progress.events.catch_target(legacy_id, game.now, game.production), "old rain pickup")
+	_tick(20_000)
+	_check(game.save.gtp == 15, "grandfather an in-progress legacy rain")
 
 func _geometry() -> void:
 	for extent: Vector2 in [Vector2(340,288),Vector2(384,568),Vector2(700,544)]:
@@ -129,6 +224,9 @@ func _run() -> void:
 	field.size = Vector2(384, 568)
 	field.setup(game)
 	_rain()
+	_single()
+	_single_restore()
+	_rain_steps()
 	_geometry()
 	_inspection()
 	game.tapped.emit({"gained":Big.of(2), "crit":false})

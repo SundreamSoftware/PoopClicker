@@ -28,10 +28,12 @@ func build() -> void:
 	elif area == "destinations":
 		section("milestones")
 		for item: Dictionary in data.FLUSH_MILESTONES:
+			var milestone := tr("MAP_coronation") if item.flushCount == 100 else tr(item.name)
+			var description := tr("MAP_crown") if item.flushCount == 100 else tr(item.description)
 			if item.flushCount > count + 1:
-				entry("teaser", tr("P_next"), tr(item.name))
+				entry("teaser", tr("P_next"), milestone)
 				break
-			var row := entry(item.id, tr("P_flush_n") % item.flushCount + " · " + tr(item.name), tr(item.description))
+			var row := entry(item.id, tr("P_flush_n") % item.flushCount + " · " + milestone, description)
 			row.highlight(tr("P_complete") if item.flushCount <= count else tr("P_locked"))
 		section("worlds")
 		for world: Dictionary in data.WORLDS:
@@ -111,15 +113,12 @@ func refresh() -> void:
 		return
 	if area == "destinations":
 		for world: Dictionary in data.WORLDS:
-			if entries.has(world.id) and world.id in save.unlockedWorlds:
-				var active: bool = world.id == save.currentWorldId
-				var btn := entries[String(world.id)].action
-				btn.disabled = active
-				btn.text = tr("P_active" if active else "P_enter")
+			if entries.has(world.id):
+				refresh_world(world, game.progress.rooms.status(world.id))
 		return
 	var preview := eco.flush_preview(game.now)
 	var earned := Big.of(save.runPPEarned)
-	var need := Big.of(data.ECONOMY.firstFlushRequirement)
+	var need: Big = preview.requiredPP
 	entries.progress.highlight("%s / %s PP" % [earned.fmt(), need.fmt()])
 	entries.progress.progress(earned.div(need).num())
 	entries.reward.describe(tr("P_fp") % Big.of(preview.flushPowerGain).fmt())
