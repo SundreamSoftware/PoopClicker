@@ -82,3 +82,59 @@ U_MIN,%d min of production,%d min produkcji
 U_NEXT,Next medal in %d points,Do kolejnego medalu brakuje %d pkt
 U_PEAK,Peak combo %d,Najlepsza seria %d
 U_SHARE,Copy score,Kopiuj wynik
+U_GO_SHOP,Go to shop,Przejdź do sklepu
+U_SAVE_AT,Save time · %s UTC,Czas zapisu · %s UTC
+U_IMPORT_COMPARE,Current → imported,Bieżący → wczytany
+U_VALUE_currentPP,PP,PP
+U_VALUE_gtp,GTP,GTP
+U_VALUE_flushPower,FP,FP
+U_VALUE_flushCount,Flushes,Spłukania
+U_VALUE_tapCount,Taps,Kliknięcia
+U_READY_EVENT,Event waiting · Play now,Wydarzenie czeka · Przejdź do gry
+U_BOUGHT_RATE,Purchase complete · +%s PP/s,Kupiono · +%s PP/s
+U_UNLOCKED_COUNT,%d achievements unlocked,Odblokowane osiągnięcia · %d
+P_audio_preview,Test sound,Sprawdź dźwięk
+P_audio_track,Background music,Muzyka w tle
+P_audio_tiles,Tiles at Dusk,Tiles at Dusk
+P_audio_water,Still Water,Still Water
+P_sfx_volume,Effects volume,Głośność efektów
+P_music_volume,Music volume,Głośność muzyki
+U_SKIN_PREVIEW,Preview %s,Podgląd · %s
+U_SHOWER_SCORE,Golden rain  %d/%d  ·  %d s,Deszcz złota  %d/%d  ·  %d s
+U_INSPECTION_SCORE,%d–%d CPS  ·  %d%%  ·  Goal %d%%  ·  %d s,%d–%d CPS  ·  %d%%  ·  Cel %d%%  ·  %d s
+U_GOLD_CAUGHT,Golden Poop caught!,Złota kupa złapana!
+U_GOLD_MISSED,Time ran out. You missed the Golden Poop.,Czas minął. Złota kupa uciekła.
+U_RAIN_CAUGHT,Golden rain · %d/%d caught,Deszcz złota · Złapano %d/%d
+U_RAIN_MISSED,Time ran out. Catch at least one Golden Poop.,Czas minął. Złap przynajmniej jedną złotą kupę.
+U_CLOG_CLEARED,Clog cleared · %d/%d taps,Usunięto zator · %d/%d kliknięć
+U_CLOG_TIMEOUT,Time ran out · %d/%d taps to clear the clog,Czas minął · Nie usunięto zatoru · %d/%d kliknięć
+U_INSPECTION_PASSED,Passed · %d–%d CPS for %d%% of the time (goal %d%%),Kontrola zaliczona · %d–%d CPS przez %d%% czasu (cel %d%%)
+U_INSPECTION_FAILED,Failed · %d–%d CPS for %d%% of the time (goal %d%%),Kontrola niezaliczona · %d–%d CPS przez %d%% czasu (cel %d%%)
+U_TERM_PP,PP · Earn by tapping and from generators. Spend on upgrades.,PP · Zdobywasz je za klikanie i z generatorów. Wydajesz na ulepszenia.
+U_TERM_GTP,GTP · Golden toilet paper buys skins and chests.,GTP · Za złoty papier toaletowy kupisz skórki i skrzynie.
+U_TERM_FP,FP · Flush Power permanently increases production.,FP · Moc spłukania trwale zwiększa produkcję.
+U_TERM_CPS,CPS · Number of taps per second.,CPS · Liczba kliknięć na sekundę.
+U_REVEAL_FLUSH,Flush,Spłukanie
+U_REVEAL_GTP,Golden toilet paper,Złoty papier toaletowy
+U_REVEAL_BOOST,Production boost · %d min,Premia do produkcji · %d min
+U_REVEAL_ZERO,%d min of production at 0 PP/s,%d min produkcji przy 0 PP/s
+U_REVEAL_RAIN_HINT,Catch the falling gold!,Łap spadające złoto!
+U_REVEAL_START,Start rain · %d s,Rozpocznij deszcz · %d s
+U_REVEAL_NEXT,Continue,Dalej
+U_REVEAL_SKIP,Skip animation,Pomiń animację
+P_ready,Ready · %d,Do odbioru · %d
+P_no_pending,All earned awards have been claimed.,Wszystkie zdobyte nagrody odebrano.
+P_destinations,Worlds & goals,Światy i progi
+P_royal_rules,%s FP · %s GTP. FP unlocks upgrades. Only GTP is spent.,%s FP · %s GTP. FP odblokowuje ulepszenia. Płacisz tylko GTP.
+P_first_generator,First purchase · Start earning PP/s,Pierwszy zakup · Zacznij zarabiać PP/s
+P_ends_in,Ends in %s,Działa jeszcze %s
+P_available_in,Available again in %s,Ponownie dostępne za %s
+P_no_pps,0 PP/s · %s%% chance of receiving 0 PP and no other reward. Buy a generator first.,0 PP/s · %s%% szans na 0 PP bez innej nagrody. Najpierw kup generator.
+P_auto_earn,Unlock with GTP,Odblokuj za GTP
+P_auto_source,Complete missions and claim awards to earn GTP.,Zdobywaj GTP za misje i osiągnięcia.
+P_explain_balanced,Compare all eligible purchases by value.,Porównuje opłacalność wszystkich dostępnych zakupów.
+P_explain_production,Favour idle production.,Priorytet dla produkcji pasywnej.
+P_explain_tap,Favour tap upgrades.,Priorytet dla ulepszeń kliknięć.
+P_explain_smart,Choose the highest estimated gain per PP.,Największy szacowany przyrost za wydane PP.
+P_scale_limit,Maximum for this window,Maksimum dla tego okna
+U_CHOOSE,Choose which reward to claim.,Wybierz nagrodę do odebrania.

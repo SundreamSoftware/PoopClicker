@@ -1,0 +1,21 @@
+<svg viewBox="0 0 256 256" width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="frame" x1="0" x2=".6" y1="0" y2="1"><stop stop-color="#f8ffff"/><stop offset=".42" stop-color="#85efff"/><stop offset=".7" stop-color="#16caff"/><stop offset="1" stop-color="#ecffff"/></linearGradient>
+ <radialGradient id="glass" cx=".62" cy=".29" r=".75"><stop stop-color="#5cf6ff"/><stop offset=".27" stop-color="#0db6fa"/><stop offset=".59" stop-color="#0a65e5"/><stop offset=".84" stop-color="#1033ac"/><stop offset="1" stop-color="#051e75"/></radialGradient>
+ <linearGradient id="sky" x1=".2" y1="0" x2=".6" y2="1"><stop stop-color="#e4ffff"/><stop offset="1" stop-color="#8af5ff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="bolt" x1=".33" y1="0" x2=".55" y2="1"><stop stop-color="#fff"/><stop offset=".44" stop-color="#fffccb"/><stop offset=".73" stop-color="#ffdc54"/><stop offset="1" stop-color="#ff9534"/></linearGradient>
+ <radialGradient id="reflect" cx=".5" cy=".76" r=".65"><stop stop-color="#65f8ff"/><stop offset="1" stop-color="#24dfff" stop-opacity="0"/></radialGradient>
+ <path id="drop" d="M128 13C116 35 46 106 46 155a82 82 0 0 0 164 0C210 106 140 35 128 13Z"/>
+</defs>
+<path d="M128 13C116 35 46 106 46 155a82 82 0 0 0 164 0C210 106 140 35 128 13Z" stroke="#031e5d" stroke-linejoin="round" stroke-width="16" fill="#072994"/>
+<path d="M128 13C116 35 46 106 46 155a82 82 0 0 0 164 0C210 106 140 35 128 13Z" stroke="url(#frame)" stroke-linejoin="round" stroke-width="6" fill="url(#glass)"/>
+<path d="M128 24C104 64 58 112 57 150C60 130 102 96 128 96Q176 93 192 122Q179 90 128 24" fill="url(#sky)"/>
+<path d="M57 155C58 242 196 257 201 147Q121 183 57 155" fill="url(#reflect)"/>
+<path d="M70 121Q89 84 124 48Q97 97 82 125Q64 146 70 121" fill="#fff" opacity=".8"/>
+<ellipse cx="67" cy="145" rx="5" ry="7" fill="#fff" opacity=".82"/>
+<path d="M175 88Q190 109 197 133" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".82"/>
+<path d="M161 67L91 151H129L103 213L178 120H138Z" fill="#0b2d8e" stroke="#05226f" stroke-linejoin="round" stroke-width="11"/>
+<path d="M161 60L89 145H128L103 205L176 115H138Z" fill="url(#bolt)" stroke="#fffcda" stroke-linejoin="round" stroke-width="4"/>
+<path d="M114 116L153 70L133 119Z" fill="#fff"/>
+<path d="M165 203Q175 200 185 183" fill="none" stroke="#a9ffff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+</svg>
