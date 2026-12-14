@@ -29,7 +29,7 @@ func _prepare(now: int) -> void:
 	var stock := [_state.generators, _state.claimedGeneratorMilestones,
 		_state.purchasedRunUpgrades, _state.royalFlushLevels, _state.unlockedWorlds,
 		_state.flushPower, _state.paidProductionMultiplier, _state.permanentProductionBonus,
-		_state.achievements, active]
+		_state.achievements, _state.get("skinPerk", ""), active]
 	if _stock == stock:
 		return
 	_stock = stock.duplicate(true)
@@ -46,7 +46,7 @@ func _project_upgrade(def: Dictionary, now: int) -> Dictionary:
 	# Shop valuations always use zero combo and inactive Frenzy.
 	var affects_idle: bool = def.effectType in [
 		"idle_multiplier", "generator_production", "global_production", "best_gen_amp"]
-	return _model.compute(state, now, 0.0, false, "idle", {}, null if affects_idle else _baseline.pps)
+	return _model.compute(state, now, 0.0, false, "idle", {}, null if affects_idle else IncomeModel.reward_rate(_baseline))
 
 
 func _at_level(id: String, level: int) -> Big:
@@ -56,14 +56,19 @@ func _at_level(id: String, level: int) -> Big:
 	var rates: Dictionary = _projection.rates.duplicate()
 	if not _without.has(id):
 		rates.erase(id)
-		_without[id] = _baseline.pps if current == 0 else _model.aggregate(rates, _baseline.bestGenAmp)
-		_levels[id] = {current: _baseline.pps.sub(_without[id])}
+		_without[id] = IncomeModel.reward_rate(_baseline) if current == 0 else _model.aggregate(rates, _baseline.bestGenAmp)
+		_levels[id] = {current: _online_gain(IncomeModel.reward_rate(_baseline).sub(_without[id]))}
 	if not _levels[id].has(level):
 		rates[id] = _model.generator_rate(_state, id, level, _projection.factors)
 		var total := _model.aggregate(rates, _baseline.bestGenAmp)
 		# Retain only the current level and last requested projection per item.
-		_levels[id] = {current: _levels[id][current], level: total.sub(_without[id])}
+		_levels[id] = {current: _levels[id][current], level: _online_gain(total.sub(_without[id]))}
 	return _levels[id][level]
+
+
+func _online_gain(delta: Big) -> Big:
+	var factor := SkinPerks.multiplier(_state.get("skinPerk", ""), "idle")
+	return delta if factor == 1.0 else delta.mul(factor)
 
 
 func generator_pps(id: String, level: int, now: int) -> Big:

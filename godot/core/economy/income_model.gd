@@ -123,6 +123,12 @@ func _idle(state: Dictionary, totals: Dictionary, global: Big, combo: float, fre
 	return pps
 
 
+## Time-equivalent prizes, offline rewards and the prestige starter grant
+## use the underlying production rate. Only live generators get an idle perk.
+static func reward_rate(production: Dictionary) -> Big:
+	return Big.of(production.get("basePps", production.pps))
+
+
 func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = false,
 		tap_state: String = "idle", projection: Dictionary = {}, unchanged_pps: Big = null) -> Dictionary:
 	var fx := _effects(state)
@@ -174,7 +180,7 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 	if tap_state == "overdrive":
 		critical += fx.get("overdrive_crit", 0.0)
 	var splash: float = fx.get("splash_power", 0.0)
-	return {
+	var result := {
 		"tapPower": tap, "pps": pps, "parts": parts,
 		"critChance": minf(tuning.maxCritChance, chance), "critMultiplier": critical,
 		"comboMax": maxf(tuning.minComboCap, config.comboMaxBase + fx.get("combo_max", 0.0)),
@@ -194,3 +200,15 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 		"bestGenAmp": fx.get("best_gen_amp", 0.0), "goldenFrenzySec": fx.get("golden_frenzy", 0.0),
 		"overdriveCritBonus": fx.get("overdrive_crit", 0.0), "comboGenBonus": fx.get("combo_gen", 0.0)
 	}
+	# Finish all cross-source derivations first (notably tap_from_pps).
+	var profile: String = state.get("skinPerk", "")
+	if not profile.is_empty():
+		var tap_factor := SkinPerks.multiplier(profile, "tap")
+		var idle_factor := SkinPerks.multiplier(profile, "idle")
+		if tap_factor != 1.0:
+			result.baseTapPower = tap
+			result.tapPower = tap.mul(tap_factor)
+		if idle_factor != 1.0:
+			result.basePps = pps
+			result.pps = pps.mul(idle_factor)
+	return result

@@ -16,7 +16,12 @@ static func stage(state: Dictionary, now_ms: int, production: Dictionary) -> int
 	var cap := minf(policy.maximumCapHours,
 		catalog.ECONOMY.offlineCapHoursBase + production.offlineCapHoursBonus)
 	var capped := mini(away, int(cap * 3_600_000))
-	var earned := Big.of(production.pps).mul(capped / 1000.0)
+	var earned := IncomeModel.reward_rate(production).mul(capped / 1000.0)
+	# The persisted selection belongs to the session that just ended.
+	# Snapshot the credit once, before a player can change the profile.
+	var factor := SkinPerks.multiplier(state.get("skinPerk", ""), "offline")
+	if factor != 1.0:
+		earned = earned.mul(factor)
 	if earned.gt(0):
 		state.offlineReward = {"awayMs": capped, "earned": earned.data()}
 		if Big.of(production.pps).gt(state.highestPPS):
