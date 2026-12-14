@@ -138,9 +138,12 @@ func _gui_input(event: InputEvent) -> void:
 func _bounce(result: Dictionary) -> void:
 	if game.save.settings.reducedMotion: return
 	if squish: squish.kill()
-	character.scale = Vector2(1.075,0.90)
+	# Preserve the rhythm at high CPS without snapping the entire aura up and down.
+	var pressure := smoothstep(2.0,9.0,float(game.economy.instant_cps))
+	var travel := lerpf(.075,.019,pressure)
+	character.scale = Vector2(1.0+travel*.78,1.0-travel)
 	squish = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	squish.tween_property(character,"scale",Vector2.ONE,0.21)
+	squish.tween_property(character,"scale",Vector2.ONE,lerpf(.21,.105,pressure))
 	_show_gain(result.gained, result.crit)
 
 func _show_gain(gain: Big, critical: bool) -> void:
