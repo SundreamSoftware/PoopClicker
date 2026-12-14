@@ -8,6 +8,8 @@ var failures := 0
 
 func _initialize() -> void:
 	_thresholds()
+	_gain_curve()
+	_saved_progress()
 	_world_income()
 	_goals()
 	_starter()
@@ -33,11 +35,11 @@ func _thresholds() -> void:
 		if i < 25:
 			_check(need.cmp(25000 * (1 << i)) == 0, label + " exact doubling")
 		elif i < 100:
-			_check(is_equal_approx(need.div(prior).num(), 1.5), label + " post-throne")
+			_check(is_equal_approx(need.div(prior).num(), 1.35), label + " post-throne")
 		elif i < 250:
 			_check(is_equal_approx(need.div(prior).num(), 1.02), label + " post-coronation")
 		else:
-			var base := 25000.0 * (1 << 24) * pow(1.5, 75) * pow(1.02, 150)
+			var base := 25000.0 * (1 << 24) * pow(1.35, 75) * pow(1.02, 150)
 			_check(is_equal_approx(need.sub(prior).num(), base * 0.02), label + " linear tail")
 		save.runPPEarned = need.mul(0.99999).data()
 		_check(not eco.flush_preview(NOW).canFlush and not eco.flush(NOW), label + " below goal")
@@ -53,8 +55,63 @@ func _thresholds() -> void:
 	var far := eco.flush_requirement()
 	_check(far.gt(prior) and far.e < Big.MAX_EXPONENT and is_finite(far.num()), "finite tail")
 	save.runPPEarned = Big.of("1e50000").data()
-	_check(eco.flush_preview(NOW).canFlush and eco.flush_preview(NOW).flushPowerGain == IncomeModel.FP_LIMIT,
-			"FP saturates even at a far-future threshold")
+	var preview := eco.flush_preview(NOW)
+	_check(preview.canFlush and preview.flushPowerGain == 1_735_292, "far-future logarithmic award")
+
+
+func _gain_curve() -> void:
+	var save := SaveSchema.fresh(NOW)
+	var eco := Economy.new(save, GameCatalog.load_data())
+	var day := Time.get_date_string_from_unix_time(NOW / 1000)
+	# Independent decimal reference values: surplus, ordinary FP, first UTC Flush.
+	for row: Array in [
+		[1, 10, 12], [4, 15, 18], [99, 45, 56], [100, 45, 56], [100.01, 45, 56],
+		[102, 46, 57], [125, 49, 61], [400, 66, 82], [1000, 80, 100],
+		["1e305", 10_569, 13_211], ["1e309", 10_708, 13_385], ["1e50000", 1_736_575, 2_170_718]
+	]:
+		save.runPPEarned = eco.flush_requirement().mul(row[0]).data()
+		save.firstFlushOfDayClaimedDate = day
+		var regular := eco.flush_preview(NOW)
+		var first := eco.flush_preview(NOW + 86_400_000)
+		_check(regular.flushPowerGain == row[1] and not regular.firstFlushBonusApplied, "FP at %s×" % row[0])
+		_check(first.flushPowerGain == row[2] and first.firstFlushBonusApplied, "daily FP at %s×" % row[0])
+	save.runPPEarned = Big.new(1.0, Big.MAX_EXPONENT).data()
+	_check(eco.flush_preview(NOW).flushPowerGain == 34_731_986_725.0, "max decimal order stays finite")
+	save.flushPower = IncomeModel.FP_LIMIT
+	_check(eco.flush_preview(NOW).newFlushPower == IncomeModel.FP_LIMIT, "existing FP cap retained")
+	# Replay the two largest early jumps from the 1.2.1 bulk purchase trace.
+	for row: Array in [[8, "1.4426409687206025e15", 266], [15, "1.159104e25", 537]]:
+		save.flushCount = row[0]
+		save.flushPower = 123.0
+		save.runPPEarned = Big.of(row[1]).data()
+		var offer := eco.flush_preview(NOW)
+		_check(offer.flushPowerGain == row[2], "bulk run at Flush %d" % (row[0] + 1))
+		_check(eco.flush(NOW) and save.flushPower == 123.0 + row[2], "award matches preview")
+
+
+func _saved_progress() -> void:
+	var previous := SaveSchema.fresh(NOW)
+	for key: String in SaveSchema.PERK_FIELDS:
+		previous.erase(key)
+	previous.flushCount = 25
+	previous.flushPower = 2_142_810.0
+	previous.gtp = 305
+	previous.ownedSkins.append("king_poop")
+	previous.runPPEarned = Big.of(600_000_000_000).data()
+	var save := SaveMigration.decode(previous, NOW)
+	_check(not save.is_empty() and save.flushPower == previous.flushPower and save.gtp == 305,
+			"earned FP and GTP survive an update")
+	if save.is_empty():
+		return
+	var eco := Economy.new(save, GameCatalog.load_data())
+	_check(eco.flush_requirement().cmp(566_231_040_000) == 0, "lower threshold on the 26th Flush")
+	_check(eco.flush_preview(NOW).canFlush and save.flushCount == 25, "no automatic reset on load")
+	var control := save.duplicate(true)
+	var plain := Economy.new(control, GameCatalog.load_data())
+	_check(plain.flush(NOW) and SkinPerks.select(save, "idle"), "neutral and idle profiles")
+	_check(eco.flush(NOW) and save.flushPower == previous.flushPower + 12, "only new FP follow new rule")
+	_check(Big.of(save.currentPP).cmp(control.currentPP) == 0 and eco.production(NOW).pps.gt(plain.production(NOW).pps),
+			"an idle perk boosts live production without inflating starter PP")
 
 
 func _world_income() -> void:

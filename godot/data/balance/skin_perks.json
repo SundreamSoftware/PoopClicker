@@ -1,0 +1,85 @@
+{
+  "profiles": {
+    "tap": {
+      "tap": 1.05
+    },
+    "idle": {
+      "idle": 1.03
+    },
+    "offline": {
+      "offline": 1.04
+    },
+    "event": {
+      "event": 1.04
+    },
+    "hybrid": {
+      "tap": 1.025,
+      "idle": 1.015
+    },
+    "shift": {
+      "idle": 1.015,
+      "offline": 1.02
+    }
+  },
+  "skins": {
+    "classic_poop": "",
+    "corny_poop": "tap",
+    "coffee_poop": "tap",
+    "burrito_poop": "hybrid",
+    "taco_poop": "tap",
+    "office_poop": "idle",
+    "gamer_poop": "event",
+    "construction_poop": "idle",
+    "chef_poop": "hybrid",
+    "doctor_poop": "shift",
+    "cactus_poop": "offline",
+    "cowboy_poop": "tap",
+    "pirate_poop": "event",
+    "rainbow_poop": "event",
+    "disco_poop": "event",
+    "ghost_poop": "offline",
+    "zombie_poop": "shift",
+    "vampire_poop": "offline",
+    "pumpkin_poop": "event",
+    "santa_poop": "offline",
+    "unicorn_poop": "event",
+    "alien_poop": "shift",
+    "astronaut_poop": "offline",
+    "viking_poop": "tap",
+    "samurai_poop": "hybrid",
+    "knight_poop": "idle",
+    "wizard_poop": "event",
+    "devil_poop": "tap",
+    "angel_poop": "offline",
+    "diamond_poop": "idle",
+    "cyber_poop": "hybrid",
+    "pixel_poop": "idle",
+    "glitch_poop": "event",
+    "nuclear_poop": "idle",
+    "king_poop": "idle",
+    "black_hole_poop": "offline",
+    "holographic_poop": "hybrid",
+    "time_traveller_poop": "offline",
+    "multiverse_poop": "hybrid",
+    "void_poop": "shift",
+    "developer_poop": "idle",
+    "ceo_poop": "shift",
+    "404_poop": "offline",
+    "schrodingers_poop": "shift",
+    "the_final_poop": "hybrid",
+    "toilet_tycoon": "",
+    "wood": "hybrid",
+    "stone": "idle",
+    "pink": "event",
+    "ooze": "shift",
+    "lava": "tap",
+    "cosmic": "event",
+    "obsidian": "shift",
+    "gold": "idle",
+    "pearl": "offline",
+    "emerald": "idle",
+    "rainbow": "event",
+    "strawberry_jam": "offline",
+    "black_crystal": "shift"
+  }
+}

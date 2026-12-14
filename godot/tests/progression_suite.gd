@@ -63,15 +63,24 @@ func _calendar_reference() -> void:
 		for i: int in rerolled.size():
 			_expect(rerolled[i].templateId == row.rerolled[i], "TS reroll %d / %s / %d" % [row.now, row.pps, i])
 	_load(SaveSchema.fresh(_start), _start)
+	# TS stores cumulative totals. Apply the rate to each grant independently.
+	var previous_total := 0
+	var balance := 0
 	for i: int in REFERENCE.data.streak.size():
 		var reference: Array = REFERENCE.data.streak[i]
+		balance += _free_gtp(int(reference[3]) - previous_total)
+		previous_total = int(reference[3])
 		var now := _start + i * DAY
 		_expect(_progress.act("streak", "", now, _prod), "claim day %d" % i)
 		_expect(not _progress.act("streak", "", now, _prod), "reject duplicate streak")
 		_expect(_state.dailyStreak == reference[0] and _state.dailyStreakCycle == reference[1]
-			and _state.streakSaverCharges == reference[2] and _state.gtp == reference[3],
+			and _state.streakSaverCharges == reference[2] and _state.gtp == balance,
 			"TS streak and saver payout day %d" % i)
 	_expect(not _progress.act("streak", "", _start, _prod), "streak clock rollback")
+
+# Independent oracle for the 1.3.0 adjustment to legacy reward vectors.
+static func _free_gtp(base: int) -> int:
+	return maxi(1, floori((base * 65.0 + 50.0) / 100.0)) if base > 0 else 0
 
 func _calendar_integrations() -> void:
 	_load(SaveSchema.fresh(_start), _start)
@@ -94,10 +103,11 @@ func _calendar_integrations() -> void:
 		_progress.progress(task.metric, task.target)
 	_expect(_progress.next_goals(_start)[0].kind == "claim", "claim is top goal")
 	_expect(_progress.act("daily", "0", _start, _prod), "claim completed")
+	_expect(_state.gtp == 5, "daily challenge 8 base grants 5")
 	_expect(not _progress.act("daily", "0", _start, _prod), "reject duplicate daily")
 	_expect(not _progress.act("daily_chest", "", _start, _prod), "chest needs three")
 	_progress.tick(_start + DAY, 100, 0, _prod)
-	_expect(_state.gtp == 81 and _state.dailyChallengesCompletedTotal == 3, "auto-settle 8+10+18+45")
+	_expect(_state.gtp == 53 and _state.dailyChallengesCompletedTotal == 3, "auto-settle 5+7+12+29")
 	_expect(_state.activeBoosts.size() == 1 and _state.activeBoosts[0].expiresAt == _start + DAY + 600000,
 		"event challenge boost expiry")
 	_expect(_state.dailyRerollsUsed == 0 and not _state.dailyChestClaimed, "daily reset")
@@ -124,6 +134,7 @@ func _missions() -> void:
 		_economy.tap(_start + i)
 		_progress.tap(_start + i, _prod)
 	_expect(_progress.urgent_save and _progress.act("mission", "taps_50", _start, _prod), "mission from economy signals")
+	_expect(_state.gtp == 1 and _state.sessionMissions.dailyClaimedGtp == 2, "mission credits and cap units")
 	_restart(_start + 500)
 	_expect(not _progress.act("mission", "taps_50", _start, _prod), "already claimed after reload")
 	for i: int in 3:
@@ -133,7 +144,7 @@ func _missions() -> void:
 		for task: Dictionary in _state.sessionMissions.missions:
 			_progress.progress(task.metric, task.target)
 			_progress.act("mission", task.id, _start + 1000, _prod)
-	_expect(_state.gtp == 20 and _state.sessionMissions.dailyClaimedGtp == 20, "UTC session cap")
+	_expect(_state.gtp == 12 and _state.sessionMissions.dailyClaimedGtp == 20, "UTC session cap")
 	_progress.bootstrap(_start + DAY)
 	_expect(_state.sessionMissions.dailyClaimedGtp == 0, "new mission budget")
 
@@ -162,8 +173,9 @@ func _trials() -> void:
 		_expect(run.phase == "finished" and run.score == row.score and run.rewardTier == row.rewardTier
 			and is_equal_approx(run.peakCombo, row.peakCombo), "TS trial at %d ms intervals" % row.gap)
 		_expect(_state.tapCount == 0 and Big.of(_state.currentPP).m == 0, "isolated trial")
+		_expect(run.gtpReward == _free_gtp(row.gtpReward), "adjusted trial tier payout")
 		_restart(_start + 64000)
-		_expect(_progress.act("dump_claim", "", _start + 64000, _prod) and _state.gtp == row.gtpReward, "TS tier grant")
+		_expect(_progress.act("dump_claim", "", _start + 64000, _prod) and _state.gtp == _free_gtp(row.gtpReward), "adjusted TS tier grant")
 		_expect(not _progress.act("dump_claim", "", _start + 64000, _prod), "no duplicate award")
 		_expect(not _progress.can_start_dump(_start + 70000), "one attempt per day")
 		_expect(_progress.can_start_dump(_start + DAY), "next day")
@@ -217,8 +229,8 @@ func _event_rewards() -> void:
 		var expected: float = row.pp + (pickups * 40 * _prod.tapPower.num() if row.id == "golden_rain" else 0)
 		_expect(_state.activeEvent == null and _state.eventCompletions.get(row.id, 0) == 1,
 			"completed event " + row.id)
-		_expect(_state.gtp == row.gtp and is_equal_approx(Big.of(_state.currentPP).num(), expected),
-			"TS event reward %s / %d" % [row.id, row.flushCount])
+		_expect(_state.gtp == _free_gtp(row.gtp) and is_equal_approx(Big.of(_state.currentPP).num(), expected),
+			"adjusted TS event reward %s / %d" % [row.id, row.flushCount])
 		_expect(_state.nextGoldenPoopAt >= run.endsAt and _state.nextRandomEventAt >= run.endsAt,
 			"reschedule both lanes")
 		_expect(_state.sessionMissions.missions[2].progress == 1, "event mission")
@@ -272,7 +284,7 @@ func _event_transitions() -> void:
 	_expect(_state.goldenPoopsCaught == 30 and _state.activeEvent.targets.is_empty(), "thirty spawns max")
 	_expect(is_equal_approx(Big.of(_state.currentPP).num(), 1200), "forty taps per target")
 	_progress.tick(_start + 15000, 100, 0, _prod)
-	_expect(_state.gtp == 15, "shower result once at end")
+	_expect(_state.gtp == 10, "shower result once at end")
 	_progress.spawn_event("golden_rain", _start + 16000)
 	_progress.tick(_start + 30900, 100, 0, _prod)
 	_progress.tick(_start + 31001, 101, 0, _prod)
@@ -307,7 +319,12 @@ func _collections() -> void:
 	_state.gtp = 25
 	_expect(_progress.act("buy_skin", "coffee_poop", _start, _prod), "skin purchase")
 	_expect(_state.gtp == 0 and _state.ownedSkins.has("wood"), "P4 alias")
-	_expect(_progress.act("equip", "coffee_poop", _start, _prod) and _progress.skin_status("wood") == "equipped", "equip alias")
+	_expect(_progress.act("equip", "coffee_poop", _start, _prod)
+		and _progress.skin_status("coffee_poop") == "equipped"
+		and _progress.skin_status("wood") == "owned", "equip coffee only")
+	_expect(_progress.act("equip", "wood", _start, _prod)
+		and _progress.skin_status("wood") == "equipped"
+		and _progress.skin_status("coffee_poop") == "owned", "equip wood only")
 	_expect(not _progress.act("world", "office_toilet", _start, _prod), "world lock")
 	_state.tapCount = 1000
 	_state.sessionTapCount = 1000
@@ -317,7 +334,7 @@ func _collections() -> void:
 	_expect(_progress.next_goals(_start)[0].kind == "milestone", "nearby generator milestone")
 	_expect(_state.ownedSkins.has("corny_poop") and _state.ownedSkins.has("vampire_poop"), "automatic skins")
 	_expect(_progress.act("achievement", "taps_100", _start, _prod), "claim achievement")
-	_expect(not _progress.act("achievement", "taps_100", _start, _prod) and _state.gtp == 5, "reward once")
+	_expect(not _progress.act("achievement", "taps_100", _start, _prod) and _state.gtp == 3, "reward once")
 	_progress.act("equip", "corny_poop", _start, _prod)
 	_economy.credit(Big.of(25000))
 	_economy.flush(_start)

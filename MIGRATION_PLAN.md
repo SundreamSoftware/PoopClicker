@@ -1,5 +1,17 @@
 # Poop Clicker migration
 
+## Balancing and skin perks in 1.3.0
+
+This release follows the original migration and keeps its checklist denominator unchanged. The [verification record](MIGRATION_REPORT.md) covers the four delivered items below.
+
+| Item | Status |
+| --- | --- |
+| Apply a single conversion to free GTP, including previews and saved claims | Verified locally |
+| Taper new FP and adjust requirements after the 25th Flush | Verified locally |
+| Preserve existing inventories and support one independent, optional skin perk | Verified locally |
+| Check PL/EN at phone and desktop sizes and compare campaign pacing | Verified in Godot simulations and rendered windows |
+| Validate pacing with human players and on physical phones | Open |
+
 ## First bathroom in 1.2.1
 
 The native game uses the existing first-room task count to select three paintings. The original remains until two objectives are complete. A clean daylight scene appears at two and an emerald finish appears at three. The first room suppresses extra art layers, including equipped decorations. Other rooms, ownership, balance and the save format remain unchanged. The map and renovation panels use the current finish name.

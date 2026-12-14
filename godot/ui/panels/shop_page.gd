@@ -316,7 +316,7 @@ func _update_odds(tier: String) -> void:
 		match option.kind:
 			"gtp": reward = "%d GTP" % option.gtp
 			"pp_minutes", "combo":
-				var amount := ChestInventory.production_reward(game.production.pps, option.ppMinutes)
+				var amount := ChestInventory.production_reward(IncomeModel.reward_rate(game.production), option.ppMinutes)
 				var converted := tr("VAULT_saved") % option.ppMinutes
 				if amount.m > 0:
 					converted = "%d min ≈ %s PP" % [option.ppMinutes, amount.fmt()]
@@ -346,7 +346,7 @@ func _fingerprint() -> int:
 			var unlocked := 0
 			for gen: Dictionary in data.GENERATORS:
 				unlocked += int(eco.unlocked(gen.id))
-			return hash([save.generators, save.purchasedRunUpgrades, save.flushCount, save.unlockedWorlds, save.royalFlushLevels, save.activeBoosts, save.buyMultiplierIndex, unlocked])
+			return hash([save.generators, save.purchasedRunUpgrades, save.flushCount, save.unlockedWorlds, save.royalFlushLevels, save.activeBoosts, save.buyMultiplierIndex, save.skinPerk, unlocked])
 	return 0
 
 

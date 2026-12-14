@@ -168,6 +168,7 @@ func spawn(id: String, now: int, wait_for_reveal: bool = false) -> bool:
 	if _save.flushCount < definition.minFlushCount:
 		return false
 	var run := _runtime(definition, now)
+	run.skinPerk = _save.get("skinPerk", "")
 	if wait_for_reveal or not field_available:
 		run.fieldCoveredAt = now
 	else:
@@ -251,7 +252,8 @@ func catch_target(id: String, now: int, prod: Dictionary) -> bool:
 		_save.lastGoldenPoopAt = now
 		_economy.extend_frenzy(now)
 		if run.type == "golden_rain":
-			var payout: Big = prod.tapPower.mul(_shower.catchTapMultiplier)
+			var tap: Big = prod.get("baseTapPower", prod.tapPower)
+			var payout := tap.mul(_shower.catchTapMultiplier)
 			_economy.credit(payout)
 			# Receipt only. Already paid pickups are never credited on resolution.
 			run.caughtPP = Big.of(run.get("caughtPP", 0)).add(payout).data()
@@ -308,8 +310,12 @@ func _finish(run: Dictionary, success: bool, now: int, prod: Dictionary) -> void
 			# One cumulative payout. Earlier catches were already credited separately.
 			percent = rain_percent(run.caughtCount, run.get("legacyPayout", false))
 			multiplier *= percent * 0.01
-		pp = prod.pps.mul(row.rewardPpMinutes * 60).mul(multiplier)
-		gtp = floori(row.rewardGtp * multiplier)
+		pp = IncomeModel.reward_rate(prod).mul(row.rewardPpMinutes * 60).mul(multiplier)
+		# A change of appearance or perk mid-event must not reprice its prize.
+		var factor := SkinPerks.multiplier(run.get("skinPerk", ""), "event")
+		if factor != 1.0:
+			pp = pp.mul(factor)
+		gtp = GtpBalance.reward(floori(row.rewardGtp * multiplier))
 		_economy.credit(pp)
 		_save.gtp += gtp
 		_save.eventsCompleted += 1

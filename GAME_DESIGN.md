@@ -35,12 +35,12 @@ All calendar boundaries use UTC. Local time zones and daylight saving do not aff
 
 | Activity | Rules and reward |
 | --- | --- |
-| Daily challenges | Activity, economy and event slots grant 8, 10 and 18 GTP. The event slot adds 2× tap and 1.5× idle for 10 minutes. A supported reward grant can replace one unfinished challenge per UTC day. A delayed grant must still match the active day and unfinished task. |
-| Daily Toilet Chest | Claim all three tasks to earn 40 GTP plus 5 per streak cycle. Completed but unclaimed tasks and an eligible chest settle before replacement at rollover. |
-| Streak | Days 1–7 start at 5, 8, 0, 12, 0, 20 and 50 GTP, floored after a 15% increase per additional cycle up to cycle 5. Day 3 grants 2× tap for 15 minutes. Day 5 adds 15 GTP after scaling. Day 7 adds one saver up to two. |
+| Daily challenges | Activity, economy and event slots pay 5, 7 and 12 GTP. The event slot adds 2× tap and 1.5× idle for 10 minutes. A supported reward grant can replace one unfinished challenge per UTC day. A delayed grant must still match the active day and unfinished task. |
+| Daily Toilet Chest | Claim all three tasks to earn the converted value of 40 + 5 per streak cycle. Completed but unclaimed tasks and an eligible chest settle before replacement at rollover. |
+| Streak | Days 1–7 start at 5, 8, 0, 12, 0, 20 and 50 GTP, floored after a 15% increase per additional cycle up to cycle 5. Day 3 grants 2× tap for 15 minutes. Day 5 adds 15 after scaling. Apply the [free GTP conversion](ECONOMY.md#free-gtp) once to the total. Day 7 adds one saver up to two. |
 | Missed days | A single missed day consumes an available saver. A longer gap or missing saver resets the day to 1 without advancing the cycle. |
 | Bathroom Break | One charge every four hours, up to two plus the paid bonus. Spend a charge on 15 minutes of current PPS or 2× tap for 10 minutes. Excess complete intervals are discarded in one step so repeated claims cannot bypass capacity after a long absence. |
-| Session missions | Make 50 taps, land three critical taps and finish an event for 2, 3 and 5 GTP. A new session resets mission progress. Same-day awards remain capped at 20 GTP in total. |
+| Session missions | Make 50 taps, land three critical taps and finish an event for 1, 2 and 3 GTP. A new session resets mission progress. The three actions consume 2, 3 and 5 points of the daily 20-point quota. |
 | Next goals | Up to three priorities, ordered by available claims, daily tasks, nearby generator milestones, Flush readiness, upcoming worlds, upgrades and prestige milestones. |
 
 ### Daily Dump
@@ -50,12 +50,12 @@ An attempt consumes the current UTC day at start. Three seconds of countdown pre
 | Score | Tier | GTP |
 | ---: | --- | ---: |
 | 0–59 | None | 0 |
-| 60–119 | Bronze | 8 |
-| 120–179 | Silver | 15 |
-| 180–239 | Gold | 25 |
-| 240+ | Diamond | 40 |
+| 60–119 | Bronze | 5 |
+| 120–179 | Silver | 10 |
+| 180–239 | Gold | 16 |
+| 240+ | Diamond | 26 |
 
-Countdown, running and finished states can be restored on the same UTC day. Abandoning consumes the attempt without a payout. The deadline remains anchored to the original countdown. A trial still running in the foreground at midnight can finish normally. Reloading a previous day's attempt clears it under the legacy rollover rule.
+Countdown, running and finished states can be restored on the same UTC day. Abandoning consumes the attempt without a payout. The deadline remains anchored to the original countdown. A trial still running in the foreground at midnight can finish normally. Reloading an unfinished attempt from a previous day clears it. Completed unclaimed awards remain available before the next attempt.
 
 A claim records the result once, including lifetime and ISO-week best scores. The weekly grade is a deterministic local estimate based on score and a small week-dependent adjustment. No other players or server rankings are used.
 
@@ -70,7 +70,7 @@ The executable baseline has **four** active definitions. The historical nine-eve
 | Plumber Inspection | 1 Flush | 12 s | Maintain 4–6 rolling CPS for at least 55% of the event | 12 | 4 min PPS |
 | Mega Clog | 3 Flushes | 25 s | Make 120 taps across three phases | 20 | 10 min PPS |
 
-Event rewards multiply by `1 + event reward upgrades + highest unlocked event milestone bonus`. Only the GTP payout rounds down. Each shower catch separately grants 40 times tap power. Up to three targets can be live at once. Empty slots refill until the deadline or spawn cap. Falling leftovers remain catchable until they pass the lower boundary. Rain awards 25%, 50%, 75% or 100% of the final bonus at the four thresholds. The single golden target exits through the bottom of the field at expiry. Its gaze tracking and facial reactions respect reduced motion. The native save keeps positions and birth times, preserving remaining trajectories after a restart.
+Event rewards multiply by `1 + event reward upgrades + highest unlocked event milestone bonus`. Floor the resulting GTP and then apply the free GTP conversion. With no upgrades the four full payouts are 3, 10, 8 and 13 GTP. Each shower catch separately grants 40 times pre-perk tap power. Up to three targets can be live at once. Empty slots refill until the deadline or spawn cap. Falling leftovers remain catchable until they pass the lower boundary. Rain awards 25%, 50%, 75% or 100% of the final bonus at the four thresholds. The single golden target exits through the bottom of the field at expiry. Its gaze tracking and facial reactions respect reduced motion. The native save keeps positions and birth times, preserving remaining trajectories after a restart.
 
 The original scheduler ignores the computed `goldenChanceBonus`. The two Royal Flush nodes that contribute to it retain their prerequisite and stat behavior. Any change to golden spawn odds requires a separate balance decision.
 
@@ -99,7 +99,7 @@ The old store prices of 8, 20 and 45 GTP remain in the reference catalog. Sales 
 | 2× idle for five minutes | 8% |
 | Golden Poop Shower | 4% |
 
-The collection includes 59 gameplay skin IDs sharing 15 P4 materials and 12 worlds sharing 10 backdrops. Material aliases preserve purchases and earned costumes. Equipping the legacy Corny Poop ID matters for its hidden Flush achievement. Selecting a world changes local goals and visuals. Production uses the best unlocked bonus once.
+Collection → Perks allows a single optional [income profile](ECONOMY.md#skin-perks). Changing appearance never selects a perk. The collection includes 59 gameplay skin IDs sharing 15 P4 materials and 12 worlds sharing 10 backdrops. Material aliases preserve purchases and earned costumes. Equipping the legacy Corny Poop ID matters for its hidden Flush achievement. Selecting a world changes local goals and visuals. Production uses the best unlocked bonus once.
 
 Achievement progress is monotonic. Completion can unlock a costume immediately. The GTP claim is a separate, once-only action. Hidden achievements are revealed upon completion. The collection percentage is the floored mean of skin, world, completed event type, currently owned generator type and achievement fractions. An ordinary Flush can lower that live percentage while achievement progress retains its high-water mark. The final Museum of Swirl achievement can complete once all other achievements and all four other categories are complete. This breaks the original circular requirement without shifting partial thresholds.
 

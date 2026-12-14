@@ -70,10 +70,10 @@ func _rain() -> void:
 	_check(field.catch_ids[1] == survivor, "a catch does not move the other targets")
 	_reload(0)
 	_tick(17_000)
-	_check(game.save.activeEvent == null and game.save.gtp == 3 and Big.of(game.save.currentPP).num() == 40,
+	_check(game.save.activeEvent == null and game.save.gtp == 2 and Big.of(game.save.currentPP).num() == 40,
 		"single rain reward")
-	_check("+40 PP" in field.event_result("golden_rain", true, 3, Big.new()),
-		"rain receipt includes pickups after restore")
+	var receipt := field.event_result("golden_rain", true, game.save.gtp, Big.new())
+	_check("+40 PP" in receipt and "+2 GTP" in receipt, "rain receipt includes both rewards after restore")
 
 func _single() -> void:
 	for fps: int in [30, 60]:
@@ -137,7 +137,7 @@ func _single_restore() -> void:
 	var id: String = game.save.activeEvent.targets[0].id
 	_check(game.progress.events.catch_target(id, game.now, game.production), "last visible millisecond")
 	_check(not game.progress.events.catch_target(id, game.now, game.production)
-		and game.save.gtp == 5 and game.save.goldenPoopsCaught == 1, "single pays once")
+		and game.save.gtp == 3 and game.save.goldenPoopsCaught == 1, "single pays once")
 
 func _rain_steps() -> void:
 	for count: int in [0,1,4,5,11,12,19,20,30]:
@@ -157,7 +157,8 @@ func _rain_steps() -> void:
 			var expected := "%d/%d" % [count, goal[step]]
 			_check(expected in field.event_label.text and "%" in field.event_label.text, "next step " + locale)
 		_tick(20_000)
-		_check(game.save.gtp == floori(15 * step / 4.0), "rain GTP floor " + str(count))
+		# Floor [0, 3, 7, 11, 15] first, then round each tier at 65%.
+		_check(game.save.gtp == [0, 2, 5, 7, 10][step], "rain GTP floor " + str(count))
 		var expected_pp: Big = game.production.pps.mul(30 * step).add(game.production.tapPower.mul(40 * count))
 		_check(is_equal_approx(Big.of(game.save.currentPP).num(), expected_pp.num()),
 			"pickups plus one tier " + str(count))
@@ -168,7 +169,7 @@ func _rain_steps() -> void:
 	var legacy_id: String = game.save.activeEvent.targets[0].id
 	_check(game.progress.events.catch_target(legacy_id, game.now, game.production), "old rain pickup")
 	_tick(20_000)
-	_check(game.save.gtp == 15, "grandfather an in-progress legacy rain")
+	_check(game.save.gtp == 10, "grandfather an in-progress legacy rain")
 
 func _geometry() -> void:
 	for extent: Vector2 in [Vector2(340,288),Vector2(384,568),Vector2(700,544)]:
@@ -215,7 +216,7 @@ func _inspection() -> void:
 	_tick(6600, 5)
 	_check("55%" in field.event_label.text, "success threshold visible")
 	_tick(5400, 0)
-	_check(game.save.gtp == 12, "exact threshold still pays")
+	_check(game.save.gtp == 8, "exact threshold still pays")
 
 func _run() -> void:
 	_load(SaveSchema.fresh(START), START)

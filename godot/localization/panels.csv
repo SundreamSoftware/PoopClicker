@@ -169,7 +169,32 @@ P_worlds,Worlds,Światy
 P_events,Events,Wydarzenia
 P_awards,Awards,Osiągnięcia
 P_less,Hide costumes,Ukryj kostiumy
-P_costumes,Show extra costumes,Pokaż dodatkowe kostiumy
+P_costumes,Costumes +%d,Kostiumy +%d
+P_skin_owned,Owned,Posiadane
+P_skin_filter,Filter skins,Filtruj skórki
+P_skin_empty,No matching skins.,Brak pasujących skórek.
+P_perks,Perks,Premie
+P_perk_tap,Tapping,Klikanie
+P_perk_idle,Production,Produkcja
+P_perk_offline,Return,Powrót
+P_perk_event,Events,Wydarzenia
+P_perk_hybrid,Mixed,Praca mieszana
+P_perk_shift,Shift,Dyżur
+P_gain_tap,+%s PP per tap,+%s PP za klik
+P_gain_idle,+%s PP/s,+%s PP/s
+P_gain_offline,+%s offline PP,+%s PP offline
+P_gain_event,+%s PP on event wins,+%s PP za udane wydarzenia
+P_perk_none,No active perk,Brak premii
+P_perk_active,Active · %s,Aktywna · %s
+P_perk_hint,Choose one perk. Change your look separately.,Wybierz jedną premię. Wygląd zmieniasz oddzielnie.
+P_perk_on,Activate,Włącz
+P_perk_off,Deactivate,Wyłącz
+P_perk_free,Free · %s,Bez GTP · %s
+P_perk_source,From %s,Źródło · %s
+P_perk_cosmetic,Appearance only,Tylko wygląd
+P_perk_duplicate,Unlocked · Look only,Masz premię · Tylko wygląd
+P_perk_unlocked,Unlocked,Odblokowana
+P_perk_equipped,Active,Aktywna
 P_starter,Starter,Początkowa
 P_daily_req,%d / %d daily challenges,Wyzwania dzienne · %d / %d
 P_equipped,Equipped,Wybrana
@@ -231,7 +256,7 @@ P_streak_day,Day %d · Streak savers ×%d,Dzień %d · Ochrona serii ×%d
 P_day,Day %d,Dzień %d
 P_charges,%d / %d charges · +1 every %s h,Ładunki %d / %d · +1 co %s godz.
 P_claim_count,%d / %d claimed,Odebrano %d / %d
-P_mission_cap,%d / %d GTP left today,Do zdobycia dzisiaj %d / %d GTP
+P_mission_cap,%d / %d mission points left today,Do zdobycia dzisiaj %d / %d pkt misji
 P_taps_50,Perform %d taps,Kliknij %d razy
 P_crits_3,Land %d critical taps,Uzyskaj %d kliknięcia krytyczne
 P_events_1,Complete %d event,Ukończ %d wydarzenie

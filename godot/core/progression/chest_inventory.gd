@@ -247,6 +247,7 @@ func odds(tier: String) -> Array[Dictionary]:
 		total += row.weight
 	for row: Dictionary in rows:
 		row.percent = snappedf(100.0 * row.weight / total, 0.1)
+		row.gtp = GtpBalance.reward(row.gtp)
 	return rows
 
 static func production_reward(pps: Big, minutes: int) -> Big:
@@ -267,7 +268,8 @@ func open(tier: String, now: int, prod: Dictionary) -> bool:
 			break
 	if _save.gtp > MAX_COUNTER - reward.gtp:
 		return false
-	if prod.pps.m == 0 and (_vault.bankMinutes > MAX_BANK_MINUTES - reward.ppMinutes \
+	var rate := IncomeModel.reward_rate(prod)
+	if rate.m == 0 and (_vault.bankMinutes > MAX_BANK_MINUTES - reward.ppMinutes \
 			or _vault.bankBoost > MAX_BANK_MINUTES - reward.idleBoostMinutes):
 		return false
 	# Save the reserved event together with the consumed pair, before the reveal.
@@ -276,9 +278,9 @@ func open(tier: String, now: int, prod: Dictionary) -> bool:
 	_save.inventoryChests[tier] -= 1
 	_save.inventoryKeys[tier] -= 1
 	_save.gtp += reward.gtp
-	reward.pp = production_reward(prod.pps, reward.ppMinutes)
+	reward.pp = production_reward(rate, reward.ppMinutes)
 	reward.idleMultiplier = _idle_multiplier if reward.idleBoostMinutes > 0 else 1.0
-	if prod.pps.m == 0 and (reward.ppMinutes > 0 or reward.idleBoostMinutes > 0):
+	if rate.m == 0 and (reward.ppMinutes > 0 or reward.idleBoostMinutes > 0):
 		# A legacy roll retains its value even before the first generator.
 		_vault.bankMinutes += int(reward.ppMinutes)
 		_vault.bankBoost += int(reward.idleBoostMinutes)
@@ -300,10 +302,11 @@ func _apply_boost(now: int, minutes: int) -> void:
 
 
 func claim(prod: Dictionary, now: int) -> bool:
-	if prod.pps.m <= 0 or (_vault.bankMinutes == 0 and _vault.bankBoost == 0):
+	var rate := IncomeModel.reward_rate(prod)
+	if rate.m <= 0 or (_vault.bankMinutes == 0 and _vault.bankBoost == 0):
 		return false
 	if _vault.bankMinutes > 0:
-		_economy.credit(production_reward(prod.pps, _vault.bankMinutes))
+		_economy.credit(production_reward(rate, _vault.bankMinutes))
 		_vault.bankMinutes = 0
 	if _vault.bankBoost > 0:
 		_apply_boost(now, _vault.bankBoost)

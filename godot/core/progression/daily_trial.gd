@@ -55,6 +55,8 @@ func tier(score: int) -> Dictionary:
 
 func can_start(now: int) -> bool:
 	var state: Dictionary = _save.dailyDumpState
+	if state.activeRuntime != null and state.activeRuntime.phase == "finished":
+		return false # Claim the previous prize before starting another run.
 	var today := ChallengeCalendar.date_key(now)
 	if state.lastPlayedDate == null or state.lastPlayedDate < today:
 		return true
@@ -65,13 +67,25 @@ func restore(now: int) -> void:
 	var today := ChallengeCalendar.date_key(now)
 	if state.activeRuntime == null:
 		return
-	if state.rewardClaimed or (state.lastPlayedDate != null and state.lastPlayedDate < today):
+	var finished: bool = state.activeRuntime.phase == "finished"
+	if state.rewardClaimed or (not finished and state.lastPlayedDate != null and state.lastPlayedDate < today):
 		state.activeRuntime = null
 		return
 	if state.lastPlayedDate == null:
 		state.lastPlayedDate = today
+	if finished:
+		_set_reward(state.activeRuntime, true)
+		return
 	state.activeRuntime.merge({"tapTimestamps": [], "rollingCps": 0})
 	tick(now, 0)
+
+func _set_reward(run: Dictionary, preserve_quote: bool) -> void:
+	# A finished pre-1.3 trial already quoted its full reward. Keep it only
+	# when it matches the score and the old catalog exactly.
+	run.rewardTier = tier(run.score).current
+	var raw: int = _config.rewards[run.rewardTier]
+	if not preserve_quote or run.gtpReward != raw:
+		run.gtpReward = GtpBalance.reward(raw)
 
 func start(now: int) -> bool:
 	if not can_start(now):
@@ -110,8 +124,7 @@ func tick(now: int, elapsed: int) -> bool:
 		return false
 	run.phase = "finished"
 	state.lastPlayedDate = ChallengeCalendar.date_key(now)
-	run.rewardTier = tier(run.score).current
-	run.gtpReward = _config.rewards[run.rewardTier]
+	_set_reward(run, false)
 	return true
 
 func tap(now: int) -> bool:
@@ -134,15 +147,15 @@ func claim(now: int) -> bool:
 	if state.activeRuntime == null or state.rewardClaimed or state.activeRuntime.phase != "finished":
 		return false
 	var run: Dictionary = state.activeRuntime
-	var key := week_key(now)
+	_set_reward(run, true)
+	var key := week_key(run.endsAt if run.endsAt > 0 else now)
 	var score: int = run.score
-	var reward_tier: String = tier(score).current
-	_save.gtp += _config.rewards[reward_tier]
+	_save.gtp += run.gtpReward
 	state.weeklyBestScore = maxi(score, state.weeklyBestScore if key == state.weeklyBestWeekKey else 0)
 	state.weeklyBestWeekKey = key
 	state.bestScore = maxi(score, state.bestScore)
 	state.lastScore = score
-	state.lastTier = reward_tier
+	state.lastTier = run.rewardTier
 	state.rewardClaimed = true
 	state.activeRuntime = null
 	return true

@@ -66,3 +66,7 @@ run_engine --script tests/room_campaign.gd
 run_engine --script tests/vault.gd
 run_engine --script tests/room_decor.gd
 run_engine --fixed-fps 60 --script tests/campaign_ui.gd
+run_engine --script tests/gtp_balance.gd
+run_engine --script tests/skin_perks.gd
+run_engine --script tests/perk_income.gd
+run_engine --fixed-fps 60 --script tests/skin_ui.gd

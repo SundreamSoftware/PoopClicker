@@ -23,10 +23,12 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 	var save := SaveSchema.fresh(now_ms)
 	if version >= 3:
 		for key: String in save:
+			if key in SaveSchema.PERK_FIELDS:
+				continue # Optional extension of native v4.
 			if not raw.has(key) and (version >= 4 or key not in SaveSchema.V4_FIELDS):
 				return {}
 	if version < 4:
-		for key: String in SaveSchema.V4_FIELDS:
+		for key: String in SaveSchema.V4_FIELDS + SaveSchema.PERK_FIELDS:
 			data.erase(key)
 	else:
 		if not raw.vault is Dictionary or not ChestInventory.valid(raw.vault):
@@ -72,6 +74,8 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 			if save.flushCount >= room.unlockFlushCount and room.id not in save.unlockedWorlds:
 				save.unlockedWorlds.append(room.id)
 	if not _validate_inventories(save, catalog) or not _validate_progress(save, catalog):
+		return {}
+	if not SkinPerks.restore(save, not data.has("skinMaterialPurchases")):
 		return {}
 	if version < 4:
 		save.legacyFlushCount = save.flushCount
@@ -337,7 +341,7 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		dump.activeRuntime.merge(row, true)
 	if save.activeEvent != null:
 		var event: Dictionary = save.activeEvent
-		var row := {"defId": "", "type": "", "startedAt": 0, "endsAt": 0, "taps": 0, "tapTarget": 0,
+		var row := {"defId": "", "type": "", "skinPerk": "", "startedAt": 0, "endsAt": 0, "taps": 0, "tapTarget": 0,
 			"completed": false, "failed": false, "rewardClaimed": false, "caughtCount": 0,
 			"spawnedCount": 0, "inBandMs": 0, "bandScore": 0.0}
 		if not _apply(row, event) or not _indexed(catalog.EVENTS).has(row.type):
@@ -347,6 +351,8 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		if row.defId != row.type:
 			return false
 		event.merge(row, true)
+		if not SkinPerks.can_use(save, event.skinPerk):
+			event.skinPerk = ""
 		if event.has("legacyPayout") and (row.type != "golden_rain" or not event.legacyPayout is bool):
 			return false
 		if event.has("caughtPP"):

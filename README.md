@@ -11,6 +11,8 @@ godot --path godot
 
 The [renovation campaign](CAMPAIGN.md) adds 36 room objectives, 11 throne parts and 31 cosmetic choices. Open Renovation with R or the task counter next to the playfield. Complete two objectives and meet the Flush requirement to advance. The third objective earns a trophy. A chest is optional.
 
+In **1.3.0**, open Collection → Perks to choose one unlocked bonus or turn it off. Change appearance under Skins without losing the selection. All six profiles have gameplay unlocks. [Economy](ECONOMY.md) lists the new free GTP awards and Flush Power calculation.
+
 The [UX and sound ledger](docs/godot/UX_FIXES.md) covers the preceding playtest. Settings contains the music selector, independent volume controls and reduced motion. The first score is Tiles at Dusk. Still Water is the quieter alternative. The golden Aurora theme unlocks Northern Lights.
 
 The desktop layout keeps the playfield and active panel side by side with navigation on the left. Narrow windows and phones use a bottom bar. During a visit to Quick Shop the existing recommendations retain their positions. Reopen the panel to start with a fresh ranking.

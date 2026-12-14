@@ -150,7 +150,7 @@ func claim(id: String) -> bool:
 	var row: Dictionary = _achievements[id]
 	state.claimed = true
 	state.discovered = true
-	_save.gtp += row.rewardGtp
+	_save.gtp += GtpBalance.reward(row.rewardGtp)
 	if row.has("rewardSkinId"):
 		_grant(row.rewardSkinId)
 	return true
@@ -181,8 +181,7 @@ func _grant_aliases() -> void:
 func skin_status(id: String) -> String:
 	if not _skins.has(id):
 		return "locked"
-	var material: String = _catalog.MATERIAL_BY_SKIN.get(_save.equippedSkinId, "")
-	if _save.equippedSkinId == id or _material_to_skin.get(material) == id:
+	if _save.equippedSkinId == id:
 		return "equipped"
 	if _save.ownedSkins.has(id):
 		return "owned"
@@ -201,6 +200,7 @@ func buy(id: String) -> bool:
 		return false
 	_save.gtp -= unlock.amount
 	_grant(id)
+	SkinPerks.purchased(_save, id)
 	_grant_aliases()
 	_save.tutorialFlags.collection = true
 	return true

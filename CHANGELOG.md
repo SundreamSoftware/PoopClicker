@@ -1,5 +1,12 @@
 # Change log
 
+## 1.3.0 · 2026-12-14
+
+- Reduced free GTP credits by 35% before final integer rounding. Kept saved balances, product grants, refunds and prices intact.
+- Added six optional skin perks, one active slot, filters, free unlock paths and warnings for duplicate effects. Appearance is independent. A costume and its underlying material no longer both appear equipped.
+- Tapered new FP gains beyond 100 times the run requirement and set the threshold growth factor to 1.35 for Flushes 26–100. Existing FP stays in the wallet.
+- Preserved completed Daily Dump prizes across UTC rollover. Fixed wrapping that moved skin purchase buttons on narrow layouts. Added English and Polish UI tests and regressions for save compatibility and award timing.
+
 ## 1.2.1 · 2026-12-14
 
 - Replaced standalone repair overlays in the first bathroom with three aligned paintings. Completing any two tasks restores the room. Three unlock the emerald finish.

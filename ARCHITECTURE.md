@@ -20,8 +20,8 @@ GameSession owns settlement. The modal stack isolates keyboard focus and the pla
 | --- | --- |
 | main/main.gd, main/game_session.gd | Scene lifetime, routing, command validation, service callbacks and durable boundaries |
 | data/game_catalog.tres and game_catalog.gd | Resource holding the JSON source path, shared catalog lookup, artwork resolution and native translation loading |
-| core/economy | Big, production factors, shop quotes, advice, Auto-Buy, tap state and prestige |
-| core/progression | UTC calendar, missions, Daily Dump, events, chest outcomes, collection and goals |
+| core/economy | Big, production factors, shop quotes, advice, Auto-Buy, tap state, free GTP conversion and prestige |
+| core/progression | UTC calendar, missions, Daily Dump, events, chest outcomes, collection, skin perk entitlements and goals |
 | core/persistence | Default schema, import validation, version transitions, checksum, recovery and offline claims |
 | ui, ui/panels | Native theme, responsive layout, pooled floating values, event targets, dialogs and scrollable pages |
 | services/game_audio.gd | Four offset-corrected MP3 variants, bounded voices, priority cues, two initial Ogg scores, an unlockable third score, room ambience and a limited output bus |

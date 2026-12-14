@@ -1,8 +1,9 @@
 {
   "steps": [
     { "throughFlush": 25, "multiplier": 2 },
-    { "throughFlush": 100, "multiplier": 1.5 },
+    { "throughFlush": 100, "multiplier": 1.35 },
     { "throughFlush": 250, "multiplier": 1.02 }
   ],
-  "linearTailPerFlush": 0.02
+  "linearTailPerFlush": 0.02,
+  "gainTaperRatio": 100
 }

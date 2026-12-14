@@ -30,6 +30,18 @@ func requirement() -> Big:
 	return Big.of(base).mul(1.0 + (index - applied) * CURVE.data.linearTailPerFlush)
 
 
+## Keep the original power law through the configured surplus, then follow
+## its tangent in log space so both value and slope match at the transition.
+func _gain_factor(ratio: Big, exponent: float) -> float:
+	var taper: float = CURVE.data.gainTaperRatio
+	var value := ratio.num()
+	if value <= taper:
+		return pow(value, exponent)
+	# log(ratio / taper) from the decimal parts also handles PP beyond binary64.
+	var log_surplus := log(ratio.m / taper) + ratio.e * log(10.0)
+	return pow(taper, exponent) * (1.0 + exponent * log_surplus)
+
+
 func preview(now: int) -> Dictionary:
 	var config := _income.config
 	var earned := Big.of(_save.runPPEarned)
@@ -40,8 +52,7 @@ func preview(now: int) -> Dictionary:
 	var gain := 0.0
 	if ratio.m > 0.0:
 		# Two floors, including the first one before the daily multiplier.
-		# Retain the decimal exponent if the ratio exceeds a JS Number.
-		var scaled: float = ratio.power(config.flushPowerExponent).num() if ratio.e > 307 else pow(ratio.num(), config.flushPowerExponent)
+		var scaled := _gain_factor(ratio, config.flushPowerExponent)
 		var raw := floorf(config.flushPowerBase * minf(scaled, IncomeModel.FP_LIMIT))
 		gain = maxf(1, floorf(raw * (1.0 + config.firstFlushOfDayBonus if first else 1.0)))
 		gain = minf(gain, IncomeModel.FP_LIMIT)
@@ -90,7 +101,7 @@ func perform(now: int) -> bool:
 	if level > 0:
 		_save.generators[_income.tuning.startGenerator] = level
 	if minutes > 0:
-		var bonus: Big = _income.compute(_save, now).pps.mul(minutes * 60)
+		var bonus := IncomeModel.reward_rate(_income.compute(_save, now)).mul(minutes * 60)
 		# Starter funds are spendable, but must never trigger the next Flush.
 		_save.currentPP = bonus.data()
 		_save.lifetimePPEarned = Big.of(_save.lifetimePPEarned).add(bonus).data()

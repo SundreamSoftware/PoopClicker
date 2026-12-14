@@ -45,9 +45,27 @@ Legacy chests use their original weighted rolls. A timed production award or idl
 
 ## Events
 
-A single golden target falls continuously for four seconds. Its 180-second cooldown starts on completion, expiry or cancellation by Flush. Its base reward remains three minutes of production and 5 GTP. Rain catches pay 40 taps each. The final rain bonus scales to 25%, 50%, 75% or 100% at 1, 5, 12 or 20 catches respectively. A perfect payout starts from two minutes of production and 15 GTP before event bonuses. See [gold.json](godot/data/balance/gold.json).
+A single golden target falls continuously for four seconds. Its 180-second cooldown starts on completion, expiry or cancellation by Flush. The base is three minutes of production and 5 raw GTP, paying 3 GTP without bonuses. Rain catches pay 40 pre-perk taps each. The final rain bonus scales to 25%, 50%, 75% or 100% at 1, 5, 12 or 20 catches respectively. A perfect payout starts from two minutes of production and 15 raw GTP before event bonuses and the [free credit policy](ECONOMY.md#free-gtp). See [gold.json](godot/data/balance/gold.json).
+
+## Pacing in 1.3.0
+
+The comparison uses identical seeds on 1.2.1 and 1.3.0. Times measure scripted foreground gameplay. Ten runs per short route used four taps per second, purchases every five seconds and reward claims every 15 seconds. The complete campaign routes each used three seeds, paid for missing keys, collected all 12 trophies and ended at 26 Flushes. Times use hours, minutes and seconds.
+
+| Median milestone | 1.2.1 | 1.3.0 |
+| --- | ---: | ---: |
+| GTP at one hour without spending | 921.5 | 600.5 |
+| First gold chest earned | 0:15:37 | 0:15:37 |
+| First gold opened, no prior GTP spend | 0:15:49 | 0:15:49 |
+| First gold opened, 300 GTP already spent, moving on | 0:17:16.5 | 0:38:24.5 |
+| First gold opened, 300 GTP already spent, staying in room 3 | 0:17:06.5 | 0:42:15 |
+| 36 objectives, single orders | 7:13:16 | 7:35:06 |
+| 36 objectives, ×10 and MAX | 2:25:56 | 3:58:01 |
+
+The 300 GTP basket includes Coffee, Pirate and regular and silver keys. The gold key costs another 220. In room 11, reaching the gate for room 12 took a further median 4:00:53 with single orders or 1:36:47 with bulk orders after all three local objectives. This is a pacing risk for playtesting. The routes do not establish human session duration or time to coronation.
 
 ## Reproducible simulations
+
+The following measurements and the tuning notes at the end of this file are historical 1.2 data. The optional runner uses the rules in the current checkout. The later comparison above also exercised an external bulk-order and spending harness.
 
 Run from the repository root after importing the project using Godot 4.7.2. The optional [runner](godot/tests/campaign_pacing.gd) uses in-memory saves and the production economy, events, progression and offline reward classes. The first argument offsets both random seeds. The second sets seconds away per active half hour. The optional third argument stops after choosing the first golden reward.
 
