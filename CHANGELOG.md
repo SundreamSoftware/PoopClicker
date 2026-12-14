@@ -1,5 +1,12 @@
 # Change log
 
+## Unreleased · gameplay feedback and input safety
+
+- Fixed keyboard input reaching a hidden reset, duplicate Space actions, integer labels, task rerolls and covered event timers.
+- Added native chest and Flush animation, skippable reveals, two selectable instrumental tracks and independent music and effects controls.
+- Revised the wallet, collection, tutorial, reward filters, Royal upgrades, offline choice, import comparison and event receipts. Preserved prices, weights, formulas and existing saves.
+- Extended input, layout, audio, wardrobe and reward regression coverage. See the [34-item ledger](docs/godot/UX_FIXES.md).
+
 ## 1.1.0 native development build · 2026-12-14
 
 The reference is the TypeScript and Capacitor game on main at [bdfac90](https://github.com/SundreamSoftware/PoopClicker/tree/bdfac90c1b0c4616f3f38dd66c76a6ce944e957e). This branch has no store release.

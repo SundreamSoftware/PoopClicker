@@ -1,5 +1,7 @@
 # Native economy
 
+The post-migration display fix restores exact integers that lost a unit when the normalized mantissa was converted to a label. The formatter checks the integer round trip before flooring. Purchases, fractional floors, reward probabilities, multipliers and production rates retain their prior calculations. The 150 ms gain display window only groups labels.
+
 The reference is the executable TypeScript at `bdfac90`. The old progression notes describe several earlier balancing passes. The native project reads the original identifiers, levels, unlocks, production rates, growth curves, thresholds and rewards from [the catalog](godot/data/catalog.json). The additional constants formerly embedded in functions live in [interaction.json](godot/data/balance/interaction.json). Regenerating the catalog overwrites direct edits to that file.
 
 ## Numeric domain

@@ -1,5 +1,11 @@
 # Local saves and offline income
 
+## Compatible UX additions
+
+Existing saves retain their format version. Missing `settings.musicVolume` and `settings.sfxVolume` default to 100. `settings.musicTrack` defaults to 0. Existing on/off preferences still apply. The loader bounds both levels and the track index. An active event may record `fieldCoveredAt` and `caughtPP` to preserve covered time and display the sum already credited. The receipt cannot grant that sum again.
+
+The import dialog validates a text, file or cloud snapshot before offering a comparison with the current game. Confirming applies the import through the existing backup path. Returning from a two-option offline dialog requires an explicit payout decision.
+
 ## Moving from the previous app
 
 1. Before replacing the Capacitor installation, open Settings and choose Export save. Keep the downloaded `poop-clicker-save.json` or copy the JSON into a UTF-8 file. Keep an independent copy until the migrated game has been checked.

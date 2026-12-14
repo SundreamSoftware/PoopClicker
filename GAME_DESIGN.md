@@ -35,7 +35,7 @@ All calendar boundaries use UTC. Local time zones and daylight saving do not aff
 
 | Activity | Rules and reward |
 | --- | --- |
-| Daily challenges | Activity, economy and event slots grant 8, 10 and 18 GTP. The event slot adds 2× tap and 1.5× idle for 10 minutes. A supported reward grant can replace one unclaimed challenge per UTC day. |
+| Daily challenges | Activity, economy and event slots grant 8, 10 and 18 GTP. The event slot adds 2× tap and 1.5× idle for 10 minutes. A supported reward grant can replace one unfinished challenge per UTC day. A delayed grant must still match the active day and unfinished task. |
 | Daily Toilet Chest | Claim all three tasks to earn 40 GTP plus 5 per streak cycle. Completed but unclaimed tasks and an eligible chest settle before replacement at rollover. |
 | Streak | Days 1–7 start at 5, 8, 0, 12, 0, 20 and 50 GTP, floored after a 15% increase per additional cycle up to cycle 5. Day 3 grants 2× tap for 15 minutes. Day 5 adds 15 GTP after scaling. Day 7 adds one saver up to two. |
 | Missed days | A single missed day consumes an available saver. A longer gap or missing saver resets the day to 1 without advancing the cycle. |
@@ -74,7 +74,13 @@ Event rewards multiply by `1 + event reward upgrades + highest unlocked event mi
 
 The original scheduler ignores the computed `goldenChanceBonus`. The two Royal Flush nodes that contribute to it retain their prerequisite and stat behavior. Any change to golden spawn odds requires a separate balance decision.
 
+## Playfield access
+
+Covering the field pauses the active field event clock. A return control makes the field accessible again. Production and unrelated clocks continue. A result screen shows the actual event outcome. Rain pickups pay immediately and the receipt includes them in its displayed total.
+
 ## Chests and collection
+
+Chest and Flush animations can be skipped. Reduced motion reveals the same receipt immediately. Each of the 59 collection appearances can be visually distinguished with the original IDs and ownership rules. The last two worlds reuse the final base painting with specific lighting and foreground decorations.
 
 Chest inventory is independent of the daily chest. A regular, silver or golden chest costs 8, 20 or 45 GTP. A matching key costs 35, 90 or 220 GTP. Opening consumes one of each and requires an empty event slot. The exact nine outcomes per tier come from `CHEST_ROLLS` in [catalog.json](godot/data/catalog.json). The same rows drive the preview and weighted draw.
 

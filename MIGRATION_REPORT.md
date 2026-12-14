@@ -1,5 +1,11 @@
 # Poop Clicker migration report
 
+## Post-migration UX and sound
+
+[Audit changes and verification](docs/godot/UX_FIXES.md) cover input safety, reward timing, localization, appearance variants, live reward animation and the measured audio mix following PR #12. The results and asset descriptions below are the original migration baseline.
+
+## Original migration results
+
 **48 of 55 checks passed (87.3%).** The native game is suitable for internal playtesting. Neither Google Play nor Steam is ready for commercial release. Seven open checks include hardware and live store dependencies. The completion percentage is an equal count of the [original checklist](MIGRATION_PLAN.md), rounded to one decimal place. Partial items receive zero credit. It is not a forecast of the remaining effort.
 
 | Area | Passed | Total | Evidence |

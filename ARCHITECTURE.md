@@ -1,5 +1,9 @@
 # Runtime architecture
 
+## Reward presentation
+
+GameSession owns settlement. The modal stack isolates keyboard focus and the playfield reports accessibility to the event clock. A receipt can safely outlive its animation. Skipping and reduced motion reveal the existing result without another game action. The reward view uses prebuilt 3D meshes, a transient rendering viewport and a shader for Flush. Gain labels group ordinary and critical amounts independently. The wallet reads full precision state before formatting.
+
 ## Ownership
 
 `main/main.tscn` owns one `GameRoot`. It composes child Controls, a clock, audio players and a platform node. The session, catalog and domain classes are plain typed GDScript objects or Resources. There are no mandatory global autoloads, browser bridge or network bootstrap requests. The same ownership graph runs on all targets.
@@ -12,7 +16,7 @@
 | core/progression | UTC calendar, missions, Daily Dump, events, chest outcomes, collection and goals |
 | core/persistence | Default schema, import validation, version transitions, checksum, recovery and offline claims |
 | ui, ui/panels | Native theme, responsive layout, pooled floating values, event targets, dialogs and scrollable pages |
-| services/game_audio.gd | Four MP3 tap variants, cached procedural audio cues and reactive loop layers |
+| services/game_audio.gd | Four offset-corrected MP3 variants, bounded voices, priority cues, two selectable Ogg scores and a limited output bus |
 | platform | Capability detection, purchase, rewards, consent, cloud, achievements, reminders and analytics |
 | tests | GUT-compatible suites, deterministic oracles, scene checks and profilers, excluded from game exports |
 
