@@ -102,9 +102,15 @@ func _layout() -> void:
 	tip.size = Vector2(maxf(0,size.x-12),28)
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		accept_event()
-		game.tap()
+	# Each finger produces a touch. The first can also generate a synthetic mouse click.
+	if event is InputEventScreenTouch:
+		if not event.pressed or event.canceled: return
+	elif event is InputEventMouseButton:
+		if event.device == InputEvent.DEVICE_ID_EMULATION or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT: return
+	else:
+		return
+	accept_event()
+	game.tap()
 
 func _bounce(result: Dictionary) -> void:
 	if game.save.settings.reducedMotion: return

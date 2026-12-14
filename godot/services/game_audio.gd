@@ -19,8 +19,10 @@ var frenzy := false
 var event := false
 
 func setup(session: GameSession) -> void:
-	if AudioServer.get_driver_name() == "Dummy": return
 	game = session
+	game.tapped.connect(_tap)
+	game.trial_tapped.connect(_feedback.bind(false))
+	if AudioServer.get_driver_name() == "Dummy": return
 	for id: String in ["classic","deep","deep_alt","small"]:
 		taps.append(load("res://assets/P0_audio/farts/fart_%s.mp3" % id) as AudioStream)
 	for i: int in 8:
@@ -32,7 +34,6 @@ func setup(session: GameSession) -> void:
 		stem.stream = _samples(frequencies,true)
 		stem.volume_db = -18.0
 		stems.append(stem)
-	game.tapped.connect(_tap)
 	game.completed.connect(_action)
 	game.event_resolved.connect(_resolved)
 	game.achievement_unlocked.connect(_unlocked)
@@ -89,10 +90,15 @@ func _sound(stream: AudioStream, pitch: float = 1.0) -> void:
 	cursor = (cursor+1)%voices.size()
 
 func _tap(result: Dictionary) -> void:
-	if game.save.settings.haptics and OS.has_feature("mobile"): Input.vibrate_handheld(12)
+	_feedback(result.crit)
+
+func _feedback(critical: bool) -> void:
+	if game.save.settings.haptics and OS.has_feature("mobile"):
+		Input.vibrate_handheld(20 if critical else 8)
+	if taps.is_empty(): return
 	_sound(taps[variant],randf_range(0.94,1.06))
 	variant = (variant+1)%taps.size()
-	if result.crit: _cue("critical")
+	if critical: _cue("critical")
 
 func _action(action: String, _id: String) -> void:
 	match action:

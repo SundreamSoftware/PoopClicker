@@ -48,6 +48,7 @@ for target in "$@"; do
             "$tools/zipalign" -c -P 16 4 "$file"
             "$tools/aapt2" dump badging "$file" > "$work/package"
             grep -F "package: name='pl.sundreamsoftware.poopclicker'" "$work/package"
+            "$tools/aapt2" dump permissions "$file" | grep -F 'android.permission.VIBRATE'
             unzip -tq "$file"
             ;;
         aab)

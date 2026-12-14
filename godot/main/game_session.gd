@@ -5,6 +5,7 @@ signal changed
 signal event_resolved(id: String, success: bool, gtp: int, pp: Big)
 signal achievement_unlocked(id: String)
 signal tapped(result: Dictionary)
+signal trial_tapped
 signal completed(action: String, id: String)
 signal problem(reason: String)
 
@@ -122,7 +123,9 @@ func act(action: String, id: String = "", amount: int = 1) -> bool:
 	return true
 
 func _commit(action: String, id: String) -> void:
-	if action != "dump_tap":
+	if action == "dump_tap":
+		trial_tapped.emit()
+	else:
 		progress.sync(now)
 		platform.track(action, {"id": id})
 		persist()

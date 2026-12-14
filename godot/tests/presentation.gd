@@ -42,6 +42,21 @@ func _run() -> void:
 		if i in [2,6,10,13,17]:
 			var level: int = {2:2,6:3,10:4,13:5,17:6}[i]
 			_check(field.face.texture == field.expressions[level-1],"face %d" % level)
+	for finger: int in [0,1]:
+		var touch := InputEventScreenTouch.new()
+		touch.position = field.get_global_rect().get_center() + Vector2(30 * finger,0)
+		touch.index = finger
+		touch.pressed = true
+		root.push_input(touch,true)
+		touch.pressed = false
+		root.push_input(touch,true)
+		_check(game.save.tapCount == 18 + finger,"one tap per finger %d" % finger)
+	var duplicate := InputEventMouseButton.new()
+	duplicate.device = InputEvent.DEVICE_ID_EMULATION
+	duplicate.button_index = MOUSE_BUTTON_LEFT
+	duplicate.pressed = true
+	field._gui_input(duplicate)
+	_check(game.save.tapCount == 19,"ignore emulated mouse after touch")
 	game.advance(4100)
 	_check(field.face.texture == field.expressions[0],"return to neutral")
 	game.act("setting","reducedMotion",1)
@@ -73,6 +88,12 @@ func _run() -> void:
 	_check(game.act("flush"),"flush")
 	await _animation("flush/flush_",5)
 	_check(game.save.flushCount == 1,"prestige")
+	_check(game.act("dump_start"),"start trial for feedback")
+	game.advance(3100)
+	var hits: Array[int] = []
+	game.trial_tapped.connect(func() -> void: hits.append(1))
+	app.dialogs.hit()
+	_check(hits.size() == 1 and game.save.dailyDumpState.activeRuntime.taps == 1,"one feedback per trial tap")
 	app.queue_free()
 	await process_frame
 	await process_frame
