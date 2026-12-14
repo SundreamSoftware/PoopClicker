@@ -1,0 +1,33 @@
+# Change log
+
+## 1.1.0 native development build · 2026-12-14
+
+The reference is the TypeScript and Capacitor game on main at [bdfac90](https://github.com/SundreamSoftware/PoopClicker/tree/bdfac90c1b0c4616f3f38dd66c76a6ce944e957e). This branch has no store release.
+
+### Added
+
+- A standalone Godot 4.7.2 project in `godot/` with typed GDScript, a shared catalog, data-driven balance, native Controls, portrait and desktop layouts, keyboard shortcuts and EN/PL localization.
+- Original P4 materials, worlds, expressions, recorded taps, chest and Flush frames, native motion and synthesized audio cues. See [media provenance](docs/godot/ASSETS.md).
+- A local schema 3 save envelope with validation, staging, backup recovery, a pre-import checkpoint, offline offers and user-confirmed JSON transfer from the original application.
+- Platform capability detection and adapters for optional Android and Steam services. Desktop optional reward actions use the existing values and cooldowns without ads. Online services remain disabled or unavailable until configured and verified.
+- A GUT runner, deterministic reference fixtures, UI and timing checks, native export presets and GitHub Actions for versioned QA artifacts.
+
+### Gameplay and recovery fixes
+
+- Persist pending offline offers before display, move the activity timestamp forward only, separate suspended and active time, and prevent repeated collection after restart or repeated resume.
+- Keep an explicit single Auto-Buy order independent of the manual quantity selector. Integrate time-dependent effects over elapsed intervals.
+- Make the final collection achievement attainable by checking all other achievements and categories. Expose collectible aliases that are needed to complete the collection.
+- Discard excess whole Bathroom Break intervals at full capacity. Keep active foreground trials valid across UTC midnight under their original deadline.
+- Handle very large PP exponents, decimal formatting boundaries and prestige gains that overflowed the previous numeric conversion. Keep the limits in [ECONOMY.md](ECONOMY.md) explicit.
+- Protect the previous valid snapshot on failed import, reject stale writes and preserve the original save on unsupported formats. Retain historical counters for retired event types.
+- Avoid duplicate provider grants within a save, block settlement on a failed local commit and reject stale callbacks after changing the active player.
+
+### Implementation fixes during verification
+
+- Bound short-lived effects, avoid rebuilding unchanged shop calculations, throttle panel refreshes and guard scroll callbacks after navigation.
+- Recheck premium reward visibility after resume and handle expired boosts in the UI.
+- Use the official Gradle template for both Android targets after inconsistent package metadata in the prebuilt APK path. Provision the SDK command-line tools explicitly on the hosted runner.
+
+### Still open
+
+Physical Android validation, a safe signed upgrade path, device sound and haptics, and live store and cloud checks remain open. See the [migration report](MIGRATION_REPORT.md) for precise release gates.
