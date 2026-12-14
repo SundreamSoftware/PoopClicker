@@ -72,6 +72,15 @@ static func _legacy(errors: Array[String]) -> void:
 	save = SaveMigration.decode(data, NOW)
 	_expect(save.paidProductionMultiplier == 1 and save.royalFlushLevels.rf_autobuy_speed == 9,
 		errors, "new pack and legacy speed")
+	data.activeEvent = {"type": "toilet_quake"}
+	data.eventCompletions = {"toilet_quake": 5}
+	data.currentWorldId = "old_world"
+	data.unlockedWorlds = ["old_world"]
+	save = SaveMigration.decode(data, NOW)
+	_expect(save.activeEvent == null and save.eventCompletions.toilet_quake == 5,
+		errors, "retired event keeps historical counter only")
+	_expect(save.currentWorldId == "home_bathroom" and save.unlockedWorlds.has("old_world"),
+		errors, "unavailable backdrop preserves recorded ownership")
 
 
 static func _local_files(path: String, errors: Array[String]) -> void:

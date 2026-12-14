@@ -3,6 +3,11 @@ extends RefCounted
 ## Pure JSON boundary. An empty result rejects the document without touching a
 ## live session. Catalog IDs and persisted types are validated before gameplay.
 
+# Historical builds listed these types. The reference v2 decoder already
+# discards their live runtime. Keep historical counters without scheduling them.
+const RETIRED_EVENTS := [
+	"toilet_paper_storm", "clogged_toilet", "burrito_rush", "toilet_quake", "mystery_flush",
+]
 const PP_KEYS := ["currentPP", "runPPEarned", "lifetimePPEarned", "highestPPS"]
 const DUMP_TIERS := ["none", "bronze", "silver", "gold", "diamond"]
 const MAX_COUNTER := 9007199254740991 # largest consecutive integer in a JS Number
@@ -49,6 +54,9 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 	var catalog := GameCatalog.load_data()
 	if not _validate_inventories(save, catalog) or not _validate_progress(save, catalog):
 		return {}
+	if version < SaveSchema.VERSION and save.activeEvent != null:
+		if save.activeEvent.get("type") in RETIRED_EVENTS:
+			save.activeEvent = null
 	if not _validate_active(save, catalog):
 		return {}
 	var settings: Dictionary = save.settings
@@ -149,10 +157,13 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 	var generators := _indexed(catalog.GENERATORS)
 	var royal := _indexed(catalog.ROYAL_FLUSH_NODES)
 	var products := _indexed(catalog.IAP_PRODUCTS)
+	var events := _indexed(catalog.EVENTS)
+	for id: String in RETIRED_EVENTS:
+		events[id] = {}
 	var maps := {
 		"generators": generators, "purchasedRunUpgrades": _indexed(catalog.UPGRADES),
-		"royalFlushLevels": royal, "eventCompletions": _indexed(catalog.EVENTS),
-		"lastEventEndedAt": _indexed(catalog.EVENTS),
+		"royalFlushLevels": royal, "eventCompletions": events,
+		"lastEventEndedAt": events,
 	}
 	for key: String in maps:
 		var entries: Dictionary = save[key]
@@ -194,9 +205,11 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 		save.ownedSkins.push_front("classic_poop")
 	if not save.unlockedWorlds.has("home_bathroom"):
 		save.unlockedWorlds.push_front("home_bathroom")
-	if not save.ownedSkins.has(save.equippedSkinId):
+	# A legacy installation may reference a costume or backdrop that has
+	# since been withdrawn. Retain ownership, display a supported asset.
+	if not save.ownedSkins.has(save.equippedSkinId) or not catalog.MATERIAL_BY_SKIN.has(save.equippedSkinId):
 		save.equippedSkinId = "classic_poop"
-	if not save.unlockedWorlds.has(save.currentWorldId):
+	if not save.unlockedWorlds.has(save.currentWorldId) or not catalog.BACKDROPS.has(save.currentWorldId):
 		save.currentWorldId = "home_bathroom"
 	if save.autoBuyStrategy not in catalog.AUTO_BUY_STRATEGIES:
 		save.autoBuyStrategy = "balanced"
@@ -305,4 +318,6 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 			for key: String in ["x", "y", "originX", "originY", "vx", "vy", "bornAt", "frame"]:
 				if not _number(target.get(key)):
 					return false
+			if row.type == "golden_rain" and target.vy <= 0:
+				return false
 	return true
