@@ -1,0 +1,65 @@
+# Native game verification
+
+## Fast regression run
+
+Run from the repository root on Linux with Git, Python 3 and the Godot 4.7.2 editor on PATH. The first run downloads the pinned GUT 9.7.1 source. See [BUILD.md](BUILD.md) for installing the editor and export templates.
+
+```bash
+tools/godot/test.sh
+```
+
+The runner uses an isolated XDG data directory. It imports the project, parses all first-party GDScript files with the engine, executes the six GUT entry points and verifies their names and JUnit results in `artifacts/godot/test/gut.xml`. Scene and presentation checks follow in separate engine processes. Review the process output for assertion counts inside each suite. JUnit reports the wrapper assertions only. A nonzero exit, missing suite, engine error or failed check fails the job.
+
+| Runner | Regression coverage |
+| --- | --- |
+| [Economy](godot/tests/economy_suite.gd) | Big arithmetic, formatting and extreme levels, cost and affordability, manual and automatic orders, income, effects, combo, repeated taps, Flush, Royal and FPS invariance |
+| [Progression](godot/tests/progression_suite.gd) | UTC tasks, streaks, break capacity, missions, Daily Dump, four live events, aliases, item tables, individual achievement and skin conditions |
+| [Persistence](godot/tests/persistence_suite.gd) | Legacy save replay, malformed data, backup rotation, interrupted claims, import, reset, rollback, repeated resume and absence caps |
+| [Platform](godot/tests/platform_suite.gd) | Missing SDKs and simulated provider outcomes, failed commits, callback identity, consent, rewards, notifications and cloud transfers |
+| [Session](godot/tests/session_suite.gd) | Earn, spend, idle, streak, suspend, double claim, normal progression through first Flush, cold load, reset, import |
+| [Panels](godot/tests/panels_suite.gd) | Commands through native buttons and tabs, purchase modes, settings, repeated navigation and deferred cleanup |
+| [Scene](godot/tests/ui_smoke.gd) | Live entry scene, purchases, navigation, geometry, EN and PL, boosts, events, timed trial, offline modal, transfer and reset |
+| [Presentation](godot/tests/presentation.gd) | Keyboard inputs, face progression, reduced motion, frame caps, audio stream data, target catch, chest and Flush frame sequences |
+
+## Independent reference checks
+
+Use Node 24 for development against the retained TypeScript source. Keep a clean working tree before regenerating the catalog. Review any reference changes separately from runtime fixes.
+
+```bash
+npm ci
+npm run ci
+npm run e2e:install
+npm run e2e
+node --experimental-transform-types scripts/godot-economy.mjs --check
+node --experimental-transform-types scripts/godot-progression-reference.mjs --check
+node --experimental-transform-types scripts/godot-save-reference.mjs --check
+node --experimental-transform-types scripts/godot-catalog.mjs
+git diff --exit-code -- godot/data/catalog.json
+```
+
+The stock Playwright configuration uses the Pixel 7 Chromium device profile. A second desktop run can use the same test file with the Desktop Chrome profile. Both profiles exercise the original game. Test the exported native game separately.
+
+The comparison uses fixed clocks, forced outcomes where required and identical input snapshots. Compare numeric PP within relative tolerance 10⁻¹⁰ and discrete results directly. The four horizon cases integrate production from one constant generator profile. The 500-tap test drives domain commands, independent of OS input delivery. Keep physical multi-touch and long-running consumption tests separate. See [ECONOMY.md](ECONOMY.md).
+
+## Display and performance
+
+Use a working graphical session for frame captures and rendered profiling. The capture runner instantiates the main scene, changes real window dimensions, advances the game clock and directly selects test states for rare situations. It saves the viewport after rendering. These images do not verify a particular mobile OS or GPU.
+
+```bash
+godot --path godot --script tests/ui_smoke.gd -- --capture "$PWD/artifacts/godot/screens"
+godot --path godot --script tests/presentation.gd
+godot --path godot --script tests/profile_scene.gd
+godot --headless --path godot --script tests/profile_economy.gd
+godot --headless --path godot --script tests/profile_persistence.gd
+godot --headless --path godot --script tests/profile_progression.gd
+```
+
+For reproducible software-rendered comparisons use the same display size, driver, audio driver, FPS cap and idle system load. Record frame time percentiles, memory, device, processor, renderer, engine build and sample size. Do not compare memory-backed filesystem timings directly with phone flash writes.
+
+## Before distribution
+
+- Extract the desktop archive into an empty directory. Keep the PCK next to the executable. Start offline, dismiss the tutorial, earn 15 PP or more, buy Plunger Intern, wait for production, switch language and relaunch. Check both the inventory and the PP balance. On Windows and Linux test window resizing, F11, focus changes, keyboard shortcuts, scrolling and audible sound.
+- The CI Android smoke script uses only a new API 35 x86-64 emulator with a debug APK. It checks Back, taps, backgrounding, the on-disk checksum, persisted input and a higher session count after a forced process restart. Review the PNG and log artifacts. An emulator cannot validate haptics, vendor lifecycle restrictions, thermal limits or the production signing identity.
+- Install on small and large physical Android devices. Check notches, gesture insets, font scale, touch targets, fast taps, audio interruptions, vibration toggles, task switching, screen lock, process death, restart after reboot and no double claims. Run a prolonged session on low-end hardware with battery, frame timing and storage traces.
+- Rehearse a signed update on a disposable device using a real exported legacy JSON and an independent backup. Verify currencies, unlocks, timers, active event, paid entitlements and return income before any rollout. Ensure existing players can export before replacing their installed app.
+- Execute the live provider and privacy matrix in [PLATFORM_INTEGRATIONS.md](PLATFORM_INTEGRATIONS.md). Verify both failure and recovery with real sandbox identities. Check platform data mappings, receipts, restored purchases, refund handling and conflicting saves before enabling live services.

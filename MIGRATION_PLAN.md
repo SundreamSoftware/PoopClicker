@@ -46,12 +46,12 @@ Baseline is main at bdfac90c1b0c4616f3f38dd66c76a6ce944e957e. Preserve the web/C
 
 - [x] Shared native theme, typography, responsive portrait and side-by-side desktop.
 - [ ] Mouse, touch, shortcuts, resize, safe areas, Android back and fullscreen.
-- [ ] World, body and six face levels, tap feedback, animated totals, reduced motion.
+- [x] World, body and six face levels, tap feedback, animated totals, reduced motion.
 - [x] Contextual HUD, multipliers, boosts, tutorial, goals and quick shop.
 - [x] Shop tabs, bulk controls, recommended buys, Auto-Buy, chests and premium gates.
 - [x] Daily, missions, Daily Dump and results, grade sharing.
 - [x] Achievements, collection, flush confirmation and Royal panels.
-- [ ] Event controls, timing feedback, rewards, chest and flush sequences.
+- [x] Event controls, timing feedback, rewards, chest and flush sequences.
 - [ ] Statistics, settings, language switching, audio, haptics and FPS caps.
 - [x] English and Polish native translations including content.
 - [x] Repeated navigation and geometry checks at multiple resolutions.
@@ -73,4 +73,4 @@ Baseline is main at bdfac90c1b0c4616f3f38dd66c76a6ce944e957e. Preserve the web/C
 - [ ] Windows export and launch.
 - [ ] Android APK and AAB build, install and device verification.
 - [ ] English documentation, measured report, remaining issues and readiness assessment.
-- [ ] Pull request to main, no merge or store release.
+- [x] Pull request to main, no merge or store release.
