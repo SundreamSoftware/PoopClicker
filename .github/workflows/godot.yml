@@ -131,6 +131,10 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/godot
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: PoopClicker-windows-${{ github.run_number }}
@@ -140,6 +144,54 @@ jobs:
           $game = Start-Process -FilePath .\PoopClicker.exe -ArgumentList '--headless','--quit-after','10','--log-file',(Join-Path $PWD 'startup.log') -PassThru -Wait
           Get-Content startup.log
           if ($game.ExitCode -ne 0 -or (Select-String -Path startup.log -Pattern 'ERROR:')) { throw 'Windows startup failed' }
+
+      - name: Render the exported shop, purchase and frenzy on Windows
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = (New-Item -ItemType Directory -Path 'windows-capture').FullName
+          $log = Join-Path $out 'render.log'
+          # Release builds ignore --script. Only the disposable test directory
+          # gets this entry scene. The downloaded EXE and PCK are unchanged.
+          $base = $PWD.Path.Replace('\', '/')
+          @"
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="$base/tools/godot/desktop_capture.gd" id="1"]
+          [node name="Capture" type="Node"]
+          script = ExtResource("1")
+          "@ | Set-Content -Encoding utf8NoBOM -Path 'capture.tscn'
+          @"
+          [application]
+          config/name="PoopClicker-Disposable"
+          run/main_scene="$base/capture.tscn"
+          "@ | Set-Content -Encoding utf8NoBOM -Path 'override.cfg'
+          $arguments = "--rendering-driver opengl3_angle --resolution 1280x800 --audio-driver Dummy --fixed-fps 60 --quit-after 400 --log-file `"$log`" -- `"$out`""
+          $game = Start-Process -FilePath .\PoopClicker.exe -ArgumentList $arguments -PassThru
+          $timeout = -not $game.WaitForExit(120000)
+          if ($timeout) { $game.Kill($true); $game.WaitForExit() }
+          $lines = Get-Content -Path $log -Raw
+          Write-Host $lines
+          $unavailable = 'Could not initialize ANGLE OpenGL|Failed to create ANGLE OpenGL window|Unable to create DisplayServer, all display drivers failed'
+          if ($lines -match $unavailable -and $lines -notmatch 'DESKTOP_CAPTURE_STARTED|SCRIPT ERROR|Parse Error|Failed to load') {
+            Write-Host '::warning::Windows graphics driver unavailable. Screenshot verification skipped. See render.log.'
+            exit 0
+          }
+          if ($timeout) { throw 'Windows rendering timed out' }
+          if ($game.ExitCode -ne 0 -or $lines -match 'ERROR:' -or $lines -notmatch 'DESKTOP_CAPTURE_PASSED') {
+            throw 'Windows graphical verification failed'
+          }
+          foreach ($name in 'shop-en','shop-pl','purchase','frenzy') {
+            if ((Get-Item (Join-Path $out "$name.png")).Length -le 0) { throw "Missing $name image" }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && !cancelled()
+        with:
+          name: windows-smoke-${{ github.run_number }}
+          path: |
+            startup.log
+            windows-capture/
+          if-no-files-found: error
 
   android-smoke:
     needs: build
