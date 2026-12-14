@@ -31,4 +31,13 @@ func test_session() -> void:
 
 
 func test_panels() -> void:
+	var before := Node.get_orphan_node_ids()
 	_check_suite("panels")
+	# Controls may be detached from their emitting button callback. Let the
+	# SceneTree drain queue_free before asserting there are no leaked nodes.
+	await get_tree().process_frame
+	var leaks := 0
+	for id: int in Node.get_orphan_node_ids():
+		if not before.has(id):
+			leaks += 1
+	assert_eq(leaks, 0, "Panel navigation released all detached controls")
