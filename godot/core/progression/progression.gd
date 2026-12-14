@@ -20,6 +20,7 @@ var _collection: CollectionProgress
 var _goals: NextGoals
 var _economy: Economy
 var _catalog: Dictionary
+var _collection_changed := true
 
 func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
 	_economy = economy
@@ -36,6 +37,7 @@ func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
 
 func _resolved(id: String, success: bool, gtp: int, pp: Big) -> void:
 	urgent_save = true
+	_collection_changed = true
 	event_resolved.emit(id, success, gtp, pp)
 
 func bootstrap(now: int, away_ms: int = 0) -> void:
@@ -48,22 +50,26 @@ func bootstrap(now: int, away_ms: int = 0) -> void:
 func tick(now: int, dt_ms: int, cps: float, prod: Dictionary) -> void:
 	if _calendar.refresh(now, prod):
 		urgent_save = true
+		_collection_changed = true
 	if _trial.tick(now, dt_ms):
 		urgent_save = true
 	events.tick(now, dt_ms, cps, prod)
-	sync(now)
+	if _collection_changed or _collection.idle(now):
+		sync(now)
 
 func tap(now: int, prod: Dictionary) -> void:
 	events.boss_tap(now, prod)
-	if _collection.tap(now) or urgent_save:
+	if _collection_changed or _collection.tap(now):
 		sync(now)
 
 func progress(metric: String, amount: float) -> void:
+	if metric == "generator_levels" or metric == "flush":
+		_collection_changed = true
 	if _calendar.progress(metric, amount):
 		urgent_save = true
 
 func sync(now: int) -> void:
-	_collection.sync(now, events.golden_in_session, _economy.flush_with_corny)
+	_collection_changed = _collection.sync(now, events.golden_in_session, _economy.flush_with_corny)
 
 func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 	var changed := false

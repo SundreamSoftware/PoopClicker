@@ -108,15 +108,6 @@ func refresh(now: int, prod: Dictionary, force: bool = false) -> bool:
 	_checked_day = day
 	var today := date_key(now)
 	_restore_missions(today)
-	if force:
-		# Legacy descriptions embedded an English formatted target. Keep the
-		# saved progress and use the canonical translation key for the label.
-		for task: Dictionary in _save.dailyChallenges:
-			for definition: Dictionary in _catalog.CHALLENGE_TEMPLATES:
-				if task.templateId == definition.id:
-					task.name = definition.name
-					task.description = definition.description
-					break
 	if _save.dailyChallengeDate != null and _save.dailyChallengeDate > today:
 		return false
 	if _save.dailyChallengeDate == today and _save.dailyChallenges.size() == rules.categories.size():

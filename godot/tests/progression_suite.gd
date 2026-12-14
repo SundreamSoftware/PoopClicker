@@ -21,6 +21,7 @@ static func run() -> Array[String]:
 	suite._trials()
 	suite._event_rewards()
 	suite._event_transitions()
+	suite._passive_progress()
 	suite._collections()
 	suite._inventory()
 	return suite._errors
@@ -270,6 +271,25 @@ func _event_transitions() -> void:
 	_expect(_state.activeEvent.targets.size() == 3, "falling leftovers")
 	_progress.tick(_start + 36000, 100, 0, _prod)
 	_expect(_state.activeEvent == null and _state.eventsCompleted == 1, "no catch no reward")
+
+func _passive_progress() -> void:
+	var save := SaveSchema.fresh(_start)
+	save.flushCount = 1
+	save.currentWorldId = "office_toilet"
+	save.unlockedWorlds.append("office_toilet")
+	_load(save, _start)
+	_economy.credit(Big.of(100000))
+	_expect(_economy.buy("plunger_intern", 10), "generator purchase")
+	_progress.tick(_start + 100, 100, 0, _prod)
+	_expect(_state.achievements.gens_total_10.completed, "generator progress from economy signal")
+	_economy.tick(_start + 1100, 1000)
+	_progress.tick(_start + 1100, 1000, 0, _economy.production(_start + 1100))
+	_state.officeSessionMs = 1799900
+	_state.lifetimePPEarned = Big.of(999999).data()
+	_economy.tick(_start + 2100, 1000)
+	_progress.tick(_start + 2100, 1000, 0, _economy.production(_start + 2100))
+	_expect(_state.achievements.office_long_session.completed, "idle office duration")
+	_expect(_state.achievements.pp_1000000.completed, "idle lifetime PP threshold")
 
 func _collections() -> void:
 	_load(SaveSchema.fresh(_start), _start)

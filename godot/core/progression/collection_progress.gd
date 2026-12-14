@@ -13,6 +13,7 @@ var _achievements: Dictionary = {}
 var _worlds: Dictionary = {}
 var _material_to_skin: Dictionary = {}
 var _tap_rows: Array[Dictionary] = []
+var _idle_rows: Array[Dictionary] = []
 
 func _init(state: Dictionary, catalog: Dictionary) -> void:
 	_save = state
@@ -27,6 +28,8 @@ func _init(state: Dictionary, catalog: Dictionary) -> void:
 		_achievements[row.id] = row
 		if row.metric in ["tapCount", "sessionTapCount", "highestCPS", "lifetimePPEarned", "highestPPS"]:
 			_tap_rows.append(row)
+		if row.metric in ["lifetimePPEarned", "highestPPS", "officeSessionMs"]:
+			_idle_rows.append(row)
 		if not state.achievements.has(row.id):
 			state.achievements[row.id] = {
 				"progress": 0.0, "claimed": false, "completed": false,
@@ -97,7 +100,23 @@ func tap(now: int) -> bool:
 			changed = true
 	return changed
 
-func sync(now: int, golden_in_session: int, flush_with_corny: int) -> void:
+func idle(now: int) -> bool:
+	# While the player is idle, only these three metrics can change without
+	# a transaction, auto-purchase, completed event or calendar transition.
+	var values := {
+		"highestPPS": Big.of(_save.highestPPS).num(),
+		"lifetimePPEarned": Big.of(_save.lifetimePPEarned).num(),
+		"officeSessionMs": _save.officeSessionMs,
+	}
+	var changed := false
+	for row: Dictionary in _idle_rows:
+		if _advance(row, values[row.metric], now):
+			changed = true
+	return changed
+
+func sync(now: int, golden_in_session: int, flush_with_corny: int) -> bool:
+	var owned_before: int = _save.ownedSkins.size()
+	var changed := false
 	for world: Dictionary in _catalog.WORLDS:
 		if _save.flushCount >= world.unlockFlushCount and not _save.unlockedWorlds.has(world.id):
 			_save.unlockedWorlds.append(world.id)
@@ -115,12 +134,15 @@ func sync(now: int, golden_in_session: int, flush_with_corny: int) -> void:
 		"collectionPercent": percent(), "absenceMs": absence_ms, "flushWithSkin": flush_with_corny,
 	})
 	for row: Dictionary in _catalog.ACHIEVEMENTS:
-		_advance(row, metrics.get(row.metric, _save.get(row.metric, 0)), now)
+		if _advance(row, metrics.get(row.metric, _save.get(row.metric, 0)), now):
+			changed = true
 	_grant_aliases()
 	for skin: Dictionary in _catalog.SKINS:
 		if not _save.ownedSkins.has(skin.id) and _eligible(skin.unlock):
 			_grant(skin.id)
 	_grant_aliases()
+	# A new skin or badge can change a dependent achievement next tick.
+	return changed or owned_before != _save.ownedSkins.size()
 
 func claim(id: String) -> bool:
 	if not _achievements.has(id):
