@@ -28,6 +28,19 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | [Wallet layout](godot/tests/wallet_layout.gd) | Narrow windows, large values, text sizes and reachable controls |
 | [Wardrobe](godot/tests/wardrobe.gd) | Appearance IDs, preview and distinct rendered backdrops and characters |
 
+### Desktop regression checks
+
+The native runner also executes two focused checks. For the edge scan and rendered input test use the following commands in a graphical session.
+
+```bash
+godot --path godot --script tests/portrait_edges.gd
+godot --path godot --fixed-fps 60 --script tests/purchase_stability.gd
+```
+
+[Portrait edges](godot/tests/portrait_edges.gd) checks shader assignment for 15 bases and inspects edge samples on the ten affected portraits at three sizes with a renderer. [Purchase stability](godot/tests/purchase_stability.gd) drives mouse presses through the actual viewport and compares playfield, navigation, scroll, purchase target and focus on every frame. Run with a fixed time step for reproducible receipt durations.
+
+The Windows job runs the unmodified export once headless. Its second launch uses a temporary override and the [capture script](tools/godot/desktop_capture.gd) to load the exported main scene with an isolated save. Inspect the render log and four PNG files in the windows-smoke artifact. A driver warning alone does not establish a successful visual test.
+
 ## Independent reference checks
 
 Use Node 24 for development against the retained TypeScript source. Keep a clean working tree before regenerating the catalog. Review any reference changes separately from runtime fixes.

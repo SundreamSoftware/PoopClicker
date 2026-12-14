@@ -1,5 +1,9 @@
 # Runtime architecture
 
+## Responsive game surface
+
+GameRoot moves a single navigation control between the desktop rail and the bottom bar. Dashboard shares the same controls and wallet across sizes. NoticeFeed is a sibling of the layout, anchored to the field or panel and transparent to input. New receipts cannot change the allocated height of the shop or playfield. Quick Shop pins existing recommendations for one visit. A purchase updates bindings without replacing the focused button.
+
 ## Reward presentation
 
 GameSession owns settlement. The modal stack isolates keyboard focus and the playfield reports accessibility to the event clock. A receipt can safely outlive its animation. Skipping and reduced motion reveal the existing result without another game action. The reward view uses prebuilt 3D meshes, a transient rendering viewport and a shader for Flush. Gain labels group ordinary and critical amounts independently. The wallet reads full precision state before formatting.

@@ -2,6 +2,10 @@
 
 ## Unreleased · gameplay feedback and input safety
 
+- Removed white sprite edges and replaced rigid arms with animated energy trails at high tap rates.
+- Moved desktop navigation to the left, grouped balances and added 22 illustrated generator entries. Kept the bottom navigation on narrow screens.
+- Stopped purchases moving the playfield, preserved upgrade focus and fixed a double-click buying a newly reordered item in Quick Shop.
+
 - Fixed keyboard input reaching a hidden reset, duplicate Space actions, integer labels, task rerolls and covered event timers.
 - Added native chest and Flush animation, skippable reveals, two selectable instrumental tracks and independent music and effects controls.
 - Revised the wallet, collection, tutorial, reward filters, Royal upgrades, offline choice, import comparison and event receipts. Preserved prices, weights, formulas and existing saves.

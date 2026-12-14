@@ -2,7 +2,7 @@
 
 ## Post-migration UX and sound
 
-[Audit changes and verification](docs/godot/UX_FIXES.md) cover input safety, reward timing, localization, appearance variants, live reward animation and the measured audio mix following PR #12. The results and asset descriptions below are the original migration baseline.
+[Audit changes and verification](docs/godot/UX_FIXES.md) cover input safety, reward timing, localization, appearance variants, live reward animation and the measured audio mix following PR #12. A subsequent [desktop revision](docs/godot/UX_FIXES.md#desktop-follow-up-after-build-11015) addresses white edges, rapid tapping, purchase stability and the Windows layout. The results and asset descriptions below are the original migration baseline.
 
 ## Original migration results
 

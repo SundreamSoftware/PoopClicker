@@ -11,6 +11,8 @@ godot --path godot
 
 The [UX and sound ledger](docs/godot/UX_FIXES.md) covers the latest playtest changes. Settings contains the music selector, independent volume controls and reduced motion. The first score is Tiles at Dusk. Still Water is the quieter alternative.
 
+The desktop layout keeps the playfield and active panel side by side with navigation on the left. Narrow windows and phones use a bottom bar. During a visit to Quick Shop the existing recommendations retain their positions. Reopen the panel to start with a fresh ranking.
+
 ### Controls
 
 | Input | Action |
