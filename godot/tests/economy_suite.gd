@@ -143,6 +143,7 @@ func _regressions() -> void:
 	_check(ShopRules.affordable(Big.of("1e10000"), Big.new(15), 1.12, 0, 10000) == 10000, "bulk cap")
 	var s := SaveSchema.fresh(_now)
 	var eco := Economy.new(s, _catalog)
+	_check(Big.of(1e24).m == 1.0 and Big.of(1e24).e == 24, "decimal power normalization")
 	_check(not eco.buy("unknown") and not eco.buy("more_fiber") and not eco.buy_auto(), "insufficient funds")
 	_check(not eco.unlocked("final_flush_foundry") and not eco.unlocked("premium_fiber"), "gates")
 	s.gtp = 2000
@@ -176,9 +177,28 @@ func _regressions() -> void:
 	_check(taps.frenzy_until > _now, "frenzy activation")
 	taps.tick(_now + 3100, 3100)
 	_check(taps.tap_state == "idle" and taps.rolling_cps == 0, "idle transition")
+	_projection_regressions()
 	var baseline := _simulate(1)
 	for fps: int in [15, 30, 60, 120]:
 		_equals(_simulate(fps), baseline, "FPS %d" % fps)
+
+
+func _projection_regressions() -> void:
+	var s := _state({"generators": {"fiber_farmer": 5}})
+	var eco := Economy.new(s, _catalog)
+	var id := "fiber_farmer"
+	_check(eco.generator_pps(id, 5, _now).num() == 5, "baseline row")
+	s.activeBoosts.append({"idleMultiplier": 2, "tapMultiplier": 1, "expiresAt": _now + 50})
+	_check(eco.generator_pps(id, 5, _now).num() == 10, "new boost invalidates preview")
+	_check(eco.generator_pps(id, 5, _now + 50).num() == 5, "expired boost invalidates preview")
+	s.generators[id] = 10
+	s.claimedGeneratorMilestones[id] = [10]
+	_check(eco.generator_pps(id, 10, _now + 50).num() == 20, "purchase invalidates preview")
+	for i: int in range(1100):
+		s.activeBoosts.append({"idleMultiplier": 2, "tapMultiplier": 2, "expiresAt": _now + 100})
+	var prod := eco.production(_now)
+	_check(prod.pps.e > 308 and prod.tapPower.e > 308, "stacked boosts retain full values")
+	_check(is_finite(prod.globalMultiplier) and is_finite(prod.tapMultiplier), "finite multipliers")
 
 
 func _simulate(fps: int) -> Dictionary:

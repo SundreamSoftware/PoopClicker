@@ -6,6 +6,11 @@ extends RefCounted
 var rules: ShopRules
 var _model: IncomeModel
 var _state: Dictionary
+var _stock: Array = []
+var _baseline: Dictionary
+var _projection: Dictionary
+var _without: Dictionary
+var _levels: Dictionary
 
 
 func _init(shop: ShopRules) -> void:
@@ -14,41 +19,85 @@ func _init(shop: ShopRules) -> void:
 	_state = shop.save
 
 
-func _project(id: String, level: int, now: int, is_generator: bool) -> Dictionary:
+# All shop previews in one revision share the original rates. Keep a deep
+# copy of the economic inputs because the mutable save changes in place.
+func _prepare(now: int) -> void:
+	var active := []
+	for boost: Dictionary in _state.activeBoosts:
+		if boost.expiresAt > now:
+			active.append(boost)
+	var stock := [_state.generators, _state.claimedGeneratorMilestones,
+		_state.purchasedRunUpgrades, _state.royalFlushLevels, _state.currentWorldId,
+		_state.flushPower, _state.paidProductionMultiplier, _state.permanentProductionBonus,
+		_state.achievements, active]
+	if _stock == stock:
+		return
+	_stock = stock.duplicate(true)
+	_projection = {"rates": {}}
+	_baseline = _model.compute(_state, now, 0.0, false, "idle", _projection)
+	_without = {}
+	_levels = {}
+
+
+func _project_upgrade(def: Dictionary, now: int) -> Dictionary:
 	var state := _state.duplicate()
-	var key := "generators" if is_generator else "purchasedRunUpgrades"
-	state[key] = state[key].duplicate()
-	state[key][id] = level
-	return _model.compute(state, now)
+	state.purchasedRunUpgrades = state.purchasedRunUpgrades.duplicate()
+	state.purchasedRunUpgrades[def.id] = rules.level(def.id) + 1
+	# Shop valuations always use zero combo and inactive Frenzy.
+	var affects_idle: bool = def.effectType in [
+		"idle_multiplier", "generator_production", "global_production", "best_gen_amp"]
+	return _model.compute(state, now, 0.0, false, "idle", {}, null if affects_idle else _baseline.pps)
+
+
+func _at_level(id: String, level: int) -> Big:
+	if level <= 0:
+		return Big.new()
+	var current := rules.level(id)
+	var rates: Dictionary = _projection.rates.duplicate()
+	if not _without.has(id):
+		rates.erase(id)
+		_without[id] = _baseline.pps if current == 0 else _model.aggregate(rates, _baseline.bestGenAmp)
+		_levels[id] = {current: _baseline.pps.sub(_without[id])}
+	if not _levels[id].has(level):
+		rates[id] = _model.generator_rate(_state, id, level, _projection.factors)
+		var total := _model.aggregate(rates, _baseline.bestGenAmp)
+		# Retain only the current level and last requested projection per item.
+		_levels[id] = {current: _levels[id][current], level: total.sub(_without[id])}
+	return _levels[id][level]
 
 
 func generator_pps(id: String, level: int, now: int) -> Big:
-	if level <= 0:
-		return Big.new()
-	return _project(id, level, now, true).pps.sub(_project(id, 0, now, true).pps)
+	_prepare(now)
+	return _at_level(id, level)
+
+
+# Scoring is a relative estimate. Keep headroom for secondary effects when
+# an imported state includes hundreds of simultaneous boosts.
+func _metric(amount: Big) -> float:
+	return minf(amount.num(), 1.0e270)
 
 
 func _tap_value(prod: Dictionary) -> float:
 	var crit: float = 1.0 + prod.critChance * (prod.critMultiplier - 1.0)
-	return prod.tapPower.num() * _model.tuning.adviceTapRate * crit
+	return _metric(prod.tapPower) * _model.tuning.adviceTapRate * crit
 
 
 func _upgrade_value(before: Dictionary, after: Dictionary, effect: String) -> float:
-	var result: float = _tap_value(after) - _tap_value(before) + (after.pps.num() - before.pps.num())
+	var result: float = _tap_value(after) - _tap_value(before) + (_metric(after.pps) - _metric(before.pps))
 	var rate: float = _model.tuning.adviceTapRate
 	match effect:
 		"splash_power":
-			result += after.tapPower.num() * after.splashMultiplier * rate / after.splashEveryN
+			result += _metric(after.tapPower) * after.splashMultiplier * rate / after.splashEveryN
 		"crit_chain":
-			result += after.tapPower.num() * rate * after.critChance * after.critChainChance * (after.critMultiplier - 1)
+			result += _metric(after.tapPower) * rate * after.critChance * after.critChainChance * (after.critMultiplier - 1)
 		"golden_frenzy":
-			result += after.pps.num() * after.goldenFrenzySec * _model.tuning.adviceGoldenWeight
+			result += _metric(after.pps) * after.goldenFrenzySec * _model.tuning.adviceGoldenWeight
 	return result
 
 
 func _candidates(now: int, count: int, auto: bool) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
-	var before := _model.compute(_state, now)
+	_prepare(now)
 	var funds := Big.of(_state.currentPP)
 	if not auto or _state.autoBuyPreferences.generators:
 		for id: String in _model.generators:
@@ -58,10 +107,8 @@ func _candidates(now: int, count: int, auto: bool) -> Array[Dictionary]:
 			if auto and funds.lt(cost):
 				continue
 			var current := rules.level(id)
-			var after := _project(id, current + count, now, true)
-			var without: Big = before.pps if current == 0 else _project(id, 0, now, true).pps
-			var delta: Big = after.pps.sub(without).sub(before.pps.sub(without))
-			list.append({"id": id, "lane": "idle", "score": delta.num() / maxf(1e-9, cost.num())})
+			var delta := _at_level(id, current + count).sub(_at_level(id, current))
+			list.append({"id": id, "lane": "idle", "score": _metric(delta) / maxf(1e-9, cost.num())})
 	if not auto or _state.autoBuyPreferences.upgrades:
 		for id: String in _model.upgrades:
 			if not rules.lock_reason(id).is_empty():
@@ -70,8 +117,8 @@ func _candidates(now: int, count: int, auto: bool) -> Array[Dictionary]:
 			if auto and funds.lt(cost):
 				continue
 			var def: Dictionary = _model.upgrades[id]
-			var after := _project(id, rules.level(id) + 1, now, false)
-			var delta := _upgrade_value(before, after, def.effectType)
+			var after := _project_upgrade(def, now)
+			var delta := _upgrade_value(_baseline, after, def.effectType)
 			var lane := "idle" if def.category == "idle" else "tap"
 			list.append({"id": id, "lane": lane, "score": delta / maxf(1e-9, cost.num())})
 	return list

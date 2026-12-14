@@ -5,6 +5,9 @@ extends RefCounted
 
 const INTERACTION: JSON = preload("res://data/balance/interaction.json")
 const FP_LIMIT := 1.0e240
+# Bound only the binary64 projections of pathological imported boost stacks.
+# The idle and tap currencies keep the excess in a separate decimal factor.
+const BOOST_DISPLAY_LIMIT := 1.0e32
 
 var config: Dictionary
 var quality: Dictionary
@@ -61,29 +64,50 @@ func _effects(state: Dictionary) -> Dictionary:
 	return totals
 
 
-func _idle(state: Dictionary, totals: Dictionary, global: float, combo: float, frenzy: bool) -> Big:
+func generator_rate(state: Dictionary, id: String, level: int, factors: Array[Big]) -> Big:
+	if level <= 0:
+		return Big.new()
+	var def: Dictionary = generators[id]
+	var multiplier := 1.0
+	var claimed: Array = state.claimedGeneratorMilestones.get(id, [])
+	for item: Dictionary in def.milestones:
+		if item.level <= level and (int(item.level) in claimed or float(item.level) in claimed):
+			multiplier *= item.productionMultiplier
+	var rate := Big.of(def.baseProduction).mul(level).mul(factors[0])
+	return rate.mul(multiplier).mul(factors[1]).mul(factors[2])
+
+
+func aggregate(rates: Dictionary, best_bonus: float) -> Big:
 	var best := Big.new()
 	var pps := Big.new()
-	var generators_factor := Big.new(1.0 + totals.get("generator_production", 0.0))
-	var idle_factor := Big.new(1.0 + totals.get("idle_multiplier", 0.0))
-	var global_factor := Big.new(global)
 	for id: String in generators:
-		var level: int = state.generators.get(id, 0)
-		if level <= 0:
+		if not rates.has(id):
 			continue
-		var def: Dictionary = generators[id]
-		var multiplier := 1.0
-		var claimed: Array = state.claimedGeneratorMilestones.get(id, [])
-		for item: Dictionary in def.milestones:
-			if item.level <= level and (int(item.level) in claimed or float(item.level) in claimed):
-				multiplier *= item.productionMultiplier
-		var rate := Big.of(def.baseProduction).mul(level).mul(generators_factor)
-		rate = rate.mul(multiplier).mul(idle_factor).mul(global_factor)
+		var rate: Big = rates[id]
 		pps = pps.add(rate)
 		if rate.gt(best):
 			best = rate
-	if totals.has("best_gen_amp"):
-		pps = pps.add(best.mul(totals.best_gen_amp))
+	if best_bonus > 0.0:
+		pps = pps.add(best.mul(best_bonus))
+	return pps
+
+
+func _idle(state: Dictionary, totals: Dictionary, global: Big, combo: float, frenzy: bool,
+		projection: Dictionary) -> Big:
+	var rates := {}
+	var factors: Array[Big] = [
+		Big.new(1.0 + totals.get("generator_production", 0.0)),
+		Big.new(1.0 + totals.get("idle_multiplier", 0.0)),
+		global
+	]
+	for id: String in generators:
+		var level: int = state.generators.get(id, 0)
+		if level > 0:
+			rates[id] = generator_rate(state, id, level, factors)
+	var pps := aggregate(rates, totals.get("best_gen_amp", 0.0))
+	if not projection.is_empty():
+		projection.factors = factors
+		projection.rates = rates
 	if frenzy and totals.has("frenzy_idle"):
 		pps = pps.mul(1.0 + totals.frenzy_idle)
 	if combo >= quality.comboGenThreshold and totals.has("combo_gen"):
@@ -92,14 +116,22 @@ func _idle(state: Dictionary, totals: Dictionary, global: float, combo: float, f
 
 
 func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = false,
-		tap_state: String = "idle") -> Dictionary:
+		tap_state: String = "idle", projection: Dictionary = {}, unchanged_pps: Big = null) -> Dictionary:
 	var fx := _effects(state)
 	var tap_boost := 1.0
 	var idle_boost := 1.0
+	var excess_tap: Big
+	var excess_idle: Big
 	for boost: Dictionary in state.activeBoosts:
 		if boost.expiresAt > now:
 			tap_boost *= boost.tapMultiplier
 			idle_boost *= boost.idleMultiplier
+			if tap_boost > BOOST_DISPLAY_LIMIT:
+				excess_tap = Big.of(boost.tapMultiplier) if not excess_tap else excess_tap.mul(boost.tapMultiplier)
+				tap_boost /= boost.tapMultiplier
+			if idle_boost > BOOST_DISPLAY_LIMIT:
+				excess_idle = Big.of(boost.idleMultiplier) if not excess_idle else excess_idle.mul(boost.idleMultiplier)
+				idle_boost /= boost.idleMultiplier
 
 	var parts := {
 		"flush": flush_multiplier(state.flushPower),
@@ -110,7 +142,12 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 		"boost": idle_boost
 	}
 	var global: float = parts.flush * parts.world * parts.permanent * parts.paid * parts.royal * idle_boost
-	var pps := _idle(state, fx, global, combo, frenzy)
+	var pps := unchanged_pps
+	if pps == null:
+		var global_rate := Big.new(global)
+		if excess_idle:
+			global_rate = global_rate.mul(excess_idle)
+		pps = _idle(state, fx, global_rate, combo, frenzy, projection)
 	var milestone_count := 0
 	for levels: Array in state.claimedGeneratorMilestones.values():
 		milestone_count += levels.size()
@@ -118,6 +155,8 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 	tap_mult = tap_mult * tap_boost * parts.flush * parts.world * parts.permanent * parts.paid * parts.royal
 	tap_mult *= 1.0 + milestone_count * fx.get("milestone_tap", 0.0)
 	var tap := Big.of(config.tapBase).mul(tap_mult).mul(1.0 + combo * tuning.comboTapStep)
+	if excess_tap:
+		tap = tap.mul(excess_tap)
 	if fx.has("tap_from_pps"):
 		tap = tap.add(pps.mul(fx.tap_from_pps))
 

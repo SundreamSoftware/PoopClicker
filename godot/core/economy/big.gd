@@ -24,8 +24,8 @@ func _init(mantissa: float = 0.0, exponent: int = 0) -> void:
 		if magnitude < 1e-300:
 			magnitude *= 1e300
 			shift -= 300
-		var order := floori(log(magnitude) / log(10.0))
-		magnitude /= pow(10.0, order)
+		var order := roundi(log(magnitude) / log(10.0))
+		magnitude /= _scale(order)
 		shift += order
 		# Avoid log rounding moving powers of ten across a display boundary.
 		if magnitude >= 10.0:
@@ -42,6 +42,11 @@ func _init(mantissa: float = 0.0, exponent: int = 0) -> void:
 		magnitude = 9.999999999999998
 	m = signf(mantissa) * magnitude
 	e = exponent
+
+
+# Match decimal literals even when libm rounds 10^23 up by one ULP.
+static func _scale(order: int) -> float:
+	return 1.0e23 if order == 23 else pow(10.0, order)
 
 
 static func of(value: Variant) -> Big:
@@ -74,7 +79,7 @@ func num() -> float:
 		return 0.0
 	if e > 308 or (e == 308 and absf(m) > MAX_FLOAT / 1e308):
 		return signf(m) * MAX_FLOAT
-	return m * pow(10.0, e)
+	return m * _scale(e)
 
 
 func add(other: Variant) -> Big:
@@ -142,6 +147,19 @@ func lte(other: Variant) -> bool:
 	return cmp(other) <= 0
 
 
+# String.format rounds exact ties to even. JS toFixed rounds a positive
+# tie upward. A scaled tie is exact only when the original binary number
+# has no fractional bits left after multiplication by 2^(digits+1).
+static func _fixed(value: float, digits: int) -> String:
+	var scale := pow(10.0, digits)
+	var scaled := value * scale
+	if scaled - floorf(scaled) == 0.5:
+		var binary := value * (1 << (digits + 1))
+		if binary == floorf(binary):
+			value = ceilf(scaled) / scale
+	return "%.*f" % [digits, value]
+
+
 func fmt(digits: int = 2) -> String:
 	if m == 0.0:
 		return "0"
@@ -150,7 +168,7 @@ func fmt(digits: int = 2) -> String:
 	var group := floori(e / 3.0)
 	var displayed: String
 	if group >= SUFFIXES.size():
-		displayed = "%.*fe%d" % [digits, absf(m), e]
+		displayed = _fixed(absf(m), digits) + "e" + str(e)
 	else:
 		var value := absf(num()) if group <= 0 else absf(m) * pow(10.0, e % 3)
 		if group <= 0 and value >= 100:
@@ -159,7 +177,7 @@ func fmt(digits: int = 2) -> String:
 			var decimals := mini(digits, 2) if group <= 0 else digits
 			if value >= 10:
 				decimals = 0 if value >= 100 else 1
-			displayed = "%.*f" % [decimals, value]
+			displayed = _fixed(value, decimals)
 			if decimals > 0:
 				displayed = displayed.rstrip("0").trim_suffix(".")
 		if group > 0:
