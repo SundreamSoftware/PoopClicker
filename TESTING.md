@@ -31,6 +31,11 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | [Vault](godot/tests/vault.gd) | Choice preview, duplicate prevention, old stock, key exchange, deferred claims and ownership |
 | [Room art](godot/tests/room_decor.gd) and [motion](godot/tests/facial_motion.gd) | Distinct room states, themes, gaze, blink, frenzy, reduced motion and animation timing |
 | [Campaign UI](godot/tests/campaign_ui.gd) | Real main scene with isolated saves, PL/EN phone and desktop layouts, navigation, purchases, equipment, room variants and throne assembly |
+| [Free credits](godot/tests/gtp_balance.gd) | Payout rounding, mission caps, trial rollover, achievement total, prices and refunds |
+| [Skin ownership](godot/tests/skin_perks.gd) and [income](godot/tests/perk_income.gd) | Direct purchases, aliases, optional save fields, profile swaps, projected and credited PP, offline caps and event snapshots |
+| [Skin UI](godot/tests/skin_ui.gd) | PL and EN filters, free paths, duplicate warnings, button stability, buying, equipping and switching |
+
+For rendered perk checks run `godot --path godot --fixed-fps 60 --script tests/skin_ui.gd -- --capture "$PWD/artifacts/godot/perks"` on a display. The test uses isolated 1280 × 800, 360 × 800 and 320 × 568 windows.
 
 For timed active and offline scenarios run the optional [campaign simulations](CAMPAIGN.md#reproducible-simulations). These longer scripts are separate from CI. To record the campaign interface in a graphical session, run `godot --path godot --fixed-fps 60 --script tests/campaign_ui.gd -- --capture "$PWD/artifacts/godot/rooms"`. The visual tests use seeded progression states. They do not measure natural play time.
 

@@ -1,5 +1,19 @@
 # Poop Clicker migration report
 
+## Release 1.3.0
+
+Compared with 1.2.1 at `7ce885b`, new free GTP credits use 65% after source bonuses and caps, FP growth tapers on extreme runs and each player can activate one independently unlocked [skin perk](ECONOMY.md#skin-perks). Prices, owned currency, verified store grants and key refunds keep their original units. The [v4 additions](SAVE_SYSTEM.md#compatible-13-additions) are optional.
+
+| Local verification on Godot 4.7.2 | Outcome |
+| --- | --- |
+| Import, first-party parser, GUT 9.7.1 and separate regression scripts | Passed all six GUT suites and all standalone checks |
+| Economy and prestige | 323 TypeScript cases with 3,332 assertions, 2,077 curve checks and 2,400 independent decimal comparisons passed |
+| Free GTP and perks | 158 reward checks, 401 entitlement and save checks, 119 source and timing checks passed |
+| PL and EN collection at 1280 × 800, 360 × 800 and 320 × 568 | 630 headless and 666 rendered checks passed after shortening duplicate labels to prevent a 23 px shift |
+| Scripted progression | 49 runs passed. All 577 positive credits in ten paired first hours matched rounding. All six full campaigns reached 36 objectives, 12 trophies and four golden openings. |
+
+The [pacing comparison](CAMPAIGN.md#pacing-in-130) covers distinct purchasing strategies. Median first-hour income fell 34.84%. Room 11 still accounts for over half the scripted campaign. In bulk runs 247 very small orders fell below the existing decimal precision cutoff when subtracted from very large balances. This is a known [numeric limitation](ECONOMY.md#numeric-domain). No extra rebalance was applied. Rendered windows used Linux X11 and software OpenGL. The tests do not certify physical mobile performance, real store accounts or human pacing.
+
 ## First bathroom in 1.2.1
 
 The initial image is L1. The clean and emerald paintings are new full-frame edits of L1, each 941 × 1672. Godot selects the artwork from the room objective count, preserves the same framing at each stage and skips the transition when reduced motion is enabled. No imagery is composited over the character.

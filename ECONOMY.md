@@ -10,7 +10,7 @@ PP counters and rates use [Big](godot/core/economy/big.gd). A value is a signed 
 
 The source has no finite end-of-game PP maximum. The highest initial generator price is 10²⁴ PP and the final generator grows by 1.25 per level. Buying 10,000 levels at level 5,000 costs approximately 1.78754 × 10¹⁴⁷⁸ PP. This exceeds a binary64 number's range. The native exponent saturates at ±1,000,000,000, with underflow to zero. `num()` is a bounded projection for metrics and challenge progress. Prefer decimal arithmetic for the actual balances.
 
-GTP uses integers. Flush Power remains a binary64 value, matching JavaScript's integer precision through 2⁵³. Extremely large gains use exponentiation before conversion, with total FP limited to 10²⁴⁰. This keeps room for multiplier arithmetic and avoids the old overflow case that silently awarded zero FP. Display multipliers represent boost stacks up to about 10³². Additional boosts remain in the PP calculations. Advisor estimates saturate their PP inputs at 10²⁷⁰. These bounds matter for artificial or extreme saves. Presentation uses the reference suffixes K to Vg, then scientific notation, with a decimal comma in Polish.
+GTP uses integers. Flush Power remains a binary64 value, matching JavaScript's integer precision through 2⁵³. Extreme ratios use the logarithm of their decimal components, with total FP limited to 10²⁴⁰. This keeps room for multiplier arithmetic and avoids the old overflow case that silently awarded zero FP. Display multipliers represent boost stacks up to about 10³². Additional boosts remain in the PP calculations. Advisor estimates saturate their PP inputs at 10²⁷⁰. These bounds matter for artificial or extreme saves. Presentation uses the reference suffixes K to Vg, then scientific notation, with a decimal comma in Polish.
 
 ## Active income
 
@@ -24,6 +24,27 @@ GTP uses integers. Flush Power remains a binary64 value, matching JavaScript's i
 - The CPS window covers the last second. Each tap and each fixed 100 ms sample updates the rolling average with 30% weight on the new sample. The visual state uses instant CPS with hysteresis. Frenzy starts at 10 rolling CPS before upgrades and lasts eight seconds plus applicable bonuses. Its idle effect requires an upgrade.
 
 [Economy](godot/core/economy/economy.gd) advances by elapsed milliseconds. Active time splits at boost expiry, Frenzy expiry and Auto-Buy decisions. Combo production integrates only the portion above its threshold. This removes frame-dependent award boundaries. Background income uses the separate [offline policy](SAVE_SYSTEM.md).
+
+## Free GTP
+
+[The credit policy](godot/data/balance/gtp.json) applies once to each free credit. Calculate the original positive integer amount after bonus multiplication, flooring and any quota, then pay `max(1, roundi(0.65 × amount))`. A zero stays zero. At an exact half, round up. The examples 5 → 3, 10 → 7 and 40 → 26 illustrate why a player's aggregate change can differ from 35%.
+
+This includes achievements, daily tasks and chests, streaks, missions, live events, Daily Dump and historical chest rolls. All 86 achievement credits total 3,287 GTP, previously 5,035. The daily mission budget is still 20 raw points. Two complete sets of 2, 3 and 5 points pay 12 GTP in all. Existing balances, key exchanges, purchases and valid previously quoted trial prizes keep their full amounts. Keys, skins, Royal upgrades and Auto-Buy keep their prices.
+
+## Skin perks
+
+[The profile table](godot/data/balance/skin_perks.json) maps 59 skin IDs. The default look and Toilet Tycoon have no bonus. All profiles have a free path. One selection can be enabled or cleared independently of the visible costume. Duplicate effects do not stack.
+
+| Profile ID | PP source and factor |
+| --- | --- |
+| tap | Manual taps ×1.05 |
+| idle | Active generator production ×1.03 |
+| offline | Capped offline award ×1.04 |
+| event | Successful final event PP ×1.04 |
+| hybrid | Manual taps ×1.025 and active generators ×1.015 |
+| shift | Active generators ×1.015 and offline ×1.02 |
+
+Derive tap-from-PPS and reward minutes before applying these factors. Active production affects the shop preview and the actual tick. A manual tap bonus precedes splash and critical effects. Rain pickups, starter PP, stored minutes, bathroom breaks, trial scores, FP formulas and GTP have no direct perk multiplier. The event profile is fixed at spawn. The offline award is fixed on return.
 
 ## Purchases and prestige
 
@@ -40,13 +61,13 @@ The [curve](godot/data/balance/flush_curve.json) has bounded exponential stages 
 | Next campaign Flush | Required PP |
 | --- | --- |
 | 1 through 25 | 25,000 × 2ⁿ |
-| 26 through 100 | Requirement at 25 × 1.5^(n − 24) |
+| 26 through 100 | Requirement at 25 × 1.35^(n − 24) |
 | 101 through 250 | Requirement at 100 × 1.02^(n − 99) |
 | 251 onward | Requirement at 250 × (1 + 0.02 × (n − 249)) |
 
 The first three requirements are 25,000, 50,000 and 100,000 PP. Flush 10 needs 12,800,000 PP and Flush 25 needs 419,430,400,000 PP. The later stages are tuning parameters. The original proposal covered the first ten only.
 
-For an eligible run, FP gained is `max(1, floor(floor(10 × (runPP / requiredPP)^0.33) × dailyFactor))` subject to the numeric cap above. The first Flush of the UTC day uses 1.25, otherwise 1. A previously claimed future day blocks the bonus. Meeting the requirement exactly grants 12 FP with the daily bonus and 10 otherwise.
+Let `R = runPP / requiredPP`. Through R = 100, use `f(R) = R^0.33`. Above 100 use `f(R) = 100^0.33 × (1 + 0.33 × ln(R / 100))`. The two expressions agree in value and slope at the transition. Earned FP is unchanged on load. For an eligible run, the new gain is `max(1, floor(floor(10 × f(R)) × dailyFactor))` subject to the numeric cap above. The first Flush of the UTC day uses 1.25, otherwise 1. A previously claimed future day blocks the bonus. Meeting the requirement exactly grants 12 FP with the daily bonus and 10 otherwise.
 
 The reset clears run PP, generators and milestones, run upgrades, combo, temporary boosts, active event and session taps. Retained progression includes lifetime earnings, permanent unlocks, room repairs, GTP and inventory. Start bonuses use post-reset production, including the starter generator from Flush ten. A bonus increases wallet and lifetime PP only. The new run starts at zero earned PP so the bonus cannot immediately trigger another reset. The campaign checks room eligibility separately. Royal nodes check prerequisite nodes, Flush count and the base FP threshold, then spend only `floor(baseCost × growth^level)` GTP.
 
@@ -61,7 +82,7 @@ tools/godot/test.sh
 godot --headless --path godot --script tests/profile_economy.gd
 ```
 
-[The oracle generator](scripts/godot-economy.mjs) executes the original engine and functions using a fixed UTC clock. [EconomySuite](godot/tests/economy_suite.gd) replays the committed inputs. The 323 reference cases cover 172 price and MAX vectors, 90 CPS transitions, 18 formatting cases, 14 production profiles, 10 prestige states, 9 purchases, 4 advisor strategies, 2 forced tap paths and 4 durations. Numeric comparisons use a 10⁻¹⁰ relative tolerance for nonzero PP. Additional regressions cover 500 rapid taps, preview invalidation, 1,100 simultaneous boosts and the same 20-second active session at 1, 15, 30, 60 and 120 simulated FPS. On Godot 4.7.2 the economy suite passed 3,316 assertions. Each legacy prestige case checks the original preview and adjusts the expected reset for empty run earnings and separate room grants. Its campaign counterpart checks the FP result at the same progress ratio. The [curve suite](godot/tests/flush_curve.gd) passed 2,041 additional checks, including stage boundaries, reloads and consecutive resets. See [campaign measurements](CAMPAIGN.md#reproducible-simulations) for the scripted playthroughs.
+[The oracle generator](scripts/godot-economy.mjs) executes the original engine and functions using a fixed UTC clock. [EconomySuite](godot/tests/economy_suite.gd) replays the committed inputs. The 323 reference cases cover 172 price and MAX vectors, 90 CPS transitions, 18 formatting cases, 14 production profiles, 10 prestige states, 9 purchases, 4 advisor strategies, 2 forced tap paths and 4 durations. Numeric comparisons use a 10⁻¹⁰ relative tolerance for nonzero PP. Additional regressions cover 500 rapid taps, preview invalidation, 1,100 simultaneous boosts and the same 20-second active session at 1, 15, 30, 60 and 120 simulated FPS. On Godot 4.7.2 the economy suite passed 3,332 assertions. Six of ten historical prestige vectors exceed the new knee. The test independently calculates their expected gains, post-Flush multipliers and dependent starting grants. The remaining four use the original gains. The TypeScript reference and fixtures are unchanged. Campaign cases compare equal progress ratios and check that starting grants leave run earnings empty. The [curve suite](godot/tests/flush_curve.gd) passed 2,077 additional checks, including stage boundaries, reloads and consecutive resets. See [campaign measurements](CAMPAIGN.md#reproducible-simulations) for the scripted playthroughs.
 
 The duration vectors advance active production analytically with nine Intern levels, eight Fiber Farmer levels, two Night Light Loo levels and 15 FP. They do not model user behavior or wall-clock soak testing.
 

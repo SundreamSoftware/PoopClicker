@@ -29,6 +29,12 @@ The old app stored its data in WebView localStorage under `poop_clicker_save_v2`
 
 The decoder fills omitted legacy fields from defaults. Importing a file leaves analytics disabled until the player opts in on the destination. Legacy challenge descriptions with embedded numbers are remapped to translatable template text, preserving the original numeric goals. Unknown upgrade, generator, achievement, event-counter and product IDs are excluded. The five events retired before this migration retain historical counters but no active timers. Unknown equipped skins or backgrounds fall back to the starter visuals without dropping ownership. Content synchronization expands legacy skins into material aliases. Session missions reconcile with the current session ID and retain the current day's claim cap. A checksum detects accidental damage. Someone who can edit a file can recalculate it. Local files cannot authenticate store purchases or competitive scores.
 
+### Compatible 1.3 additions
+
+Schema 4 accepts optional `skinPerk` (empty means off), `skinMaterialPurchases` (direct material purchases) and `activeEvent.skinPerk` (profile at spawn). Missing selections start empty. A profile that the inventory cannot grant is cleared. For older inventories the decoder uses original acquisition order. A GTP material listed before any costume of its kind counts as a purchase. An automatically appended material grants appearance only. Sorting an old inventory outside the game can lose that distinction.
+
+Existing PP, FP, GTP, purchased grants and the mission quota keep their units. An unclaimed finished Daily Dump retains a valid old quote for its score. It can be collected once even after the UTC day changes. The run end time determines its leaderboard week. Other new free payouts use [the current conversion](ECONOMY.md#free-gtp).
+
 ## Persistence and recovery
 
 `GameSession` writes on installation, at two-second gameplay intervals, on significant progress and claims, and during suspension. A successful write advances saveRevision and lastSaveTimestamp. Foregrounding recalculates the offline offer before persisting. A paused session skips further writes.
@@ -52,7 +58,7 @@ The original engine uses the PPS at return, including only boosts still active a
 
 - Clamp the elapsed UTC time since lastActiveTimestamp to 0–48 hours for absence achievements. A timezone or daylight-saving change has no effect on a Unix timestamp.
 - Only a gap strictly longer than five seconds and a positive PPS can generate an offer. The cap is min(24, 8 + production.offlineCapHoursBonus) hours, including paid hours.
-- Multiply current PPS by the capped gap in seconds. There is no per-second catch-up loop. Keep an existing pending offer unchanged on repeated resumes.
+- Multiply PPS before online skin perks by the capped gap in seconds, then apply the saved offline factor once. Perk changes are blocked while an offline offer is pending. There is no per-second catch-up loop. Keep an existing pending offer unchanged on repeated resumes.
 - Advance the activity watermark without moving it backwards. A negative clock adjustment yields no award. A legitimate long absence and a forward clock jump cannot be distinguished without trusted time. The cap applies to both.
 - Store the pending amount and activity watermark together. A claim clears the offer and credits the current, run and lifetime balances in one snapshot. A second claim does nothing. Only an authorized reward path requests a double claim.
 
