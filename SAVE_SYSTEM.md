@@ -19,7 +19,7 @@ The old app stored its data in WebView localStorage under `poop_clicker_save_v2`
 | Native v3 export | Verify the SHA-256 digest of the exact payload string and validate the schema and runtime types. Native saves without the envelope are rejected. |
 | Unknown schema, invalid data or input larger than 512,000 bytes | Reject the import before swapping sessions. A failed import leaves the live game in place. |
 
-The decoder fills omitted legacy fields from defaults. Unknown upgrade, generator, achievement, event-counter and product IDs are excluded. Content synchronization expands legacy skins into material aliases. Session missions reconcile with the current session ID and retain the current day's claim cap. A checksum detects accidental damage. Someone who can edit a file can recalculate it. Local files cannot authenticate store purchases or competitive scores.
+The decoder fills omitted legacy fields from defaults. Importing a file leaves analytics disabled until the player opts in on the destination. Legacy challenge descriptions with embedded numbers are remapped to translatable template text, preserving the original numeric goals. Unknown upgrade, generator, achievement, event-counter and product IDs are excluded. Content synchronization expands legacy skins into material aliases. Session missions reconcile with the current session ID and retain the current day's claim cap. A checksum detects accidental damage. Someone who can edit a file can recalculate it. Local files cannot authenticate store purchases or competitive scores.
 
 ## Persistence and recovery
 
@@ -48,3 +48,5 @@ The original engine uses the PPS at return, including only boosts still active a
 - Store the pending amount and activity watermark together. A claim clears the offer and credits the current, run and lifetime balances in one snapshot. A second claim does nothing. Only an authorized reward path requests a double claim.
 
 `godot/tests/persistence_suite.gd` covers both legacy formats, corruption, stale writes, imports, reset, interrupted claims, rollback, the five-second threshold and gaps of 1, 24, 168 and 720 hours. Filesystem tests use a unique test slot. These tests do not establish device-specific Android lifecycle behavior.
+
+To verify the reference fixture with Node 24, run `node --experimental-transform-types scripts/godot-save-reference.mjs --check` from the repository root. This replays 120 taps, a Flush, purchases, a streak, the existing simulated entitlement grant, a running Daily Dump and Golden Rain in the TypeScript engine. The fixture contains the serialized export and the expected award after a 24-hour absence. The native suite imports it, verifies the retained state and compares the resulting 12-hour capped offer of 151,200 PP. Node is unnecessary to run the committed fixture or play the game.

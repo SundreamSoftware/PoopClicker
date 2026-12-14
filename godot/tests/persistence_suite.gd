@@ -1,6 +1,7 @@
 class_name PersistenceSuite
 extends RefCounted
 
+const LEGACY_EXPORT: JSON = preload("res://tests/save_reference.json")
 const NOW := 1_799_940_000_000
 const HOUR := 3_600_000
 
@@ -9,6 +10,7 @@ static func run() -> Array[String]:
 	var path := "user://persistence-test-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	_legacy(errors)
 	_local_files(path, errors)
+	_settings_export(path, errors)
 	_offline(path, errors)
 	var dir := DirAccess.open("user://")
 	for file: String in dir.get_files():
@@ -133,6 +135,40 @@ static func _local_files(path: String, errors: Array[String]) -> void:
 	_expect(not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path + ".before-import")
 		and store.restore(NOW + 105).gtp == 0,
 		errors, "reset cannot resurrect a backup")
+
+
+static func _settings_export(path: String, errors: Array[String]) -> void:
+	# The original engine generated this JSON using the Settings export path.
+	var fixture: Dictionary = LEGACY_EXPORT.data
+	var raw: Dictionary = JSON.parse_string(fixture.exported)
+	var store := SaveStore.new(path)
+	store.restore(fixture.now)
+	var state := store.import_json(fixture.exported, fixture.now)
+	_expect(not state.is_empty(), errors, "original TypeScript Settings export")
+	if state.is_empty():
+		return
+	for key: String in ["gtp", "tapCount", "flushCount", "flushPower", "highestCPS", "lastActiveTimestamp"]:
+		_expect(is_equal_approx(state[key], raw[key]), errors, "original export " + key)
+	for key: String in ["currentPP", "runPPEarned", "lifetimePPEarned", "highestPPS"]:
+		_expect(is_equal_approx(state[key].m, raw[key].m) and state[key].e == raw[key].e,
+			errors, "original export " + key)
+	_expect(state.generators.plunger_intern == 10 and state.claimedGeneratorMilestones.plunger_intern.has(10)
+		and state.purchasedRunUpgrades.more_fiber == 1, errors, "exported purchases")
+	_expect(state.achievements.size() == raw.achievements.size() and state.achievements.taps_100.completed,
+		errors, "exported achievements")
+	_expect(state.settings.reducedMotion and not state.settings.haptics and state.ownedIapProducts.has("convenience_pack"),
+		errors, "exported preferences and pack")
+	_expect(state.dailyDumpState.activeRuntime.taps == 20 and state.activeEvent.type == "golden_rain",
+		errors, "exported timed activities")
+	_expect(state.dailyChallenges[0].description == "Reach combo" and state.dailyChallenges[0].target == 10,
+		errors, "restore localized challenge text without losing target")
+	var economy := Economy.new(state, GameCatalog.load_data())
+	OfflineRewards.stage(state, fixture.now, economy.production(fixture.now))
+	_expect(state.offlineReward != null and state.offlineReward.awayMs == fixture.awayMs
+		and is_equal_approx(state.offlineReward.earned.m, fixture.earned.m)
+		and state.offlineReward.earned.e == fixture.earned.e, errors, "TS vs native offline offer")
+	_expect(store.write(state, fixture.now) and store.restore(fixture.now).activeEvent.spawnedCount == 3,
+		errors, "reopen imported save as native snapshot")
 
 
 static func _offline(path: String, errors: Array[String]) -> void:

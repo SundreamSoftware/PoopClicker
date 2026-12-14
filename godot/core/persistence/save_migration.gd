@@ -230,12 +230,20 @@ static func _validate_progress(save: Dictionary, catalog: Dictionary) -> bool:
 		if not value is Dictionary or not _apply(row, value) or row.id.is_empty():
 			return false
 		value.merge(row, true)
+	var templates := _indexed(catalog.CHALLENGE_TEMPLATES)
 	for value: Variant in save.dailyChallenges:
 		var row := {"templateId": "", "category": "", "metric": "", "name": "", "description": "",
 			"target": 0, "progress": 0.0, "completed": false, "claimed": false,
 			"rewardGtp": 0, "rewardBoostMinutes": 0}
-		if not value is Dictionary or not _apply(row, value) or row.templateId.is_empty() or row.target < 1:
+		if not value is Dictionary or not _apply(row, value) or row.target < 1:
 			return false
+		if not templates.has(row.templateId):
+			return false
+		# Legacy descriptions had a formatted target appended. Native panels
+		# translate the base phrase and display the saved target separately.
+		var template: Dictionary = templates[row.templateId]
+		for key: String in ["category", "metric", "name", "description"]:
+			row[key] = template[key]
 		value.merge(row, true)
 	for value: Variant in save.activeBoosts:
 		var row := {"id": "", "label": "", "expiresAt": 0, "tapMultiplier": 1.0, "idleMultiplier": 1.0}
