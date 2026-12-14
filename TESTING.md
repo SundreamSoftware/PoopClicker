@@ -19,7 +19,7 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | [Session](godot/tests/session_suite.gd) | Earn, spend, idle, streak, suspend, double claim, normal progression through first Flush, cold load, reset, import |
 | [Panels](godot/tests/panels_suite.gd) | Commands through native buttons and tabs, purchase modes, settings, repeated navigation and deferred cleanup |
 | [Scene](godot/tests/ui_smoke.gd) | Live entry scene, purchases, navigation, geometry, EN and PL, boosts, events, timed trial, offline modal, transfer and reset |
-| [Presentation](godot/tests/presentation.gd) | Keyboard inputs, face progression, reduced motion, frame caps, audio stream data, target catch, chest and Flush frame sequences |
+| [Presentation](godot/tests/presentation.gd) | Keyboard and two-finger inputs, duplicate mouse suppression, trial tap feedback, face progression, reduced motion, frame caps, audio stream data, target catch, chest and Flush frame sequences |
 
 ## Independent reference checks
 
@@ -40,6 +40,14 @@ git diff --exit-code -- godot/data/catalog.json
 The stock Playwright configuration uses the Pixel 7 Chromium device profile. A second desktop run can use the same test file with the Desktop Chrome profile. Both profiles exercise the original game. Test the exported native game separately.
 
 The comparison uses fixed clocks, forced outcomes where required and identical input snapshots. Compare numeric PP within relative tolerance 10⁻¹⁰ and discrete results directly. The four horizon cases integrate production from one constant generator profile. The 500-tap test drives domain commands, independent of OS input delivery. Keep physical multi-touch and long-running consumption tests separate. See [ECONOMY.md](ECONOMY.md).
+
+## Long session replay
+
+```bash
+godot --headless --path godot --script tests/month.gd
+```
+
+[The month runner](godot/tests/month.gd) starts 30 fresh sessions in one process. It simulates 120 seconds per UTC day in 100 ms steps with five taps per second, attempts a purchase every ten seconds and a Flush every week. Each day starts from disk and claims any offline offer and the daily streak exactly once. It checks the stored taps, lifetime PP mantissa and exponent without tolerance, session count, balance sign and prestige count. This exercises the real save writer and clock boundaries. It does not measure continuous 30-day operation. The long runner is separate from quick iteration.
 
 ## Display and performance
 

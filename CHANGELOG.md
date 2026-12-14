@@ -21,6 +21,8 @@ The reference is the TypeScript and Capacitor game on main at [bdfac90](https://
 - Handle very large PP exponents, decimal formatting boundaries and prestige gains that overflowed the previous numeric conversion. Keep the limits in [ECONOMY.md](ECONOMY.md) explicit.
 - Protect the previous valid snapshot on failed import, reject stale writes and preserve the original save on unsupported formats. Retain historical counters for retired event types.
 - Avoid duplicate provider grants within a save, block settlement on a failed local commit and reject stale callbacks after changing the active player.
+- Preserve each PP mantissa exactly across native JSON reloads after the month simulation exposed a last-bit change on day 19.
+- Count each finger once while ignoring synthetic mouse duplicates. Request vibration permission in both Android exports and provide light feedback for Daily Dump and stronger feedback for critical hits.
 
 ### Implementation fixes during verification
 

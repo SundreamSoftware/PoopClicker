@@ -77,4 +77,4 @@ Baseline is main at bdfac90c1b0c4616f3f38dd66c76a6ce944e957e. Preserve the web/C
 
 ## Verification history
 
-[Run 49196658260](https://github.com/SundreamSoftware/PoopClicker/actions/runs/49196658260) passed the reference checks, native tests, desktop exports, Android exports and a Windows headless launch. The app runtime matches [the local build source](https://github.com/SundreamSoftware/PoopClicker/commit/bed8129c66c18a9e1abdcaea590b2fd556a85598). The emulator check was added after that run. Use the report for the separate device and release status.
+[Run 49196658260](https://github.com/SundreamSoftware/PoopClicker/actions/runs/49196658260) passed the reference checks, native tests, desktop exports, Android exports and a Windows headless launch. The emulator check, native touch feedback and exact PP persistence were added after that run. Use the report for the separate device and release status.

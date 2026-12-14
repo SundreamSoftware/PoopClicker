@@ -39,8 +39,8 @@ Select individual targets by name. With zero arguments the script attempts all f
 | --- | --- | --- |
 | Linux x86-64 | `linux/PoopClicker.x86_64`, PCK, `PoopClicker-linux.tar.gz` | Headless launch with an isolated save |
 | Windows x86-64 | `windows/PoopClicker.exe` and PCK | PE32+ header locally and a Windows runner startup check in CI |
-| Android debug | `apk/PoopClicker.apk` | Debug signature, 16 KiB ZIP alignment, manifest package and archive integrity |
-| Android release | `aab/PoopClicker.aab` | Unsigned archive, manifest, arm64 library and CI bundletool validation |
+| Android debug | `apk/PoopClicker.apk` | Debug signature, 16 KiB ZIP alignment, manifest package, vibration permission and archive integrity |
+| Android release | `aab/PoopClicker.aab` | Unsigned archive, manifest, arm64 library and CI bundletool validation including vibration permission |
 
 Exports omit test suites and GUT. The desktop files are standalone local builds without a bundled Steam SDK. See [PLATFORM_INTEGRATIONS.md](PLATFORM_INTEGRATIONS.md) for missing SDK and store checks.
 

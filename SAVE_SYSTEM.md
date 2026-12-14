@@ -10,7 +10,7 @@ The old app stored its data in WebView localStorage under `poop_clicker_save_v2`
 
 ## Data contract
 
-`SaveSchema.fresh` defines schema 3. The TypeScript camelCase keys remain stable. PP values use decimal mantissa and exponent objects such as `{"m":1.25,"e":4}`. UTC timestamps use Unix milliseconds. The native format adds a pending offline award, receipt hashes and display/language preferences. Purchases require independent verification by the platform. Receipt hashes reduce duplicate grants on one device.
+`SaveSchema.fresh` defines schema 3. The TypeScript camelCase keys remain stable. PP values use decimal mantissa and exponent objects such as `{"m":1.25,"e":4}`. New exports include an optional `m64` field on PP values, the 16 hexadecimal digits of the little-endian binary64 mantissa. This avoids one-ULP drift during Godot JSON parsing. The decoder requires a finite, nonnegative value within 10⁻¹⁴ of the decimal mantissa. It still accepts old values without this field. UTC timestamps use Unix milliseconds. The native format adds a pending offline award, receipt hashes and display/language preferences. Purchases require independent verification by the platform. Receipt hashes reduce duplicate grants on one device.
 
 | Input | Treatment |
 | --- | --- |
@@ -55,4 +55,4 @@ To verify the reference fixture with Node 24, run `node --experimental-transform
 
 After importing the project, run `godot --headless --path godot --script tests/profile_persistence.gd` from the repository root. The script changes the tap counter in a disposable slot, warms up with 10 writes, then records 100 writes including validation, previous-save rotation, file flush, read-back and rename. It reports nearest-rank percentiles.
 
-Godot 4.7.2 on Linux x86-64 with a memory-backed user directory and a 14,687-byte snapshot measured 1.621 ms at p50, 2.079 ms at p95, 2.337 ms at p99 and a maximum of 2.637 ms. These measurements cover the synchronous save path. They do not predict flash storage latency, mobile battery usage or frame pacing on hardware.
+Godot 4.7.2 on Linux x86-64 with a memory-backed user directory and a 14,803-byte snapshot measured 1.573 ms at p50, 1.767 ms at p95, 1.876 ms at p99 and a maximum of 1.906 ms. These measurements cover the synchronous save path. They do not predict flash storage latency, mobile battery usage or frame pacing on hardware.
