@@ -21,6 +21,14 @@ func attach(field: Control, panel: Control) -> void:
 		surface.item_rect_changed.connect(_place)
 		surface.visibility_changed.connect(_place)
 	resized.connect(_center)
+	# Label calculates line breaks after width changes. Drop the old
+	# minimum height once the new text has been shaped.
+	minimum_size_changed.connect(_fit_lines)
+
+func _fit_lines() -> void:
+	if visible:
+		size.y = get_combined_minimum_size().y
+		_center()
 
 func _place() -> void:
 	if not visible or not is_instance_valid(_field): return
@@ -52,6 +60,7 @@ func _ready() -> void:
 	bubble.shadow_size = 4
 	bubble.shadow_offset = Vector2(0,2)
 	add_theme_stylebox_override("normal",bubble)
+	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hide()

@@ -19,6 +19,16 @@ var gtp: Label
 var fp: Label
 var mult: Button
 var brand: Label
+var heading := PanelContainer.new()
+var brand_group := HBoxContainer.new()
+var splits: Array[ColorRect] = []
+var coin: TextureRect
+var shortcuts: Array[Button] = []
+var shortcut_art: Array[Texture2D] = []
+var reward_icon := GameStyle.art(6)
+var goal_name: Label
+var goal_info: Label
+var reward_hint: Label
 var wallet := HFlowContainer.new()
 var header_width := 340.0:
 	set(value):
@@ -40,8 +50,26 @@ func setup(session: GameSession) -> void:
 	add_child(goals)
 	goal = GameStyle.button(goals,"",_go_to_goal)
 	goal.size_flags_horizontal = SIZE_EXPAND_FILL
-	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	goal.add_theme_font_size_override("font_size",15)
+	# The goal changes as a direct consequence of a purchase. Two anchored
+	# lines keep its height stable even if the new copy is longer.
+	goal.custom_minimum_size.y = 56
+	goal.add_theme_constant_override("icon_max_width",31)
+	goal.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	goal_name = GameStyle.label(goal,15)
+	goal_info = GameStyle.label(goal,13,GameStyle.MUTED)
+	reward_hint = GameStyle.label(goal,22,GameStyle.MINT,true)
+	reward_hint.text = "›"
+	for label: Label in [goal_name,goal_info]:
+		label.clip_text = true
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.set_anchors_preset(PRESET_TOP_WIDE)
+		label.offset_right = -24
+	goal_name.offset_top = 4
+	goal_info.offset_top = 25
+	reward_hint.set_anchors_preset(PRESET_CENTER_RIGHT)
+	reward_hint.offset_left = -26
+	reward_hint.offset_right = -4
+	reward_hint.offset_top = -19
 	goal.add_child(goal_progress)
 	goal_progress.mouse_filter = MOUSE_FILTER_IGNORE
 	goal_progress.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -60,6 +88,11 @@ func setup(session: GameSession) -> void:
 		var btn := GameStyle.button(line,"U_"+route,navigate.emit.bind(route))
 		btn.size_flags_horizontal = SIZE_EXPAND_FILL
 		btn.add_theme_font_size_override("font_size",15)
+		btn.add_theme_constant_override("icon_max_width",25)
+		btn.add_theme_constant_override("h_separation",7)
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		shortcuts.append(btn)
+		shortcut_art.append(GameStyle.art(6+shortcuts.size()))
 		if route == "boosts": boost = btn
 		if route == "flush": prestige = btn
 	progress.show_percentage = false
@@ -70,10 +103,21 @@ func setup(session: GameSession) -> void:
 
 func header(parent: VBoxContainer) -> void:
 	var line := HBoxContainer.new()
-	parent.add_child(line)
-	brand = GameStyle.label(line,22,GameStyle.HONEY)
-	brand.text = "Poop Clicker"
-	brand.custom_minimum_size.x = 158
+	parent.add_child(heading)
+	heading.add_child(line)
+	line.add_child(brand_group)
+	brand_group.add_theme_constant_override("separation",0)
+	var mark := GameStyle.picture(brand_group,"P4_misc/golden_poop_shower/_display/golden_poop_01.png")
+	mark.custom_minimum_size.x = 46
+	mark.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	brand = GameStyle.label(brand_group,25,GameStyle.INK)
+	brand.text = " Poop"
+	var name_end := GameStyle.label(brand_group,25,GameStyle.HONEY)
+	name_end.text = "Clicker"
+	for piece: Label in [brand,name_end]:
+		piece.add_theme_color_override("font_shadow_color",Color("#020911"))
+		piece.add_theme_constant_override("shadow_offset_y",2)
+	_split(line)
 	# Flow whole currency groups so scientific notation can wrap onto two
 	# rows without pushing the multiplier, the sidebar or the tabs offscreen.
 	line.add_child(wallet)
@@ -86,7 +130,7 @@ func header(parent: VBoxContainer) -> void:
 	wallet.add_child(values)
 	values.size_flags_horizontal = SIZE_EXPAND_FILL
 	values.add_theme_constant_override("separation",4)
-	var coin := GameStyle.picture(values,"P1_ui/currency/icon_pp.svg")
+	coin = GameStyle.picture(values,"P1_ui/currency/icon_pp.svg")
 	coin.custom_minimum_size.x = 32
 	var totals := VBoxContainer.new()
 	totals.add_theme_constant_override("separation",0)
@@ -95,6 +139,7 @@ func header(parent: VBoxContainer) -> void:
 	pp = GameStyle.label(totals,23)
 	pps = GameStyle.label(totals,14,GameStyle.MINT)
 	wallet.add_child(reserves)
+	_split(reserves)
 	reserves.size_flags_horizontal = SIZE_EXPAND_FILL
 	var gold := HBoxContainer.new()
 	gold.add_theme_constant_override("separation",4)
@@ -103,6 +148,7 @@ func header(parent: VBoxContainer) -> void:
 	paper = GameStyle.picture(gold,"P4_misc/golden_toilet_paper.png")
 	gtp = GameStyle.label(gold,16,GameStyle.HONEY)
 	gtp.size_flags_horizontal = SIZE_EXPAND_FILL
+	_split(reserves)
 	var flush := HBoxContainer.new()
 	flush.add_theme_constant_override("separation",4)
 	flush.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -115,6 +161,50 @@ func header(parent: VBoxContainer) -> void:
 	mult.add_theme_font_size_override("font_size",14)
 	mult.tooltip_text = "U_PARTS"
 	wallet.pre_sort_children.connect(_fit_wallet)
+
+func _split(parent: Container) -> void:
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(1,28)
+	divider.size_flags_vertical = SIZE_SHRINK_CENTER
+	divider.color = Color("#2a4256")
+	divider.mouse_filter = MOUSE_FILTER_IGNORE
+	parent.add_child(divider)
+	splits.append(divider)
+
+func arrange(desktop: bool) -> void:
+	wide = desktop
+	brand_group.visible = wide
+	for item: ColorRect in splits: item.visible = wide
+	var generous := wide and header_width >= 1100
+	var frame := GameStyle.frame(7)
+	frame.content_margin_left = 14
+	frame.content_margin_right = 14
+	heading.add_theme_stylebox_override("panel", frame if wide else StyleBoxEmpty.new())
+	brand_group.custom_minimum_size.x = 230 if generous else 196
+	var room := 24 if generous else 12
+	(heading.get_child(0) as HBoxContainer).add_theme_constant_override("separation",room if wide else 8)
+	reserves.add_theme_constant_override("separation",room if wide else (0 if reserves.vertical else 8))
+	wallet.add_theme_constant_override("h_separation",room if wide else 8)
+	values.size_flags_stretch_ratio = .72 if wide else 1.0
+	values.add_theme_constant_override("separation",9 if wide else 4)
+	coin.custom_minimum_size.x = 42 if wide else 32
+	for image: Control in [coin, paper,power]:
+		image.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	gtp.add_theme_font_size_override("font_size",19 if wide else 16)
+	fp.add_theme_font_size_override("font_size",19 if wide else 16)
+	mult.custom_minimum_size.x = 68 if wide else 44
+	mult.add_theme_font_size_override("font_size",17 if wide else 14)
+	goal.icon = reward_icon if wide else null
+	goal_name.offset_left = 48 if wide else 10
+	goal_info.offset_left = goal_name.offset_left
+	goal_info.offset_right = -26 if wide else -10
+	streak.custom_minimum_size.x = 128 if generous else 0
+	for i: int in shortcuts.size():
+		var item := shortcuts[i]
+		item.icon = shortcut_art[i] if generous else null
+		item.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		item.custom_minimum_size.y = 48 if wide else 44
+	field.desktop(wide)
 
 func _wallet_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -132,10 +222,10 @@ func _fit_wallet() -> void:
 		size_px = clampi(floori(23.0 * (room - 40) / width),15,23)
 	if pp.get_theme_font_size("font_size") != size_px:
 		pp.add_theme_font_size_override("font_size",size_px)
-	var icon_width := 23 if compact else 30
+	var icon_width := 23 if compact else (38 if wide else 30)
 	if paper.custom_minimum_size.x != icon_width:
 		paper.custom_minimum_size.x = icon_width
-		power.custom_minimum_size.x = 23 if compact else 26
+		power.custom_minimum_size.x = 23 if compact else (32 if wide else 26)
 	# Keep a single row while the two smaller balances fit beside PP.
 	# Otherwise the flow places them side by side below PP.
 	var gold_width := gtp.get_combined_minimum_size().x + icon_width + 4
@@ -144,7 +234,7 @@ func _fit_wallet() -> void:
 	var stack := compact and (together <= room or gold_width + power_width + 8 > room)
 	if reserves.vertical != stack:
 		reserves.vertical = stack
-		reserves.add_theme_constant_override("separation",0 if stack else 8)
+		if not wide: reserves.add_theme_constant_override("separation",0 if stack else 8)
 
 func _animate_total(_result: Dictionary) -> void:
 	if game.save.settings.reducedMotion: return
@@ -161,9 +251,8 @@ func _claim_streak() -> void:
 
 func refresh(detail: bool) -> void:
 	var save := game.save
-	brand.visible = wide
 	pp.text = Big.of(save.currentPP).fmt() + " PP"
-	pps.text = game.production.pps.fmt() + " /s"
+	pps.text = game.production.pps.fmt() + (" PP/s" if wide else " /s")
 	gtp.text = Big.of(save.gtp).fmt() + " GTP"
 	fp.text = Big.of(save.flushPower).fmt() + " FP"
 	mult.text = "×" + Big.of(game.production.globalMultiplier).fmt()
@@ -178,12 +267,17 @@ func refresh(detail: bool) -> void:
 	var list := game.progress.next_goals(game.now)
 	if not list.is_empty():
 		var entry: Dictionary = list.front()
-		goal.text = entry.title + ("    " if wide else "  ·  ") + entry.subtitle
-		goal.tooltip_text = goal.text
+		goal_name.text = entry.title
+		goal_info.text = entry.subtitle
+		goal.tooltip_text = entry.title + " · " + entry.subtitle
+		goal.accessibility_name = goal.tooltip_text
 		goal_progress.value = entry.progress
 		goal_route = {"upgrade":"shop","world":"collection","milestone":"shop","flush":"flush"}.get(entry.kind,"daily")
 	else:
 		goal_progress.value = 0
-		goal.text = tr("U_daily")
+		goal_name.text = tr("U_daily")
+		goal_info.text = ""
+		goal.tooltip_text = goal_name.text
+		goal.accessibility_name = goal_name.text
 		goal_route = "daily"
 	streak.visible = game.progress.streak_day(game.now) > 0

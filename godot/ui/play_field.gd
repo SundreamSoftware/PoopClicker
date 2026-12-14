@@ -4,6 +4,9 @@ extends Control
 var game: GameSession
 const Portrait := preload("res://ui/skin_portrait.gd")
 const Palace := preload("res://ui/palace.gd")
+var frame := ColorRect.new()
+var trim := ShaderMaterial.new()
+var is_desktop := false
 var scene: TextureRect
 var palace: Palace
 var fade: Tween
@@ -86,22 +89,33 @@ func setup(session: GameSession) -> void:
 		item.hide()
 		floaters.append(item)
 		tweens.append(null)
+	frame.mouse_filter = MOUSE_FILTER_IGNORE
+	trim.shader = preload("res://ui/field_frame.gdshader")
+	trim.set_shader_parameter("surround",RenderingServer.get_default_clear_color())
+	frame.material = trim
+	add_child(frame)
+	GameStyle.full(frame)
 	resized.connect(_layout)
 	game.tapped.connect(_bounce)
 	_layout()
 	refresh()
 
+func desktop(enabled: bool) -> void:
+	is_desktop = enabled
+	frame.visible = enabled
+	location.add_theme_stylebox_override("normal",GameStyle.box(Color("#071825ba"),12,7) if enabled else StyleBoxEmpty.new())
+	speed.add_theme_stylebox_override("normal",GameStyle.box(Color("#071825dd"),12,7) if enabled else StyleBoxEmpty.new())
+	_layout()
+
 func _layout() -> void:
+	trim.set_shader_parameter("extent",size)
 	var diameter := minf(size.x*0.68, size.y*0.63)
 	var base := Vector2.ONE*diameter
 	character.size = base
 	character.position = (size-base)*0.5
 	character.pivot_offset = base*0.5
 	portrait.size = base
-	location.position = Vector2(14,11)
-	location.size = Vector2(maxf(0,size.x-137),32)
-	speed.position = Vector2(size.x-137,11)
-	speed.size = Vector2(123,32)
+	_place_status()
 	event_label.position = Vector2(4,44)
 	event_label.size = Vector2(maxf(0,size.x-8),40)
 	tip.position = Vector2(6,size.y-44)
@@ -113,6 +127,18 @@ func _layout() -> void:
 		item.hide()
 	if game and game.save.activeEvent:
 		_show_event(game.save.activeEvent)
+
+func _place_status() -> void:
+	location.position = Vector2(14,11)
+	var room := maxf(0,size.x-137)
+	var title := location.get_theme_font("font").get_string_size(location.text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+	location.size = Vector2(minf(title+23,room) if is_desktop else room,38 if is_desktop else 32)
+	speed.position = Vector2(size.x-118,11)
+	speed.size = Vector2(104,38 if is_desktop else 32)
+	location.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if is_desktop else HORIZONTAL_ALIGNMENT_LEFT
+	speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if is_desktop else HORIZONTAL_ALIGNMENT_RIGHT
+	speed.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	location.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 func _fit_text(label: Label, normal_size: int) -> void:
 	if label.text.is_empty() or label.size.x < 1:
@@ -233,6 +259,7 @@ func refresh() -> void:
 	var title := tr(location_key)
 	if title != location.text:
 		location.text = title
+		_place_status()
 		_fit_text(location, 18)
 	if portrait.current_id != save.equippedSkinId:
 		portrait.dress(save.equippedSkinId)

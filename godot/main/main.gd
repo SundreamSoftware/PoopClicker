@@ -12,12 +12,14 @@ var sound := GameAudio.new()
 var safe := MarginContainer.new()
 var column := VBoxContainer.new()
 var row := HBoxContainer.new()
-var nav := HBoxContainer.new()
+var nav := BoxContainer.new()
+var rail := PanelContainer.new()
 var sidebar := PanelContainer.new()
 var notice := NoticeFeed.new()
 var return_event: Button
 var buttons: Dictionary[String, Button] = {}
-var nav_icons: Dictionary[String, TextureRect] = {}
+var small_icons: Array[Texture2D] = []
+var large_icons: Array[Texture2D] = []
 var tab := "play"
 var wide := false
 var last_tick := 0
@@ -54,21 +56,18 @@ func _ready() -> void:
 	# Receipts must never participate in the container's minimum size.
 	add_child(notice)
 	notice.attach(dashboard.field,sidebar)
-	column.add_child(nav)
-	nav.add_theme_constant_override("separation",3)
-	for name_key: String in TABS:
-		var btn := GameStyle.button(nav,"U_"+name_key,navigate.bind(name_key),&"Nav")
-		var icon := GameStyle.picture(btn,"P1_ui/nav/"+name_key+".svg")
-		nav_icons[name_key] = icon
-		icon.size = Vector2(22,22)
-		icon.set_anchors_preset(Control.PRESET_CENTER)
-		buttons[name_key] = btn
-		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(rail)
+	rail.add_child(nav)
+	for key: String in TABS:
+		var btn := GameStyle.button(nav,"U_"+key,navigate.bind(key),&"Nav")
+		small_icons.append(GameCatalog.texture("P1_ui/nav/"+key+".svg"))
+		large_icons.append(GameStyle.art(buttons.size()))
+		buttons[key] = btn
 		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		btn.add_theme_constant_override("v_separation",2)
-		btn.size_flags_horizontal = SIZE_EXPAND_FILL
-		# Let HBox distribute spare space after each translated title fits.
-		btn.custom_minimum_size = Vector2(44,56)
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.expand_icon = true
+		btn.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		btn.add_theme_constant_override("h_separation",0)
 	add_child(dialogs)
 	dialogs.setup(game)
 	dialogs.navigate.connect(navigate)
@@ -135,7 +134,7 @@ func _apply_settings() -> void:
 func _layout() -> void:
 	var previous := wide
 	wide = size.x >= 870 and size.x >= size.y*1.12
-	var margins := [10,10,10,10] if not wide else [20,14,20,14]
+	var margins := [10,10,10,10] if not wide else [16,14,16,16]
 	if OS.has_feature("mobile"):
 		var usable := DisplayServer.get_display_safe_area()
 		var pixels := DisplayServer.screen_get_size()
@@ -145,35 +144,42 @@ func _layout() -> void:
 				10+ceil((pixels.x-usable.end.x)*ratio.x),10+ceil((pixels.y-usable.end.y)*ratio.y)]
 	for i: int in 4:
 		safe.add_theme_constant_override(["margin_left","margin_top","margin_right","margin_bottom"][i],margins[i])
-	dashboard.wide = wide
-	row.add_theme_constant_override("separation",16 if wide else 0)
-	sidebar.custom_minimum_size.x = clampf(size.x*0.41,405,540) if wide else 0.0
+	var narrow_desktop := wide and size.x < 1100
+	var gap := 10 if narrow_desktop else 14
+	column.add_theme_constant_override("separation",gap if wide else 8)
+	row.add_theme_constant_override("separation",gap if wide else 0)
+	dashboard.header_width = size.x - margins[0] - margins[2]
+	dashboard.arrange(wide)
+	sidebar.custom_minimum_size.x = clampf(size.x*.375,410,540) if wide else 0.0
 	sidebar.size_flags_horizontal = SIZE_FILL if wide else SIZE_EXPAND_FILL
-	sidebar.add_theme_stylebox_override("panel",GameStyle.box(Color("#11293b"),16,12 if wide else 6))
-	var nav_width: float = size.x - margins[0] - margins[2]
-	dashboard.header_width = nav_width
-	var font_size := 16 if wide else (12 if nav_width >= 365 else 11)
-	for key: String in buttons:
-		var btn := buttons[key]
-		btn.add_theme_font_size_override("font_size",font_size)
-		btn.add_theme_constant_override("icon_max_width",22 if wide else 20)
-		var icon := nav_icons[key]
-		icon.position = btn.size*0.5 - Vector2(11,11)
-		var font := btn.get_theme_font("font")
-		var text_width := font.get_string_size(tr("U_"+key),HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
-		icon.visible = wide
-		icon.offset_left = -text_width*0.5-30.0
-		icon.offset_right = icon.offset_left+22.0
-		icon.offset_top = -11.0
-		icon.offset_bottom = 11.0
-		btn.icon = null if wide else icon.texture
-		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if wide else VERTICAL_ALIGNMENT_TOP
-		btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER
-		btn.custom_minimum_size.y = 50 if wide else 54
-		btn.add_theme_constant_override("h_separation",8 if wide else 0)
-		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if wide: btn.add_theme_constant_override("icon_max_width",24)
+	sidebar.add_theme_stylebox_override("panel",GameStyle.frame(12 if wide else 6))
+	_arrange_rail(narrow_desktop)
 	if ready_to_play and previous != wide: navigate("shop" if wide and tab == "play" else tab)
+
+func _arrange_rail(narrow_desktop: bool) -> void:
+	var target: BoxContainer = row if wide else column
+	if rail.get_parent() != target:
+		rail.reparent(target,false)
+		if wide: row.move_child(rail,0)
+	nav.vertical = wide
+	nav.add_theme_constant_override("separation",5 if wide else 3)
+	var tight := size.y < 680
+	var nav_width := 100 if narrow_desktop else 112
+	rail.custom_minimum_size.x = nav_width if wide else 0
+	rail.add_theme_stylebox_override("panel",GameStyle.frame(6) if wide else StyleBoxEmpty.new())
+	var font_size := 14 if wide else (12 if dashboard.header_width >= 365 else 11)
+	var index := 0
+	for key: String in TABS:
+		var btn := buttons[key]
+		btn.size_flags_horizontal = SIZE_EXPAND_FILL
+		btn.size_flags_vertical = SIZE_EXPAND_FILL if wide else SIZE_FILL
+		btn.icon = large_icons[index] if wide else small_icons[index]
+		btn.custom_minimum_size = Vector2(44,55 if wide else 54)
+		btn.add_theme_font_size_override("font_size",font_size)
+		btn.add_theme_constant_override("icon_max_width",(34 if tight else 43) if wide else 21)
+		btn.add_theme_constant_override("v_separation",4 if wide else 1)
+		btn.tooltip_text = tr("U_"+key) + "  [" + str(index+1) + "]" if wide else ""
+		index += 1
 
 func navigate(route: String) -> void:
 	if route not in TABS and route not in ["stats","flush","boosts","quick"]: return
