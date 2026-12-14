@@ -1,0 +1,95 @@
+# Platform integrations
+
+**Local operation verified on Linux with Godot 4.7.2. Live service verification is pending on every platform.** The normal project and build jobs include no store SDKs, accounts, API credentials or live product configuration. They can run offline. Installing an SDK, compiling a wrapper and completing a transaction on a real account are separate checks.
+
+## Runtime boundaries
+
+The application owns one `PlatformService` node for its lifetime. `GameSession` injects the current save accessor, the durable write function and the shared catalog. A failed initialization never grants an item or impersonates a successful sign-in. Controls are exposed by capability.
+
+| Component | Responsibility |
+| --- | --- |
+| `AuthenticationService` | Steam initialization with the configured App ID, Play Games automatic check and explicit sign-in |
+| `AchievementService` | Map completed local IDs to provider IDs, batch Steam integer stats, retry rejected submissions |
+| `LeaderboardService` | Optional Play Games all-time Daily Dump best. The original weekly grade is calculated locally |
+| `CloudSaveService` | Transport a bounded save envelope after explicit user action |
+| `PurchaseService` | Play product discovery, buy, resume, restore, apply grants, deduplicate receipts and settle |
+| `AdvertisementService` and `AdSlot` | UMP privacy flow, consent-dependent SDK initialization, full-screen ad callbacks and caps |
+| `RewardRules` | Shared boost eligibility, effects and persistent cooldowns |
+| `AnalyticsService` | Local event signal, tap aggregation and opt-in Firebase dispatch |
+| `ReminderService` | Android permission timing and localized reminder scheduling |
+
+Edit `godot/platform/policy.tres` in the Inspector for platform flags, public identifiers, achievement/stat mappings, ad timing and boost parameters. Defaults are declared in `common/platform_policy.gd`. Supply production configuration to an isolated build workspace. Keep keystores, service files and private keys outside git. The SHA-256 save checksum protects against corruption. It cannot establish purchase legitimacy.
+
+## Plugin audit
+
+Reviewed on 2026-12-14. These versions informed the adapters. Each listed wrapper has an MIT license. The linked upstream projects and their release histories distinguish maintained sources from archived mirrors. Google SDKs and Valve's SDK have their own terms. Retain the applicable notices and check redistribution requirements before adding binaries to a product.
+
+| Target and upstream | Version or inspected commit | Compatibility and evidence |
+| --- | --- | --- |
+| [Godot Google Play Billing](https://github.com/godot-sdk-integrations/godot-google-play-billing/releases/tag/3.3.0) | 3.3.0, `e494f37`, July 2026 | Godot 4.2+ according to the plugin, compiled against 4.5.1. Play Billing 9.1.0. Checked native response dictionaries, purchase options and signal names |
+| [Godot Play Game Services](https://github.com/godot-sdk-integrations/godot-play-game-services/tree/0563b5499c12cbd391ba0af94dde0031f534998b) | 3.4.0 metadata, `0563b54`, November 2026 | Godot 4.3+, built against 4.5.1. Latest inspected source includes a newer Android export path fix. The editor plugin must register its autoload |
+| [Poing Studios AdMob](https://github.com/poingstudios/godot-admob-plugin/releases/tag/v5.1.0) | 5.1.0, `615974e`, September 2026 | Release reports tests through Godot 4.7.2. Inspected full-screen events, UMP and privacy form callbacks in the current monorepo |
+| [Godotx Firebase](https://github.com/godot-x/firebase/tree/4cbe0806510024617b096893060ddea5ddc077fe) | 3.1.0 metadata, `4cbe080`, July 2026 | Targets Godot 4.7 and Android API 24+. Checked Analytics and Core methods. Shorter maintenance history warrants a device trial |
+| [Notification Scheduler](https://github.com/godot-mobile-plugins/godot-notification-scheduler/releases) | 6.0 metadata, [source](https://github.com/godot-mobile-plugins/godot-notification-scheduler/tree/ad3b8b42fcd0440b75e3f1659192e9730da8a246) `ad3b8b4`, November 2026 | Upstream reports Godot 4.7 testing. Checked second-based delay, channel, callback and Android permission APIs |
+| [GodotSteam GDExtension](https://godotengine.org/asset-library/asset/2445) | 4.24, Steamworks SDK 1.65, November 2026 | Listed for Godot 4.4+. [Active distribution](https://codeberg.org/godotsteam/godotsteam/releases). No native load or Steam client test here |
+
+An isolated 4.7.2 scene loaded nine upstream scripts, including BillingClient, the Play sign-in, achievements and snapshots clients, the Firebase export script, AdMob rewarded loader, interstitial and UMP scripts, and NotificationScheduler. The standalone `--check-only` command cannot resolve the Play Games autoload in its client scripts. A scene run with the plugin autoload registered loaded those scripts successfully. These checks cover script loading only. Android AAR linking, actual JNI callbacks, account states, retailer prices, permissions, overlays, network delivery and device behavior remain unverified.
+
+## Android free-to-play
+
+Use the original application ID `pl.sundreamsoftware.poopclicker`. Install the versioned Android add-ons and their corresponding native binaries under the Godot project. Enable the required editor plugins, install the matching Android build template and enable Gradle export. Check the merged manifest for Internet access, Play Billing and requested notification permissions. Compare Play signing identity and version code to the deployed app. Test the upgrade and legacy JSON import on a separate device before distributing it.
+
+### Billing
+
+`android_iap` enables discovery when the `GodotGooglePlayBilling` singleton is available. Register one-time, single-quantity products by appending the IDs below to `pl.sundreamsoftware.poopclicker.`. Shop prices and descriptions come from Play. No store response means no purchasable entry. Local catalog descriptions and USD fallbacks are reference data.
+
+| Local ID | Type | Grant |
+| --- | --- | --- |
+| `remove_ads` | Durable | Disable interstitials |
+| `gtp_small`, `gtp_medium`, `gtp_large`, `gtp_huge`, `gtp_mega` | Consumable | 50, 180, 350, 800 and 2,000 GTP respectively |
+| `toilet_tycoon_pack` | Durable bundle | Remove interstitials, 250 GTP and the `toilet_tycoon` skin |
+| `convenience_pack` | Durable bundle | Available after one Flush. Auto-Buy, remove interstitials, four extra offline hours within the existing cap and one extra Bathroom Break slot. A previous 2× multiplier survives. New grants leave production unchanged |
+
+The native purchase state must be PURCHASED. The adapter checks package name, SKU, quantity and token, records a SHA-256 token digest and saves the entitlement before acknowledgement or consumption. Failed saves roll back the mutation. Startup and foreground queries retry outstanding deliveries. Manual Restore excludes consumables. A restored durable bundle cannot re-credit a token already known to the save. Reset preserves recorded hashes. Clearing storage or switching devices without the corresponding hashes loses local replay protection. **Server receipt verification, shared transaction history, refunds and revocations remain release work.** Test cancellation, pending approval, process termination during delivery, restore, repeat purchase, offline failures and account changes on a Play test track.
+
+### Advertising and analytics
+
+Configure the AdMob application ID in the plugin's Android settings before building. Verify the merged application metadata on cold start. A missing ID previously crashed the Capacitor build before gameplay. Use separate rewarded and interstitial unit IDs in `policy.tres`, test units for test builds and production units only for an authorized release. Never ship a sample ID. Without loaded ads Android hides optional reward actions.
+
+- UMP must complete with NOT_REQUIRED or OBTAINED. Errors leave advertising disabled. A required privacy options form is reachable from Settings.
+- Only a matching earned callback authorizes a reward. Dismissal, failed load, stale IDs and duplicate callbacks cannot grant progress. Earned callbacks received during suspension resume after the game state is active.
+- Interstitials occur only after a successful Flush, with a 1.2 second delay. The original code requires 90 seconds of session age, a 180 second gap, 120 seconds after a reward, and at most two per session. Active events, Frenzy and Remove Ads suppress them. The historical 30 second note in the web documentation is stale.
+- Firebase is optional and disabled by default. Keep the Firebase plugin's privacy-safe export settings enabled, add the app's private build configuration, then enable `android_analytics`. In addition to UMP gating, the player explicitly opts in through Settings. Importing another save resets that choice. Analytics storage is separately controlled and ad-personalization permissions remain denied. Confirm automatic SDK startup behavior, revocation on relaunch and DebugView before deployment. Gameplay taps are batched in groups of 50. The original detailed analytics event inventory still needs a provider-side comparison.
+
+### Play Games and reminders
+
+Configure `godot_play_game_services/game_id` on both Android presets and enable `android_game_services`. Map local achievement IDs to published standard Play achievement IDs. Enable Saved Games in the service console and `android_cloud` in policy for manual transfers. Only configure `android_leaderboard` if an all-time high-score board is provisioned. The weekly grade requires no account.
+
+The optional Notification Scheduler plugin uses a localized channel from API 26 onward and requests notification permission only after three sessions and a Bathroom Break claim. Reminders use IDs 1001 through 1004. Targets are the next Bathroom Break, incomplete daily challenges and unclaimed streak at 22:00 UTC, and eight hours away with a positive historical PPS. Foreground resume and opt-out cancel scheduled reminders. Verify permission denial, reboot delivery, OEM battery policies and channel re-entry on hardware.
+
+## Steam premium and offline play
+
+The desktop policy loads no ad provider or Play billing. `desktop_premium` makes the original optional reward actions directly available without an ad. Grant values and use limits remain unchanged. Review their frequency and effective progression speed separately before choosing commercial balance. No paid-only bundle or currency pack is silently granted. Auto-Buy remains obtainable for GTP. The weekly Daily Dump grade stays local, with no fabricated online ranks.
+
+| Optional action | Rule on Android after an earned callback and desktop on use |
+| --- | --- |
+| Double offline | Apply the staged award twice in one claim |
+| Daily reroll | One per UTC day under the original challenge rules |
+| Income boost | 2× idle for five minutes |
+| Instant income | Current PPS times 60 |
+| Golden Shower | Spawn the original Golden Rain event when free |
+| Event retry | Advance the next random deadline while respecting the one-minute activity floor |
+
+The last four actions each have a separate persistent ten-minute cooldown. A new Steam microtransaction provider would need its own product policy, backend and purchase flow. Desktop microtransactions are disabled.
+
+Install the GDExtension matching the export architecture with licensed Steamworks redistributables. Leave automatic Steam initialization off because the service calls `steamInitEx` with embedded callbacks. Set the assigned `steam_app_id`, map `steam_achievements` to published API names and `steam_stats` to increasing integer counters. Validate the stat definitions before enabling them. A missing plugin, zero App ID or offline account leaves local gameplay intact. Configure quota and files in Steamworks and set `steam_cloud` for manual [Remote Storage](https://partner.steamgames.com/doc/api/ISteamRemoteStorage). Verify enabled and disabled cloud, offline mode, overlay, reconnect, stats and achievements on both Windows and Linux.
+
+## Save conflicts and iOS
+
+The `poop-clicker` cloud slot carries the same JSON envelope as [local export](SAVE_SYSTEM.md). The UI asks before overwriting cloud data and again before replacing local progress from a download. The transport limits size to 512,000 bytes. Snapshot conflicts fail closed and need explicit reconciliation. No provider automatically merges progress or currencies. Validate conflict resolution, cross-device ownership and rollback with two real devices before enabling cloud.
+
+For iOS, attach Game Center authentication and achievement callbacks to the same service composition, route StoreKit transactions through a dedicated validated purchase adapter and transfer the save envelope through iCloud. Apple-specific SDK bindings, signing, privacy settings and tests have not been implemented. No Apple capability is advertised in the current UI.
+
+## Local verification
+
+`godot/tests/platform_suite.gd` runs without external accounts and covers absent services, receipt replay, paid grants, save rollback, notification schedules, analytics opt-in, ad limits, earned versus dismissed callbacks, premium boosts and cloud transfer using test-only provider doubles. See [TESTING.md](TESTING.md) for the suite command. A separate local GameSession exercise delivered a fixture for 180 GTP through the real save writer and confirmed 180 GTP after reopening. No purchase, ad impression, cloud upload or store publication was performed against a live provider.
