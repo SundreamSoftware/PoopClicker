@@ -94,6 +94,6 @@ static func fresh(now_ms: int) -> Dictionary:
 		"settings": {
 			"reducedMotion": false, "haptics": true, "sfx": true, "music": true,
 			"notifications": true, "language": "en", "fps": 60, "fullscreen": false,
-			"uiScale": 1.0,
+			"uiScale": 1.0, "analytics": false,
 		},
 	}

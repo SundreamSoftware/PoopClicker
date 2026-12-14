@@ -16,6 +16,8 @@ var ads := AdvertisementService.new()
 var analytics := AnalyticsService.new()
 var reminders := ReminderService.new()
 
+var frenzy_check := Callable()
+var _ump_allowed := false
 var _rules: RewardRules
 var _save: Callable
 var _suspended := false
@@ -39,8 +41,9 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 	if OS.has_feature("android") and policy.android_iap and Engine.has_singleton("GodotGooglePlayBilling"):
 		play = Engine.get_singleton("GodotGooglePlayBilling")
 	billing.setup(_save, persist, catalog.IAP_PRODUCTS, play)
-	if policy.android_analytics:
-		ads.consent_updated.connect(analytics.enable)
+	if has_analytics():
+		ads.consent_updated.connect(_on_consent)
+		analytics.enable(false)
 	ads.setup(policy)
 
 func premium() -> bool:
@@ -79,8 +82,23 @@ func after_flush(frenzy: bool) -> void:
 	get_tree().create_timer(policy.interstitial_flush_delay_sec).timeout.connect(_after_delay)
 
 func _after_delay() -> void:
-	if not _suspended and not ads.rewarded.showing() and ads.eligible(_save.call(), false, Time.get_ticks_msec()):
+	var frenzy: bool = frenzy_check.is_valid() and frenzy_check.call()
+	if not _suspended and not ads.rewarded.showing() and ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
 		ads.interstitial.show()
+
+func has_analytics() -> bool:
+	return (policy.android_analytics and OS.has_feature("android") and policy.android_ads
+		and Engine.has_singleton("PoingGodotAdMobConsentInformation")
+		and Engine.has_singleton("GodotxFirebaseCore") and Engine.has_singleton("GodotxFirebaseAnalytics"))
+
+func _on_consent(allowed: bool) -> void:
+	_ump_allowed = allowed
+	update_analytics()
+
+func update_analytics() -> void:
+	if has_analytics():
+		var save: Dictionary = _save.call()
+		analytics.enable(_ump_allowed and save.settings.analytics)
 
 func has_privacy() -> bool:
 	return ads.has_privacy()
@@ -112,6 +130,8 @@ func track(event: String, data: Dictionary = {}) -> void:
 func sync(force := false) -> void:
 	if not _save.is_valid():
 		return
+	if policy.android_analytics:
+		update_analytics()
 	auth.refresh()
 	if auth.signed_in:
 		var state: Dictionary = _save.call()

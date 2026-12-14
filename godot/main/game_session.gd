@@ -27,10 +27,14 @@ func start(storage: SaveStore, services: PlatformService, timestamp: int) -> voi
 	save = store.restore(now)
 	platform.changed.connect(_platform_changed)
 	platform.failed.connect(problem.emit)
+	platform.frenzy_check = _frenzy_active
 	platform.setup(_get_save, persist, catalog)
 	_install(save, true)
 	if store.recovered:
 		problem.emit("recovered")
+
+func _frenzy_active() -> bool:
+	return economy != null and economy.frenzy_until > now
 
 func _get_save() -> Dictionary:
 	return save
@@ -168,9 +172,10 @@ func _perform(action: String, id: String, amount: int) -> bool:
 			match id:
 				"fps": save.settings.fps = 30 if amount == 30 else 60
 				"uiScale": save.settings.uiScale = clampi(amount,85,125) / 100.0
-				"reducedMotion","sfx","music","notifications","haptics","fullscreen":
+				"reducedMotion","sfx","music","notifications","haptics","fullscreen","analytics":
 					save.settings[id] = bool(amount)
 					if id == "notifications": platform.update_notifications(bool(amount))
+					if id == "analytics": platform.update_analytics()
 				_: return false
 		"tutorial":
 			for flag: String in ["core","generators","flush","daily","collection","events"]:

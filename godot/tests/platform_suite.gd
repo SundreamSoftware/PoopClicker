@@ -177,6 +177,7 @@ func _reminders() -> void:
 	_check(service.planned(state, NOW).is_empty(), "opt out")
 
 func _cloud() -> void:
+	state = SaveSchema.fresh(NOW)
 	var auth := AuthenticationService.new()
 	var service := CloudSaveService.new()
 	var settings := PlatformPolicy.new()
@@ -186,8 +187,15 @@ func _cloud() -> void:
 	service.downloaded.connect(func(text: String) -> void: received = text)
 	_check(not service.upload("invalid") and not service.download(), "signed out")
 	auth.signed_in = true
-	var encoded := SaveStore.new().export_json(state)
+	var path := "user://platform-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var store := SaveStore.new(path)
+	_check(not state.settings.analytics, "explicit analytics opt-in")
+	state.settings.analytics = true
+	var encoded := store.export_json(state)
 	_check(service.upload(encoded) and service.download() and encoded == received, "manual envelope roundtrip")
+	var imported := store.import_json(received, NOW)
+	_check(not imported.is_empty() and not imported.settings.analytics, "consent is never imported")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(not service.upload("") and not service.upload("z".repeat(512001)), "cloud size guard")
 
 func _desktop() -> void:

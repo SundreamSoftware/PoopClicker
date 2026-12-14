@@ -58,6 +58,8 @@ func import_json(text: String, now_ms: int) -> Dictionary:
 	var state := _decode(text, now_ms)
 	if state.is_empty():
 		return {}
+	# A file from another installation cannot opt this player into analytics.
+	state.settings.analytics = false
 	# Do not replay a previously redeemed consumable by importing an old file.
 	for digest: String in _redeemed:
 		if digest not in state.redeemedPurchaseHashes:
