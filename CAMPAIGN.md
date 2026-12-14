@@ -25,6 +25,10 @@ The last room requires assembly and at least one other goal for repair. Coronati
 
 Source data lives in [rooms.json](godot/data/rooms.json) and [catalog.json](godot/data/catalog.json). The campaign uses stable save IDs even where the artwork and English names changed.
 
+## First bathroom
+
+The map and playfield use the current finish of the first room. Zero or one completed objective keeps Grimy Bathroom. Two show Fresh Bathroom and three show Emerald Bathroom. Returning after a Flush keeps the painting. The original L1 artwork remains available to the alternate seventh room. Equipping items still updates the collection. Separate room decorations appear from Castle Keep onward. Flush effects and music retain their own controls.
+
 ## Vault
 
 New chests come from play. Golden Toilet Paper (GTP) buys a matching key when a chest is waiting and the player has no matching key. The game also accepts previously purchased keys. Only keys above the outstanding chest count can be exchanged for their full GTP price.

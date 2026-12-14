@@ -105,6 +105,15 @@ func objective_count(id: String) -> int:
 	return _stars.get(id, 0)
 
 
+func title_key(id: String) -> String:
+	if not _index.has(id):
+		return ""
+	if id == "home_bathroom":
+		if _stars[id] == PERFECT: return "U_HOME_EMERALD"
+		if _stars[id] == BASIC: return "U_HOME_CLEAN"
+	return _worlds[_index[id]].name
+
+
 func parts() -> int:
 	var total := 0
 	for i: int in _worlds.size() - 1:
@@ -362,7 +371,7 @@ func status(world_id: String = "") -> Dictionary:
 			"done": value >= goal.target, "action": goal.action, "id": dest,
 		})
 	return {
-		"id": id, "title": _worlds[index].name, "intro": prefix + "INTRO",
+		"id": id, "title": title_key(id), "intro": prefix + "INTRO",
 		"part": prefix + "PART", "trophy": prefix + "TROPHY",
 		"goals": goals, "count": _stars[id], "repaired": _repaired(id), "built": _built(id),
 		"complete": _stars[id] == PERFECT, "canPlace": can_place,

@@ -1,5 +1,11 @@
 # Change log
 
+## 1.2.1 · 2026-12-14
+
+- Replaced standalone repair overlays in the first bathroom with three aligned paintings. Completing any two tasks restores the room. Three unlock the emerald finish.
+- Anchored the character to the seat and matched the room title in gameplay, renovation and the map. Selecting a decoration now explains where it will appear.
+- Retained vault ownership, all other rooms, progression rules and the v4 save format. The comparison build's fixture shortcuts are absent from this build.
+
 ## 1.2.0 development build · 2026-12-14
 
 - Added 12 room renovations, 36 objectives, 11 throne parts and an optional coronation. The strongest room bonus follows the player.

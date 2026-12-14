@@ -1,10 +1,10 @@
 # Poop Clicker migration report
 
-## First bathroom preview on the 1.2 campaign
+## First bathroom in 1.2.1
 
 The initial image is L1. The clean and emerald paintings are new full-frame edits of L1, each 941 × 1672. Godot selects the artwork from the room objective count, preserves the same framing at each stage and skips the transition when reduced motion is enabled. No imagery is composited over the character.
 
-All six GUT suites and the additional headless scripts passed. The graphical room test passed 643 checks on X11 with software rendering. A separate QA harness captured the running main scene at 1280 × 800 and 404 × 840 using isolated PL fixtures. A disposable desktop package uses F1, F2 and F3 to load matching snapshots. The Linux export passed five consecutive stage switches. The Windows export contains the same PCK by SHA-256. Its Windows executable and physical mobile devices remain untested for this trial.
+All six GUT suites and the additional headless scripts passed. The graphical room test passed 643 checks on X11 with software rendering. An isolated QA harness captured the running main scene at 1280 × 800 and 404 × 840 using isolated PL fixtures. The disposable comparison package used F1, F2 and F3 to load snapshots. The 1.2.1 game uses only normal campaign progress and includes no preview shortcuts. Its map, renovation panel and decoration receipts now reflect the active finish. Physical mobile hardware still needs a separate check.
 
 ## Campaign in the 1.2 development build
 

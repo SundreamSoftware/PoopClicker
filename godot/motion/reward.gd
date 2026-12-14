@@ -256,7 +256,7 @@ func _set_prize(reward: Dictionary) -> void:
 		footer.text = "U_MULT_flush"
 	elif reward.get("kind") == "decor":
 		summary.text = tr("VAULT_" + reward.item)
-		footer.text = tr("VAULT_deployed")
+		footer.text = tr("VAULT_home" if reward.get("home", false) else "VAULT_deployed")
 		effects.decoration = Decor.preview(reward.item, 116)
 		effects.add_child(effects.decoration)
 		effects.decoration.pivot_offset = Vector2(58, 58)

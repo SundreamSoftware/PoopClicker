@@ -150,6 +150,7 @@ func _visit(id: String) -> void:
 func refresh_world(world: Dictionary, info: Dictionary) -> void:
 	var row := entries[String(world.id)]
 	var active: bool = world.id == save.currentWorldId
+	row.heading.text = tr(info.title)
 	row.action.disabled = not info.unlocked
 	row.action.text = tr("MAP_focus" if active else ("P_enter" if info.unlocked else "P_locked"))
 	row.action.theme_type_variation = &"Accent" if active else &"Primary"
@@ -159,7 +160,7 @@ func refresh_world(world: Dictionary, info: Dictionary) -> void:
 	else:
 		var previous: Dictionary = data.WORLDS[data.WORLDS.find(world) - 1]
 		row.describe(tr(info.intro))
-		row.highlight(tr("MAP_requirement") % [tr(previous.name), world.unlockFlushCount])
+		row.highlight(tr("MAP_requirement") % [tr(game.progress.rooms.title_key(previous.id)), world.unlockFlushCount])
 
 
 func percent(ratio: float) -> String:

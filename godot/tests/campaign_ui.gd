@@ -92,6 +92,8 @@ func _purchase() -> void:
 	game.advance(700)
 	await _settle()
 	await _press_target()
+	_check(app.dashboard.field.location.text == tr("U_HOME_EMERALD"), "complete home painting")
+	_check(not app.dashboard.field.decor.visible, "first room has no floating decorations")
 	await _capture("repaired")
 	await _rooms()
 	_check(app.panels.page.entries.task2.action.disabled, "three completed objectives")
@@ -99,6 +101,7 @@ func _purchase() -> void:
 	await _press(_caption("MAP_map"), "map")
 	_check(app.tab == "collection" and (app.panels.page as CollectionPage).area == "worlds", "worlds route")
 	_check(app.panels.page.entries.office_toilet.action.disabled, "next locked before flush")
+	_check(app.panels.page.entries.home_bathroom.heading.text == tr("U_HOME_EMERALD"), "map matches home painting")
 	await _capture("map")
 	await _press(app.panels.page.entries.home_bathroom.action, "current room opens tasks")
 
@@ -127,6 +130,7 @@ func _vault() -> void:
 	_check(game.save.vault.equipped.regular == id and game.save.inventoryKeys.regular == 0, "chosen and equipped")
 	await _capture("reward")
 	if app.dialogs.reveal:
+		_check(app.dialogs.reveal.footer.text == tr("VAULT_home"), "vault explains decoration visibility")
 		await _press(app.dialogs.reveal.action, "close reveal")
 	_check(not app.dialogs.visible and game.progress.inventory.stock("regular") == 0, "pair consumed")
 	await _press(shop.find_child("VaultTab_decor", true, false) as Button, "decor")

@@ -70,6 +70,7 @@ func refresh() -> void:
 	if seen == stamp: return
 	seen = stamp.duplicate(true)
 	position_label.text = tr("MAP_progress") % [rooms.parts(), rooms.completed()]
+	entries.intro.heading.text = tr(here.title)
 	entries.intro.highlight(tr("MAP_repairs") % here.count, PanelEntry.MINT)
 	entries.intro.progress(here.count / 3.0)
 	var last: bool = here.nextId.is_empty()

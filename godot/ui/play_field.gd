@@ -8,7 +8,6 @@ const HOME_PAINTINGS := {
 	2: "res://assets/P4_environments/L1_clean.png",
 	3: "res://assets/P4_environments/L1_emerald.png",
 }
-const HOME_TITLES := {2: "U_HOME_CLEAN", 3: "U_HOME_EMERALD"}
 const Portrait := preload("res://ui/skin_portrait.gd")
 const Palace := preload("res://ui/palace.gd")
 const Decor := preload("res://ui/room_decor.gd")
@@ -310,10 +309,7 @@ func refresh() -> void:
 		_place_character()
 		_painting_stage = stage
 		_room(current_location, stage, save.settings.reducedMotion)
-		for world: Dictionary in game.catalog.WORLDS:
-			if world.id == current_location:
-				location_key = HOME_TITLES.get(stage, world.name)
-				break
+		location_key = game.progress.rooms.title_key(current_location)
 	decor.refresh(game)
 	regalia.visible = current_location=="cloud_restroom" and decor.third
 	var title := tr(location_key)

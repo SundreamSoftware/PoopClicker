@@ -279,7 +279,10 @@ func _action(action: String, id: String) -> void:
 				"crown": game.progress.rooms.crowned(),
 			})
 		"chest_open": dialogs.animate(id, game.progress.last_chest)
-		"vault_choose": dialogs.animate(game.progress.last_chest.tier, game.progress.last_chest)
+		"vault_choose":
+			var receipt := game.progress.last_chest.duplicate()
+			receipt["home"] = game.save.currentWorldId == PlayField.HOME
+			dialogs.animate(receipt.tier, receipt)
 		"vault_buy": _toast("U_BOUGHT")
 		"vault_equip": _toast("VAULT_updated")
 		"vault_claim", "vault_exchange": _toast("U_COLLECTED")
