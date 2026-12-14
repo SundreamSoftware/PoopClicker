@@ -85,6 +85,16 @@ func _run() -> void:
 		await _frames(3)
 	_check(game.economy.frenzy_until > game.now, "Frenzy was not reached")
 	await _capture("frenzy")
+	game.economy.credit(Big.of(1100))
+	_check(game.act("buy", "bathroom_bard"), "Missing third generator")
+	_check(game.progress.inventory.stock("regular") == 1, "Missing first chest")
+	app.notice.clear()
+	game.act("language", "pl")
+	for route: String in ["rooms", "chests"]:
+		app.navigate(route)
+		await _frames(18)
+		_check(app.sidebar.is_visible_in_tree() and not app.dialogs.visible, "Missing " + route)
+		await _capture(route)
 	if not failed:
 		print("DESKTOP_CAPTURE_PASSED")
 	get_tree().quit(1 if failed else 0)

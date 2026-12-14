@@ -60,3 +60,9 @@ run_engine --fixed-fps 60 --script tests/wallet_layout.gd
 run_engine --script tests/wardrobe.gd
 run_engine --script tests/portrait_edges.gd
 run_engine --fixed-fps 60 --script tests/purchase_stability.gd
+run_engine --fixed-fps 60 --script tests/facial_motion.gd
+run_engine --script tests/flush_curve.gd
+run_engine --script tests/room_campaign.gd
+run_engine --script tests/vault.gd
+run_engine --script tests/room_decor.gd
+run_engine --fixed-fps 60 --script tests/campaign_ui.gd
