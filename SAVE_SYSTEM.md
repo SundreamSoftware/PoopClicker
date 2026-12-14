@@ -50,3 +50,9 @@ The original engine uses the PPS at return, including only boosts still active a
 `godot/tests/persistence_suite.gd` covers both legacy formats, corruption, stale writes, imports, reset, interrupted claims, rollback, the five-second threshold and gaps of 1, 24, 168 and 720 hours. Filesystem tests use a unique test slot. These tests do not establish device-specific Android lifecycle behavior.
 
 To verify the reference fixture with Node 24, run `node --experimental-transform-types scripts/godot-save-reference.mjs --check` from the repository root. This replays 120 taps, a Flush, purchases, a streak, the existing simulated entitlement grant, a running Daily Dump and Golden Rain in the TypeScript engine. The fixture contains the serialized export and the expected award after a 24-hour absence. The native suite imports it, verifies the retained state and compares the resulting 12-hour capped offer of 151,200 PP. Node is unnecessary to run the committed fixture or play the game.
+
+## Local timing
+
+After importing the project, run `godot --headless --path godot --script tests/profile_persistence.gd` from the repository root. The script changes the tap counter in a disposable slot, warms up with 10 writes, then records 100 writes including validation, previous-save rotation, file flush, read-back and rename. It reports nearest-rank percentiles.
+
+Godot 4.7.2 on Linux x86-64 with a memory-backed user directory and a 14,687-byte snapshot measured 1.621 ms at p50, 2.079 ms at p95, 2.337 ms at p99 and a maximum of 2.637 ms. These measurements cover the synchronous save path. They do not predict flash storage latency, mobile battery usage or frame pacing on hardware.
