@@ -70,6 +70,12 @@ func export_json(state: Dictionary) -> String:
 	return encoded if encoded.to_utf8_buffer().size() <= MAX_BYTES else ""
 
 
+## Validate a prospective import without rotating backups, granting rewards or
+## mutating the live session. Confirmation always revalidates the original bytes.
+func preview_import(text: String, now_ms: int) -> Dictionary:
+	return _decode(text, now_ms)
+
+
 func import_json(text: String, now_ms: int) -> Dictionary:
 	var state := _decode(text, now_ms)
 	if state.is_empty():

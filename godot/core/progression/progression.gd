@@ -98,6 +98,9 @@ func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 func spawn_event(id: String, now: int) -> bool:
 	return events.spawn(id, now)
 
+func can_reroll(index: int, now: int) -> bool:
+	return _calendar.can_reroll(index, now)
+
 func reroll(index: int, now: int) -> bool:
 	return _calendar.reroll(index, now, _economy.production(now))
 

@@ -7,6 +7,8 @@ signal resolved(id: String, success: bool, gtp: int, pp: Big)
 
 var golden_in_session := 0
 var rng := RandomNumberGenerator.new()
+var last_result: Dictionary = {}
+var field_available := true
 var _save: Dictionary
 var _catalog: Dictionary
 var _economy: Economy
@@ -73,28 +75,55 @@ func restore(now: int) -> void:
 	var definition: Dictionary = _definitions[run.defId]
 	run.merge(_runtime(definition, run.startedAt))
 	run.type = definition.type
+	if not run.has("fieldCoveredAt"):
+		_place_targets(run, now)
+
+func _place_targets(run: Dictionary, now: int) -> void:
 	match run.type:
 		"golden_poop":
 			if run.targets.is_empty() and now < run.endsAt:
-				run.targets.append(_target(run.startedAt, 0, definition.durationMs))
+				run.spawnedCount = 1
+				run.targets.append(_target(run.startedAt, 0, _definitions[run.defId].durationMs))
 		"golden_rain":
 			_update_shower(run, now)
 		"mega_clog":
 			_phase(run)
 
-func spawn(id: String, now: int) -> bool:
+## Only the event clock pauses. Save the original timestamp once so an
+## interrupted reveal, repeated navigation and restore all resume identically.
+func set_field_available(available: bool, now: int) -> void:
+	field_available = available
+	if _save.activeEvent == null:
+		return
+	var run: Dictionary = _save.activeEvent
+	if not available:
+		if not run.has("fieldCoveredAt"):
+			run.fieldCoveredAt = now
+		return
+	if not run.has("fieldCoveredAt"):
+		return
+	var delay := now - int(run.fieldCoveredAt)
+	run.erase("fieldCoveredAt")
+	run.startedAt += delay
+	run.endsAt += delay
+	run.lastCpsSampleAt += delay
+	for target: Dictionary in run.targets:
+		target.bornAt += delay
+		if target.has("expiresAt"):
+			target.expiresAt += delay
+	_place_targets(run, now)
+
+func spawn(id: String, now: int, wait_for_reveal: bool = false) -> bool:
 	if _save.activeEvent != null or not _definitions.has(id):
 		return false
 	var definition: Dictionary = _definitions[id]
 	if _save.flushCount < definition.minFlushCount:
 		return false
 	var run := _runtime(definition, now)
-	match run.type:
-		"golden_poop":
-			run.spawnedCount = 1
-			run.targets.append(_target(now, 0, definition.durationMs))
-		"golden_rain":
-			_update_shower(run, now)
+	if wait_for_reveal or not field_available:
+		run.fieldCoveredAt = now
+	else:
+		_place_targets(run, now)
 	_save.activeEvent = run
 	_save.lastEventActivityAt = now
 	_save.tutorialFlags.events = true
@@ -134,7 +163,7 @@ func _phase(run: Dictionary) -> void:
 	run.phase = mini(_calendar.rules.bossPhases, 1 + floori(run.taps / float(phase_size)))
 
 func boss_tap(now: int, prod: Dictionary) -> void:
-	if _save.activeEvent == null:
+	if _save.activeEvent == null or _save.activeEvent.has("fieldCoveredAt"):
 		return
 	var run: Dictionary = _save.activeEvent
 	if run.type != "mega_clog" or now >= run.endsAt or now < run.startedAt:
@@ -145,7 +174,7 @@ func boss_tap(now: int, prod: Dictionary) -> void:
 		_finish(run, true, now, prod)
 
 func catch_target(id: String, now: int, prod: Dictionary) -> bool:
-	if _save.activeEvent == null:
+	if _save.activeEvent == null or _save.activeEvent.has("fieldCoveredAt"):
 		return false
 	var run: Dictionary = _save.activeEvent
 	if run.type not in ["golden_rain", "golden_poop"] or now < run.startedAt:
@@ -179,6 +208,8 @@ func tick(now: int, elapsed: int, cps: float, prod: Dictionary) -> void:
 		_schedule_event(now)
 		return
 	var run: Dictionary = _save.activeEvent
+	if run.has("fieldCoveredAt"):
+		return
 	match run.type:
 		"golden_rain":
 			_update_shower(run, now)
@@ -229,6 +260,10 @@ func _finish(run: Dictionary, success: bool, now: int, prod: Dictionary) -> void
 			_calendar.progress("clogs", 1)
 	elif id == "mega_clog":
 		_save.clogsFailed += 1
+	last_result = {
+		"id": id, "taps": run.taps, "target": run.tapTarget,
+		"caught": run.caughtCount, "bandScore": run.bandScore,
+	}
 	_save.activeEvent = null
 	_save.nextGoldenPoopAt = _next(now)
 	_save.nextRandomEventAt = _next(now)

@@ -93,6 +93,7 @@ static func fresh(now_ms: int) -> Dictionary:
 		"bathroomBreakClaimsTotal": 0,
 		"settings": {
 			"reducedMotion": false, "haptics": true, "sfx": true, "music": true,
+			"sfxVolume": 100, "musicVolume": 100, "musicTrack": 0,
 			"notifications": true, "language": "en", "fps": 60, "fullscreen": false,
 			"uiScale": 1.0, "analytics": false,
 		},

@@ -60,6 +60,10 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 	if not _validate_active(save, catalog):
 		return {}
 	var settings: Dictionary = save.settings
+	# Older saves without mix controls inherit defaults from SaveSchema.
+	settings.sfxVolume = clampi(settings.sfxVolume, 0, 100)
+	settings.musicVolume = clampi(settings.musicVolume, 0, 100)
+	settings.musicTrack = clampi(settings.musicTrack, 0, 1)
 	settings.uiScale = clampf(settings.uiScale, 0.85, 1.25)
 	if settings.language not in ["en", "pl"]:
 		settings.language = "en"
@@ -312,6 +316,10 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		if row.defId != row.type:
 			return false
 		event.merge(row, true)
+		if event.has("fieldCoveredAt"):
+			if not _number(event.fieldCoveredAt) or event.fieldCoveredAt < row.startedAt or event.fieldCoveredAt > MAX_COUNTER:
+				return false
+			event.fieldCoveredAt = int(event.fieldCoveredAt)
 		for key: String in ["phase", "phaseTapTarget", "lastCpsSampleAt"]:
 			if event.has(key) and not _number(event[key]):
 				return false
@@ -325,6 +333,8 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 			if not target.get("caught", false) is bool:
 				return false
 			target.caught = target.get("caught", false)
+			if target.has("expiresAt") and not _number(target.expiresAt):
+				return false
 			for key: String in ["x", "y", "originX", "originY", "vx", "vy", "bornAt", "frame"]:
 				if not _number(target.get(key)):
 					return false

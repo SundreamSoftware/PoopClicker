@@ -38,6 +38,9 @@ func odds(tier: String) -> Array[Dictionary]:
 		row.percent = snappedf(100.0 * row.weight / total, 0.1)
 	return rows
 
+static func production_reward(pps: Big, minutes: int) -> Big:
+	return pps.mul(minutes * 60)
+
 func open(tier: String, now: int, prod: Dictionary) -> bool:
 	if _save.activeEvent != null or not _catalog.CHEST_ROLLS.has(tier):
 		return false
@@ -51,13 +54,16 @@ func open(tier: String, now: int, prod: Dictionary) -> bool:
 		if pick <= 0:
 			reward = row
 			break
-	if reward.goldenShower and not _events.spawn("golden_rain", now):
+	# Save the reserved event together with the consumed pair, before the reveal.
+	if reward.goldenShower and not _events.spawn("golden_rain", now, true):
 		return false
 	_save.inventoryChests[tier] -= 1
 	_save.inventoryKeys[tier] -= 1
 	_save.gtp += reward.gtp
+	reward.pp = production_reward(prod.pps, reward.ppMinutes)
+	reward.idleMultiplier = _idle_multiplier if reward.idleBoostMinutes > 0 else 1.0
 	if reward.ppMinutes > 0:
-		_economy.credit(prod.pps.mul(reward.ppMinutes * 60))
+		_economy.credit(reward.pp)
 	if reward.idleBoostMinutes > 0:
 		_save.activeBoosts.append({
 			"id": "chest_idle_%d" % now, "label": "chest_idle",
