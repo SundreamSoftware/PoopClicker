@@ -20,6 +20,7 @@ static func run() -> Array[String]:
 	tree.root.add_child(suite._panels)
 	suite._panels.theme = GameStyle.build()
 	suite._panels.setup(suite._game)
+	suite._audit_guards()
 	suite._shop_and_prestige()
 	suite._rewards_and_collection()
 	suite._navigation_and_settings()
@@ -48,25 +49,62 @@ func _press(id: String) -> void:
 		row.action.pressed.emit()
 
 
+func _audit_guards() -> void:
+	_panels.open("daily")
+	var daily := _panels.page as DailyPage
+	var task: Dictionary = _game.save.dailyChallenges[0]
+	var before := task.duplicate()
+	var available := _game.progress.can_reroll(0, _game.now)
+	task.progress = task.target
+	task.completed = true
+	_panels.refresh()
+	_expect(available and not _game.progress.can_reroll(0, _game.now), "completed mission cannot be replaced")
+	if daily.reroll_visible:
+		_expect(not daily.rerolls[0].visible and daily.rerolls[0].disabled, "hide reroll once earned")
+	_expect(not _game.act("reroll", "0") and not _game.progress.reroll(0, _game.now), "guard request and delayed grant")
+	_expect(_game.save.dailyRerollsUsed == 0 and _game.save.dailyChallenges[0] == task, "mission and daily limit retained")
+	_game.save.dailyChallenges[0] = before
+	_panels.open("quick")
+	_expect(_panels.page.entries.next_goal.visible, "next goal visible in quick shop")
+	for tier: String in _game.catalog.CHEST_ASSET:
+		_game.save.inventoryChests[tier] = 1
+	_panels.open("boosts")
+	var inventory := _panels.page as ShopPage
+	_expect(not inventory.entries.has("0"), "no new chest sale")
+	_expect(inventory.entries.legacy_regular.note.text == inventory.tr("VAULT_defer"), "zero production bank hint")
+	for tier: String in _game.catalog.CHEST_ASSET:
+		_expect(not inventory.odds_labels[tier].text.contains("≈ 0 PP"), "preserve zero-rate reward " + tier)
+	_expect(inventory._clock(599001) == "10:00" and inventory._clock(1) == "0:01", "shared countdown rounding")
+
+
 func _shop_and_prestige() -> void:
 	_panels.open("shop")
 	var shop := _panels.page as ShopPage
 	_expect(shop.entries.plunger_intern.action.disabled, "cannot buy with no PP")
+	_expect(shop.entries.plunger_intern.has_theme_stylebox_override("panel"), "first purchase highlighted")
 	_game.economy.credit(Big.of(100000))
 	_game.save.gtp = 5000
 	_panels.refresh()
 	shop.tab_buttons[1].pressed.emit()
 	_press("plunger_intern")
 	_expect(_game.save.generators.get("plunger_intern") == 10, "bulk purchase")
+	_expect(not shop.entries.plunger_intern.has_theme_stylebox_override("panel"), "first purchase highlight cleared")
+	shop._change_area("powerups")
+	var expected := ChestInventory.production_reward(_game.production.pps, 10).fmt() + " PP"
+	_expect(shop.entries.legacy_regular.note.text.contains(expected) and shop.odds_labels.regular.text.contains(expected), "show current PP conversion before opening")
 	shop._change_area("upgrades")
 	shop.groups.tap.pressed.emit()
 	_press("more_fiber")
 	_expect(_game.economy.level("more_fiber") == 1, "expand and buy run upgrade")
 	shop.auto_button.pressed.emit()
+	_expect(shop.entries.has("earn") and shop.entries.earn.meter != null, "preview auto-buy unlock")
 	_press("speed")
 	_expect(_game.save.autoBuyUnlocked and _game.save.autoBuyEnabled, "auto-buy unlock")
 	_press("enabled")
 	_expect(not _game.save.autoBuyEnabled, "auto-buy toggle")
+	# A Flush now also requires two repairs to grant the next room.
+	_game.economy.credit(Big.of(2000))
+	_expect(_game.act("buy", "fiber_farmer") and _game.act("buy", "bathroom_bard"), "repair the lights")
 	_panels.open("flush")
 	_press("reward")
 	_expect(_game.save.flushCount == 0, "flush requires confirmation")
@@ -74,7 +112,16 @@ func _shop_and_prestige() -> void:
 	_expect(_game.save.flushCount == 1 and _game.economy.level("more_fiber") == 0, "confirmed flush")
 	var flush := _panels.page as PrestigePage
 	flush._select("permanent")
+	_expect(flush.entries.rf_tap_1.visible, "direct permanent upgrade access")
+	flush.group_buttons.pressure.pressed.emit()
+	_expect(not flush.entries.rf_tap_1.visible, "collapse upgrades by group")
+	flush.group_buttons.pressure.pressed.emit()
+	var balance: float = _game.save.flushPower
+	var currency: int = _game.save.gtp
 	_press("rf_tap_1")
+	_expect(_game.save.flushPower == balance and _game.save.gtp < currency, "FP is a threshold and GTP pays")
+	flush._select("destinations")
+	_expect(flush.entries.has("office_toilet"), "worlds accessible with milestones")
 	_expect(_game.economy.level("rf_tap_1") == 1, "Royal Flush purchase")
 
 
@@ -84,10 +131,16 @@ func _rewards_and_collection() -> void:
 		_game.tap()
 	_game.advance(1000)
 	_panels.open("achieve")
+	var awards := _panels.page as CollectionPage
+	awards.ready_button.pressed.emit()
+	_expect(awards.ready_only and awards.entries.has("taps_100"), "filter claimable awards")
+	for id: String in awards.entries:
+		_expect(not awards.entries[id].action.disabled, "every result can be claimed")
 	_press("taps_100")
+	_expect(not awards.entries.has("taps_100"), "remove claimed award from filtered list")
+	awards.ready_button.pressed.emit()
 	_expect(_game.save.achievements.taps_100.claimed, "achievement claim")
 	_expect(_panels.page.entries.taps_100.action.disabled, "cannot claim twice")
-	var awards := _panels.page as CollectionPage
 	for index: int in CollectionPage.FILTERS.size():
 		awards._filter(index)
 		_expect(not awards.entries.is_empty(), "achievement filter %d" % index)
@@ -109,10 +162,14 @@ func _rewards_and_collection() -> void:
 	_press("office_toilet")
 	_expect(_game.save.currentWorldId == "office_toilet", "world switch")
 	_panels.open("boosts")
-	_press("0")
+	var choice := _panels.page.find_child("Choose_lamp_amber", true, false) as Button
+	_expect(choice != null and not choice.disabled, "first repair earns chest and key")
+	if choice:
+		choice.pressed.emit()
+	_expect(_game.save.vault.equipped.regular == "lamp_amber", "display chosen lamp")
 	_press("3")
 	_game.progress.inventory.rng.seed = 106
-	_press("regular")
+	_press("legacy_regular")
 	_expect(_game.save.inventoryChests.regular == 0 and _game.save.inventoryKeys.regular == 0, "chest and key consumed")
 
 
@@ -135,5 +192,9 @@ func _navigation_and_settings() -> void:
 	_expect(_game.save.settings.reducedMotion, "reduced motion preference")
 	options._show("reset")
 	_expect(_game.save.flushCount == 1, "reset requires confirmation")
+	_game.modal_active = true
+	options._confirm()
+	_expect(_game.save.flushCount == 1 and options.prompt == "reset", "reject a hidden confirmation under a modal")
+	_game.modal_active = false
 	options._confirm()
 	_expect(_game.save.flushCount == 0 and _game.save.settings.reducedMotion, "reset retains preferences")

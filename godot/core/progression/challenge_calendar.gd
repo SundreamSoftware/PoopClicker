@@ -122,10 +122,15 @@ func refresh(now: int, prod: Dictionary, force: bool = false) -> bool:
 	_save.dailyRerollsUsed = 0
 	return true
 
-func reroll(index: int, now: int, prod: Dictionary) -> bool:
+func can_reroll(index: int, now: int) -> bool:
 	if index < 0 or index >= _save.dailyChallenges.size() or _save.dailyRerollsUsed >= rules.dailyRerolls:
 		return false
-	if _save.dailyChallenges[index].claimed or date_key(now) != _save.dailyChallengeDate:
+	var task: Dictionary = _save.dailyChallenges[index]
+	return not task.completed and not task.claimed and task.progress < task.target and date_key(now) == _save.dailyChallengeDate
+
+func reroll(index: int, now: int, prod: Dictionary) -> bool:
+	# A mission may have completed while waiting for the platform grant.
+	if not can_reroll(index, now):
 		return false
 	var exclude: Array = []
 	for task: Dictionary in _save.dailyChallenges:

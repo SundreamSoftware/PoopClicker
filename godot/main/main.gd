@@ -2,7 +2,7 @@ class_name GameRoot
 extends Control
 
 const TABS := ["play","shop","daily","achieve","collection","settings"]
-const SHORTCUTS := {KEY_1:"play",KEY_2:"shop",KEY_3:"daily",KEY_4:"achieve",KEY_5:"collection",KEY_6:"settings",KEY_F:"flush",KEY_Q:"quick",KEY_B:"boosts",KEY_S:"stats"}
+const SHORTCUTS := {KEY_1:"play",KEY_2:"shop",KEY_3:"daily",KEY_4:"achieve",KEY_5:"collection",KEY_6:"settings",KEY_F:"flush",KEY_Q:"quick",KEY_B:"boosts",KEY_S:"stats",KEY_R:"rooms"}
 var game := GameSession.new()
 var panels := GamePanels.new()
 var dashboard := Dashboard.new()
@@ -12,12 +12,15 @@ var sound := GameAudio.new()
 var safe := MarginContainer.new()
 var column := VBoxContainer.new()
 var row := HBoxContainer.new()
-var nav := HBoxContainer.new()
+var nav := BoxContainer.new()
+var rail := PanelContainer.new()
 var sidebar := PanelContainer.new()
-var notice: Label
-var toast_animation: Tween
+var notice := NoticeFeed.new()
+var return_event: Button
+var daily_marker := Label.new()
 var buttons: Dictionary[String, Button] = {}
-var nav_icons: Dictionary[String, TextureRect] = {}
+var small_icons: Array[Texture2D] = []
+var large_icons: Array[Texture2D] = []
 var tab := "play"
 var wide := false
 var last_tick := 0
@@ -26,6 +29,7 @@ var next_panel := 0
 var storage_path := "user://poop-clicker.json"
 var clock := Timer.new()
 var ready_to_play := false
+var _own_close := false
 
 func _ready() -> void:
 	theme = GameStyle.build()
@@ -48,34 +52,49 @@ func _ready() -> void:
 	sidebar.add_child(panels)
 	panels.setup(game)
 	panels.navigate.connect(navigate)
-	column.add_child(nav)
-	nav.add_theme_constant_override("separation",3)
-	for name_key: String in TABS:
-		var btn := GameStyle.button(nav,"U_"+name_key,navigate.bind(name_key),&"Nav")
-		var icon := GameStyle.picture(btn,"P1_ui/nav/"+name_key+".svg")
-		nav_icons[name_key] = icon
-		icon.size = Vector2(22,22)
-		icon.set_anchors_preset(Control.PRESET_CENTER)
-		buttons[name_key] = btn
-		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return_event = GameStyle.button(column,"U_READY_EVENT",navigate.bind("play"),&"Accent")
+	return_event.hide()
+	# Receipts must never participate in the container's minimum size.
+	add_child(notice)
+	notice.attach(dashboard.field,sidebar)
+	column.add_child(rail)
+	rail.add_child(nav)
+	for key: String in TABS:
+		var btn := GameStyle.button(nav,"U_"+key,navigate.bind(key),&"Nav")
+		small_icons.append(GameCatalog.texture("P1_ui/nav/"+key+".svg"))
+		large_icons.append(GameStyle.art(buttons.size()))
+		buttons[key] = btn
 		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		btn.add_theme_constant_override("v_separation",2)
-		btn.size_flags_horizontal = SIZE_EXPAND_FILL
-		btn.clip_text = true
-		btn.custom_minimum_size.y = 56
-		buttons[name_key] = btn
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.expand_icon = true
+		btn.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		btn.add_theme_constant_override("h_separation",0)
+	buttons.daily.add_child(daily_marker)
+	daily_marker.mouse_filter = MOUSE_FILTER_IGNORE
+	daily_marker.add_theme_stylebox_override("normal", GameStyle.box(GameStyle.HONEY, 9, 0))
+	daily_marker.add_theme_color_override("font_color", GameStyle.DARK)
+	daily_marker.add_theme_font_size_override("font_size", 12)
+	daily_marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	daily_marker.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	daily_marker.set_anchors_preset(PRESET_TOP_RIGHT)
+	daily_marker.offset_left = -20
+	daily_marker.offset_right = -2
+	daily_marker.offset_top = 2
+	daily_marker.offset_bottom = 20
+	daily_marker.hide()
 	add_child(dialogs)
 	dialogs.setup(game)
 	dialogs.navigate.connect(navigate)
-	notice = GameStyle.label(self,15,GameStyle.INK,true)
-	notice.add_theme_stylebox_override("normal",GameStyle.box(Color("#06111af5"),12,12,GameStyle.MINT))
-	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notice.hide()
+	dialogs.reward_skipped.connect(sound.skip_reward)
+	dialogs.reward_closed.connect(sound.end_reward)
+	dialogs.visibility_changed.connect(_modal_changed)
 	game.problem.connect(_problem)
 	game.completed.connect(_action)
 	game.changed.connect(_refresh)
 	game.event_resolved.connect(_event)
 	game.achievement_unlocked.connect(_achievement)
+	game.room_repaired.connect(_repaired)
+	game.room_unlocked.connect(_unlocked_room)
 	game.platform.cloud.uploaded.connect(_toast.bind("U_SAVED"))
 	resized.connect(_layout)
 	get_window().size_changed.connect(_scale_window)
@@ -88,6 +107,9 @@ func _ready() -> void:
 	clock.start()
 	last_tick = Time.get_ticks_msec()
 	last_wall = _utc()
+	# Only the running game owns window close. Embedded test scenes keep their host's policy.
+	_own_close = get_tree().current_scene == self and get_tree().auto_accept_quit and AudioServer.get_driver_name() != "Dummy"
+	if _own_close: get_tree().auto_accept_quit = false
 	ready_to_play = true
 	_refresh()
 	if game.store.recovered: _problem("recovered")
@@ -112,14 +134,11 @@ func _scale_window() -> void:
 	var window := get_window()
 	var pixels: Vector2i = window.size
 	if pixels.x <= 0 or pixels.y <= 0: return
-	var factor: float = game.save.settings.uiScale
-	var landscape := pixels.x >= pixels.y
-	var units: float = minf(pixels.y/800.0, pixels.x/1140.0) if landscape else minf(pixels.x/404.0,pixels.y/760.0)
-	var scale_by: float = minf(maxf(units,1.0)*factor,minf(pixels.x/360.0,pixels.y/580.0))
-	var logical := Vector2i((Vector2(pixels)/maxf(0.1,scale_by)).round())
+	var logical := UiScale.logical_size(pixels,game.save.settings.uiScale)
 	if window.content_scale_size != logical: window.content_scale_size = logical
 
 func _apply_settings() -> void:
+	notice.reduced = game.save.settings.reducedMotion
 	Engine.max_fps = game.save.settings.fps
 	if not OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -131,7 +150,7 @@ func _apply_settings() -> void:
 func _layout() -> void:
 	var previous := wide
 	wide = size.x >= 870 and size.x >= size.y*1.12
-	var margins := [10,10,10,10] if not wide else [20,14,20,14]
+	var margins := [10,10,10,10] if not wide else [16,14,16,16]
 	if OS.has_feature("mobile"):
 		var usable := DisplayServer.get_display_safe_area()
 		var pixels := DisplayServer.screen_get_size()
@@ -141,48 +160,85 @@ func _layout() -> void:
 				10+ceil((pixels.x-usable.end.x)*ratio.x),10+ceil((pixels.y-usable.end.y)*ratio.y)]
 	for i: int in 4:
 		safe.add_theme_constant_override(["margin_left","margin_top","margin_right","margin_bottom"][i],margins[i])
-	dashboard.wide = wide
-	row.add_theme_constant_override("separation",16 if wide else 0)
-	sidebar.custom_minimum_size.x = clampf(size.x*0.41,405,540) if wide else 0.0
+	var narrow_desktop := wide and size.x < 1100
+	var gap := 10 if narrow_desktop else 14
+	column.add_theme_constant_override("separation",gap if wide else 8)
+	row.add_theme_constant_override("separation",gap if wide else 0)
+	dashboard.header_width = size.x - margins[0] - margins[2]
+	dashboard.arrange(wide)
+	sidebar.custom_minimum_size.x = clampf(size.x*.375,410,540) if wide else 0.0
 	sidebar.size_flags_horizontal = SIZE_FILL if wide else SIZE_EXPAND_FILL
-	sidebar.add_theme_stylebox_override("panel",GameStyle.box(Color("#11293b"),16,12 if wide else 6))
-	for key: String in buttons:
-		var btn := buttons[key]
-		btn.add_theme_font_size_override("font_size",16 if wide else 11)
-		btn.add_theme_constant_override("icon_max_width",22 if wide else 20)
-		var icon := nav_icons[key]
-		icon.position = btn.size*0.5 - Vector2(11,11)
-		var font := btn.get_theme_font("font")
-		var text_width := font.get_string_size(tr("U_"+key),HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
-		icon.visible = wide
-		icon.offset_left = -text_width*0.5-30.0
-		icon.offset_right = icon.offset_left+22.0
-		icon.offset_top = -11.0
-		icon.offset_bottom = 11.0
-		btn.icon = null if wide else icon.texture
-		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if wide else VERTICAL_ALIGNMENT_TOP
-		btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER
-		btn.custom_minimum_size.y = 50 if wide else 54
-		btn.add_theme_constant_override("h_separation",8 if wide else 0)
-		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if wide: btn.add_theme_constant_override("icon_max_width",24)
+	sidebar.add_theme_stylebox_override("panel",GameStyle.frame(12 if wide else 6))
+	_arrange_rail(narrow_desktop)
 	if ready_to_play and previous != wide: navigate("shop" if wide and tab == "play" else tab)
-	_position_notice()
+
+func _arrange_rail(narrow_desktop: bool) -> void:
+	var target: BoxContainer = row if wide else column
+	if rail.get_parent() != target:
+		rail.reparent(target,false)
+		if wide: row.move_child(rail,0)
+	nav.vertical = wide
+	nav.add_theme_constant_override("separation",5 if wide else 3)
+	var tight := size.y < 680
+	var nav_width := 100 if narrow_desktop else 112
+	rail.custom_minimum_size.x = nav_width if wide else 0
+	rail.add_theme_stylebox_override("panel",GameStyle.frame(6) if wide else StyleBoxEmpty.new())
+	var font_size := 14 if wide else (12 if dashboard.header_width >= 365 else 11)
+	var index := 0
+	for key: String in TABS:
+		var btn := buttons[key]
+		btn.size_flags_horizontal = SIZE_EXPAND_FILL
+		btn.size_flags_vertical = SIZE_EXPAND_FILL if wide else SIZE_FILL
+		btn.icon = large_icons[index] if wide else small_icons[index]
+		btn.custom_minimum_size = Vector2(44,55 if wide else 54)
+		btn.add_theme_font_size_override("font_size",font_size)
+		btn.add_theme_constant_override("icon_max_width",(34 if tight else 43) if wide else 21)
+		btn.add_theme_constant_override("v_separation",4 if wide else 1)
+		btn.tooltip_text = tr("U_"+key) + "  [" + str(index+1) + "]" if wide else ""
+		index += 1
 
 func navigate(route: String) -> void:
-	if route not in TABS and route not in ["stats","flush","boosts","quick"]: return
+	var target := route
+	if route.begins_with("item/") or route == "upgrades": route = "shop"
+	if route == "worlds": route = "collection"
+	if route in ["chests", "decor"]: route = "boosts"
+	if route not in TABS and route not in ["stats","flush","boosts","quick","rooms"]: return
 	tab = route
 	dashboard.visible = wide or tab == "play"
 	sidebar.visible = wide or tab != "play"
 	var view := "quick" if wide and tab == "play" else tab
 	panels.open(view)
+	match target:
+		"worlds": (panels.page as CollectionPage)._select("worlds")
+		"upgrades": (panels.page as ShopPage)._change_area("upgrades")
+		"chests", "decor": (panels.page as ShopPage).show_vault(target == "decor")
+	if target.begins_with("item/"):
+		var id := target.trim_prefix("item/")
+		if panels.page.entries.has(id):
+			var item := panels.page.entries[id]
+			panels.page.reveal_after_layout(item)
+			if not item.action.disabled: item.action.grab_focus()
+	var selected := "collection" if route == "rooms" else route
 	for key: String in buttons:
-		buttons[key].theme_type_variation = &"Current" if key == tab else &"Nav"
+		buttons[key].theme_type_variation = &"Current" if key == selected else &"Nav"
 	if not game.save.settings.reducedMotion and sidebar.visible:
 		sidebar.modulate.a = 0.65
 		sidebar.create_tween().tween_property(sidebar,"modulate:a",1.0,0.14)
 	next_panel = 0
 	if ready_to_play: _refresh()
+
+func _modal_changed() -> void:
+	if not is_inside_tree(): return
+	game.modal_active = dialogs.visible
+	safe.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if dialogs.visible else Control.FOCUS_BEHAVIOR_INHERITED
+	_sync_event_visibility()
+
+func _sync_event_visibility() -> void:
+	var field_ready := dashboard.is_visible_in_tree() and not dialogs.visible
+	game.progress.events.set_field_available(field_ready, game.now)
+	var active := game.save.activeEvent != null
+	return_event.visible = active and not dashboard.visible and not dialogs.visible
+	notice.block(dialogs.visible or (active and field_ready))
 
 func _refresh() -> void:
 	if not ready_to_play: return
@@ -190,77 +246,101 @@ func _refresh() -> void:
 	if detail:
 		next_panel = game.now+250
 		panels.refresh()
-	dashboard.refresh(detail)
+		var rewards := 0
+		for task: Dictionary in game.save.dailyChallenges:
+			if task.completed and not task.claimed: rewards += 1
+		if not game.save.dailyChestClaimed and rewards == 0 and not game.save.dailyChallenges.is_empty():
+			if game.save.dailyChallenges.all(func(task: Dictionary) -> bool: return task.claimed): rewards = 1
+		daily_marker.visible = rewards > 0
+		daily_marker.text = str(rewards)
+		buttons.daily.accessibility_name = tr("MAP_missions") % rewards if rewards else tr("U_daily")
 	dialogs.refresh()
+	_sync_event_visibility()
+	dashboard.refresh(detail)
 	if detail and dashboard.visible and (wide or tab == "play"): dialogs.tutorial()
 
 func _action(action: String, id: String) -> void:
 	next_panel = 0
 	match action:
 		"language","setting":
+			if id in ["sfxVolume","musicVolume","musicTrack"]: return
 			_apply_settings()
 			_layout()
 		"import","export": dialogs.transfer(action == "export")
 		"reset","imported":
+			notice.clear()
 			_apply_settings()
 			navigate.call_deferred("play")
 			_toast("U_RESET" if action == "reset" else "U_IMPORTED")
 		"flush":
-			navigate.call_deferred("play")
-			dialogs.animate(true)
-		"chest_open":
-			var results := PackedStringArray()
-			var reward := game.progress.last_chest
-			if reward.gtp > 0: results.append("+%d GTP" % reward.gtp)
-			if reward.ppMinutes > 0: results.append(tr("U_MIN") % reward.ppMinutes)
-			if reward.idleBoostMinutes > 0: results.append(tr("U_IDLE"))
-			if reward.goldenShower: results.append(tr("Golden Poop Shower"))
-			dialogs.animate(false," · ".join(results))
+			dialogs.animate("flush", {
+				"fp": game.last_flush_gain,
+				"theme": game.save.vault.equipped.golden,
+				"crown": game.progress.rooms.crowned(),
+			})
+		"chest_open": dialogs.animate(id, game.progress.last_chest)
+		"vault_choose":
+			var receipt := game.progress.last_chest.duplicate()
+			receipt["home"] = game.save.currentWorldId == PlayField.HOME
+			dialogs.animate(receipt.tier, receipt)
+		"vault_buy": _toast("U_BOUGHT")
+		"vault_equip": _toast("VAULT_updated")
+		"vault_claim", "vault_exchange": _toast("U_COLLECTED")
+		"buy":
+			_toast(tr("U_BOUGHT_RATE") % game.last_buy_increase.fmt() if game.last_buy_increase.gt(0) else "U_BOUGHT")
 		"restored": _toast("U_SYNCHRONIZED")
-		"buy","buy_auto","buy_skin","chest_buy","purchased": _toast("U_BOUGHT")
+		"buy_auto","buy_skin","chest_buy","purchased": _toast("U_BOUGHT")
 		"achievement","streak","bathroom","daily","mission","daily_chest","dump_claim","instant_pps","income_boost": _toast("U_COLLECTED")
 		"world","equip": navigate.call_deferred("play")
 		"golden_spawn","event_retry":
 			if not wide: navigate.call_deferred("play")
 
+func _repaired(id: String, stars: int) -> void:
+	var room := game.progress.rooms.status(id)
+	if stars == 3:
+		notice.push(tr("MAP_trophy") % tr(room.trophy), true)
+	elif room.nextId.is_empty():
+		notice.push(tr("MAP_built"), true)
+	else:
+		notice.push(tr("MAP_repair") % tr(room.part), true)
+	next_panel = 0
+
+func _unlocked_room(id: String) -> void:
+	notice.push(tr("MAP_unlocked") % tr(game.progress.rooms.status(id).title), true)
+	next_panel = 0
+
 func _event(id: String, success: bool, gtp: int, pp: Big) -> void:
-	_toast("+%s PP  ·  +%d GTP" % [pp.fmt(),gtp] if success else "U_FAIL")
+	notice.push(dashboard.field.event_result(id,success,gtp,pp),true)
 	platform.track("event_complete" if success else "event_fail",{"event":id})
 
 func _achievement(id: String) -> void:
 	for entry: Dictionary in game.catalog.ACHIEVEMENTS:
 		if entry.id == id:
-			_toast(tr("U_UNLOCK")+" · "+tr(entry.name))
+			notice.unlock(entry.name)
 			break
 	platform.track("achievement_unlock",{"achievement":id})
 
 func _problem(reason: String) -> void:
 	_toast("U_"+reason)
 
-func _position_notice() -> void:
-	if not notice: return
-	notice.size = Vector2(minf(size.x-32,425),0)
-	notice.position = Vector2((size.x-notice.size.x)/2.0,74.0)
-
 func _toast(key: String) -> void:
-	if not notice: return
-	notice.text = key
-	notice.modulate.a = 1.0
-	notice.show()
-	_position_notice()
-	if toast_animation: toast_animation.kill()
-	toast_animation = create_tween()
-	toast_animation.tween_interval(1.45)
-	if not game.save.settings.reducedMotion: toast_animation.tween_property(notice,"modulate:a",0,0.3)
-	toast_animation.tween_callback(notice.hide)
+	notice.push(tr(key))
+
+func _input(event: InputEvent) -> void:
+	if not ready_to_play or not event is InputEventKey: return
+	if dialogs.visible:
+		if dialogs.handle_key(event): get_viewport().set_input_as_handled()
+		return
+	# Space belongs to the field even when a purchase retained keyboard focus.
+	# Consume both edges before BaseButton processes them. Enter activates focus.
+	if event.keycode == KEY_SPACE and dashboard.visible:
+		get_viewport().set_input_as_handled()
+		if event.pressed and not event.echo: game.tap()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo: return
+	if not event is InputEventKey or not event.pressed or event.echo or dialogs.visible: return
 	if event.keycode == KEY_ESCAPE: _back()
 	elif event.keycode == KEY_F11: game.act("setting","fullscreen",int(not game.save.settings.fullscreen))
-	elif dialogs.visible:
-		if event.keycode == KEY_SPACE: dialogs.hit()
-	elif event.keycode == KEY_SPACE and dashboard.visible: game.tap()
 	elif SHORTCUTS.has(event.keycode): navigate(SHORTCUTS[event.keycode])
 	else: return
 	get_viewport().set_input_as_handled()
@@ -268,14 +348,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _back() -> void:
 	if dialogs.visible: dialogs.back()
 	elif tab != "play": navigate("play")
-	elif OS.has_feature("android"):
-		game.suspend()
-		get_tree().quit()
+	elif OS.has_feature("android"): _close_app()
+
+func _close_app() -> void:
+	if not ready_to_play: return
+	ready_to_play = false
+	clock.stop()
+	game.suspend()
+	await sound.shutdown()
+	get_tree().quit()
 
 func _notification(what: int) -> void:
 	if not ready_to_play: return
 	match what:
-		NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST:
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			if _own_close: _close_app()
+			else: game.suspend()
+		NOTIFICATION_APPLICATION_PAUSED:
 			clock.stop()
 			sound.suspend(true)
 			game.suspend()
@@ -292,4 +381,5 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_IN: Engine.max_fps = game.save.settings.fps
 
 func _exit_tree() -> void:
+	if _own_close: get_tree().auto_accept_quit = true
 	if ready_to_play and not game.paused: game.suspend()

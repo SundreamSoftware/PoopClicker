@@ -1,5 +1,23 @@
 # Poop Clicker migration report
 
+## First bathroom in 1.2.1
+
+The initial image is L1. The clean and emerald paintings are new full-frame edits of L1, each 941 × 1672. Godot selects the artwork from the room objective count, preserves the same framing at each stage and skips the transition when reduced motion is enabled. No imagery is composited over the character.
+
+All six GUT suites and the additional headless scripts passed. The graphical room test passed 643 checks on X11 with software rendering. An isolated QA harness captured the running main scene at 1280 × 800 and 404 × 840 using isolated PL fixtures. The disposable comparison package used F1, F2 and F3 to load snapshots. The 1.2.1 game uses only normal campaign progress and includes no preview shortcuts. Its map, renovation panel and decoration receipts now reflect the active finish. Physical mobile hardware still needs a separate check.
+
+## Campaign in the 1.2 development build
+
+The [campaign record](CAMPAIGN.md) and [economy](ECONOMY.md) describe the approved departures from the historical reference. Three active runs reached the throne room after a median 7 h 00 min and built the throne after a median 7 h 40 min. A mixed active and offline run built it after 21 h 25 min elapsed. The first golden key remained affordable in all three optional chapter runs. Human pacing, natural progression to 100 Flushes and physical devices remain unverified.
+
+Local Godot 4.7.2 checks passed all six GUT suites. The new headless scripts passed 2,041 curve, 486 room, 1,041 vault, 479 room art, 33 facial motion and 406 campaign UI checks. X11 rendering passed 478 campaign UI checks with seeded states. The older tables and file hashes below belong to the initial migration.
+
+## Post-migration UX and sound
+
+[Audit changes and verification](docs/godot/UX_FIXES.md) cover input safety, reward timing, localization, appearance variants, live reward animation and the measured audio mix following PR #12. A subsequent [desktop revision](docs/godot/UX_FIXES.md#desktop-follow-up-after-build-11015) addresses white edges, rapid tapping, purchase stability and the Windows layout. The results and asset descriptions below are the original migration baseline.
+
+## Original migration results
+
 **48 of 55 checks passed (87.3%).** The native game is suitable for internal playtesting. Neither Google Play nor Steam is ready for commercial release. Seven open checks include hardware and live store dependencies. The completion percentage is an equal count of the [original checklist](MIGRATION_PLAN.md), rounded to one decimal place. Partial items receive zero credit. It is not a forecast of the remaining effort.
 
 | Area | Passed | Total | Evidence |

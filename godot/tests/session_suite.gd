@@ -13,6 +13,8 @@ func _exercise(errors: Array[String]) -> void:
 	var game := GameSession.new()
 	var platform := PlatformService.new()
 	game.start(SaveStore.new(path),platform,timestamp)
+	if game._authorized("daily_reroll","0",game._generation,ChallengeCalendar.date_key(timestamp-86400000)) or game.save.dailyRerollsUsed:
+		errors.append("yesterday's authorization replaced today's challenge")
 	game.economy.rng.seed = 83
 	var gen: String = game.catalog.GENERATORS.front().id
 	if game.act("buy",gen): errors.append("empty wallet")

@@ -11,3 +11,47 @@ GOAL_WORLD,Next world,Następny świat
 GOAL_WORLD_TARGET,%s · Flushes required %d,%s · Wymagane spłukania %d
 GOAL_UPGRADE,Next upgrade,Następne ulepszenie
 GOAL_FLUSH_MILESTONE,Next milestone,Następny próg
+P_repairs,Renovation,Remont
+MAP_map,Room map,Mapa
+MAP_progress,Throne parts %d/11   ·   Trophies %d/12,Części tronu %d/11   ·   Trofea %d/12
+MAP_guide,Finish any two tasks for a throne part and a chest. All three earn a trophy.,Wykonaj dwa dowolne zadania za część tronu i skrzynię. Za komplet zdobędziesz trofeum.
+MAP_final_guide,Complete two tasks to build the throne. All three light up the hall.,Wykonaj dwa zadania i zbuduj tron. Komplet rozświetli salę.
+MAP_repairs,Room goals · %d/3,Cele lokacji · %d/3
+MAP_place,Place,Ustaw
+MAP_coronation,Coronation,Koronacja
+MAP_crown,The Final Poop and a permanent bonus. Coronation also requires a built throne.,Ostateczna kupa i stała premia. Koronacja wymaga też zbudowania tronu.
+MAP_ready,Unlocked,Odblokowano
+MAP_need,Tasks %d/2  ·  Flushes %d/%d,Zadania %d/2  ·  Spłukania %d/%d
+MAP_part,Recovered · %s,Zdobyto · %s
+MAP_earn,Reward · %s,Nagroda · %s
+MAP_kept,Displayed in this room,Trofeum tej lokacji
+MAP_master,Complete all three tasks,Wykonaj wszystkie trzy zadania
+MAP_change,Switch appearance or ambience,Zmień wygląd lub dźwięk
+MAP_royal,Royal crest,Herb króla
+MAP_knight,Knight crest,Herb rycerza
+MAP_pink,Pink neon,Różowy neon
+MAP_cyan,Blue neon,Błękitny neon
+MAP_renovated,Renovated,Po remoncie
+MAP_original,Original,Oryginał
+MAP_silent,Quiet,Cisza
+MAP_stream,Water sounds,Szum wody
+MAP_turquoise,Turquoise,Turkus
+MAP_ruby,Ruby,Rubin
+MAP_room_bonus,Best room bonus everywhere · +%s,Najlepsza premia we wszystkich lokacjach · +%s
+MAP_requirement,2 tasks in %s · %d Flushes,2 zadania w lokacji %s · spłukania %d
+MAP_unlocked,New room · %s,Nowa lokacja · %s
+MAP_repair,Throne part · %s  +  Chest,Część tronu · %s  +  skrzynia
+MAP_trophy,Trophy · %s,Trofeum · %s
+MAP_built,The Royal Throne is built!,Królewski tron gotowy!
+MAP_focus,Room goals,Cele lokacji
+MAP_level,Plunger Intern · %s,Stażysta · %s
+MAP_open,Visit the next room,Odwiedź kolejną lokację
+MAP_after,Flushes · %d/%d,Spłukania · %d/%d
+MAP_streak,Streak,Seria
+MAP_play,Room objectives and rewards,Cele i nagrody lokacji
+MAP_missions,Daily rewards ready · %d,Nagrody dzienne · %d
+MAP_chapter,Chapter %d · %d/3 trophies,Rozdział %d · trofea %d/3
+MAP_chapter_info,Complete all three rooms in a chapter for a gold chest. Every two trophies give a silver chest.,Za komplet trofeów rozdziału otrzymasz złotą skrzynię. Za każde dwa trofea dostaniesz srebrną.
+MAP_room_summary,%s · tasks %d/3,%s · zadania %d/3
+MAP_power,Best room bonus,Najlepsza lokacja
+MAP_lever,Repair the cistern,Napraw spłuczkę

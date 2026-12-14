@@ -1,5 +1,31 @@
 # Change log
 
+## 1.2.1 · 2026-12-14
+
+- Replaced standalone repair overlays in the first bathroom with three aligned paintings. Completing any two tasks restores the room. Three unlock the emerald finish.
+- Anchored the character to the seat and matched the room title in gameplay, renovation and the map. Selecting a decoration now explains where it will appear.
+- Retained vault ownership, all other rooms, progression rules and the v4 save format. The comparison build's fixture shortcuts are absent from this build.
+
+## 1.2.0 development build · 2026-12-14
+
+- Added 12 room renovations, 36 objectives, 11 throne parts and an optional coronation. The strongest room bonus follows the player.
+- Switched new chests to earned decoration choices, retained legacy stock, deferred zero-income rewards and added key exchange.
+- Added a progressive Flush curve and stopped starting funds from paying for the next Flush. Native v3 saves keep their current threshold and a separate local checkpoint.
+- Animated facial features and gaze. Single gold exits continuously after four seconds. Rain now shows catch milestones.
+- Added themed Flush effects, Northern Lights, water ambience and a completion cue. Resuming the game restores paused music.
+- Added campaign, vault, art, timing, audio and input regressions. See [measurements and remaining questions](CAMPAIGN.md).
+
+## Unreleased · gameplay feedback and input safety
+
+- Removed white sprite edges and replaced rigid arms with animated energy trails at high tap rates.
+- Moved desktop navigation to the left, grouped balances and added 22 illustrated generator entries. Kept the bottom navigation on narrow screens.
+- Stopped purchases moving the playfield, preserved upgrade focus and fixed a double-click buying a newly reordered item in Quick Shop.
+
+- Fixed keyboard input reaching a hidden reset, duplicate Space actions, integer labels, task rerolls and covered event timers.
+- Added native chest and Flush animation, skippable reveals, two selectable instrumental tracks and independent music and effects controls.
+- Revised the wallet, collection, tutorial, reward filters, Royal upgrades, offline choice, import comparison and event receipts. Preserved prices, weights, formulas and existing saves.
+- Extended input, layout, audio, wardrobe and reward regression coverage. See the [34-item ledger](docs/godot/UX_FIXES.md).
+
 ## 1.1.0 native development build · 2026-12-14
 
 The reference is the TypeScript and Capacitor game on main at [bdfac90](https://github.com/SundreamSoftware/PoopClicker/tree/bdfac90c1b0c4616f3f38dd66c76a6ce944e957e). This branch has no store release.

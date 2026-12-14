@@ -9,6 +9,7 @@ static func run() -> Array[String]:
 	var errors: Array[String] = []
 	var path := "user://persistence-test-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	_legacy(errors)
+	_campaign_backup(path + ".campaign", errors)
 	_local_files(path, errors)
 	_settings_export(path, errors)
 	_offline(path, errors)
@@ -81,6 +82,32 @@ static func _legacy(errors: Array[String]) -> void:
 		errors, "retired event keeps historical counter only")
 	_expect(save.currentWorldId == "home_bathroom" and save.unlockedWorlds.has("old_world"),
 		errors, "unavailable backdrop preserves recorded ownership")
+
+
+static func _campaign_backup(path: String, errors: Array[String]) -> void:
+	var old := SaveSchema.fresh(NOW)
+	for key: String in SaveSchema.V4_FIELDS:
+		old.erase(key)
+	old.schemaVersion = 3
+	old.flushCount = 25
+	old.flushPower = 4000
+	old.runPPEarned = Big.of(24999).data()
+	var store := SaveStore.new(path)
+	var original := store.export_json(old)
+	var output := FileAccess.open(path, FileAccess.WRITE)
+	output.store_string(original)
+	output.close()
+	var state := store.restore(NOW)
+	_expect(state.schemaVersion == 4 and state.legacyFlushCount == 25 and state.flushPower == 4000
+		and state.unlockedWorlds.size() == 12 and Big.of(state.runPPEarned).gte(24999),
+		errors, "v3 player retains current run and every world")
+	_expect(store.write(state, NOW) and store.write(state, NOW + 1), errors, "v4 autosaves")
+	var source := path + ".before-campaign"
+	_expect(FileAccess.file_exists(source) and FileAccess.get_file_as_string(source) == original,
+		errors, "exact v3 recovery point survives backup rotation")
+	_expect(store.preview_import(JSON.stringify(old), NOW).is_empty(), errors, "v3 digest required")
+	_expect(not store.reset(state, NOW + 2).is_empty() and not FileAccess.file_exists(source),
+		errors, "explicit reset removes v3 checkpoint")
 
 
 static func _local_files(path: String, errors: Array[String]) -> void:
@@ -174,11 +201,20 @@ static func _settings_export(path: String, errors: Array[String]) -> void:
 		errors, "exported timed activities")
 	_expect(state.dailyChallenges[0].description == "Reach combo" and state.dailyChallenges[0].target == 10,
 		errors, "restore localized challenge text without losing target")
+	# The original client used the selected home bonus. Reproduce its inputs
+	# separately before verifying the new best-unlocked-world rule.
+	var reference := state.duplicate(true)
+	reference.unlockedWorlds = [reference.currentWorldId]
+	var original := Economy.new(reference, GameCatalog.load_data())
+	OfflineRewards.stage(reference, fixture.now, original.production(fixture.now))
+	_expect(reference.offlineReward != null and reference.offlineReward.awayMs == fixture.awayMs
+		and is_equal_approx(reference.offlineReward.earned.m, fixture.earned.m)
+		and reference.offlineReward.earned.e == fixture.earned.e, errors, "TS vs native offline offer")
 	var economy := Economy.new(state, GameCatalog.load_data())
 	OfflineRewards.stage(state, fixture.now, economy.production(fixture.now))
 	_expect(state.offlineReward != null and state.offlineReward.awayMs == fixture.awayMs
-		and is_equal_approx(state.offlineReward.earned.m, fixture.earned.m)
-		and state.offlineReward.earned.e == fixture.earned.e, errors, "TS vs native offline offer")
+		and is_equal_approx(state.offlineReward.earned.m, fixture.earned.m * 1.05)
+		and state.offlineReward.earned.e == fixture.earned.e, errors, "unselected Castle adds 5 percent offline")
 	_expect(store.write(state, fixture.now) and store.restore(fixture.now).activeEvent.spawnedCount == 3,
 		errors, "reopen imported save as native snapshot")
 

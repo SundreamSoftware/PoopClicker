@@ -3,10 +3,14 @@ extends RefCounted
 ## Two independent foreground deadlines, one exclusive event slot.
 ## Saved targets retain their birth coordinates so suspend never resets a fall.
 
+const GOLD: JSON = preload("res://data/balance/gold.json")
+
 signal resolved(id: String, success: bool, gtp: int, pp: Big)
 
 var golden_in_session := 0
 var rng := RandomNumberGenerator.new()
+var last_result: Dictionary = {}
+var field_available := true
 var _save: Dictionary
 var _catalog: Dictionary
 var _economy: Economy
@@ -24,6 +28,36 @@ func _init(state: Dictionary, catalog: Dictionary, economy: Economy, calendar: C
 	_shower = catalog.GOLDEN_SHOWER
 	for definition: Dictionary in catalog.EVENTS:
 		_definitions[definition.id] = definition
+	# Keep the generated TypeScript catalog intact for other sessions and fixtures.
+	_definitions.golden_poop = _definitions.golden_poop.duplicate()
+	_definitions.golden_poop.durationMs = int(GOLD.data.singleDurationMs)
+
+static func rain_percent(caught: int, legacy: bool = false) -> int:
+	if legacy and caught > 0:
+		return 100
+	var percent := 0
+	for step: Dictionary in GOLD.data.rainSteps:
+		if caught < step.caught:
+			break
+		percent = int(step.percent)
+	return percent
+
+static func rain_goal(caught: int, legacy: bool = false) -> int:
+	if legacy:
+		return 1 if caught == 0 else 0
+	for step: Dictionary in GOLD.data.rainSteps:
+		if caught < step.caught:
+			return int(step.caught)
+	return 0
+
+static func single_distance(fraction: float) -> float:
+	var t := clampf(fraction, 0.0, 1.0)
+	return lerpf(t, t * t, GOLD.data.singleAcceleration)
+
+func _gold_ready() -> int:
+	if not _save.lastEventEndedAt.has("golden_poop"):
+		return 0
+	return int(_save.lastEventEndedAt.golden_poop) + int(_definitions.golden_poop.cooldownMs)
 
 func _next(now: int) -> int:
 	return now + rng.randi_range(_schedule.minIntervalMs, _schedule.maxIntervalMs)
@@ -32,7 +66,7 @@ func _schedule_event(now: int) -> void:
 	var elapsed: int = now - int(_save.lastEventActivityAt)
 	if elapsed < _schedule.minIntervalMs:
 		return
-	if now >= _save.nextGoldenPoopAt or elapsed >= _schedule.pityMs:
+	if now >= _gold_ready() and (now >= _save.nextGoldenPoopAt or elapsed >= _schedule.pityMs):
 		spawn("golden_poop", now)
 		return
 	if now < _save.nextRandomEventAt:
@@ -73,28 +107,71 @@ func restore(now: int) -> void:
 	var definition: Dictionary = _definitions[run.defId]
 	run.merge(_runtime(definition, run.startedAt))
 	run.type = definition.type
+	if run.type == "golden_poop":
+		# Older runs had an eight-second clock. Preserve the fraction left,
+		# including when the playfield was already covered at the checkpoint.
+		var old_duration: int = run.endsAt - run.startedAt
+		if old_duration > definition.durationMs:
+			var at := mini(run.endsAt, maxi(run.startedAt, run.get("fieldCoveredAt", now)))
+			var fraction := float(at - run.startedAt) / old_duration
+			run.startedAt = at - roundi(fraction * definition.durationMs)
+			run.endsAt = run.startedAt + definition.durationMs
+		for target: Dictionary in run.targets:
+			target.bornAt = run.startedAt
+			target.expiresAt = run.endsAt
+	if not run.has("fieldCoveredAt"):
+		_place_targets(run, now)
+
+func _place_targets(run: Dictionary, now: int) -> void:
 	match run.type:
 		"golden_poop":
 			if run.targets.is_empty() and now < run.endsAt:
-				run.targets.append(_target(run.startedAt, 0, definition.durationMs))
+				run.spawnedCount = 1
+				run.targets.append(_target(run.startedAt, 0, run.endsAt - run.startedAt))
+			for target: Dictionary in run.targets:
+				_move_single(target, now)
 		"golden_rain":
 			_update_shower(run, now)
 		"mega_clog":
 			_phase(run)
 
-func spawn(id: String, now: int) -> bool:
+## Only the event clock pauses. Save the original timestamp once so an
+## interrupted reveal, repeated navigation and restore all resume identically.
+func set_field_available(available: bool, now: int) -> void:
+	field_available = available
+	if _save.activeEvent == null:
+		return
+	var run: Dictionary = _save.activeEvent
+	if not available:
+		if not run.has("fieldCoveredAt"):
+			run.fieldCoveredAt = now
+		return
+	if not run.has("fieldCoveredAt"):
+		return
+	var delay := now - int(run.fieldCoveredAt)
+	run.erase("fieldCoveredAt")
+	run.startedAt += delay
+	run.endsAt += delay
+	run.lastCpsSampleAt += delay
+	for target: Dictionary in run.targets:
+		target.bornAt += delay
+		if target.has("expiresAt"):
+			target.expiresAt += delay
+	_place_targets(run, now)
+
+func spawn(id: String, now: int, wait_for_reveal: bool = false) -> bool:
 	if _save.activeEvent != null or not _definitions.has(id):
 		return false
 	var definition: Dictionary = _definitions[id]
+	if id == "golden_poop" and now < _gold_ready():
+		return false
 	if _save.flushCount < definition.minFlushCount:
 		return false
 	var run := _runtime(definition, now)
-	match run.type:
-		"golden_poop":
-			run.spawnedCount = 1
-			run.targets.append(_target(now, 0, definition.durationMs))
-		"golden_rain":
-			_update_shower(run, now)
+	if wait_for_reveal or not field_available:
+		run.fieldCoveredAt = now
+	else:
+		_place_targets(run, now)
 	_save.activeEvent = run
 	_save.lastEventActivityAt = now
 	_save.tutorialFlags.events = true
@@ -110,6 +187,11 @@ func _target(now: int, index: int, lifetime: int) -> Dictionary:
 		"bornAt": now, "expiresAt": now + lifetime, "caught": false,
 		"frame": rng.randi_range(1, _shower.frameCount),
 	}
+
+func _move_single(target: Dictionary, now: int) -> void:
+	var duration := maxi(1, target.expiresAt - target.bornAt)
+	var fraction := float(now - target.bornAt) / duration
+	target.y = lerpf(target.originY, _shower.despawnY, single_distance(fraction))
 
 func _move(target: Dictionary, now: int) -> void:
 	var elapsed := maxi(0, now - int(target.bornAt))
@@ -134,7 +216,7 @@ func _phase(run: Dictionary) -> void:
 	run.phase = mini(_calendar.rules.bossPhases, 1 + floori(run.taps / float(phase_size)))
 
 func boss_tap(now: int, prod: Dictionary) -> void:
-	if _save.activeEvent == null:
+	if _save.activeEvent == null or _save.activeEvent.has("fieldCoveredAt"):
 		return
 	var run: Dictionary = _save.activeEvent
 	if run.type != "mega_clog" or now >= run.endsAt or now < run.startedAt:
@@ -145,7 +227,7 @@ func boss_tap(now: int, prod: Dictionary) -> void:
 		_finish(run, true, now, prod)
 
 func catch_target(id: String, now: int, prod: Dictionary) -> bool:
-	if _save.activeEvent == null:
+	if _save.activeEvent == null or _save.activeEvent.has("fieldCoveredAt"):
 		return false
 	var run: Dictionary = _save.activeEvent
 	if run.type not in ["golden_rain", "golden_poop"] or now < run.startedAt:
@@ -154,10 +236,11 @@ func catch_target(id: String, now: int, prod: Dictionary) -> bool:
 		var target: Dictionary = run.targets[i]
 		if target.id != id or target.get("caught", false):
 			continue
-		_move(target, now)
-		if run.type == "golden_rain" and target.y >= _shower.despawnY:
-			return false
-		if run.type == "golden_poop" and now >= run.endsAt:
+		if run.type == "golden_rain":
+			_move(target, now)
+			if target.y >= _shower.despawnY:
+				return false
+		elif now >= run.endsAt:
 			return false
 		run.targets.remove_at(i)
 		run.caughtCount += 1
@@ -168,7 +251,10 @@ func catch_target(id: String, now: int, prod: Dictionary) -> bool:
 		_save.lastGoldenPoopAt = now
 		_economy.extend_frenzy(now)
 		if run.type == "golden_rain":
-			_economy.credit(prod.tapPower.mul(_shower.catchTapMultiplier))
+			var payout: Big = prod.tapPower.mul(_shower.catchTapMultiplier)
+			_economy.credit(payout)
+			# Receipt only. Already paid pickups are never credited on resolution.
+			run.caughtPP = Big.of(run.get("caughtPP", 0)).add(payout).data()
 		else:
 			_finish(run, true, now, prod)
 		return true
@@ -179,6 +265,8 @@ func tick(now: int, elapsed: int, cps: float, prod: Dictionary) -> void:
 		_schedule_event(now)
 		return
 	var run: Dictionary = _save.activeEvent
+	if run.has("fieldCoveredAt"):
+		return
 	match run.type:
 		"golden_rain":
 			_update_shower(run, now)
@@ -189,9 +277,7 @@ func tick(now: int, elapsed: int, cps: float, prod: Dictionary) -> void:
 				_finish(run, false, now, prod)
 			else:
 				for target: Dictionary in run.targets:
-					_move(target, now)
-					# Keep the single target inside the field until its own deadline.
-					target.y = minf(target.y, 91)
+					_move_single(target, now)
 		"mega_clog":
 			if now >= run.endsAt or run.taps >= run.tapTarget:
 				_finish(run, run.taps >= run.tapTarget, now, prod)
@@ -210,6 +296,7 @@ func _finish(run: Dictionary, success: bool, now: int, prod: Dictionary) -> void
 	var id: String = run.defId
 	var pp := Big.of(0)
 	var gtp := 0
+	var percent := 100 if success else 0
 	if success:
 		var row: Dictionary = _definitions[id]
 		var bonus := 0.0
@@ -217,6 +304,10 @@ func _finish(run: Dictionary, success: bool, now: int, prod: Dictionary) -> void
 			if milestone.flushCount <= _save.flushCount:
 				bonus = maxf(bonus, milestone.get("eventBonusPercent", 0))
 		var multiplier: float = 1.0 + prod.eventRewardBonus + bonus
+		if id == "golden_rain":
+			# One cumulative payout. Earlier catches were already credited separately.
+			percent = rain_percent(run.caughtCount, run.get("legacyPayout", false))
+			multiplier *= percent * 0.01
 		pp = prod.pps.mul(row.rewardPpMinutes * 60).mul(multiplier)
 		gtp = floori(row.rewardGtp * multiplier)
 		_economy.credit(pp)
@@ -229,9 +320,14 @@ func _finish(run: Dictionary, success: bool, now: int, prod: Dictionary) -> void
 			_calendar.progress("clogs", 1)
 	elif id == "mega_clog":
 		_save.clogsFailed += 1
+	last_result = {
+		"id": id, "taps": run.taps, "target": run.tapTarget,
+		"caught": run.caughtCount, "caughtPP": Big.of(run.get("caughtPP", 0)),
+		"bandScore": run.bandScore, "bonusPercent": percent,
+	}
 	_save.activeEvent = null
-	_save.nextGoldenPoopAt = _next(now)
-	_save.nextRandomEventAt = _next(now)
 	_save.lastEventEndedAt[id] = now
+	_save.nextGoldenPoopAt = maxi(_next(now), _gold_ready())
+	_save.nextRandomEventAt = _next(now)
 	_save.lastEventActivityAt = now
 	resolved.emit(id, success, gtp, pp)

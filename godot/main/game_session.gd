@@ -6,6 +6,9 @@ signal event_resolved(id: String, success: bool, gtp: int, pp: Big)
 signal achievement_unlocked(id: String)
 signal tapped(result: Dictionary)
 signal trial_tapped
+signal room_repaired(id: String, stars: int)
+signal room_unlocked(id: String)
+signal audio_preview
 signal completed(action: String, id: String)
 signal problem(reason: String)
 
@@ -18,6 +21,9 @@ var platform: PlatformService
 var store: SaveStore
 var now: int
 var paused: bool = false
+var modal_active := false
+var last_flush_gain := 0.0
+var last_buy_increase := Big.new()
 var _unsaved_ms: int = 0
 var _generation: int = 0
 
@@ -53,6 +59,8 @@ func _install(data: Dictionary, count_session: bool) -> void:
 	economy = Economy.new(save, catalog)
 	progress = Progression.new(save, catalog, economy)
 	progress.event_resolved.connect(event_resolved.emit)
+	progress.rooms.repaired.connect(room_repaired.emit)
+	progress.rooms.unlocked.connect(room_unlocked.emit)
 	progress.achievement_unlocked.connect(achievement_unlocked.emit)
 	production = economy.production(now)
 	var away: int = OfflineRewards.stage(save, now, production)
@@ -97,15 +105,18 @@ func tap() -> void:
 func act(action: String, id: String = "", amount: int = 1) -> bool:
 	if paused:
 		return false
+	if action == "reroll" and (not id.is_valid_int() or not progress.can_reroll(id.to_int(), now)):
+		return false
 	if action in ["boost", "reroll", "double_offline"]:
 		var placement: String = {"reroll":"daily_reroll","double_offline":"double_offline"}.get(action, id)
 		if action == "boost" and not platform.can_apply(id, now):
 			return false
-		return platform.request_reward(placement, _authorized.bind(placement, id, _generation))
+		return platform.request_reward(placement, _authorized.bind(placement, id, _generation, ChallengeCalendar.date_key(now)))
 	if action in ["import", "export"]:
 		completed.emit(action, id)
 		return true
 	if action == "reset":
+		if modal_active: return false
 		var fresh: Dictionary = store.reset(save, now)
 		if fresh.is_empty():
 			problem.emit("save_error")
@@ -132,13 +143,24 @@ func _commit(action: String, id: String) -> void:
 		completed.emit(action, id)
 	_refresh()
 
-func _authorized(placement: String, id: String, generation: int) -> bool:
+func _offline(doubled: bool = false) -> bool:
+	if save.offlineReward == null:
+		return false
+	var amount := Big.of(save.offlineReward.earned)
+	if not OfflineRewards.claim(save, doubled):
+		return false
+	progress.rooms.offline(amount.mul(2) if doubled else amount)
+	return true
+
+func _authorized(placement: String, id: String, generation: int, request_day: String) -> bool:
 	if generation != _generation:
 		return false
 	var granted: bool
 	match placement:
-		"double_offline": granted = OfflineRewards.claim(save, true)
-		"daily_reroll": granted = progress.reroll(id.to_int(), now)
+		"double_offline": granted = _offline(true)
+		"daily_reroll":
+			if request_day != ChallengeCalendar.date_key(now): return false
+			granted = progress.reroll(id.to_int(), now)
 		_: granted = platform.apply_boost(placement, now, economy, progress)
 	if granted:
 		_commit(placement, id)
@@ -156,7 +178,10 @@ func _service(action: String, id: String) -> bool:
 
 func _perform(action: String, id: String, amount: int) -> bool:
 	match action:
-		"buy": return amount >= 0 and economy.buy(id, amount)
+		"buy":
+			var previous: Big = production.pps
+			if amount < 0 or not economy.buy(id, amount): return false
+			last_buy_increase = economy.production(now).pps.sub(previous)
 		"multiplier":
 			if amount < 0 or amount > 3: return false
 			save.buyMultiplierIndex = amount
@@ -169,15 +194,19 @@ func _perform(action: String, id: String, amount: int) -> bool:
 			else: return false
 		"flush":
 			var frenzy: bool = economy.frenzy_until > now
+			var previous_fp: float = save.flushPower
 			if not economy.flush(now): return false
+			last_flush_gain = float(save.flushPower) - previous_fp
 			platform.after_flush(frenzy)
-		"offline": return OfflineRewards.claim(save)
+		"offline": return _offline()
 		"language":
 			if id not in ["en","pl"]: return false
 			save.settings.language = id
 			TranslationServer.set_locale(id)
 		"setting":
 			match id:
+				"sfxVolume","musicVolume": save.settings[id] = clampi(amount,0,100)
+				"musicTrack": save.settings.musicTrack = clampi(amount, 0, 2 if "aurora" in save.vault.owned else 1)
 				"fps": save.settings.fps = 30 if amount == 30 else 60
 				"uiScale": save.settings.uiScale = clampi(amount,85,125) / 100.0
 				"reducedMotion","sfx","music","notifications","haptics","fullscreen","analytics":

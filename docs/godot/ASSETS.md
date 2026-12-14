@@ -15,7 +15,8 @@ The baseline contains 431 unique media blobs. The inventory includes duplicate A
 
 ## Native mapping
 
-- The port retains the P4 environments, expressions, skin materials and thumbnails, chest and flush sequences, shower frames, Android launcher artwork and all four recorded taps. Godot synthesizes additional cues and musical loops in `services/game_audio.gd`.
+- The port retains the P4 environments, expressions, skin materials and thumbnails, chest and flush sequences, shower frames, Android launcher artwork and all four recorded taps. The current reward renderer uses the original procedural meshes in `godot/motion/meshes/` and the Flush shader in `godot/motion/`. The earlier sequences remain available as reference assets. Rebuild the hinged models from the repository root with `godot --path godot --script "$PWD/tools/godot/bake_chest.gd"`.
+- The two original instrumental loops and four reward cues are under `godot/motion/audio/` in Ogg and WAV format. GameAudio supplies the remaining synthesized cues and adjusts the four original tap start times in playback. The historical CSV catalog covers the previous project's media. These new assets were made for the native game.
 - All eleven copied SVGs match their original bytes, including the five older `nav_*.svg` files. The active navigation in `main/main.gd` uses six distinct SVGs in `assets/P1_ui/nav/` named `play`, `shop`, `daily`, `achieve`, `collection` and `settings`. Those six files and `assets/fonts/Nunito_700Bold.ttf` account for the seven new media paths among the 94 native files. The Nunito license is in `assets/fonts/OFL.txt`.
 
 To reproduce the comparison, read both trees with `git ls-tree -rlz <revision>`, filter media by extension and join source rows to native paths on the blob ID. Verify a single row with `git rev-parse <revision>:<path>` and `git cat-file -s <blob-id>`. Keep duplicate paths so totals remain auditable.

@@ -51,7 +51,13 @@ func clear(keep_position: bool = false) -> void:
 		scroller.scroll_vertical = 0
 
 
-# A second input may switch the page before the deferred layout pass.
+# Wait for container layout before scrolling. A second input can switch pages.
+func reveal_after_layout(item: Control) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(item):
+		reveal(item)
+
+
 func reveal(item: Control) -> void:
 	if is_inside_tree() and is_instance_valid(item) and scroller.is_ancestor_of(item):
 		scroller.ensure_control_visible(item)
@@ -102,6 +108,7 @@ func segments(options: Array, current: String, selected: Callable, parent: Contr
 	parent.add_child(line)
 	for opt: String in options:
 		var btn := button(line, tr("P_" + opt), selected.bind(opt), &"Accent" if current == opt else &"")
+		btn.name = "Segment_" + opt
 		btn.add_theme_font_size_override("font_size", 13 if options.size() >= 4 else 14)
 		btn.size_flags_horizontal = SIZE_EXPAND_FILL
 
@@ -114,6 +121,7 @@ func dispatch(action: String, id: String = "", amount: int = 1) -> void:
 func toggle(key: String, value: bool, action: String) -> void:
 	var row := entry(key, tr("P_" + key))
 	row.button(dispatch.bind(action, key, int(not value)), tr("P_on" if value else "P_off"), &"Accent" if value else &"")
+	row.action.name = "Toggle_" + key
 
 
 func find_name(items: Array, id: String) -> String:
@@ -124,14 +132,35 @@ func find_name(items: Array, id: String) -> String:
 
 
 func world_card(world: Dictionary) -> void:
-	var owned: bool = world.id in save.unlockedWorlds
-	var active: bool = world.id == save.currentWorldId
-	var row := entry(world.id, tr(world.name), tr(world.description))
-	if owned:
-		row.highlight(tr("P_world_bonus") % percent(world.productionBonus), PanelEntry.MINT)
+	var row := entry(world.id, tr(world.name))
+	var art: Control = preload("res://ui/room_decor.gd").preview(world.id, 49)
+	row.line.add_child(art)
+	row.line.move_child(art, 0)
+	row.button(_visit.bind(world.id))
+	refresh_world(world, game.progress.rooms.status(world.id))
+
+
+func _visit(id: String) -> void:
+	if id == save.currentWorldId:
+		switch_to("rooms")
 	else:
-		row.highlight(tr("P_flush_req") % world.unlockFlushCount)
-	row.button(dispatch.bind("world", world.id), tr("P_active" if active else ("P_enter" if owned else "P_locked"))).disabled = not owned or active
+		dispatch("world", id)
+
+
+func refresh_world(world: Dictionary, info: Dictionary) -> void:
+	var row := entries[String(world.id)]
+	var active: bool = world.id == save.currentWorldId
+	row.heading.text = tr(info.title)
+	row.action.disabled = not info.unlocked
+	row.action.text = tr("MAP_focus" if active else ("P_enter" if info.unlocked else "P_locked"))
+	row.action.theme_type_variation = &"Accent" if active else &"Primary"
+	if info.unlocked:
+		row.describe(tr("MAP_room_summary") % [tr(info.intro), info.count])
+		row.highlight(tr("MAP_room_bonus") % percent(eco.income.world_bonus(save.unlockedWorlds)) if active else tr("P_world_bonus") % percent(world.productionBonus), PanelEntry.MINT)
+	else:
+		var previous: Dictionary = data.WORLDS[data.WORLDS.find(world) - 1]
+		row.describe(tr(info.intro))
+		row.highlight(tr("MAP_requirement") % [tr(game.progress.rooms.title_key(previous.id)), world.unlockFlushCount])
 
 
 func percent(ratio: float) -> String:

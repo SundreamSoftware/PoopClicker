@@ -1,5 +1,13 @@
 # Local saves and offline income
 
+## Compatible UX additions
+
+Native saves use version 4. A validated older save keeps its PP, FP, inventory, unlocked rooms, active run and preferences. The previous Flush count becomes the offset for the growing threshold, so the current target stays at 25,000 PP. Older unlocks credit two objectives in each preceding room. Optional trophies remain available. A rain event in progress retains its previous final payout rule.
+
+The new fields are `legacyFlushCount`, `campaign` (room counters and unique event types), `roomVariants` and `vault` (grants, choices, equipment, spending and deferred receipts). Equipment and awarded rooms survive a Flush. A full reset clears them and reverts a locked Aurora track to track zero. Missing `settings.musicVolume` and `settings.sfxVolume` default to 100. `settings.musicTrack` defaults to 0. Existing on/off preferences still apply. The loader bounds both levels and the track index. An active event may record `fieldCoveredAt` and `caughtPP` to preserve covered time and display the sum already credited. The receipt cannot grant that sum again.
+
+The import dialog validates a text, file or cloud snapshot before offering a comparison with the current game. Confirming applies the import through the existing backup path. Returning from a two-option offline dialog requires an explicit payout decision.
+
 ## Moving from the previous app
 
 1. Before replacing the Capacitor installation, open Settings and choose Export save. Keep the downloaded `poop-clicker-save.json` or copy the JSON into a UTF-8 file. Keep an independent copy until the migrated game has been checked.
@@ -10,13 +18,13 @@ The old app stored its data in WebView localStorage under `poop_clicker_save_v2`
 
 ## Data contract
 
-`SaveSchema.fresh` defines schema 3. The TypeScript camelCase keys remain stable. PP values use decimal mantissa and exponent objects such as `{"m":1.25,"e":4}`. New exports include an optional `m64` field on PP values, the 16 hexadecimal digits of the little-endian binary64 mantissa. This avoids one-ULP drift during Godot JSON parsing. The decoder requires a finite, nonnegative value within 10⁻¹⁴ of the decimal mantissa. It still accepts old values without this field. UTC timestamps use Unix milliseconds. The native format adds a pending offline award, receipt hashes and display/language preferences. Purchases require independent verification by the platform. Receipt hashes reduce duplicate grants on one device.
+`SaveSchema.fresh` defines schema 4. The TypeScript camelCase keys remain stable. PP values use decimal mantissa and exponent objects such as `{"m":1.25,"e":4}`. New exports include an optional `m64` field on PP values, the 16 hexadecimal digits of the little-endian binary64 mantissa. This avoids one-ULP drift during Godot JSON parsing. The decoder requires a finite, nonnegative value within 10⁻¹⁴ of the decimal mantissa. It still accepts old values without this field. UTC timestamps use Unix milliseconds. The native format adds a pending offline award, receipt hashes and display/language preferences. Purchases require independent verification by the platform. Receipt hashes reduce duplicate grants on one device.
 
 | Input | Treatment |
 | --- | --- |
 | Legacy v1 or unversioned save | Copy pp into current, run and lifetime PP. Keep GTP. Use positive prestigeBonus or floor(0.1 × GTP) as permanent Flush Power. Map upgrades, equippedSkin and lastSave. |
 | Original v2 export | Restore balances, content, settings, timed boosts, purchases, missions, active event and Daily Dump. Keep the greater Turbo Servo level, including old autoBuySpeedLevel. Preserve legacy 2× production and apply the Convenience Pack charge and offline time benefits. |
-| Native v3 export | Verify the SHA-256 digest of the exact payload string and validate the schema and runtime types. Native saves without the envelope are rejected. |
+| Native v3 or v4 export | Verify the SHA-256 digest of the exact payload string and validate the schema and runtime types. Native saves without the envelope are rejected. |
 | Unknown schema, invalid data or input larger than 512,000 bytes | Reject the import before swapping sessions. A failed import leaves the live game in place. |
 
 The decoder fills omitted legacy fields from defaults. Importing a file leaves analytics disabled until the player opts in on the destination. Legacy challenge descriptions with embedded numbers are remapped to translatable template text, preserving the original numeric goals. Unknown upgrade, generator, achievement, event-counter and product IDs are excluded. The five events retired before this migration retain historical counters but no active timers. Unknown equipped skins or backgrounds fall back to the starter visuals without dropping ownership. Content synchronization expands legacy skins into material aliases. Session missions reconcile with the current session ID and retain the current day's claim cap. A checksum detects accidental damage. Someone who can edit a file can recalculate it. Local files cannot authenticate store purchases or competitive scores.
@@ -29,11 +37,12 @@ The decoder fills omitted legacy fields from defaults. Importing a file leaves a
 | --- | --- |
 | poop-clicker.json | Live JSON envelope containing format, payload and sha256. |
 | poop-clicker.json.bak | Previous validated live snapshot. |
+| poop-clicker.json.before-campaign | Exact verified v3 primary or recovered backup retained during the first local v4 upgrade. Does not rotate with autosaves. |
 | poop-clicker.json.before-import | Last valid primary before a confirmed import. Kept across automatic saves. |
 | *.tmp | Same-directory staging file, flushed, closed and compared with the submitted text before renaming. |
 | *.damaged-* | Quarantined invalid primary, identified by a digest prefix, on the next successful repair. |
 
-Startup validates the live file first and tries the backup if that fails. A recovery save avoids rotating the damaged primary into the backup. If both copies fail, the game starts with defaults. Oversized or inaccessible primary files block overwriting. A writer also refuses an unexpected change to the primary since its last read. A reset removes the backup and pre-import checkpoint, clears local progress, and preserves preferences and the consumed transaction hashes. It does not grant store products again.
+Startup validates the live file first and tries the backup if that fails. A recovery save avoids rotating the damaged primary into the backup. If both copies fail, the game starts with defaults. Oversized or inaccessible primary files block overwriting. A writer also refuses an unexpected change to the primary since its last read. A reset removes the backup and both checkpoints, clears local progress, and preserves preferences and the consumed transaction hashes. It does not grant store products again.
 
 The store assumes one active writer. Renaming a verified file on the same filesystem protects against partial writes. There is no cross-process locking or guarantee against power loss below the filesystem layer. For future cloud transport use the same envelope and compare the remote and local revisions, timestamps and progress before asking the player to choose between divergent branches. Revision counters alone cannot resolve concurrent edits.
 

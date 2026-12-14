@@ -27,7 +27,7 @@ func _prepare(now: int) -> void:
 		if boost.expiresAt > now:
 			active.append(boost)
 	var stock := [_state.generators, _state.claimedGeneratorMilestones,
-		_state.purchasedRunUpgrades, _state.royalFlushLevels, _state.currentWorldId,
+		_state.purchasedRunUpgrades, _state.royalFlushLevels, _state.unlockedWorlds,
 		_state.flushPower, _state.paidProductionMultiplier, _state.permanentProductionBonus,
 		_state.achievements, active]
 	if _stock == stock:

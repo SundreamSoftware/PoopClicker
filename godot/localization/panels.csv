@@ -12,7 +12,7 @@ P_on,On,Wł.
 P_off,Off,Wył.
 P_prestige,Prestige,Prestiż
 P_run,Flush,Spłucz
-P_permanent,Permanent,Stałe bonusy
+P_permanent,Permanent,Stałe premie
 P_run_pp,Current run,Bieżąca seria
 P_resets,"Resets PP, generators and run upgrades.","Resetuje PP, generatory i ulepszenia serii."
 P_reward,Flush Power gained,Zysk mocy spłukania
@@ -63,7 +63,7 @@ P_eff_combo_gen,+{p} generator PP/s at combo 8+ per level,+{p} produkcji generat
 P_shop,Shop,Sklep
 P_production,Idle,Produkcja
 P_upgrades,Upgrades,Ulepszenia
-P_powerups,Boosts,Bonusy
+P_powerups,Boosts,Premie
 P_premium,Store,Pakiety
 P_quick,Quick shop,Szybkie zakupy
 P_full,Full shop,Cały sklep
@@ -82,9 +82,9 @@ P_strategy_balanced,Balanced,Równowaga
 P_strategy_production,Production,Produkcja
 P_strategy_tap,Tap,Kliknięcia
 P_strategy_smart,Smart,Optymalizacja
-P_boosts,Boosts,Wzmocnienia
+P_boosts,Boosts,Premie
 P_income_boost,%d× idle,Produkcja ×%d
-P_info_income_boost,%s min,%s min
+P_info_income_boost,Duration · %s min,Czas działania · %s min
 P_instant_pps,Instant PP,Natychmiastowe PP
 P_info_instant_pps,%d s of idle PP,%d s produkcji
 P_golden_spawn,Golden shower,Deszcz złota
@@ -212,7 +212,7 @@ P_metric_highestPPS,Reach peak PP/s,Zwiększ rekord PP/s
 P_metric_collectionPercent,Complete the collection (%),Uzupełnij kolekcję (%)
 P_daily,Daily challenges,Wyzwania dzienne
 P_streak,Daily streak,Seria dni
-P_dump,Daily Dump,Daily Dump
+P_dump,Daily Dump,Codzienny zrzut
 P_challenges,Today’s challenges,Dzisiejsze wyzwania
 P_reroll,Reroll,Zmień cel
 P_reroll_ad,Reroll with ad,Zmień za reklamę
@@ -224,7 +224,7 @@ P_session,Session missions,Misje sesji
 P_objectives,Next objectives,Kolejne cele
 P_weekly,Local weekly grade,Lokalna ocena tygodnia
 P_copy,Copy,Kopiuj
-P_share,Poop Clicker · Daily Dump · My local weekly grade %s · %d points · %s,Poop Clicker · Daily Dump · Moja lokalna ocena za tydzień %s · %d pkt · %s
+P_share,Poop Clicker · Daily Dump · My local weekly grade %s · %d points · %s,Poop Clicker · Codzienny zrzut · Moja lokalna ocena za tydzień %s · %d pkt · %s
 P_copied,Grade copied to clipboard,Skopiowano wynik
 P_copy_failed,Clipboard unavailable,Schowek niedostępny
 P_streak_day,Day %d · Streak savers ×%d,Dzień %d · Ochrona serii ×%d
@@ -241,7 +241,7 @@ P_start,Start,Start
 P_played,Played,Rozegrano
 P_week,Week %s · Local score,Tydzień %s · Wynik lokalny
 P_result,%d points · %s · Top %d%%,%d pkt · %s · Top %d%%
-P_trial_hint,Play Daily Dump to earn a grade.,Zagraj w Daily Dump i zdobądź ocenę.
+P_trial_hint,Play Daily Dump to earn a grade.,Zagraj w Codzienny zrzut i zdobądź ocenę.
 P_grade_None,No medal,Brak medalu
 P_grade_Wood,Wood,Drewno
 P_grade_Bronze,Bronze,Brąz
@@ -253,3 +253,74 @@ P_analytics,Share usage analytics,Udostępniaj dane o użytkowaniu
 P_sound,Sound,Dźwięk
 P_running_boosts,Active boosts,Aktywne premie
 P_current_bonus,Tap ×%s · Idle ×%s,Klik ×%s · Produkcja ×%s
+VAULT_collection,Chest rewards,Nagrody ze skrzyń
+VAULT_tab_chests,Chests,Skrzynie
+VAULT_tab_decor,Decor,Wystrój
+VAULT_tab_effects,Boosts,Premie
+VAULT_choose,Choose,Wybierz
+VAULT_hint_regular,Choose a decoration for Castle Keep and later rooms.,Wybierz dekorację do Zamkowej baszty i kolejnych lokacji.
+VAULT_hint_silver,Choose one animated decoration.,Wybierz jedną animowaną dekorację.
+VAULT_hint_golden,Choose a lighting theme with a Flush animation.,Wybierz motyw światła z animacją spłukania.
+VAULT_missing_golden,A key unlocks one theme with lighting and a Flush animation.,Klucz odblokuje motyw ze światłem i animacją spłukania.
+VAULT_missing,Buy a key below to choose one reward.,Kup klucz poniżej i wybierz jedną nagrodę.
+VAULT_updated,Decor updated,Wystrój zmieniony
+VAULT_busy,Finish the event before opening.,Przed otwarciem zakończ wydarzenie.
+VAULT_complete,All items collected,Komplet nagród
+VAULT_rule_regular,Finish 2 goals in a room. Free key for the first room and every third one.,Wykonaj 2 cele w łazience. Darmowy klucz za pierwszą i co trzecią łazienkę.
+VAULT_rule_silver,Finish all goals in two rooms. Every second silver chest includes a key.,Wykonaj wszystkie cele w dwóch łazienkach. Co druga srebrna skrzynia zawiera klucz.
+VAULT_rule_golden,Finish all 9 goals in one chapter. Every second gold chest includes a key.,Wykonaj 9 celów jednego rozdziału. Co druga złota skrzynia zawiera klucz.
+VAULT_key,Buy one matching key.,Kup pasujący klucz.
+VAULT_refund,Trade one spare key for GTP.,Wymień zapasowy klucz na GTP.
+VAULT_legacy,Previous collection · original odds,Dawne skrzynie · pierwotne szanse
+VAULT_defer,Production minutes and boosts can be claimed after buying a generator.,Po zakupie generatora odbierzesz minuty produkcji i mnożniki.
+VAULT_saved,%d min saved,%d min w zapasie
+VAULT_bank,Saved production,Zapas produkcji
+VAULT_minutes,%d min of production,%d min produkcji
+VAULT_boost,2× production for %d min,Produkcja ×2 przez %d min
+VAULT_start,Buy a generator to claim.,Kup generator i odbierz nagrodę.
+VAULT_redeem,Claim at the current production rate.,Odbierz według obecnego tempa produkcji.
+VAULT_claim,Claim,Odbierz
+VAULT_deployed,Equipped · Change in Decor,W użyciu · Zmienisz w zakładce Wystrój
+VAULT_home,Visible from Castle Keep onward,Widoczne od Zamkowej baszty
+VAULT_empty,Open a chest to choose your first decoration. This is where you can change it later.,Otwórz skrzynię i wybierz pierwszą dekorację. Tutaj można ją później zmienić.
+VAULT_slots,Equip one item per category. Decorations appear from Castle Keep onward.,Wybierz po jednym przedmiocie z każdej kategorii. Dekoracje widać od Zamkowej baszty.
+VAULT_declined,Missed choices,Pominięte nagrody
+VAULT_market,Buy a previous choice with GTP or wait for it to appear again. No key needed.,Kup pominiętą nagrodę za GTP bez klucza lub poczekaj na nią w kolejnej skrzyni.
+VAULT_confirm,Confirm,Potwierdź
+VAULT_hide,Hide,Schowaj
+VAULT_show,Display,Ustaw
+VAULT_type_regular,Decoration,Dekoracja
+VAULT_type_silver,Animated decor,Animowana dekoracja
+VAULT_type_golden,Lighting and Flush animation,Światło i animacja spłukania
+VAULT_lamp_amber,Amber lamp,Bursztynowa lampa
+VAULT_lamp_jade,Jade lamp,Jadeitowa lampa
+VAULT_lamp_rose,Rose lamp,Różowa lampa
+VAULT_lamp_sky,Sky lamp,Błękitna lampa
+VAULT_fern_amber,Amber fern,Złota paproć
+VAULT_fern_jade,Jade fern,Jadeitowa paproć
+VAULT_fern_rose,Rose fern,Różowa paproć
+VAULT_fern_sky,Sky fern,Błękitna paproć
+VAULT_mat_amber,Amber rug,Złoty dywanik
+VAULT_mat_jade,Jade rug,Jadeitowy dywanik
+VAULT_mat_rose,Rose rug,Różowy dywanik
+VAULT_mat_sky,Sky rug,Błękitny dywanik
+VAULT_vase_amber,Amber vase,Bursztynowy wazon
+VAULT_vase_jade,Jade vase,Jadeitowy wazon
+VAULT_vase_rose,Rose vase,Różowy wazon
+VAULT_vase_sky,Sky vase,Błękitny wazon
+VAULT_mirror_amber,Amber mirror,Złote lustro
+VAULT_mirror_jade,Jade mirror,Jadeitowe lustro
+VAULT_mirror_rose,Rose mirror,Różowe lustro
+VAULT_fountain_amber,Amber fountain,Złota fontanna
+VAULT_fountain_jade,Jade fountain,Jadeitowa fontanna
+VAULT_fountain_rose,Rose fountain,Różowa fontanna
+VAULT_neon_amber,Amber neon,Złoty neon
+VAULT_neon_jade,Jade neon,Jadeitowy neon
+VAULT_neon_rose,Rose neon,Różowy neon
+VAULT_sunrise,First light,Świt
+VAULT_midnight,Midnight,Północ
+VAULT_aurora,Aurora + music,Zorza z muzyką
+VAULT_sunset,Golden hour,Złota godzina
+VAULT_starlight,Starlight,Blask gwiazd
+VAULT_blossom,Spring blossom,Wiosenny rozkwit
+P_audio_aurora,Northern Lights,Zorza polarna

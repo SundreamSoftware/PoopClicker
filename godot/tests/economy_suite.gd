@@ -16,6 +16,13 @@ static func run() -> Array[String]:
 	suite._compare_reference()
 	TranslationServer.set_locale("pl")
 	suite._check(Big.of(1250).fmt() == "1,25K", "Polish decimal comma")
+	for language: String in ["en", "pl"]:
+		TranslationServer.set_locale(language)
+		for i: int in 1000:
+			suite._check(Big.of(i).fmt() == str(i), "%s integer %d" % [language,i])
+		suite._check(Big.of(-688).fmt() == "-688", "negative display")
+		suite._check(Big.of(687.999999999).fmt() == "687", "keep floor below whole number")
+		suite._check(Big.of(113.9).fmt() == "113", "keep floor on fractions")
 	TranslationServer.set_locale(locale)
 	suite._regressions()
 	print("Economy: %d TypeScript vectors, %d assertions, %d failures" % [
@@ -40,6 +47,10 @@ func _check(test: bool, label: String) -> void:
 func _state(overrides: Dictionary) -> Dictionary:
 	var state := SaveSchema.fresh(_now)
 	state.merge(overrides.duplicate(true), true)
+	# The TS fixtures specify the equipped room only. Treat it as owned so
+	# production vectors exercise the same room bonus under campaign rules.
+	if state.currentWorldId not in state.unlockedWorlds:
+		state.unlockedWorlds.append(state.currentWorldId)
 	return state
 
 
@@ -102,11 +113,32 @@ func _compare_reference() -> void:
 		_equals(prod, row.output, "production " + s.currentWorldId)
 	for row: Dictionary in fixtures.flush:
 		var s := _state(row.init)
+		# Imported rounds keep the original 25K threshold through their next
+		# Flush. Validate every TS preview and all unchanged post-reset data.
+		s.legacyFlushCount = s.flushCount
 		var eco := Economy.new(s, _catalog)
-		var label := "flush %d" % s.flushCount
+		var label := "legacy flush %d" % s.flushCount
+		var expected: Dictionary = row.output.duplicate(true)
+		if row.ok:
+			# Only campaign tasks grant rooms. The original starting award
+			# remains spendable but no longer counts as earned in the next run.
+			expected.unlockedWorlds = s.unlockedWorlds.duplicate()
+			_equals(expected.runPPEarned, expected.currentPP, label + " TS starter amount")
+			expected.runPPEarned = Big.new().data()
 		_equals(eco.flush_preview(_now), row.preview, label + " preview")
 		_equals(eco.flush(_now), row.ok, label + " eligibility")
-		_equals(s, row.output, label)
+		_equals(s, expected, label)
+		# Matching progress in a fresh campaign must preserve the TS FP
+		# calculation, including both floors and the UTC-day eligibility.
+		var fresh := _state(row.init)
+		var campaign := Economy.new(fresh, _catalog)
+		var ratio := Big.of(row.init.runPPEarned).div(_catalog.ECONOMY.firstFlushRequirement)
+		fresh.runPPEarned = ratio.mul(campaign.flush_requirement()).data()
+		_equals(campaign.flush_preview(_now), row.preview, label + " scaled")
+		_equals(campaign.flush(_now), row.ok, label + " scaled eligibility")
+		var fp: float = row.preview.newFlushPower if row.ok else row.init.flushPower
+		_equals(fresh.flushPower, fp, label + " scaled FP")
+		_equals(s.flushPower, fp, label + " imported FP")
 	for row: Dictionary in fixtures.purchases:
 		var s := _state(row.init)
 		var eco := Economy.new(s, _catalog)

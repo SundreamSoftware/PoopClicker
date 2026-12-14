@@ -4,13 +4,17 @@ var area := "run"
 var confirming := false
 var visible_nodes: Array[Dictionary] = []
 var count := -1
+var expanded: Dictionary[String, bool] = {}
+var group_buttons: Dictionary[String, Button] = {}
+var royal_balance: Label
 
 
 func build() -> void:
 	count = save.flushCount
 	visible_nodes.clear()
+	group_buttons.clear()
 	headline("prestige")
-	segments(["run", "permanent"], area, _select)
+	segments(["run", "permanent", "destinations"], area, _select)
 	if area == "run":
 		entry("progress", tr("P_run_pp"), tr("P_resets"))
 		entry("reward", tr("P_reward"))
@@ -21,13 +25,15 @@ func build() -> void:
 			button(body, tr("P_cancel"), _select.bind("run"))
 		else:
 			entries.reward.action = button(body, tr("P_run"), _confirm, &"Primary")
-	else:
+	elif area == "destinations":
 		section("milestones")
 		for item: Dictionary in data.FLUSH_MILESTONES:
+			var milestone := tr("MAP_coronation") if item.flushCount == 100 else tr(item.name)
+			var description := tr("MAP_crown") if item.flushCount == 100 else tr(item.description)
 			if item.flushCount > count + 1:
-				entry("teaser", tr("P_next"), tr(item.name))
+				entry("teaser", tr("P_next"), milestone)
 				break
-			var row := entry(item.id, tr("P_flush_n") % item.flushCount + " · " + tr(item.name), tr(item.description))
+			var row := entry(item.id, tr("P_flush_n") % item.flushCount + " · " + milestone, description)
 			row.highlight(tr("P_complete") if item.flushCount <= count else tr("P_locked"))
 		section("worlds")
 		for world: Dictionary in data.WORLDS:
@@ -35,10 +41,12 @@ func build() -> void:
 				entry("world_teaser", tr(world.name), tr("P_flush_req") % world.unlockFlushCount)
 				break
 			world_card(world)
+	else:
 		section("royal")
 		if count < 1:
 			entry("locked", tr("P_royal_hint"))
 			return
+		royal_balance = text_line(body, "", 14, PanelEntry.MUTED)
 		var next: Dictionary = {}
 		for group: String in data.ROYAL_FLUSH_CATEGORY_ORDER:
 			var first := true
@@ -50,12 +58,31 @@ func build() -> void:
 						next = node
 					continue
 				if first:
-					text_line(body, tr("P_group_" + group), 16, PanelEntry.HONEY)
+					if not expanded.has(group):
+						expanded[group] = group_buttons.is_empty()
+					group_buttons[group] = button(body, "", _toggle_group.bind(group))
 					first = false
 				visible_nodes.append(node)
 				royal_entry(node)
+			if not first:
+				_display_group(group)
 		if not next.is_empty():
 			entry("node_teaser", tr(next.name), tr("P_flush_req") % next.unlockFlushCount)
+
+
+func _display_group(group: String) -> void:
+	var shown := expanded[group]
+	group_buttons[group].text = ("−   " if shown else "+   ") + tr("P_group_" + group)
+	group_buttons[group].theme_type_variation = &"Accent" if shown else &""
+	for node: Dictionary in visible_nodes:
+		if node.category == group:
+			entries[String(node.id)].visible = shown
+
+
+func _toggle_group(group: String) -> void:
+	expanded[group] = not expanded[group]
+	_display_group(group)
+	reveal_after_layout(group_buttons[group])
 
 
 func _select(value: String) -> void:
@@ -71,7 +98,7 @@ func _confirm() -> void:
 	clear(true)
 	build()
 	refresh()
-	reveal.call_deferred(entries.reward.action)
+	reveal_after_layout(entries.reward.action)
 
 
 func refresh() -> void:
@@ -79,18 +106,19 @@ func refresh() -> void:
 		_select("run")
 		return
 	if area == "permanent":
+		if count >= 1:
+			royal_balance.text = tr("P_royal_rules") % [Big.of(save.flushPower).fmt(), Big.of(save.gtp).fmt()]
 		for item: Dictionary in visible_nodes:
 			refresh_royal(item)
+		return
+	if area == "destinations":
 		for world: Dictionary in data.WORLDS:
-			if entries.has(world.id) and world.id in save.unlockedWorlds:
-				var active: bool = world.id == save.currentWorldId
-				var btn := entries[String(world.id)].action
-				btn.disabled = active
-				btn.text = tr("P_active" if active else "P_enter")
+			if entries.has(world.id):
+				refresh_world(world, game.progress.rooms.status(world.id))
 		return
 	var preview := eco.flush_preview(game.now)
 	var earned := Big.of(save.runPPEarned)
-	var need := Big.of(data.ECONOMY.firstFlushRequirement)
+	var need: Big = preview.requiredPP
 	entries.progress.highlight("%s / %s PP" % [earned.fmt(), need.fmt()])
 	entries.progress.progress(earned.div(need).num())
 	entries.reward.describe(tr("P_fp") % Big.of(preview.flushPowerGain).fmt())

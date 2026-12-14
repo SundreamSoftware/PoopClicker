@@ -45,6 +45,14 @@ func flush_multiplier(fp: float) -> float:
 	return 1.0 + (threshold * per_point + (fp - threshold) * per_point * config.flushPowerSoftCapFactor)
 
 
+## Ownership determines the multiplier. Replaying a room never downgrades it.
+func world_bonus(unlocked: Array) -> float:
+	var best := 0.0
+	for id: String in unlocked:
+		best = maxf(best, worlds.get(id, 0.0))
+	return best
+
+
 func _stack(totals: Dictionary, definitions: Dictionary, levels: Dictionary) -> void:
 	for id: String in definitions:
 		var level: int = levels.get(id, 0)
@@ -135,7 +143,7 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 
 	var parts := {
 		"flush": flush_multiplier(state.flushPower),
-		"world": 1.0 + worlds.get(state.currentWorldId, 0.0),
+		"world": 1.0 + world_bonus(state.unlockedWorlds),
 		"permanent": 1.0 + state.permanentProductionBonus,
 		"paid": state.paidProductionMultiplier if state.paidProductionMultiplier > 0 else 1.0,
 		"royal": 1.0 + fx.get("global_production", 0.0),

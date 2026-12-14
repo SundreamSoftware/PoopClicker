@@ -74,7 +74,8 @@ func refresh() -> void:
 		row.describe(tr(task.description))
 		_task(row, task, task.rewardGtp)
 		if index < rerolls.size():
-			rerolls[index].disabled = task.claimed or save.dailyRerollsUsed > 0
+			rerolls[index].disabled = not game.progress.can_reroll(index, game.now)
+			rerolls[index].visible = not task.completed and not task.claimed
 		claimed += int(task.claimed)
 	entries.chest.describe(tr("P_claim_count") % [claimed, save.dailyChallenges.size()])
 	entries.chest.action.text = tr("P_claimed" if save.dailyChestClaimed else "P_open")

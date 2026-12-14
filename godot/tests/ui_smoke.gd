@@ -2,7 +2,8 @@ extends SceneTree
 ## Runs the actual entry scene with a dedicated save. Optional -- --capture /path
 ## requires a rendering display. No debug graphics are injected into the scene.
 const SIZES := [Vector2i(1280,800),Vector2i(404,840),Vector2i(320,568),Vector2i(768,1024),Vector2i(1366,768),Vector2i(960,540)]
-const ROUTES := ["play","shop","quick","boosts","daily","achieve","collection","flush","settings","stats"]
+const ROUTES := ["play","shop","quick","boosts","daily","achieve","collection","flush","settings","stats",
+	"rooms","worlds","decor","chests","upgrades"]
 var app: GameRoot
 var failures: Array[String] = []
 var output := ""
@@ -118,7 +119,9 @@ func _run() -> void:
 	_check(app.dialogs.double_claim.visible,"premium reward after resume")
 	await _capture("offline")
 	app.dialogs.back()
-	_check(game.save.offlineReward == null,"back claims offline")
+	_check(game.save.offlineReward != null and app.dialogs.double_claim.visible,"back preserves double choice")
+	app.dialogs._claim("offline")
+	_check(game.save.offlineReward == null,"explicit claim")
 	app.dialogs.transfer(true)
 	var exported := app.dialogs.input.text
 	app.dialogs.close()

@@ -20,6 +20,32 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | [Panels](godot/tests/panels_suite.gd) | Commands through native buttons and tabs, purchase modes, settings, repeated navigation and deferred cleanup |
 | [Scene](godot/tests/ui_smoke.gd) | Live entry scene, purchases, navigation, geometry, EN and PL, boosts, events, timed trial, offline modal, transfer and reset |
 | [Presentation](godot/tests/presentation.gd) | Keyboard and two-finger inputs, duplicate mouse suppression, trial tap feedback, face progression, reduced motion, frame caps, audio stream data, target catch, chest and Flush frame sequences |
+| [Interaction](godot/tests/interaction.gd) | Modal confinement, reset protection, Space, trial expiry, offline choices and import preview |
+| [Reward motion](godot/tests/reward_motion.gd) | Three tiers, 27 outcomes, skipped and reduced animation, keyboard, touch and duplicate input |
+| [Event field](godot/tests/event_field.gd) | Covered time, rain targets, grouped gain labels and result receipts |
+| [Audio](godot/tests/audio.gd) | Loop selection, volumes, playback priorities, saved preferences, mute and suspend |
+| [Panel UX](godot/tests/panel_ux.gd) | Guided purchase, achievement filtering, Royal navigation, time and odds displays |
+| [Wallet layout](godot/tests/wallet_layout.gd) | Narrow windows, large values, text sizes and reachable controls |
+| [Wardrobe](godot/tests/wardrobe.gd) | Appearance IDs, preview and distinct rendered backdrops and characters |
+| [Campaign](godot/tests/room_campaign.gd) and [curve](godot/tests/flush_curve.gd) | Gates, staged rewards, 11 parts, throne, coronation, veteran migration and extreme values |
+| [Vault](godot/tests/vault.gd) | Choice preview, duplicate prevention, old stock, key exchange, deferred claims and ownership |
+| [Room art](godot/tests/room_decor.gd) and [motion](godot/tests/facial_motion.gd) | Distinct room states, themes, gaze, blink, frenzy, reduced motion and animation timing |
+| [Campaign UI](godot/tests/campaign_ui.gd) | Real main scene with isolated saves, PL/EN phone and desktop layouts, navigation, purchases, equipment, room variants and throne assembly |
+
+For timed active and offline scenarios run the optional [campaign simulations](CAMPAIGN.md#reproducible-simulations). These longer scripts are separate from CI. To record the campaign interface in a graphical session, run `godot --path godot --fixed-fps 60 --script tests/campaign_ui.gd -- --capture "$PWD/artifacts/godot/rooms"`. The visual tests use seeded progression states. They do not measure natural play time.
+
+### Desktop regression checks
+
+The native runner also executes two focused checks. For the edge scan and rendered input test use the following commands in a graphical session.
+
+```bash
+godot --path godot --script tests/portrait_edges.gd
+godot --path godot --fixed-fps 60 --script tests/purchase_stability.gd
+```
+
+[Portrait edges](godot/tests/portrait_edges.gd) checks shader assignment for 15 bases and inspects edge samples on the ten affected portraits at three sizes with a renderer. [Purchase stability](godot/tests/purchase_stability.gd) drives mouse presses through the actual viewport and compares playfield, navigation, scroll, purchase target and focus on every frame. Run with a fixed time step for reproducible receipt durations.
+
+The Windows job runs the unmodified export once headless. Its second launch uses a temporary override and the [capture script](tools/godot/desktop_capture.gd) to load the exported main scene with an isolated save. Inspect the render log and four PNG files in the windows-smoke artifact. A driver warning alone does not establish a successful visual test.
 
 ## Independent reference checks
 
@@ -55,7 +81,9 @@ Use a working graphical session for frame captures and rendered profiling. The c
 
 ```bash
 godot --path godot --script tests/ui_smoke.gd -- --capture "$PWD/artifacts/godot/screens"
-godot --path godot --script tests/presentation.gd
+for suite in presentation interaction panel_ux reward_motion event_field wardrobe; do
+    godot --path godot --script "tests/$suite.gd" -- --capture "$PWD/artifacts/godot/screens" || exit 1
+done
 godot --path godot --script tests/profile_scene.gd
 godot --headless --path godot --script tests/profile_economy.gd
 godot --headless --path godot --script tests/profile_persistence.gd
@@ -63,6 +91,8 @@ godot --headless --path godot --script tests/profile_progression.gd
 ```
 
 For reproducible software-rendered comparisons use the same display size, driver, audio driver, FPS cap and idle system load. Record frame time percentiles, memory, device, processor, renderer, engine build and sample size. Do not compare memory-backed filesystem timings directly with phone flash writes.
+
+The [playtest ledger](docs/godot/UX_FIXES.md) records the display and audio measurements. The wardrobe runner needs a rendered session for image uniqueness checks. In headless mode it verifies state and resources only.
 
 ## Before distribution
 
