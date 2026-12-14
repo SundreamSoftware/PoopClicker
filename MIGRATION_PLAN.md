@@ -72,9 +72,11 @@ Baseline is main at bdfac90c1b0c4616f3f38dd66c76a6ce944e957e. Preserve the web/C
 - [x] Linux export and launch.
 - [x] Windows export and launch.
 - [ ] Android APK and AAB build, install and device verification.
-- [ ] English documentation, measured report, remaining issues and readiness assessment.
+- [x] English documentation, measured report, remaining issues and readiness assessment.
 - [x] Pull request to main, no merge or store release.
 
 ## Verification history
 
 [Run 49196658260](https://github.com/SundreamSoftware/PoopClicker/actions/runs/49196658260) passed the reference checks, native tests, desktop exports, Android exports and a Windows headless launch. The emulator check, native touch feedback and exact PP persistence were added after that run. Use the report for the separate device and release status.
+
+The [migration report](MIGRATION_REPORT.md) records 48/55 passed checks (87.3%). Manual export is required to preserve legacy data. The physical-device criteria stay open even when the emulator passes.

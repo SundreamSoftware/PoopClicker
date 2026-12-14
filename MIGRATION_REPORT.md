@@ -1,0 +1,121 @@
+# Poop Clicker migration report
+
+**48 of 55 checks passed (87.3%).** The native game is suitable for internal playtesting. Neither Google Play nor Steam is ready for commercial release. Seven open checks include hardware and live store dependencies. The completion percentage is an equal count of the [original checklist](MIGRATION_PLAN.md), rounded to one decimal place. Partial items receive zero credit. It is not a forecast of the remaining effort.
+
+| Area | Passed | Total | Evidence |
+| --- | ---: | ---: | --- |
+| Source audit | 4 | 4 | Code, original documentation, original binary assets and live web run |
+| Data and production | 11 | 11 | Generated catalog, reference calculations, new game through prestige |
+| Progression | 8 | 8 | Deterministic reference cases and targeted progression tests |
+| Persistence and time | 5 | 5 | Save migration, recovery, offline claims and a simulated month |
+| Presentation | 10 | 12 | Entry scene and six viewport sizes. Physical input, sound and haptics remain open |
+| Platforms and delivery | 10 | 15 | Platform boundary tests, CI and exports. Four live integrations and physical Android testing remain open |
+
+[Draft PR #12](https://github.com/SundreamSoftware/PoopClicker/pull/12) targets the repository's default branch `main`. The [original TypeScript project](https://github.com/SundreamSoftware/PoopClicker/tree/bdfac90c1b0c4616f3f38dd66c76a6ce944e957e) remains in place. The [runtime used for the QA files](https://github.com/SundreamSoftware/PoopClicker/commit/57d6bd6ea8a56c8924de5627c7eb20cebbd57efe) lives in `godot/`. No store upload, production signing, or merge was performed.
+
+**Data migration requires an export.** Before replacing the old installation, export a JSON file in Settings and keep a separate copy. Godot cannot read the original WebView localStorage directly. The new APK uses the same package ID and a debug key. Use a clean test profile. Uninstalling the old app before exporting may destroy the only copy of the player's progress. A signed upgrade rehearsal is required before rollout. See [SAVE_SYSTEM.md](SAVE_SYSTEM.md).
+
+## Compatibility with the reference
+
+| Feature | Native implementation | Evidence and limits |
+| --- | --- | --- |
+| Startup and core loop | Offline Godot 4.7.2, statically typed GDScript, Compatibility renderer | No web runtime or mandatory login. A normal run reached Flush, reset run levels and reloaded permanent progress |
+| Income | Taps, combos, crits, chains, splash, CPS, Frenzy, milestones, idle, boosts and offline production | 323 TypeScript economy vectors and additional edge cases. No finite source PP ceiling. [Numeric limits](ECONOMY.md) apply to extreme values |
+| Shop and prestige | 22 generators, 53 run upgrades, batch sizes 1/10/25/MAX, advisor, Auto-Buy, Flush and 31 Royal nodes | Costs, thresholds, order of effects, availability and insufficient funds tested |
+| Calendar and rewards | Daily tasks, reroll, chest, Bathroom Break, streak saver, missions, Daily Dump, weekly grade and result sharing | UTC boundaries, trial restore, scoring, claim and abandonment. Weekly grade remains local |
+| Events | Golden Poop, Golden Rain, Mega Clog, Plumber Inspection | All four executable definitions, including timed restoration and reward tests. Five retired types retain their historical counters |
+| Unlocks | 86 achievements, 59 skin IDs on 15 materials, 12 worlds on 10 backdrops, Poopdex, chest/key shop and odds | Conditions, claims, aliases, collection completion and every chest outcome exercised |
+| Native save | Local v3 envelope, SHA-256, staged write, backup, previous-import checkpoint, reset and recovery | Legacy v1/v2 JSON and v3 import tested. No automatic WebView extraction or cloud merge |
+| UI and input | Shared native Controls, portrait and wide layouts, safe rectangle, mouse, touch, shortcuts, fullscreen, scale and reduced motion | 10 routes in two languages at six sizes. Physical screens, cutouts, gesture navigation and haptic response still need testing |
+| Visual and audio assets | P4 backgrounds and layered face/body, chest and Flush frames, original MP3s, synthesized cues and reactive layers | [461-path media inventory](docs/godot/ASSETS.md). The Web Audio mix was recreated procedurally. Audible output on real speakers remains unverified |
+| Android F2P | Original eight Play products, entitlements, consent, rewarded and interstitial rules, reminders, optional Firebase, Play Games and manual cloud adapters | Local callback and failure tests only. SDKs and private service configuration are absent from QA builds. Unavailable actions are hidden |
+| Desktop premium | No mobile advertising or IAP. Existing optional grants are available directly with their existing amounts and cooldowns | Progression works offline. Removing ad time can increase reward usage. Review frequency before setting commercial balance |
+| Steam and iOS | Capability-gated Steam achievements, stats and manual storage. Extension points for Game Center, StoreKit and iCloud | No live App ID, Steamworks runtime or service test. No Apple bindings, build or provisioning. No server leaderboard was required by the original weekly grade |
+
+## Architecture and corrections
+
+- A single scene composes the platform node, session, clock, panels, dialogs and audio. Domain objects own income and progression. Signals carry changes to native Controls. No mandatory autoload or runtime Node.js dependency remains.
+- A custom Resource loads committed data generated from the reference. The original camelCase schema survives behind a validated dictionary boundary. Production uses elapsed monotonic time and separates suspend/resume from the active clock. Offline calculations use UTC, capped in one operation.
+- Large PP values use decimal mantissa/exponent arithmetic. A 30-session replay exposed a one-unit change in the last binary place of a mantissa after JSON parsing on day 19. An extra exact copy in v3 preserves the mantissa. The same replay now checks equality without tolerance. A separate Linux executable test retained the same 64-bit mantissa after a cold launch.
+- Pending offline rewards now survive restart. Claims clear the offer and credit balances together. Repeated resume cannot duplicate a claim. Save recovery preserves the last valid backup, and invalid imports leave the active player in place.
+- The collection achievement no longer depends on itself. Collection aliases are accessible. MAX selection no longer overrides a one-level Auto-Buy. Excess Bathroom Break intervals cannot bypass capacity. A running foreground trial can finish across midnight.
+- The UI limits panel refreshes and pools frequent effects. A deferred scroll callback cannot operate on an obsolete page. Native taps reject emulated mouse duplicates. Both Android exports request vibration permission and Daily Dump supplies tap feedback.
+- The original scheduler ignores the Royal `goldenChanceBonus` value. The port retains that behavior to avoid changing spawn rates without a balance decision. See [GAME_DESIGN.md](GAME_DESIGN.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [CHANGELOG.md](CHANGELOG.md).
+
+## Test results
+
+| Check | Result |
+| --- | --- |
+| Original npm CI | 38 files, 264 tests passed. 84.44% statement and 75.27% branch coverage on the web source. Existing lint and Vite import warnings remained non-blocking |
+| Browser journeys | 5 passed under a Pixel 7 Chromium profile and 5 under desktop Chromium using a local executable override |
+| Reference generation | Content matched the committed catalog. 323 economy and 116 progression cases matched the original implementation. Settings export fixture regenerated successfully |
+| Godot 4.7.2 and GUT 9.7.1 | Resource import and first-party script parsing passed. Six suite entry points passed with 13 wrapper assertions, including 1,282 internal economy assertions and 84 panel checks |
+| Native UI | 604 headless checks and 620 rendered checks passed. The second count includes 16 image writes. Another 51 checks passed for keyboard, two touch indices, feedback, FPS, streams, effects and animation frames |
+| Time and load | 500 rapid taps, 1,100 simultaneous boosts and the same session at simulated 1, 15, 30, 60 and 120 FPS passed. The original 24-hour return with a 12-hour cap yielded 151,200 PP in both engines |
+| Month replay | 30 disk-backed sessions with one simulated hour of active play in total, 18,000 taps, 360 purchases, 25 offline claims and 4 Flushes. Exact lifetime balances survived each reload |
+
+The constant-profile vectors below compare active production independently of the 30-session test. They simulate economic time. Neither test represents a 30-day wall-clock soak.
+
+| Horizon | TypeScript PP | Godot PP |
+| --- | ---: | ---: |
+| 1 hour | 67,284 | 67,284 |
+| 24 hours | 1,614,816 | 1,614,816 |
+| 7 days | 11,303,712 | 11,303,712 |
+| 30 days | 48,444,480 | 48,444,480 |
+
+## Measurements
+
+Godot 4.7.2 on Linux x86-64, AMD EPYC 9V45, 1280 × 800 X11, Compatibility, Mesa 25.0.7 llvmpipe with LLVM 19.1.7 and dummy audio. The driver reported that VSync could not be changed. The game used its 60 FPS cap. The profiler warmed up for 35 frames and collected 120 frame intervals per scenario. Memory is the engine's static memory monitor, excluding total process and graphics memory.
+
+| Live scene | FPS | Median ms | p95 ms | Maximum ms | Static MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Idle with shop | 59.27 | 16.66 | 16.89 | 47.68 | 41.16 |
+| About ten taps per second | 59.53 | 16.65 | 16.93 | 40.49 | 41.55 |
+| Golden Rain and taps | 60.01 | 16.65 | 17.03 | 24.23 | 41.72 |
+
+Individual frames exceeded the 16.67 ms target. These short software-rendered samples cannot certify 60 FPS, battery life or thermal behavior on a phone. An isolated 100-write test with a 14,803-byte snapshot on memory-backed storage measured 1.573 ms median and 1.767 ms p95. Late-game shop recommendations at unchanged levels improved from 32.077 ms median to 5.095 ms through shared projections. [TESTING.md](TESTING.md) provides the reproduction commands.
+
+## Builds and evidence
+
+| Local package | Bytes | Verification |
+| --- | ---: | --- |
+| PoopClicker-Linux.zip | 33,902,344 | Extracted x86-64 executable and PCK. Headless launch and X11 mouse run, 24 taps, one Plunger Intern, Polish UI, quit and restart. PP grew from 36.13258 to 36.38938 with production. F11 toggled 1280 × 800 to 1364 × 1024 fullscreen and back |
+| PoopClicker-Windows.zip | 43,582,707 | PE32+, icon and version metadata, ZIP integrity. Headless launch of the CI equivalent on Windows Server 2025. The local ZIP did not receive a Windows graphical user test |
+| PoopClicker-Android.apk | 251,629,086 | Debug signature, manifest, 16 KiB alignment and ZIP integrity. This is a QA install for a clean test profile |
+| PoopClicker-Android.aab | 83,753,608 | Unsigned release export. Bundletool 1.18.3 validation, manifest and native library checks. No Play installation or signing |
+| PoopClicker-Screenshots.zip | 5,447,673 | Sixteen native viewport captures and one original browser capture |
+
+The Android exports use API 24 minimum, API 36 target, version 1.1.0, local code 1 and three ABIs (arm64-v8a, armeabi-v7a and x86_64). Both manifests contain the vibration permission. No testing add-on is packaged. The [build workflow](.github/workflows/godot.yml) stamps CI versions independently. The [first successful cross-platform export run](https://github.com/SundreamSoftware/PoopClicker/actions/runs/49196658260) verified all four targets and Windows startup. Check [the current PR jobs and downloadable artifacts](https://github.com/SundreamSoftware/PoopClicker/pull/12/checks) for the exact revision under review.
+
+The [first emulator run](https://github.com/SundreamSoftware/PoopClicker/actions/runs/49197378657) installed the APK on API 35 but recorded zero taps. An Android first-use prompt intercepted input and the emulator's legacy SwiftShader ES 3.0 driver failed shader linking at its fragment uniform limit. The current [smoke test](tools/godot/android_smoke.sh) uses ANGLE, handles the system prompt and requires three taps, a valid checksum and a higher session count after a forced restart. Its independent result is recorded in the PR checks. Hardware with low shader limits needs separate validation.
+
+### SHA-256 of local QA files
+
+The following hashes apply to the separately supplied files. CI artifacts differ due to version stamping, signing and archive metadata.
+
+```text
+e803ddef32cdf604b17ea8bfac4fee40cc719a2dc481c38d1a339040152aa599  PoopClicker-Android.aab
+8758c7a53b4d5f4e9da391af51191dddc48b6527f8c1eb2ee6f54cd49a62db88  PoopClicker-Android.apk
+debffa2dd90e790c272df579e263b02e53b24c71bea3ebb1990389f748b03fe0  PoopClicker-Linux.zip
+0b27ce262b7ffd842ef70576bc158bcc802040983cfb07859ad6fc691f53f9f1  PoopClicker-Screenshots.zip
+e6af1b9d4628e5ba667c67f3096b007416e87a68760a4dfc430a2f2e3801753d  PoopClicker-Windows.zip
+```
+
+## Visual comparison
+
+The original portrait layout puts the character between the resource bar and daily goal, with quick actions and a six-item dock. The native layout keeps this order, reuses the bathroom and character artwork, and gives the three balances persistent positions. Desktop keeps the shop open beside the playfield. The native gallery uses actual rendered Controls. Some event and reward states were selected by the test runner to capture them reliably.
+
+| Original web build | Godot portrait | Godot shop |
+| --- | --- | --- |
+| ![Original browser game](docs/godot/reference.png) | ![Polish portrait game](docs/godot/mobile-play.webp) | ![Portrait shop](docs/godot/mobile-shop.webp) |
+
+![Godot desktop game](docs/godot/desktop.webp)
+
+[Daily missions](docs/godot/mobile-daily.webp) · [Golden Rain](docs/godot/event.webp) · [Offline claim](docs/godot/offline.webp)
+
+## Release gates
+
+1. **Android hardware** needs small and tablet screens, cutouts, gestures, repeated background and kill cycles, reboot, audible audio, vibration, low-end performance and storage latency. Verify the signed package upgrade path, existing save export and restoration. Review the stock Gradle template warning about compile SDK 36.
+2. **Google Play** needs production identities and SDK packaging, license-tester purchases and restores, pending, consume and cancellation cases, server-side transaction validation, revocation and refund behavior. Validate AdMob consent, privacy settings, rewards, reminder permissions and Firebase event mapping on hardware. Check Play Games authentication, achievements, cloud conflicts and reconnect with two devices.
+3. **Steam** needs a real App ID, approved SDK and redistributables, achievement and integer stat mappings, cloud quota and conflict tests, offline/reconnection behavior and a graphics and input pass on Windows. The desktop packages currently operate as standalone games.
+4. **Shared risks** include a local clock that cannot authenticate forward jumps, a checksum that proves integrity only, receipt deduplication scoped to a save and the need for a platform reward-frequency review. See [PLATFORM_INTEGRATIONS.md](PLATFORM_INTEGRATIONS.md) for audited plugin revisions, licenses and verification boundaries.
