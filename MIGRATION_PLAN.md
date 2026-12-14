@@ -68,9 +68,13 @@ Baseline is main at bdfac90c1b0c4616f3f38dd66c76a6ce944e957e. Preserve the web/C
 - [x] iOS extension points and plugin audit with license and version caveats.
 - [x] GUT, automated regression, rapid input, FPS and 1h/24h/7d/30d simulations.
 - [x] Measured performance with environment and limitations recorded.
-- [ ] GitHub Actions validation, tests, versioned exports and artifacts without publishing.
+- [x] GitHub Actions validation, tests, versioned exports and artifacts without publishing.
 - [x] Linux export and launch.
-- [ ] Windows export and launch.
+- [x] Windows export and launch.
 - [ ] Android APK and AAB build, install and device verification.
 - [ ] English documentation, measured report, remaining issues and readiness assessment.
 - [x] Pull request to main, no merge or store release.
+
+## Verification history
+
+[Run 49196658260](https://github.com/SundreamSoftware/PoopClicker/actions/runs/49196658260) passed the reference checks, native tests, desktop exports, Android exports and a Windows headless launch. The app runtime matches [the local build source](https://github.com/SundreamSoftware/PoopClicker/commit/bed8129c66c18a9e1abdcaea590b2fd556a85598). The emulator check was added after that run. Use the report for the separate device and release status.
