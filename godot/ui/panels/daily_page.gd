@@ -72,7 +72,7 @@ func refresh() -> void:
 		var row := entries[str(index)]
 		row.heading.text = tr(task.name)
 		row.describe(tr(task.description))
-		_task(row, task, task.rewardGtp)
+		_task(row, task, GtpBalance.reward(task.rewardGtp))
 		if index < rerolls.size():
 			rerolls[index].disabled = not game.progress.can_reroll(index, game.now)
 			rerolls[index].visible = not task.completed and not task.claimed
@@ -84,7 +84,7 @@ func refresh() -> void:
 	var remaining := maxi(0, cap - save.sessionMissions.dailyClaimedGtp)
 	entries.session.describe(tr("P_mission_cap") % [remaining, cap])
 	for mission: Dictionary in save.sessionMissions.missions:
-		_task(entries[String(mission.id)], mission, mini(remaining, mission.reward))
+		_task(entries[String(mission.id)], mission, GtpBalance.reward(mini(remaining, mission.reward)))
 	var plan := game.progress.next_goals(game.now)
 	for index: int in goals.size():
 		var row := goals[index]

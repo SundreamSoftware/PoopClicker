@@ -52,6 +52,9 @@ func _press(id: String) -> void:
 func _audit_guards() -> void:
 	_panels.open("daily")
 	var daily := _panels.page as DailyPage
+	for index: int in 3:
+		_expect(daily.entries[str(index)].action.text == "+%d GTP" % [5, 7, 12][index],
+			"daily payout preview %d" % index)
 	var task: Dictionary = _game.save.dailyChallenges[0]
 	var before := task.duplicate()
 	var available := _game.progress.can_reroll(0, _game.now)
@@ -136,7 +139,10 @@ func _rewards_and_collection() -> void:
 	_expect(awards.ready_only and awards.entries.has("taps_100"), "filter claimable awards")
 	for id: String in awards.entries:
 		_expect(not awards.entries[id].action.disabled, "every result can be claimed")
+	var balance: int = _game.save.gtp
+	_expect(awards.entries.taps_100.note.text.ends_with("+3 GTP"), "achievement payout preview")
 	_press("taps_100")
+	_expect(_game.save.gtp == balance + 3, "achievement grants displayed amount")
 	_expect(not awards.entries.has("taps_100"), "remove claimed award from filtered list")
 	awards.ready_button.pressed.emit()
 	_expect(_game.save.achievements.taps_100.claimed, "achievement claim")
@@ -146,9 +152,13 @@ func _rewards_and_collection() -> void:
 		_expect(not awards.entries.is_empty(), "achievement filter %d" % index)
 	_expect(awards.entries.session_taps_1k.heading.text == "???", "secret award")
 	_panels.open("daily")
+	balance = _game.save.gtp
+	_expect(_panels.page.entries.taps_50.action.text == "+1 GTP", "mission payout preview")
 	_press("taps_50")
+	_expect(_game.save.gtp == balance + 1 and _game.save.sessionMissions.dailyClaimedGtp == 2,
+		"mission grants displayed amount and consumes base points")
 	_press("streak")
-	_expect(_game.save.dailyStreak == 1, "streak day one")
+	_expect(_game.save.dailyStreak == 1 and _game.save.gtp == balance + 4, "streak day one grants 3")
 	_expect(_panels.page.entries.streak.action.disabled, "no double claim")
 	_panels.open("collection")
 	var collection := _panels.page as CollectionPage

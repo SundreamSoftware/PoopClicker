@@ -111,7 +111,7 @@ U_CLOG_TIMEOUT,Time ran out · %d/%d taps to clear the clog,Czas minął · Nie 
 U_INSPECTION_PASSED,Passed · %d–%d CPS for %d%% of the time (goal %d%%),Kontrola zaliczona · %d–%d CPS przez %d%% czasu (cel %d%%)
 U_INSPECTION_FAILED,Failed · %d–%d CPS for %d%% of the time (goal %d%%),Kontrola niezaliczona · %d–%d CPS przez %d%% czasu (cel %d%%)
 U_TERM_PP,PP · Earn by tapping and from generators. Spend on upgrades.,PP · Zdobywasz je za klikanie i z generatorów. Wydajesz na ulepszenia.
-U_TERM_GTP,GTP · Golden toilet paper buys skins and chests.,GTP · Za złoty papier toaletowy kupisz skórki i skrzynie.
+U_TERM_GTP,GTP · Golden toilet paper buys skins and keys.,GTP · Za złoty papier toaletowy kupisz skórki i klucze.
 U_TERM_FP,FP · Flush Power permanently increases production.,FP · Moc spłukania trwale zwiększa produkcję.
 U_TERM_CPS,CPS · Number of taps per second.,CPS · Liczba kliknięć na sekundę.
 U_REVEAL_FLUSH,Flush,Spłukanie
