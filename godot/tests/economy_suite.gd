@@ -1,0 +1,200 @@
+class_name EconomySuite
+extends RefCounted
+
+const ORACLE: JSON = preload("res://tests/economy_reference.json")
+const EPSILON := 1e-10
+var _catalog: Dictionary = GameCatalog.load_data()
+var _errors: Array[String] = []
+var _now: int = ORACLE.data.now
+var _count := 0
+
+
+static func run() -> Array[String]:
+	var suite := EconomySuite.new()
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	suite._compare_reference()
+	TranslationServer.set_locale("pl")
+	suite._check(Big.of(1250).fmt() == "1,25K", "Polish decimal comma")
+	TranslationServer.set_locale(locale)
+	suite._regressions()
+	print("Economy: %d TypeScript vectors, %d assertions, %d failures" % [
+		suite._vector_count(), suite._count, suite._errors.size()])
+	return suite._errors
+
+
+func _vector_count() -> int:
+	var count := 0
+	for group: Variant in ORACLE.data.values():
+		if group is Array:
+			count += group.size()
+	return count
+
+
+func _check(test: bool, label: String) -> void:
+	_count += 1
+	if not test:
+		_errors.append(label)
+
+
+func _state(overrides: Dictionary) -> Dictionary:
+	var state := SaveSchema.fresh(_now)
+	state.merge(overrides.duplicate(true), true)
+	return state
+
+
+func _equals(actual: Variant, expected: Variant, label: String) -> void:
+	if expected is Dictionary:
+		if expected.has("m") and expected.has("e"):
+			var n := Big.of(actual)
+			var ref := Big.of(expected)
+			var matches := n.cmp(ref) == 0 or (ref.m != 0 and absf(n.div(ref).num() - 1.0) <= EPSILON)
+			_check(matches, "%s got %s expected %s" % [label, n.data(), expected])
+			return
+		if not actual is Dictionary:
+			_check(false, label + " expected a dictionary")
+			return
+		for k: String in expected:
+			if not actual.has(k):
+				_check(false, label + " missing " + k)
+				continue
+			_equals(actual[k], expected[k], label + "." + k)
+		_check(expected.size() > 0 or actual.is_empty(), label + " should be empty")
+		return
+	if expected is Array:
+		if not actual is Array or actual.size() != expected.size():
+			_check(false, label + " array size mismatch")
+			return
+		for i: int in range(expected.size()):
+			_equals(actual[i], expected[i], "%s[%s]" % [label, i])
+		return
+	if expected is float and (actual is float or actual is int):
+		_check(absf(actual - expected) <= EPSILON * maxf(1, absf(expected)),
+			"%s got %s expected %s" % [label, actual, expected])
+		return
+	_check(typeof(actual) == typeof(expected) and actual == expected,
+		"%s got %s expected %s" % [label, actual, expected])
+
+
+func _compare_reference() -> void:
+	var fixtures: Dictionary = ORACLE.data
+	var scratch := SaveSchema.fresh(_now)
+	var quotes := Economy.new(scratch, _catalog)
+	for row: Array in fixtures.format:
+		_equals(Big.of(row[0]).fmt(), row[1], "format %s" % row[0])
+	for row: Array in fixtures.speed:
+		_equals(quotes.speed(row[0], row[1]), row[2], "speed %s from %s" % [row[0], row[1]])
+	for row: Array in fixtures.costs:
+		var id: String = row[0]
+		var key := "generators" if row.size() > 4 else "purchasedRunUpgrades"
+		if id.begins_with("rf_"):
+			key = "royalFlushLevels"
+		scratch[key][id] = row[1]
+		_equals(quotes.cost(id, row[2]), row[3], "cost %s L%d" % [id, row[1]])
+		if row.size() > 4:
+			scratch.currentPP = row[4]
+			scratch.buyMultiplierIndex = 3
+			_equals(quotes.quantity(id), row[5], "MAX %s L%d" % [id, row[1]])
+	for row: Dictionary in fixtures.production:
+		var s := _state(row.init)
+		var eco := Economy.new(s, _catalog)
+		var prod := eco.income.compute(s, _now, row.combo, row.frenzyActive, row.tapState)
+		_equals(prod, row.output, "production " + s.currentWorldId)
+	for row: Dictionary in fixtures.flush:
+		var s := _state(row.init)
+		var eco := Economy.new(s, _catalog)
+		var label := "flush %d" % s.flushCount
+		_equals(eco.flush_preview(_now), row.preview, label + " preview")
+		_equals(eco.flush(_now), row.ok, label + " eligibility")
+		_equals(s, row.output, label)
+	for row: Dictionary in fixtures.purchases:
+		var s := _state(row.init)
+		var eco := Economy.new(s, _catalog)
+		_equals(eco.buy(row.id), row.ok, "purchase " + row.id)
+		_equals(s, row.output, "balance " + row.id)
+	for row: Dictionary in fixtures.shop:
+		var s := _state(row.init)
+		var eco := Economy.new(s, _catalog)
+		_equals(eco.advisor.auto_pick(_now), row.pick.id, "auto " + s.autoBuyStrategy)
+		_equals(eco.advice(_now), row.advice, "advice")
+		_equals(eco.quick_picks(_now), row.quick, "quick")
+		_equals(eco.archetypes(), row.build, "archetypes")
+	for row: Dictionary in fixtures.taps:
+		var eco := Economy.new(_state(row.init), _catalog)
+		# Godot 4.7 seeds producing the non-critical and maximum-chain paths.
+		eco.rng.seed = 1638 if row.output.crit else 0
+		_equals(eco.tap(_now), row.output, "splash / crit")
+	for row: Dictionary in fixtures.durations:
+		var s := _state(row.init)
+		var eco := Economy.new(s, _catalog)
+		var dt_ms := int(row.hours * 3600000)
+		eco.tick(_now + dt_ms, dt_ms)
+		_equals(s.currentPP, row.pp, "%dh active PP" % row.hours)
+		_check(s.totalPlayTimeMs == dt_ms, "active time %dh" % row.hours)
+
+
+func _regressions() -> void:
+	_check(Big.of(NAN).m == 0 and Big.of(INF).m == 0, "finite inputs")
+	_check(Big.of("1e1000").gt("1e999") and is_finite(Big.of("1e1000").num()), "finite number projection")
+	_check(Big.of("1e500").div("1e499").num() == 10.0, "extreme division")
+	_check(Big.of("1e-500").gt(0.0) and Big.of("-1e700").lt(-1), "sign and zero")
+	_check(Big.new(0.0).power(0.0).num() == 1, "zero exponent")
+	_check(ShopRules.series(Big.new(15), 1.0, 3, 10).num() == 150, "flat price")
+	_check(ShopRules.affordable(Big.of("1e10000"), Big.new(15), 1.12, 0, 10000) == 10000, "bulk cap")
+	var s := SaveSchema.fresh(_now)
+	var eco := Economy.new(s, _catalog)
+	_check(not eco.buy("unknown") and not eco.buy("more_fiber") and not eco.buy_auto(), "insufficient funds")
+	_check(not eco.unlocked("final_flush_foundry") and not eco.unlocked("premium_fiber"), "gates")
+	s.gtp = 2000
+	_check(eco.buy_auto() and s.gtp == 0 and not eco.buy_auto(), "auto purchase once")
+	_check(not eco.set_auto_strategy("invalid"), "strategy validation")
+	s.autoBuyPreferences = {"generators": false, "upgrades": false}
+	s.buyMultiplierIndex = 3
+	eco.credit(Big.of(10000))
+	eco.tick(_now + 100, 100)
+	_check(s.generators.is_empty() and s.purchasedRunUpgrades.is_empty(), "disabled categories")
+	s.autoBuyPreferences.generators = true
+	eco.tick(_now + 200, 100)
+	_check(eco.level("fiber_farmer") == 1, "auto buys one despite MAX")
+	_check(eco.buy("plunger_intern", 10) and eco.production(_now).pps.num() == 3, "milestone active")
+	s.autoBuyEnabled = false
+	s.flushPower = 20
+	s.flushCount = 1
+	s.gtp = 20
+	_check(eco.buy("rf_autobuy_speed") and eco.auto_interval() == 14000, "Royal speed")
+	_check(s.gtp == 0 and s.flushPower == 20, "FP retained")
+	eco.credit(Big.of("1e9999"))
+	_check(eco.flush(_now) and is_finite(s.flushPower), "extreme prestige")
+	var rapid := SaveSchema.fresh(_now)
+	var taps := Economy.new(rapid, _catalog)
+	taps.rng.seed = 24
+	var sum := Big.new()
+	for i: int in range(500):
+		sum = sum.add(taps.tap(_now).gained)
+	_equals(rapid.currentPP, sum.data(), "rapid total")
+	_check(rapid.tapCount == 500 and taps.combo == 25 and taps.tap_state == "overdrive", "rapid state")
+	_check(taps.frenzy_until > _now, "frenzy activation")
+	taps.tick(_now + 3100, 3100)
+	_check(taps.tap_state == "idle" and taps.rolling_cps == 0, "idle transition")
+	var baseline := _simulate(1)
+	for fps: int in [15, 30, 60, 120]:
+		_equals(_simulate(fps), baseline, "FPS %d" % fps)
+
+
+func _simulate(fps: int) -> Dictionary:
+	var s := _state({
+		"currentPP": Big.of(100000.0).data(), "generators": {"plunger_intern": 8},
+		"purchasedRunUpgrades": {"eternal_combo": 4, "frenzy_festival": 4},
+		"activeBoosts": [{"expiresAt": _now + 4455, "idleMultiplier": 2, "tapMultiplier": 2}],
+		"autoBuyEnabled": true, "autoBuyUnlocked": true, "autoBuyStrategy": "production"
+	})
+	var eco := Economy.new(s, _catalog)
+	eco.combo = 12.0
+	eco.frenzy_until = _now + 5555
+	var last := 0
+	for i: int in range(1, fps * 20 + 1):
+		var elapsed := roundi(i * 1000.0 / fps)
+		eco.tick(_now + elapsed, elapsed - last)
+		last = elapsed
+	return {"pp": s.currentPP, "earned": s.runPPEarned, "levels": s.generators,
+		"upgrades": s.purchasedRunUpgrades, "time": s.totalPlayTimeMs}
