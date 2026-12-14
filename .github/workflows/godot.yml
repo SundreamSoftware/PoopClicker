@@ -138,3 +138,28 @@ jobs:
           $game = Start-Process -FilePath .\PoopClicker.exe -ArgumentList '--headless','--quit-after','10','--log-file',(Join-Path $PWD 'startup.log') -PassThru -Wait
           Get-Content startup.log
           if ($game.ExitCode -ne 0 -or (Select-String -Path startup.log -Pattern 'ERROR:')) { throw 'Windows startup failed' }
+
+  android-smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: PoopClicker-debug-apk-${{ github.run_number }}
+          path: artifacts/app
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: 'platform-tools emulator system-images;android-35;default;x86_64'
+      - name: Enable the hosted runner user to start a hardware-accelerated emulator
+        run: sudo chown "$(id -un)" /dev/kvm
+      - name: Verify the Android launch, Back, touch, background save and cold restart
+        run: tools/godot/android_smoke.sh artifacts/app/PoopClicker.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: android-smoke-${{ github.run_number }}
+          path: artifacts/android-smoke

@@ -49,6 +49,5 @@ if {t.get("name") for t in tests} != expected or any(
 ):
     sys.exit("GUT did not report all expected suites as successful")
 PY
-if [[ -f tests/ui_smoke.gd ]]; then
-    run_engine --script tests/ui_smoke.gd
-fi
+run_engine --script tests/ui_smoke.gd
+run_engine --script tests/presentation.gd
