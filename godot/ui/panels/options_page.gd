@@ -16,7 +16,7 @@ func _stamp() -> int:
 
 func build() -> void:
 	if tab == "stats":
-		headline("stats")
+		button(headline("stats"), tr("P_settings"), switch_to.bind("settings"))
 		for stat: String in COUNTERS:
 			entry(stat, tr("P_" + stat))
 		section("events")
@@ -53,8 +53,10 @@ func build() -> void:
 	if not OS.has_feature("mobile"):
 		toggle("fullscreen", conf.fullscreen, "setting")
 	toggle("reducedMotion", conf.reducedMotion, "setting")
-	section("audio")
-	for key: String in ["sfx", "music", "haptics"]:
+	section("audio" if OS.has_feature("mobile") else "sound")
+	if OS.has_feature("mobile"):
+		toggle("haptics", conf.haptics, "setting")
+	for key: String in ["sfx", "music"]:
 		toggle(key, conf[key], "setting")
 	if game.platform.has_notifications():
 		toggle("notifications", conf.notifications, "setting")

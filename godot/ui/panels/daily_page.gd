@@ -4,11 +4,13 @@ var rerolls: Array[Button] = []
 var goals: Array[PanelEntry] = []
 var share: Label
 var date := ""
+var reroll_visible := false
 var bathroom_buttons: Array[Button] = []
 
 
 func build() -> void:
 	date = str(save.dailyChallengeDate)
+	reroll_visible = game.platform.rewards_available()
 	rerolls.clear()
 	goals.clear()
 	bathroom_buttons.clear()
@@ -19,15 +21,20 @@ func build() -> void:
 	for index: int in save.dailyChallenges.size():
 		var row := entry(str(index), "")
 		row.button(dispatch.bind("daily", str(index)))
-		if game.platform.rewards_available():
+		if reroll_visible:
 			var caption := tr("P_reroll" if game.platform.premium() else "P_reroll_ad")
 			rerolls.append(button(row.column, caption, dispatch.bind("reroll", str(index))))
 	entry("chest", tr("P_daily_chest")).button(dispatch.bind("daily_chest"))
 	entry("break", tr("P_break"))
 	var choices := HBoxContainer.new()
 	body.add_child(choices)
-	for id: String in ["pp", "tap_boost"]:
-		var btn := button(choices, tr("P_break_" + id), dispatch.bind("bathroom", id), &"Primary")
+	var rules: Dictionary = Progression.RULES.data.bathroom
+	var benefits := {
+		"pp": tr("P_break_pp") % rules.ppMinutes,
+		"tap_boost": tr("P_break_tap_boost") % [rules.tap, rules.boostMinutes],
+	}
+	for id: String in benefits:
+		var btn := button(choices, benefits[id], dispatch.bind("bathroom", id), &"Primary")
 		btn.size_flags_horizontal = SIZE_EXPAND_FILL
 		btn.add_theme_font_size_override("font_size", 14)
 		bathroom_buttons.append(btn)
@@ -49,7 +56,7 @@ func _copy() -> void:
 
 
 func refresh() -> void:
-	if date != str(save.dailyChallengeDate):
+	if date != str(save.dailyChallengeDate) or reroll_visible != game.platform.rewards_available():
 		clear(true)
 		build()
 	var day := game.progress.streak_day(game.now)

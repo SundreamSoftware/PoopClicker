@@ -13,6 +13,7 @@ var badge_map: Dictionary = {}
 var auto_id: String
 var quick := false
 var offers: Array = []
+var billing_ready := false
 var pp_icon := GameCatalog.texture("P1_ui/currency/icon_pp.svg")
 
 
@@ -23,6 +24,9 @@ func build() -> void:
 	tab_buttons.clear()
 	auto_id = data.AUTO_BUY_SPEED_NODE_ID
 	quick = tab == "quick"
+	billing_ready = game.platform.billing_available()
+	if not billing_ready and area == "premium":
+		area = "production"
 	if quick:
 		area = "quick"
 		headline("quick")
@@ -32,8 +36,9 @@ func build() -> void:
 	else:
 		var header := headline("shop")
 		auto_button = button(header, tr("P_auto"), _change_area.bind("production" if area == "auto" else "auto"))
+		auto_button.theme_type_variation = &"Accent" if area == "auto" else &""
 		var tabs := ["production", "upgrades", "powerups"]
-		if game.platform.billing_available():
+		if billing_ready:
 			tabs.append("premium")
 		segments(tabs, area, _change_area)
 	match area:
@@ -131,7 +136,7 @@ func _add_auto() -> void:
 	var row := entry("speed", tr("P_auto_buy"), tr("P_interval") % interval)
 	if not save.autoBuyUnlocked:
 		row.button(dispatch.bind("buy_auto"), "%d GTP" % data.ECONOMY.autoBuyGtpCost)
-		if game.platform.billing_available():
+		if billing_ready:
 			row.highlight(tr("P_auto_pack"))
 		return
 	toggle("enabled", save.autoBuyEnabled, "auto")
@@ -154,7 +159,15 @@ func _add_inventory() -> void:
 	if game.platform.rewards_available():
 		section("boosts")
 		for placement: String in BOOSTS:
-			var row := entry(placement, tr("P_" + placement), tr("P_info_" + placement))
+			var name_key := tr("P_" + placement)
+			var info := tr("P_info_" + placement)
+			match placement:
+				"income_boost":
+					name_key = name_key % game.platform.policy.income_multiplier
+					info = info % number(game.platform.policy.income_duration_ms / 60000.0)
+				"instant_pps": info = info % game.platform.policy.instant_seconds
+				"golden_spawn": info = info % [data.GOLDEN_SHOWER.totalSpawns, data.GOLDEN_SHOWER.durationMs / 1000.0]
+			var row := entry(placement, name_key, info)
 			row.button(dispatch.bind("boost", placement))
 	section("inventory")
 	for tier: String in data.CHEST_ASSET:
@@ -183,7 +196,7 @@ func _odds(tier: String) -> String:
 			"gtp": reward = "%d GTP" % option.gtp
 			"pp_minutes": reward = tr("P_pp_minutes") % option.ppMinutes
 			"combo": reward = "%d GTP + " % option.gtp + tr("P_pp_minutes") % option.ppMinutes
-			"idle_boost": reward = tr("P_income_boost") + " · %d min" % option.idleBoostMinutes
+			"idle_boost": reward = tr("P_income_boost") % Progression.RULES.data.chestIdle + " · %d min" % option.idleBoostMinutes
 			"golden_shower": reward = tr("P_golden_spawn")
 		results.append("%s%%   %s" % [number(option.percent), reward])
 	return "\n".join(results)
@@ -193,6 +206,7 @@ func _fingerprint() -> int:
 	# Avoid repeating the advisor's production comparisons on passive balance ticks.
 	match area:
 		"auto": return hash([save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
+		"powerups": return int(game.platform.rewards_available())
 		"premium": return hash([game.platform.products(), save.removeAds])
 		"production", "upgrades", "quick":
 			var unlocked := 0
@@ -212,9 +226,13 @@ func _update_badges() -> void:
 
 
 func refresh() -> void:
-	if _fingerprint() != versions:
+	var updated := _fingerprint()
+	if tab == "shop" and billing_ready != game.platform.billing_available():
+		clear(true)
+		build()
+	elif updated != versions:
 		if area == "production":
-			versions = _fingerprint()
+			versions = updated
 			counts.clear()
 			_update_badges()
 		else:
@@ -268,7 +286,11 @@ func _update_groups() -> void:
 			lead = id
 	entries.archetype.heading.text = tr("P_build") + " · " + tr("P_" + lead)
 	entries.archetype.describe(tr("P_scores") % [build_info.tapper, build_info.idler, build_info.hybrid])
-	var values := {"tap": prod.tapPower.fmt() + " PP", "idle": prod.pps.fmt() + " PP/s", "combo": tr("P_max_combo") % prod.comboMax, "crit": percent(prod.critChance) + " ×" + number(prod.critMultiplier)}
+	var values := {
+		"tap": prod.tapPower.fmt() + " PP", "idle": prod.pps.fmt() + " PP/s",
+		"combo": tr("P_max_combo") % prod.comboMax,
+		"crit": percent(prod.critChance) + " ×" + number(prod.critMultiplier),
+	}
 	for id: String in groups:
 		groups[id].text = ("−  " if expanded == id else "+  ") + tr("P_group_" + id) + "    " + values[id]
 

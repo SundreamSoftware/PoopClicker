@@ -83,12 +83,12 @@ P_strategy_production,Production,Produkcja
 P_strategy_tap,Tap,Kliknięcia
 P_strategy_smart,Smart,Optymalizacja
 P_boosts,Boosts,Wzmocnienia
-P_income_boost,2× idle,Produkcja ×2
-P_info_income_boost,5 minutes,5 minut
+P_income_boost,%d× idle,Produkcja ×%d
+P_info_income_boost,%s min,%s min
 P_instant_pps,Instant PP,Natychmiastowe PP
-P_info_instant_pps,1 minute of idle PP,1 minuta produkcji
+P_info_instant_pps,%d s of idle PP,%d s produkcji
 P_golden_spawn,Golden shower,Deszcz złota
-P_info_golden_spawn,30 Golden Poops in 15 s,30 złotych kup w 15 s
+P_info_golden_spawn,%d Golden Poops in %d s,%d złotych kup w %d s
 P_event_retry,Event retry,Kolejne wydarzenie
 P_info_event_retry,Bring the next event forward,Przyspiesz następne wydarzenie
 P_inventory,Inventory,Ekwipunek
@@ -218,8 +218,8 @@ P_reroll,Reroll,Zmień cel
 P_reroll_ad,Reroll with ad,Zmień za reklamę
 P_daily_chest,Daily toilet chest,Dzienna skrzynia
 P_break,Bathroom break,Przerwa na toaletę
-P_break_pp,15 min of PP,15 min produkcji
-P_break_tap_boost,2× tap · 10 min,Klik ×2 · 10 min
+P_break_pp,%d min of PP,%d min produkcji
+P_break_tap_boost,%d× tap · %d min,Klik ×%d · %d min
 P_session,Session missions,Misje sesji
 P_objectives,Next objectives,Kolejne cele
 P_weekly,Local weekly grade,Lokalna ocena tygodnia
@@ -250,3 +250,4 @@ P_grade_Gold,Gold,Złoto
 P_grade_Platinum,Platinum,Platyna
 P_grade_Diamond,Diamond,Diament
 P_analytics,Share usage analytics,Udostępniaj dane o użytkowaniu
+P_sound,Sound,Dźwięk

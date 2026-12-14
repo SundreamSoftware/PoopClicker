@@ -93,14 +93,7 @@ func headline(key: String) -> HBoxContainer:
 
 
 func button(parent: Control, caption: String, callback: Callable, variant: StringName = &"") -> Button:
-	var result := Button.new()
-	result.theme_type_variation = variant
-	result.text = caption
-	result.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	result.custom_minimum_size.y = 44
-	result.pressed.connect(callback)
-	parent.add_child(result)
-	return result
+	return GameStyle.button(parent, caption, callback, variant)
 
 
 func segments(options: Array, current: String, selected: Callable, parent: Control = bar) -> void:
