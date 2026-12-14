@@ -77,8 +77,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - if: matrix.package == 'android'
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0"
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        if: matrix.package == 'android'
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.1.0'
       - name: Stamp the temporary checkout with a CI revision
         run: |
           version=$(sed -n 's/^config\/version="\([^"]*\)"/\1/p' godot/project.godot)
@@ -123,6 +125,7 @@ jobs:
 
   windows-smoke:
     needs: build
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
     runs-on: windows-2025
     timeout-minutes: 5
     steps:
@@ -132,6 +135,6 @@ jobs:
       - name: Start the exported Windows game
         shell: pwsh
         run: |
-          $game = Start-Process -FilePath .\PoopClicker.exe -ArgumentList '--headless','--quit-after','10','--log-file','startup.log' -PassThru -Wait
+          $game = Start-Process -FilePath .\PoopClicker.exe -ArgumentList '--headless','--quit-after','10','--log-file',(Join-Path $PWD 'startup.log') -PassThru -Wait
           Get-Content startup.log
           if ($game.ExitCode -ne 0 -or (Select-String -Path startup.log -Pattern 'ERROR:')) { throw 'Windows startup failed' }
