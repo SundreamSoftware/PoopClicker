@@ -36,11 +36,11 @@ Baseline is main at bdfac90c1b0c4616f3f38dd66c76a6ce944e957e. Preserve the web/C
 
 ## Persistence and time
 
-- [ ] Versioned atomic local writes, checksum, revision, valid backup and recovery.
-- [ ] Read legacy JSON and migrate existing players without overwriting on invalid input.
+- [x] Versioned atomic local writes, checksum, revision, valid backup and recovery.
+- [x] Read legacy JSON and migrate existing players without overwriting on invalid input.
 - [ ] Export, import and confirmed reset, retaining preferences.
 - [ ] Timed persistence, shutdown, pause, resume and long sleep.
-- [ ] Analytical offline cap, UTC, rollback, repeat resume and once-only claim.
+- [x] Analytical offline cap, UTC, rollback, repeat resume and once-only claim.
 
 ## Presentation
 
