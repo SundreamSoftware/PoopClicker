@@ -32,17 +32,29 @@ func _capture(label: String) -> void:
 	_check(image.save_png(output.path_join(label + ".png")) == OK, "capture " + label)
 
 
+func _push_key(key: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = down
+		root.push_input(event, true)
+
+
 func _focus_and_press(key: String) -> void:
 	var page := app.panels.page as OptionsPage
 	var button := page.find_child(key, true, false) as Button
 	button.grab_focus()
 	await _settle()
 	var offset := page.scroller.scroll_vertical
-	button.pressed.emit()
+	_push_key(KEY_ENTER)
 	await _settle()
 	var focus := root.gui_get_focus_owner()
 	_check(focus != null and focus.name == key and focus != button, "restore focus " + key)
 	_check(absi(page.scroller.scroll_vertical - offset) <= 1, "preserve scroll " + key)
+	_push_key(KEY_TAB)
+	await _settle()
+	var next := root.gui_get_focus_owner()
+	_check(next and next != focus and page.is_ancestor_of(next), "Tab stays inside settings after " + key)
 
 
 func _run() -> void:
@@ -98,6 +110,17 @@ func _run() -> void:
 	await _settle()
 	_check(shop.odds_labels.regular.visible and shop.scroller.get_global_rect().encloses(shop.odds_labels.regular.get_global_rect()), "odds visible after expansion")
 	await _capture("odds")
+	if game.platform.premium():
+		shop.scroller.scroll_vertical = 0
+		await _settle()
+		_check(game.act("boost", "income_boost"), "activate production boost")
+		shop.refresh()
+		await _settle()
+		var duration := shop._clock(game.platform.policy.income_duration_ms)
+		var cooldown := shop._clock(game.platform.policy.boost_cooldown_ms)
+		_check(shop.entries.active_0.note.text == tr("P_ends_in") % duration, "active timer")
+		_check(shop.entries.income_boost.note.text == tr("P_available_in") % cooldown, "cooldown timer")
+		await _capture("timers")
 	app.navigate("quick")
 	await _settle()
 	await _capture("quick")

@@ -41,6 +41,44 @@ func _verify() -> void:
 		_check(width + padding <= tab.size.x and tab.size.x >= 44,"clipped tab " + tab.text)
 
 
+func _balance(balance: Array) -> void:
+	app.game.save.currentPP = Big.of(balance[0]).data()
+	app.game.save.gtp = balance[1]
+	app.game.save.flushPower = balance[2]
+	app.game._refresh()
+
+
+func _narrow_window() -> void:
+	# Match ui_smoke's direct 320 logical pixels, even where the normal scale
+	# policy would choose 360. Exercise both live status rows independently.
+	app.game.act("setting","uiScale",100)
+	root.size = Vector2i(320,568)
+	root.content_scale_size = root.size
+	app.size = root.size
+	app._layout()
+	for balance: Array in BALANCES:
+		_balance(balance)
+		for tab: String in ["shop","settings","play"]:
+			app.navigate(tab)
+			for event: bool in [false,true]:
+				app.notice.clear()
+				if event:
+					app.game.progress.spawn_event("golden_rain",app.game.now)
+				else:
+					app.notice.push(app.tr("U_BOUGHT_RATE") % "1.25")
+				app._refresh()
+				for frame: int in 4:
+					await process_frame
+				_verify()
+				var area := app.get_global_rect()
+				if event and tab != "play":
+					_check(app.return_event.visible and area.encloses(app.return_event.get_global_rect()),"event return")
+				if not event:
+					_check(app.notice.visible and area.encloses(app.notice.get_global_rect()),"purchase notice")
+				app.game.save.activeEvent = null
+				app._refresh()
+
+
 func _run() -> void:
 	var path := "user://wallet-test-%d.json" % Time.get_ticks_usec()
 	app = (load("res://main/main.tscn") as PackedScene).instantiate()
@@ -65,17 +103,16 @@ func _run() -> void:
 					app.size = root.content_scale_size
 				app._layout()
 				for balance: Array in BALANCES:
-					app.game.save.currentPP = Big.of(balance[0]).data()
-					app.game.save.gtp = balance[1]
-					app.game.save.flushPower = balance[2]
-					app.game._refresh()
+					_balance(balance)
 					for frame: int in 4:
 						await process_frame
 					_verify()
+		await _narrow_window()
 	app.queue_free()
 	await process_frame
 	for suffix: String in ["",".bak",".tmp",".before-import"]:
 		if FileAccess.file_exists(path+suffix):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
 	print("Wallet layouts: ",layouts," failures: ",failures)
-	quit(0 if layouts == SCREENS.size() * BALANCES.size() * 6 and failures == 0 else 1)
+	var expected := BALANCES.size() * 2 * (SCREENS.size() * 3 + 3 * 2)
+	quit(0 if layouts == expected and failures == 0 else 1)

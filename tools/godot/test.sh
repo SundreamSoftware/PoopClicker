@@ -56,4 +56,5 @@ run_engine --script tests/reward_motion.gd
 run_engine --script tests/event_field.gd
 run_engine --script tests/audio.gd
 run_engine --script tests/panel_ux.gd
-run_engine --script tests/wallet_layout.gd
+run_engine --fixed-fps 60 --script tests/wallet_layout.gd
+run_engine --script tests/wardrobe.gd

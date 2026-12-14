@@ -18,7 +18,7 @@ static func build(page: PanelPage) -> void:
 		if key == "sfx":
 			slider._preview = page.button(page.body, page.tr("P_audio_preview"), page.game.audio_preview.emit)
 			slider._preview.name = "AudioPreview"
-			slider._preview.disabled = not settings.sfx or slider.value == 0
+			slider._update_text()
 	page.section("audio_track")
 	var line := HBoxContainer.new()
 	page.body.add_child(line)
@@ -54,7 +54,9 @@ func _bind(session: GameSession, key: String, caption: Label) -> void:
 func _update_text() -> void:
 	var caption := tr("P_sfx" if _key == "sfxVolume" else "P_music")
 	_label.text = "%s · %d%%" % [caption, int(value)]
-	if _preview: _preview.disabled = not editable or value == 0
+	if _preview:
+		_preview.disabled = not editable or value == 0
+		_preview.focus_mode = FOCUS_NONE if _preview.disabled else FOCUS_ALL
 
 func _change(_amount: float) -> void:
 	_update_text()

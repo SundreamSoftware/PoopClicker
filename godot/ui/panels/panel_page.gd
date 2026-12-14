@@ -58,7 +58,6 @@ func reveal_after_layout(item: Control) -> void:
 		reveal(item)
 
 
-
 func reveal(item: Control) -> void:
 	if is_inside_tree() and is_instance_valid(item) and scroller.is_ancestor_of(item):
 		scroller.ensure_control_visible(item)
