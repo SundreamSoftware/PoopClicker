@@ -44,10 +44,26 @@ func write(state: Dictionary, now_ms: int) -> bool:
 	return _commit(state, now_ms, true, false)
 
 
+# JSON decimal parsing can move a binary64 value by one ULP. Keep the readable
+# number for older v3 readers and a precise copy for the current decoder.
+static func _stored_amount(amount: Dictionary) -> Dictionary:
+	var bits := PackedByteArray()
+	bits.resize(8)
+	bits.encode_double(0, amount.m)
+	return {"m": amount.m, "e": amount.e, "m64": bits.hex_encode()}
+
+
 func export_json(state: Dictionary) -> String:
 	# Hash the exact bytes stored, independent of dictionary order, serializer
 	# changes or floating point reformatting on another device.
-	var payload := JSON.stringify(state, "", true, true)
+	var data := state.duplicate()
+	for key: String in SaveMigration.PP_KEYS:
+		if state.get(key) is Dictionary and state[key].has_all(["m","e"]):
+			data[key] = _stored_amount(state[key])
+	if state.get("offlineReward") is Dictionary and state.offlineReward.get("earned") is Dictionary:
+		data.offlineReward = state.offlineReward.duplicate()
+		data.offlineReward.earned = _stored_amount(state.offlineReward.earned)
+	var payload := JSON.stringify(data, "", true, true)
 	var encoded := JSON.stringify({
 		"format": FORMAT, "payload": payload, "sha256": payload.sha256_text(),
 	})

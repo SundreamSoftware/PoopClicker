@@ -81,6 +81,16 @@ static func _amount(value: Variant) -> Dictionary:
 			return {}
 		if absf(value.e) > Big.MAX_EXPONENT or value.m < 0:
 			return {}
+		if value.has("m64"):
+			if not value.m64 is String or value.m64.length() != 16:
+				return {}
+			var bits: String = value.m64
+			if not bits.is_valid_hex_number(false) or bits.left(1) in ["+","-"]:
+				return {}
+			var exact := bits.hex_decode().decode_double(0)
+			if not is_finite(exact) or exact < 0 or absf(exact - value.m) > 1e-14:
+				return {}
+			return Big.new(exact, value.e).data()
 	elif not _number(value) or value < 0:
 		return {}
 	return Big.of(value).data()

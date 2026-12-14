@@ -89,13 +89,13 @@ static func _local_files(path: String, errors: Array[String]) -> void:
 	_expect(state.gtp == 0 and state.offlineReward == null, errors, "fresh defaults")
 	state.settings.language = "pl"
 	state.settings.music = false
-	state.currentPP = {"m": 1.234567890123456, "e": 1478}
+	state.currentPP = {"m": 3.9696784881743876, "e": 1478}
 	state.gtp = 80
 	state.redeemedPurchaseHashes.append("transaction".sha256_text())
 	_expect(store.write(state, NOW) and state.saveRevision == 1, errors, "first write")
 	var second := SaveStore.new(path)
 	var restored := second.restore(NOW + 1)
-	_expect(restored.currentPP.e == 1478 and absf(restored.currentPP.m - state.currentPP.m) < 1e-14,
+	_expect(restored.currentPP.e == 1478 and restored.currentPP.m == state.currentPP.m,
 		errors, "full precision round trip")
 	_expect(restored.settings.language == "pl" and not restored.settings.music,
 		errors, "settings round trip")
@@ -113,6 +113,9 @@ static func _local_files(path: String, errors: Array[String]) -> void:
 		'{"schemaVersion":2,"gtp":10,"paidProductionMultiplier":1e97}',
 		'{"schemaVersion":2,"gtp":10,"flushPower":1e250}',
 		'{"gtp":10,"activeBoosts":[{"id":"a","idleMultiplier":5}]}',
+		'{"gtp":1, "currentPP":{"m":1,"e":2,"m64":"0000000000000000"}}',
+		'{"gtp":1, "currentPP":{"m":1,"e":2,"m64":"000000000000f87f"}}',
+		'{"gtp":1, "currentPP":{"m":1,"e":2,"m64":"no"}}',
 		JSON.stringify(state), corrupt, " ".repeat(SaveStore.MAX_BYTES + 1),
 	]
 	for i: int in invalid.size():
