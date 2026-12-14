@@ -3,6 +3,14 @@ extends Control
 ## Body coordinates share a 512-unit stage. A single rig drives thumbnails and play.
 const Wardrobe := preload("res://ui/costume.gd")
 const Energy := preload("res://ui/energy.gd")
+const CLEAN_RIM := preload("res://ui/clean_rim.gdshader")
+# The ten hard-cut sprites have white residue in the ink line. The five
+# original soft-alpha materials and all thumbnails already have clean edges.
+const RIM_INK := {
+	"basic": "240901", "cosmic": "150239", "diamond": "032553", "gold": "6f3102",
+	"lava": "150101", "obsidian": "020210", "ooze": "090d02", "pink": "57021b",
+	"stone": "090a09", "wood": "471701",
+}
 const BLINK := preload("res://ui/blink.gdshader")
 
 # Left, top, width and height of each opaque silhouette in the square, aspect-fit
@@ -32,6 +40,7 @@ var costume := Wardrobe.new()
 var stage := Control.new()
 var current_id := ""
 var idle: Tween
+var rim: ShaderMaterial
 var eyelids: ShaderMaterial
 var idle_allowed := false
 
@@ -44,8 +53,10 @@ func _init() -> void:
 	stage.add_child(aura)
 	aura.hide()
 	body = GameStyle.picture(stage)
+	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stage.add_child(costume)
 	face = GameStyle.picture(stage)
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	face.size = Vector2(374,249)
 	face.position = Vector2(69,147)
 	resized.connect(_fit)
@@ -63,6 +74,14 @@ func dress(id: String, thumbnail: bool = false) -> void:
 	var texture_id := GameCatalog.material(id)
 	var path := "P4_skins/_thumbnails/%s_192.png" if thumbnail else "P4_skins/%s.png"
 	body.texture = GameCatalog.texture(path % texture_id)
+	if not thumbnail and texture_id in RIM_INK:
+		if not rim:
+			rim = ShaderMaterial.new()
+			rim.shader = CLEAN_RIM
+		rim.set_shader_parameter("ink", Color(RIM_INK[texture_id]))
+		body.material = rim
+	else:
+		body.material = null
 	var contour: Rect2 = CONTOURS.get(texture_id,CONTOURS.basic)
 	var diameter := 442.0 / contour.size.y
 	body.size = Vector2.ONE * diameter
