@@ -27,11 +27,16 @@ func start(storage: SaveStore, services: PlatformService, timestamp: int) -> voi
 	save = store.restore(now)
 	platform.changed.connect(_platform_changed)
 	platform.failed.connect(problem.emit)
+	platform.billing.fulfilled.connect(_purchase_confirmed)
+	platform.billing.restored.connect(completed.emit.bind("restored", ""))
 	platform.frenzy_check = _frenzy_active
 	platform.setup(_get_save, persist, catalog)
 	_install(save, true)
 	if store.recovered:
 		problem.emit("recovered")
+
+func _purchase_confirmed(id: String) -> void:
+	completed.emit("purchased", id)
 
 func _frenzy_active() -> bool:
 	return economy != null and economy.frenzy_until > now

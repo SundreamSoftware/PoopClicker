@@ -28,6 +28,10 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 	_rules = RewardRules.new(policy, int(catalog.EVENT_SCHEDULER.minIntervalMs))
 	billing.changed.connect(changed.emit)
 	billing.failed.connect(failed.emit)
+	billing.fulfilled.connect(_purchased)
+	billing.restored.connect(track.bind("iap_restore"))
+	ads.rewarded.impression.connect(track.bind("ad_impression", {"type": "rewarded"}))
+	ads.interstitial.impression.connect(track.bind("ad_impression", {"type": "interstitial"}))
 	ads.changed.connect(changed.emit)
 	ads.failed.connect(failed.emit)
 	cloud.failed.connect(failed.emit)
@@ -118,8 +122,13 @@ func billing_available() -> bool:
 func products() -> Array[Dictionary]:
 	return billing.products()
 
+func _purchased(id: String) -> void:
+	track("iap_success", {"product": id})
+
 func purchase(id: String) -> bool:
-	return billing.purchase(id)
+	var started := billing.purchase(id)
+	track("iap_start" if started else "iap_unavailable", {"product": id})
+	return started
 
 func restore() -> bool:
 	return billing.restore()

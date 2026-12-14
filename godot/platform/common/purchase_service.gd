@@ -4,6 +4,8 @@ extends RefCounted
 ## acknowledging a purchase. Unconsumed deliveries can be retried after a crash.
 
 signal changed
+signal fulfilled(product_id: String)
+signal restored
 signal failed(reason: String)
 
 const PACKAGE := "pl.sundreamsoftware.poopclicker"
@@ -17,6 +19,7 @@ var _offers: Dictionary[String, Dictionary] = {}
 var _client: Object
 var _busy := false
 var _restoring := false
+var _query_in_flight := false
 
 func setup(get_save: Callable, persist: Callable, catalog: Array, plugin: Object) -> void:
 	_save = get_save
@@ -58,6 +61,7 @@ func _connection_error(_code: int, _message: String) -> void:
 func _disconnected() -> void:
 	_busy = false
 	_restoring = false
+	_query_in_flight = false
 	_offers.clear()
 	changed.emit()
 
@@ -105,17 +109,19 @@ func purchase(id: String) -> bool:
 	return false
 
 func restore() -> bool:
-	if not available() or _busy or _restoring:
+	if not available() or _busy or _query_in_flight:
 		return false
 	_restoring = true
+	_query_in_flight = true
 	_client.call("queryPurchases", "inapp", false)
 	return true
 
 func resume() -> void:
-	if not _client or _restoring:
+	if not _client or _query_in_flight:
 		return
 	if available():
 		# A resumed pending purchase might have completed while the app was away.
+		_query_in_flight = true
 		_client.call("queryPurchases", "inapp", false)
 	elif _client.call("getConnectionState") == 0:
 		_client.call("startConnection")
@@ -123,17 +129,20 @@ func resume() -> void:
 func _restored(response: Dictionary) -> void:
 	var manual := _restoring
 	_restoring = false
-	_process(response, manual)
+	_query_in_flight = false
+	if _process(response, manual) and manual:
+		restored.emit()
 	changed.emit()
 
 func _purchases(response: Dictionary) -> void:
 	_busy = false
 	_process(response, false)
 
-func _process(response: Dictionary, restore_only: bool) -> void:
+func _process(response: Dictionary, restore_only: bool) -> bool:
 	if response.get("response_code", -1) != 0:
 		failed.emit("cancelled" if response.get("response_code") == 1 else "unavailable")
-		return
+		return false
+	var success := true
 	for receipt: Dictionary in response.get("purchases", []):
 		var action := deliver(receipt, restore_only)
 		match action:
@@ -143,6 +152,8 @@ func _process(response: Dictionary, restore_only: bool) -> void:
 				_client.call("acknowledgePurchase", receipt.purchase_token)
 			"save_error", "pending":
 				failed.emit(action)
+				success = false
+	return success
 
 func _settled(response: Dictionary) -> void:
 	if response.get("response_code", -1) != 0:
@@ -182,6 +193,8 @@ func deliver(receipt: Dictionary, restore_only: bool) -> String:
 			state.merge(before)
 			return "save_error"
 		changed.emit()
+		if not restore_only and not known and not owned:
+			fulfilled.emit(item.id)
 	if consumable:
 		return "consume"
 	return "owned" if receipt.get("is_acknowledged", false) else "acknowledge"

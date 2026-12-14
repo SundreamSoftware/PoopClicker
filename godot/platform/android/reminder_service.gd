@@ -19,6 +19,16 @@ func setup(economy: Dictionary) -> void:
 		_plugin.call("initialize")
 
 func _initialized() -> void:
+	# Notification channels were introduced in API 26. The game also
+	# supports API 24 and 25, where that native method cannot be called.
+	if not Engine.has_singleton("JavaClassWrapper"):
+		return
+	var api: Object = Engine.get_singleton("JavaClassWrapper").call("wrap", "android.os.Build$VERSION")
+	if not api:
+		return
+	if int(api.get("SDK_INT")) < 26:
+		_ready = true
+		return
 	var result: int = _plugin.call("create_notification_channel", {
 		"channel_id": CHANNEL, "channel_name": ProjectSettings.get_setting("application/config/name"),
 		"channel_description": tr("REMINDER_CHANNEL"), "channel_importance": 3,
