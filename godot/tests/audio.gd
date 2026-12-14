@@ -13,9 +13,11 @@ func _check(value: bool, test: String) -> void:
 		failures += 1
 
 func _streams(audio: GameAudio) -> void:
-	for i: int in audio.stems.size():
-		var track := audio.stems[i].stream as AudioStreamOggVorbis
-		_check(track.loop and track.bpm == [80, 72][i], "loop settings %d" % i)
+	_check(audio.stems[2].stream == null and audio._spa.stream == null, "locked loops not loaded")
+	var loops: Array = GameAudio.TRACKS + ["spa"]
+	for i: int in loops.size():
+		var track := load("res://motion/audio/%s.ogg" % loops[i]) as AudioStreamOggVorbis
+		_check(track.loop and track.bpm == [80, 72, 72, 0][i], "loop settings %d" % i)
 		var playback := track.instantiate_playback()
 		playback.start(track.get_length() - 0.02)
 		playback.mix_audio(1.0, 4096)
@@ -56,7 +58,8 @@ func _controls(page: OptionsPage, audio: GameAudio) -> void:
 
 func _commands(game: GameSession, audio: GameAudio) -> void:
 	for pair: Array in [["buy", "plunger_intern", "buy"], ["buy", "more_fiber", "upgrade"],
-			["buy_skin", "coffee_poop", "skin"], ["chest_buy", "", "chest"]]:
+			["buy_skin", "coffee_poop", "skin"], ["chest_buy", "", "chest"],
+			["vault_buy", "sunrise", "chest"], ["vault_equip", "aurora", "skin"]]:
 		audio._action(pair[0], pair[1])
 		_check(audio._cue_player.stream == audio.cues[pair[2]], "cue %s" % pair[2])
 	for tier: String in GameAudio.REWARDS:
@@ -93,6 +96,56 @@ func _saved(game: GameSession, path: String) -> void:
 	_check(migrated.settings.musicVolume == 100 and migrated.settings.sfxVolume == 0
 		and migrated.settings.musicTrack == 1, "bound imported settings")
 
+func _rewards(app: GameRoot, audio: GameAudio, path: String) -> void:
+	var game := app.game
+	game.act("setting", "musicTrack", 2)
+	_check(game.save.settings.musicTrack == 1 and not app.panels.page.find_child("AudioTrack2", true, false), "locked track")
+	game.act("setting", "sfx", 1)
+	for i: int in 3:
+		ChestInventory.grant(game.save, i, 3)
+	game.save.inventoryKeys.golden = 1
+	_check(game.progress.inventory.choose("aurora"), "golden choice")
+	audio._action("vault_choose", "aurora")
+	_check(audio._cue_player.stream == GameAudio.REWARDS.golden and audio._reward_active, "winning tier cue")
+	audio.end_reward()
+	app.navigate("play")
+	app.navigate("settings")
+	var selector := app.panels.page.find_child("AudioTrack2", true, false) as Button
+	_check(selector != null, "music reward in settings")
+	if selector: selector.pressed.emit()
+	_check(audio.stems[2].playing and game.save.settings.musicTrack == 2, "aurora selected")
+	var restored := SaveStore.new(path).restore(game.now)
+	_check(restored.settings.musicTrack == 2, "persist unlocked music")
+	game.save.currentWorldId = "stadium_loo"
+	audio._action("flush", "")
+	_check(not audio._whistle.playing, "regular flush")
+	audio.end_reward()
+	for room: Dictionary in game.catalog.WORLDS:
+		if room.id not in game.save.unlockedWorlds: game.save.unlockedWorlds.append(room.id)
+		if room.id == GameAudio.SPA_ROOM: break
+	for id: String in ["stadium_loo", GameAudio.SPA_ROOM]:
+		for index: int in 3: game.progress.rooms._record(id, index, 100)
+	game.progress.sync(game.now)
+	audio._action("flush", "")
+	_check(audio._whistle.playing and audio._reward_active, "three-star stadium whistle over flush")
+	audio.end_reward()
+	_check(not audio._whistle.playing, "whistle respects close")
+	game.save.currentWorldId = GameAudio.SPA_ROOM
+	audio.sync()
+	_check(not audio._spa.playing, "spa starts off")
+	game.act("room_variant", GameAudio.SPA_ROOM)
+	_check(audio._spa.playing and audio.stems[2].playing, "water with music")
+	audio.suspend(true)
+	_check(not audio._spa.playing and audio.stems[2].stream_paused, "suspended loops")
+	audio.suspend(false)
+	_check(audio._spa.playing and not audio.stems[2].stream_paused, "resumed loops")
+	game.act("setting", "sfx", 0)
+	_check(not audio._spa.playing and audio.stems[2].playing, "independent water mute")
+	game.act("setting", "sfx", 1)
+	_check(audio._spa.playing, "water unmuted")
+	game.act("world", "home_bathroom")
+	_check(not audio._spa.playing, "water stays in its room")
+
 func _run() -> void:
 	var initial := AudioServer.bus_count
 	var path := "user://audio-test-%d.json" % Time.get_ticks_usec()
@@ -112,6 +165,7 @@ func _run() -> void:
 	_saved(app.game, path)
 	await create_timer(0.35).timeout
 	_check(not audio.stems[0].playing and audio.stems[1].playing, "outgoing stem stopped")
+	_rewards(app, audio, path)
 	app.game.act("setting", "music", 0)
 	await create_timer(0.2).timeout
 	app.queue_free()

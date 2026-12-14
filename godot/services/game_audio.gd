@@ -1,6 +1,6 @@
 class_name GameAudio
 extends Node
-## Six bounded tap voices, one priority cue, two crossfading music loops.
+## Six bounded tap voices, a priority cue and crossfading music loops.
 ## All streams share a limiter. The effects submix is independent of music.
 const RATE := 22050
 const CUES := {
@@ -19,8 +19,9 @@ const REWARDS := {
 const TAP_IDS := ["classic", "deep", "deep_alt", "small"]
 # Trim the quiet lead-ins of Deep and Small at playback, retaining the original MP3s.
 const TAP_OFFSETS := [0.0, 0.086, 0.0, 0.275]
-const TRACKS := ["tiles", "water"]
-const TRACK_DB := [-8.0, -6.0]
+const TRACKS := ["tiles", "water", "aurora"]
+const TRACK_DB := [-8.0, -6.0, -6.0]
+const SPA_ROOM := "neon_arcade_stall"
 const LIMIT_DB := -3.0
 const TAP_DB := -15.0
 const MUTE_DB := -80.0
@@ -36,6 +37,8 @@ var frenzy := false
 var event := false
 var _mix_bus: StringName
 var _sfx_bus: StringName
+var _spa: AudioStreamPlayer
+var _whistle: AudioStreamPlayer
 var _cue_player: AudioStreamPlayer
 var _cue_priority := 0
 var _achievement_pending := false
@@ -68,10 +71,10 @@ func _setup_mix() -> void:
 		cues[key] = _samples(CUES[key])
 	_cue_player = _player(_sfx_bus)
 	_cue_player.finished.connect(_after_cue)
+	_spa = _player(_sfx_bus, -7.0)
+	_whistle = _player(_sfx_bus, -10.0)
 	for track: String in TRACKS:
-		var stem := _player(_mix_bus, MUTE_DB)
-		stem.stream = load("res://motion/audio/%s.ogg" % track) as AudioStream
-		stems.append(stem)
+		stems.append(_player(_mix_bus, MUTE_DB))
 	game.completed.connect(_action)
 	game.event_resolved.connect(_resolved)
 	game.achievement_unlocked.connect(_unlocked)
@@ -116,6 +119,35 @@ func _samples(notes: Array) -> AudioStreamWAV:
 	stream.data = data
 	return stream
 
+# Short rising whistle with a soft attack and a fading, slightly detuned overtone.
+func _stadium_cue() -> AudioStreamWAV:
+	var data := PackedByteArray()
+	var duration := 0.44
+	var phase := 0.0
+	var count := roundi(RATE * duration)
+	data.resize(count * 2)
+	for i: int in count:
+		var t := float(i) / RATE
+		phase += TAU * (640.0 + 300.0 * smoothstep(0.0, 0.12, t) + 10.0 * sin(TAU * t * 9.0)) / RATE
+		var env := smoothstep(0.0, 0.055, t) * (1.0 - smoothstep(0.22, duration, t))
+		var sample := env * (sin(phase) + 0.35 * sin(phase * 1.49) + 0.12 * sin(phase * 2.0))
+		data.encode_s16(i * 2, roundi(sample * 9500.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.data = data
+	return stream
+
+func _sync_spa() -> void:
+	var active: bool = not _suspended and _sfx_level > 0 and game.save.currentWorldId == SPA_ROOM \
+			and game.save.roomVariants.get(SPA_ROOM, 0) == 1
+	if active and not _spa.playing:
+		if not game.progress.rooms.status(SPA_ROOM).complete: return
+		if not _spa.stream: _spa.stream = load("res://motion/audio/spa.ogg") as AudioStream
+		_spa.play()
+	elif not active and _spa.playing:
+		_spa.stop()
+
 func sync() -> void:
 	if not _cue_player: return
 	var settings: Dictionary = game.save.settings
@@ -124,6 +156,7 @@ func sync() -> void:
 		_sfx_level = level
 		if level == 0: _stop_effects()
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(_sfx_bus), _volume_db(level))
+	_sync_spa()
 	var fast: bool = game.economy.frenzy_until > game.now
 	var active: bool = game.save.activeEvent != null
 	if fast and not frenzy: _cue("frenzy")
@@ -152,11 +185,13 @@ func _mix_music() -> void:
 		if i == _track:
 			var emphasis := -2.0 if _reward_active or event else (1.5 if frenzy else 0.0)
 			var db: float = TRACK_DB[i] + _volume_db(_music_level) + emphasis
-			if not stem.playing:
+			if not stem.playing and not stem.stream_paused:
+				if not stem.stream:
+					stem.stream = load("res://motion/audio/%s.ogg" % TRACKS[i]) as AudioStream
 				stem.play()
 				stem.stream_paused = _suspended
 			_fade.tween_property(stem, "volume_linear", db_to_linear(db), 0.22)
-		elif stem.playing:
+		elif stem.playing or stem.stream_paused:
 			_fade.tween_property(stem, "volume_linear", db_to_linear(MUTE_DB), 0.22)
 			_fade.tween_callback(stem.stop).set_delay(0.23)
 
@@ -179,8 +214,10 @@ func _action(action: String, id: String) -> void:
 	match action:
 		"buy": _cue("buy" if game.economy.income.generators.has(id) else "upgrade", 3)
 		"buy_auto": _cue("upgrade", 3)
-		"chest_buy": _cue("chest", 3)
-		"buy_skin": _cue("skin", 3)
+		"chest_buy", "vault_buy": _cue("chest", 3)
+		"buy_skin", "vault_equip": _cue("skin", 3)
+		"vault_exchange", "vault_claim": _cue("bonus", 3)
+		"vault_choose": _reward(game.progress.last_chest.tier)
 		"streak": _cue(action, 3)
 		"flush": _reward("flush")
 		"chest_open": _reward(id)
@@ -189,6 +226,10 @@ func _action(action: String, id: String) -> void:
 
 func _reward(tier: String) -> void:
 	if _sfx_level <= 0 or _suspended: return
+	_whistle.stop()
+	if tier == "flush" and game.save.currentWorldId == "stadium_loo" and game.progress.rooms.status().complete:
+		if not _whistle.stream: _whistle.stream = _stadium_cue()
+		_whistle.play()
 	_reward_active = true
 	_mix_music()
 	_cue_priority = 6
@@ -204,6 +245,7 @@ func skip_reward() -> void:
 
 func end_reward() -> void:
 	if _reward_active:
+		_whistle.stop()
 		_cue_player.stop()
 		_after_cue()
 
@@ -240,6 +282,8 @@ func _stop_effects() -> void:
 	# AudioStreamPlayer.stop() fades outstanding voices in the audio thread,
 	# including when the game is rendering at only 15 or 30 frames per second.
 	for player: AudioStreamPlayer in voices: player.stop()
+	_spa.stop()
+	_whistle.stop()
 	_cue_player.stop()
 	_achievement_pending = false
 	_after_cue()
@@ -247,8 +291,10 @@ func _stop_effects() -> void:
 func suspend(paused: bool) -> void:
 	_suspended = paused
 	for player: AudioStreamPlayer in stems:
-		if player.playing: player.stream_paused = paused
-	if paused and _cue_player: _stop_effects()
+		if player.playing or player.stream_paused: player.stream_paused = paused
+	if not _cue_player: return
+	if paused: _stop_effects()
+	else: _sync_spa()
 
 func shutdown() -> void:
 	if not _cue_player: return
