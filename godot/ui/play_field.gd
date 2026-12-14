@@ -156,11 +156,18 @@ func _show_gain(gain: Big, critical: bool) -> void:
 	else:
 		burst_pp[lane] = burst_pp[lane].add(gain)
 	item.text = "+" + burst_pp[lane].fmt() + ("!" if critical else "")
-	var sides := _track_margin() if game.save.activeEvent and game.save.activeEvent.type in ["golden_rain","golden_poop"] else 0.0
-	var width := size.x - 2.0 * sides
-	var max_width := width * 0.5 - 8.0
+	var catching: bool = game.save.activeEvent != null and game.save.activeEvent.type in ["golden_rain","golden_poop"]
+	var width := size.x - 2.0 * _track_margin() if catching else size.x * 0.5
+	var max_width := width - 8.0
 	var top := 83.0 if game.save.activeEvent else 44.0
 	var bottom := character.position.y + character.size.y * 0.25 - 6.0
+	var baseline := size.y * 0.30
+	# Targets occupy the sides, so place the two totals above and below
+	# the face instead of squeezing both amounts into a single narrow line.
+	if catching and critical:
+		bottom = tip.position.y - 3.0
+		top = character.position.y + character.size.y * 0.79
+		baseline = bottom
 	var px := clampi(floori((bottom - top) / 1.5), 14, 25)
 	var measured := item.get_theme_font("font").get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
 	if measured.x > max_width:
@@ -169,12 +176,13 @@ func _show_gain(gain: Big, critical: bool) -> void:
 	item.show()
 	item.reset_size()
 	item.scale = Vector2.ONE * minf(1.0, maxf(1.0, max_width) / maxf(1.0, item.size.x))
-	item.position.x = sides + width * (0.25 + 0.50 * lane) - item.size.x * item.scale.x * 0.5
+	var center := size.x * (0.5 if catching else 0.25 + 0.50 * lane)
+	item.position.x = center - item.size.x * item.scale.x * 0.5
 	if not fresh:
 		return
 	if tweens[lane]: tweens[lane].kill()
 	item.modulate.a = 1.0
-	item.position.y = maxf(top, minf(size.y * 0.30, bottom - item.size.y))
+	item.position.y = maxf(top, minf(baseline, bottom - item.size.y))
 	var tween := create_tween().set_parallel()
 	tween.tween_property(item,"position:y",maxf(top,item.position.y-44.0),0.65)
 	tween.tween_property(item,"modulate:a",0.0,0.38).set_delay(0.27)
