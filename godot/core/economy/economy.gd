@@ -255,6 +255,10 @@ func auto_interval() -> int:
 	return maxi(settings.minIntervalMs, settings.baseIntervalMs - speed_level * settings.intervalStepMs)
 
 
+func flush_requirement() -> Big:
+	return _prestige.requirement()
+
+
 func flush_preview(now: int) -> Dictionary:
 	return _prestige.preview(now)
 

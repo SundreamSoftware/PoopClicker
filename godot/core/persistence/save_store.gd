@@ -10,6 +10,7 @@ var _path: String
 var _revision := 0
 var _checkpoint := ""
 var _invalid_primary := false
+var _before_campaign := ""
 var _unreadable := false
 var _redeemed: Array = []
 
@@ -23,7 +24,8 @@ func restore(now_ms: int) -> Dictionary:
 	_checkpoint = _read(_path)
 	_invalid_primary = false
 	_unreadable = false
-	var state := _decode(_checkpoint, now_ms)
+	var original := _checkpoint
+	var state := _decode(original, now_ms)
 	if state.is_empty():
 		_invalid_primary = FileAccess.file_exists(_path)
 		if _invalid_primary and _checkpoint.is_empty():
@@ -31,10 +33,20 @@ func restore(now_ms: int) -> Dictionary:
 			# inaccessible files in place instead of silently overwriting.
 			var file := FileAccess.open(_path, FileAccess.READ)
 			_unreadable = file == null or file.get_length() > 0
-		state = _decode(_read(_path + ".bak"), now_ms)
+		original = _read(_path + ".bak")
+		state = _decode(original, now_ms)
 		recovered = not state.is_empty()
+	_before_campaign = ""
 	if state.is_empty():
 		state = SaveSchema.fresh(now_ms)
+	elif not FileAccess.file_exists(_path + ".before-campaign"):
+		# The regular backup rotates after every autosave. Preserve one complete
+		# verified native pre-campaign snapshot across subsequent launches.
+		var envelope: Dictionary = JSON.parse_string(original)
+		if envelope.has("payload"):
+			var payload: Dictionary = JSON.parse_string(envelope.payload)
+			if payload.get("schemaVersion") == 3:
+				_before_campaign = original
 	_revision = state.saveRevision
 	_redeemed = state.redeemedPurchaseHashes.duplicate()
 	return state
@@ -98,6 +110,8 @@ func import_json(text: String, now_ms: int) -> Dictionary:
 func reset(state: Dictionary, now_ms: int) -> Dictionary:
 	var fresh := SaveSchema.fresh(now_ms)
 	fresh.settings = state.settings.duplicate(true)
+	if fresh.settings.musicTrack == 2:
+		fresh.settings.musicTrack = 0
 	fresh.redeemedPurchaseHashes = state.redeemedPurchaseHashes.duplicate()
 	return fresh if _commit(fresh, now_ms, true, true) else {}
 
@@ -117,6 +131,9 @@ func _commit(state: Dictionary, now_ms: int, touch_active: bool, reset_backup: b
 	# newer save or copying post-load corruption over the recovery point.
 	if _read(_path) != _checkpoint:
 		return false
+	if not reset_backup and not _before_campaign.is_empty():
+		if not _replace(_path + ".before-campaign", _before_campaign):
+			return false
 	if _invalid_primary:
 		var quarantine := _path + ".damaged-" + _checkpoint.sha256_text().left(16)
 		if not _replace(quarantine, _checkpoint):
@@ -125,12 +142,13 @@ func _commit(state: Dictionary, now_ms: int, touch_active: bool, reset_backup: b
 		if not _replace(_path + ".bak", _checkpoint):
 			return false
 	if reset_backup:
-		for suffix: String in [".bak", ".before-import"]:
+		for suffix: String in [".bak", ".before-import", ".before-campaign"]:
 			if FileAccess.file_exists(_path + suffix) and DirAccess.remove_absolute(_path + suffix) != OK:
 				return false
 	if not _replace(_path, encoded):
 		return false
 	_checkpoint = encoded
+	_before_campaign = ""
 	_invalid_primary = false
 	_revision = candidate.saveRevision
 	_redeemed = state.redeemedPurchaseHashes.duplicate()
@@ -156,7 +174,7 @@ static func _decode(text: String, now_ms: int) -> Dictionary:
 		if json.parse(payload) != OK or not json.data is Dictionary:
 			return {}
 		raw = json.data
-	elif raw.get("schemaVersion") == SaveSchema.VERSION:
+	elif raw.get("schemaVersion") == 3 or raw.get("schemaVersion") == SaveSchema.VERSION:
 		return {} # Native saves always carry the digest.
 	return SaveMigration.decode(raw, now_ms)
 

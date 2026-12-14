@@ -117,9 +117,6 @@ func idle(now: int) -> bool:
 func sync(now: int, golden_in_session: int, flush_with_corny: int) -> bool:
 	var owned_before: int = _save.ownedSkins.size()
 	var changed := false
-	for world: Dictionary in _catalog.WORLDS:
-		if _save.flushCount >= world.unlockFlushCount and not _save.unlockedWorlds.has(world.id):
-			_save.unlockedWorlds.append(world.id)
 	var metrics := _tap_values()
 	var highest := 0
 	var levels := 0

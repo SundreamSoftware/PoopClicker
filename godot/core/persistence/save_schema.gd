@@ -3,7 +3,8 @@ extends RefCounted
 ## The runtime state uses the original JSON field names. Keep the two legacy
 ## schemas at the boundary, so gameplay only handles the current representation.
 
-const VERSION := 3
+const VERSION := 4
+const V4_FIELDS := ["legacyFlushCount", "campaign", "vault", "roomVariants"]
 
 static func fresh(now_ms: int) -> Dictionary:
 	var schedule: Dictionary = GameCatalog.load_data().EVENT_SCHEDULER
@@ -23,6 +24,10 @@ static func fresh(now_ms: int) -> Dictionary:
 		"purchasedRunUpgrades": {},
 		"claimedGeneratorMilestones": {},
 		"flushCount": 0,
+		"legacyFlushCount": 0,
+		"campaign": RoomCampaign.fresh(),
+		"vault": ChestInventory.fresh(),
+		"roomVariants": {},
 		"flushPower": 0.0,
 		"royalFlushLevels": {},
 		"gtp": 0,

@@ -194,11 +194,19 @@ func _event_rewards() -> void:
 		_load(save, _start)
 		_expect(_progress.spawn_event(row.id, _start), "spawn " + row.id)
 		var run: Dictionary = _state.activeEvent
+		var pickups := 0
 		match row.id:
 			"golden_poop", "golden_rain":
-				var id: String = run.targets[0].id
-				_expect(_progress.act("catch", id, _start + 1000, _prod), "catch " + row.id)
-				_expect(not _progress.act("catch", id, _start + 1000, _prod), "same target twice")
+				# At the final rain milestone, the original TS vector still
+				# determines the entire completion bonus with all modifiers.
+				pickups = 20 if row.id == "golden_rain" else 1
+				for count: int in pickups:
+					var time := _start + 1000 + count * 250
+					var id: String = run.targets[0].id
+					_expect(_progress.act("catch", id, time, _prod), "catch " + row.id)
+					_expect(not _progress.act("catch", id, time, _prod), "same target twice")
+					if row.id == "golden_rain":
+						_progress.tick(time, 250, 0, _prod)
 			"mega_clog":
 				for i: int in 120:
 					_progress.tap(_start + i * 100, _prod)
@@ -206,7 +214,7 @@ func _event_rewards() -> void:
 				_progress.tick(_start + 6600, 6600, 5, _prod)
 				_expect(is_equal_approx(run.bandScore, 1), "perfect band")
 		_progress.tick(run.endsAt, 5400, 0, _prod)
-		var expected: float = row.pp + (40 * _prod.tapPower.num() if row.id == "golden_rain" else 0)
+		var expected: float = row.pp + (pickups * 40 * _prod.tapPower.num() if row.id == "golden_rain" else 0)
 		_expect(_state.activeEvent == null and _state.eventCompletions.get(row.id, 0) == 1,
 			"completed event " + row.id)
 		_expect(_state.gtp == row.gtp and is_equal_approx(Big.of(_state.currentPP).num(), expected),
@@ -303,7 +311,7 @@ func _collections() -> void:
 	_expect(not _progress.act("world", "office_toilet", _start, _prod), "world lock")
 	_state.tapCount = 1000
 	_state.sessionTapCount = 1000
-	_state.generators = {"plunger_intern": 47}
+	_state.generators = {"plunger_intern": 47, "fiber_farmer": 1, "bathroom_bard": 1}
 	_progress.sync(_start)
 	_state.dailyChallenges = []
 	_expect(_progress.next_goals(_start)[0].kind == "milestone", "nearby generator milestone")
@@ -330,6 +338,10 @@ func _collections() -> void:
 	for row: Dictionary in _catalog.GENERATORS:
 		_state.generators[row.id] = 1000
 	_state.flushCount = 9999
+	# This fixture exercises collection metrics. Room gates have dedicated coverage.
+	for world: Dictionary in _catalog.WORLDS:
+		if world.id not in _state.unlockedWorlds:
+			_state.unlockedWorlds.append(world.id)
 	_state.tapCount = 1000000000
 	_state.lifetimePPEarned = Big.of(1e24).data()
 	_state.highestPPS = Big.of(1e18).data()
@@ -355,13 +367,16 @@ func _collections() -> void:
 
 func _inventory() -> void:
 	_load(SaveSchema.fresh(_start), _start)
-	_expect(not _progress.act("chest_buy", "0", _start, _prod), "chest funds")
-	_state.gtp = 418
-	for i: int in 6:
-		_expect(_progress.act("chest_buy", str(i), _start, _prod), "offer %d" % i)
-		if i < 3:
-			_expect(not _progress.act("chest_open", "regular", _start, _prod), "requires key")
-	_expect(_state.gtp == 0, "three tier costs")
+	_state.gtp = 345
+	for i: int in 3:
+		var tier: String = _catalog.CHEST_SHOP_OFFERS[i].tier
+		_expect(not _progress.act("chest_buy", str(i), _start, _prod), "no chest for sale " + tier)
+		_expect(not _progress.act("chest_buy", str(i + 3), _start, _prod), "no key without chest " + tier)
+		_state.inventoryChests[tier] = 1
+		_expect(not _progress.act("chest_open", tier, _start, _prod), "requires key " + tier)
+		_expect(_progress.act("chest_buy", str(i + 3), _start, _prod), "legacy key " + tier)
+		_expect(not _progress.act("chest_buy", str(i + 3), _start, _prod), "no spare key sale " + tier)
+	_expect(_state.gtp == 0, "original three key prices")
 	_progress.spawn_event("golden_poop", _start)
 	_expect(not _progress.act("chest_open", "regular", _start, _prod), "busy event")
 	_state.activeEvent = null

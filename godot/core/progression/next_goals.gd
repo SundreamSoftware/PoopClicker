@@ -4,11 +4,13 @@ extends RefCounted
 var _save: Dictionary
 var _catalog: Dictionary
 var _economy: Economy
+var _rooms: RoomCampaign
 
-func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
+func _init(state: Dictionary, catalog: Dictionary, economy: Economy, rooms: RoomCampaign) -> void:
 	_save = state
 	_catalog = catalog
 	_economy = economy
+	_rooms = rooms
 
 func _goal(kind: String, title: String, subtitle: String, ratio: float) -> Dictionary:
 	return {"kind": kind, "title": tr(title), "subtitle": subtitle, "progress": minf(1, ratio)}
@@ -49,18 +51,16 @@ func list(now: int) -> Array[Dictionary]:
 	var nearby := _nearby(balance)
 	if not nearby.is_empty():
 		goals.append(nearby)
-	var ratio := Big.of(_save.runPPEarned).div(_catalog.ECONOMY.firstFlushRequirement).num()
+	var ratio := Big.of(_save.runPPEarned).div(_economy.flush_requirement()).num()
 	if ratio > 0.35:
 		var title := "GOAL_FLUSH_READY" if ratio >= 1 else "GOAL_FLUSH"
 		var gain := Big.of(_economy.flush_preview(now).flushPowerGain).fmt()
 		goals.append(_goal("flush", title, tr("GOAL_POWER") % gain, ratio))
-	for world: Dictionary in _catalog.WORLDS:
-		if world.unlockFlushCount <= _save.flushCount or _save.unlockedWorlds.has(world.id):
-			continue
-		if _save.flushCount + 1 >= world.unlockFlushCount:
-			var subtitle := tr("GOAL_WORLD_TARGET") % [tr(world.name), world.unlockFlushCount]
-			goals.append(_goal("world", "GOAL_WORLD", subtitle, float(_save.flushCount) / world.unlockFlushCount))
-		break
+	# A Flush can only open the next destination once local repairs qualify.
+	var room := _rooms.status()
+	if room.get("repaired", false) and not room.nextUnlocked and room.nextFlush == _save.flushCount + 1:
+		var subtitle := tr("GOAL_WORLD_TARGET") % [tr(room.nextName), room.nextFlush]
+		goals.append(_goal("world", "GOAL_WORLD", subtitle, ratio))
 	if nearby.is_empty():
 		for item: Dictionary in _catalog.UPGRADES:
 			if _economy.unlocked(item.id) and _economy.level(item.id) < item.maxLevel:
@@ -70,7 +70,8 @@ func list(now: int) -> Array[Dictionary]:
 	if ratio >= 1:
 		for row: Dictionary in _catalog.FLUSH_MILESTONES:
 			if row.flushCount > _save.flushCount:
-				goals.append(_goal("flush", "GOAL_FLUSH_MILESTONE", tr(row.name), float(_save.flushCount) / row.flushCount))
+				var name := tr("MAP_coronation") if row.flushCount == 100 else tr(row.name)
+				goals.append(_goal("flush", "GOAL_FLUSH_MILESTONE", name, float(_save.flushCount) / row.flushCount))
 				break
 	goals.resize(mini(3, goals.size()))
 	return goals

@@ -1,0 +1,10 @@
+{
+  "singleDurationMs": 4000,
+  "singleAcceleration": 0.22,
+  "rainSteps": [
+    { "caught": 1, "percent": 25 },
+    { "caught": 5, "percent": 50 },
+    { "caught": 12, "percent": 75 },
+    { "caught": 20, "percent": 100 }
+  ]
+}

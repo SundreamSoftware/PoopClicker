@@ -12,6 +12,8 @@ var urgent_save := false
 var last_chest: Dictionary:
 	get:
 		return inventory.last_reward
+var rooms: RoomCampaign
+var _state: Dictionary
 var events: LiveEvents
 var inventory: ChestInventory
 var _calendar: ChallengeCalendar
@@ -23,14 +25,16 @@ var _catalog: Dictionary
 var _collection_changed := true
 
 func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
+	_state = state
 	_economy = economy
 	_catalog = catalog
 	_calendar = ChallengeCalendar.new(state, catalog, RULES.data, economy)
 	_trial = DailyTrial.new(state, catalog.DAILY_DUMP, RULES.data)
 	_collection = CollectionProgress.new(state, catalog)
-	_goals = NextGoals.new(state, catalog, economy)
 	events = LiveEvents.new(state, catalog, economy, _calendar)
 	inventory = ChestInventory.new(state, catalog, economy, events, RULES.data.chestIdle)
+	rooms = RoomCampaign.new(state, catalog, economy)
+	_goals = NextGoals.new(state, catalog, economy, rooms)
 	economy.progress.connect(progress)
 	events.resolved.connect(_resolved)
 	_collection.unlocked.connect(achievement_unlocked.emit)
@@ -38,6 +42,7 @@ func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
 func _resolved(id: String, success: bool, gtp: int, pp: Big) -> void:
 	urgent_save = true
 	_collection_changed = true
+	rooms.resolved(id, success)
 	event_resolved.emit(id, success, gtp, pp)
 
 func bootstrap(now: int, away_ms: int = 0) -> void:
@@ -54,12 +59,12 @@ func tick(now: int, dt_ms: int, cps: float, prod: Dictionary) -> void:
 	if _trial.tick(now, dt_ms):
 		urgent_save = true
 	events.tick(now, dt_ms, cps, prod)
-	if _collection_changed or _collection.idle(now):
+	if _collection_changed or _collection.idle(now) or rooms.pending:
 		sync(now)
 
 func tap(now: int, prod: Dictionary) -> void:
 	events.boss_tap(now, prod)
-	if _collection_changed or _collection.tap(now):
+	if _collection_changed or _collection.tap(now) or rooms.pending:
 		sync(now)
 
 func progress(metric: String, amount: float) -> void:
@@ -69,6 +74,8 @@ func progress(metric: String, amount: float) -> void:
 		urgent_save = true
 
 func sync(now: int) -> void:
+	if rooms.sync(now):
+		urgent_save = true
 	_collection_changed = _collection.sync(now, events.golden_in_session, _economy.flush_with_corny)
 
 func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
@@ -87,7 +94,16 @@ func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 		"dump_tap": return _trial.tap(now)
 		"dump_claim": return _trial.claim(now)
 		"dump_abandon": return _trial.abandon()
-		"catch": changed = events.catch_target(id, now, prod)
+		"catch":
+			changed = events.catch_target(id, now, prod)
+			if changed: rooms.caught()
+		"room_place": changed = rooms.place(id)
+		"room_variant": changed = RoomVariants.toggle(_state, rooms, id)
+		"vault_choose": changed = inventory.choose(id)
+		"vault_equip": changed = inventory.equip(id)
+		"vault_buy": changed = inventory.purchase(id)
+		"vault_exchange": changed = inventory.exchange(id)
+		"vault_claim": changed = inventory.claim(prod, now)
 		"chest_buy": changed = id.is_valid_int() and inventory.buy(id.to_int())
 		"chest_open": changed = inventory.open(id, now, prod)
 	if changed:

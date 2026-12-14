@@ -1,0 +1,41 @@
+{
+  "choiceCount": 3,
+  "silverInterval": 2,
+  "chapterLength": 3,
+  "regularKeyInterval": 3,
+  "silverKeyInterval": 2,
+  "goldenKeyInterval": 2,
+  "price": { "regular": 65, "silver": 160, "golden": 380 },
+  "items": {
+    "regular": [
+      "lamp_amber",
+      "fern_jade",
+      "mat_sky",
+      "vase_rose",
+      "lamp_sky",
+      "fern_rose",
+      "mat_amber",
+      "vase_jade",
+      "lamp_rose",
+      "fern_amber",
+      "mat_jade",
+      "vase_sky",
+      "lamp_jade",
+      "fern_sky",
+      "mat_rose",
+      "vase_amber"
+    ],
+    "silver": [
+      "fountain_jade",
+      "neon_rose",
+      "mirror_amber",
+      "mirror_jade",
+      "fountain_rose",
+      "neon_amber",
+      "neon_jade",
+      "mirror_rose",
+      "fountain_amber"
+    ],
+    "golden": ["sunrise", "midnight", "aurora", "sunset", "starlight", "blossom"]
+  }
+}

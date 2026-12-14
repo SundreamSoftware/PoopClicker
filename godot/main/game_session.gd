@@ -6,6 +6,8 @@ signal event_resolved(id: String, success: bool, gtp: int, pp: Big)
 signal achievement_unlocked(id: String)
 signal tapped(result: Dictionary)
 signal trial_tapped
+signal room_repaired(id: String, stars: int)
+signal room_unlocked(id: String)
 signal audio_preview
 signal completed(action: String, id: String)
 signal problem(reason: String)
@@ -57,6 +59,8 @@ func _install(data: Dictionary, count_session: bool) -> void:
 	economy = Economy.new(save, catalog)
 	progress = Progression.new(save, catalog, economy)
 	progress.event_resolved.connect(event_resolved.emit)
+	progress.rooms.repaired.connect(room_repaired.emit)
+	progress.rooms.unlocked.connect(room_unlocked.emit)
 	progress.achievement_unlocked.connect(achievement_unlocked.emit)
 	production = economy.production(now)
 	var away: int = OfflineRewards.stage(save, now, production)
@@ -139,12 +143,21 @@ func _commit(action: String, id: String) -> void:
 		completed.emit(action, id)
 	_refresh()
 
+func _offline(doubled: bool = false) -> bool:
+	if save.offlineReward == null:
+		return false
+	var amount := Big.of(save.offlineReward.earned)
+	if not OfflineRewards.claim(save, doubled):
+		return false
+	progress.rooms.offline(amount.mul(2) if doubled else amount)
+	return true
+
 func _authorized(placement: String, id: String, generation: int, request_day: String) -> bool:
 	if generation != _generation:
 		return false
 	var granted: bool
 	match placement:
-		"double_offline": granted = OfflineRewards.claim(save, true)
+		"double_offline": granted = _offline(true)
 		"daily_reroll":
 			if request_day != ChallengeCalendar.date_key(now): return false
 			granted = progress.reroll(id.to_int(), now)
@@ -185,7 +198,7 @@ func _perform(action: String, id: String, amount: int) -> bool:
 			if not economy.flush(now): return false
 			last_flush_gain = float(save.flushPower) - previous_fp
 			platform.after_flush(frenzy)
-		"offline": return OfflineRewards.claim(save)
+		"offline": return _offline()
 		"language":
 			if id not in ["en","pl"]: return false
 			save.settings.language = id
@@ -193,7 +206,7 @@ func _perform(action: String, id: String, amount: int) -> bool:
 		"setting":
 			match id:
 				"sfxVolume","musicVolume": save.settings[id] = clampi(amount,0,100)
-				"musicTrack": save.settings.musicTrack = clampi(amount,0,1)
+				"musicTrack": save.settings.musicTrack = clampi(amount, 0, 2 if "aurora" in save.vault.owned else 1)
 				"fps": save.settings.fps = 30 if amount == 30 else 60
 				"uiScale": save.settings.uiScale = clampi(amount,85,125) / 100.0
 				"reducedMotion","sfx","music","notifications","haptics","fullscreen","analytics":

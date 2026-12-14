@@ -1,0 +1,62 @@
+{
+  "home_bathroom": [
+    {"metric": "level", "target": 10, "action": "buy", "id": "plunger_intern"},
+    {"metric": "generators", "target": 3, "action": "shop"},
+    {"metric": "golden_poop", "target": 1, "action": "play"}
+  ],
+  "office_toilet": [
+    {"metric": "generators", "target": 2, "level": 10, "action": "shop"},
+    {"metric": "upgrades", "target": 3, "action": "upgrades"},
+    {"metric": "plumber_inspection", "target": 1, "action": "play"}
+  ],
+  "gas_station_restroom": [
+    {"metric": "generators", "target": 3, "level": 10, "action": "shop"},
+    {"metric": "pps", "target": 100, "action": "shop"},
+    {"metric": "rain_catch", "target": 5, "action": "play"}
+  ],
+  "stadium_loo": [
+    {"metric": "generators", "target": 4, "action": "shop"},
+    {"metric": "generators", "target": 2, "level": 25, "action": "shop"},
+    {"metric": "mega_clog", "target": 1, "action": "play"}
+  ],
+  "space_loo": [
+    {"metric": "generators", "target": 5, "action": "shop"},
+    {"metric": "idle_upgrades", "target": 5, "action": "upgrades"},
+    {"metric": "full_combo", "target": 1, "action": "play"}
+  ],
+  "quantum_bathroom": [
+    {"metric": "idle_pp", "target": 500000, "action": "shop"},
+    {"metric": "generators", "target": 3, "level": 25, "action": "shop"},
+    {"metric": "event_types", "target": 2, "action": "play"}
+  ],
+  "chrono_chamber": [
+    {"metric": "lineup", "target": 3, "action": "shop"},
+    {"metric": "placement", "target": 2, "action": "room_place"},
+    {"metric": "specified_tasks", "target": 3, "action": "world", "id": "home_bathroom"}
+  ],
+  "neon_arcade_stall": [
+    {"metric": "generators", "target": 6, "action": "shop"},
+    {"metric": "generators", "target": 1, "level": 50, "action": "shop"},
+    {"metric": "plumber_inspection", "target": 2, "action": "play"}
+  ],
+  "volcanic_spa_toilet": [
+    {"metric": "generators", "target": 1, "level": 50, "action": "shop"},
+    {"metric": "upgrades", "target": 10, "action": "upgrades"},
+    {"metric": "prior_trophies", "target": 3, "action": "world"}
+  ],
+  "cloud_restroom": [
+    {"metric": "generators", "target": 5, "level": 25, "action": "shop"},
+    {"metric": "placement", "target": 2, "action": "room_place"},
+    {"metric": "event_types", "target": 3, "action": "play"}
+  ],
+  "void_washroom": [
+    {"metric": "generators", "target": 2, "level": 50, "action": "shop"},
+    {"metric": "placement", "target": 4, "action": "room_place", "parts": true},
+    {"metric": "mega_clog", "target": 3, "action": "play"}
+  ],
+  "omni_throne": [
+    {"metric": "placement", "target": 11, "action": "room_place", "parts": true},
+    {"metric": "flush", "target": 1, "action": "flush"},
+    {"metric": "prior_trophies", "target": 11, "action": "world"}
+  ]
+}
