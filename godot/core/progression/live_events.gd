@@ -120,7 +120,7 @@ func _update_shower(run: Dictionary, now: int) -> void:
 	var targets: Array = run.targets
 	for i: int in range(targets.size() - 1, -1, -1):
 		_move(targets[i], now)
-		if targets[i].caught or targets[i].y >= _shower.despawnY:
+		if targets[i].get("caught", false) or targets[i].y >= _shower.despawnY:
 			targets.remove_at(i)
 	# Remaining targets stay catchable after the deadline until they leave.
 	if now >= run.endsAt:
@@ -152,7 +152,7 @@ func catch_target(id: String, now: int, prod: Dictionary) -> bool:
 		return false
 	for i: int in run.targets.size():
 		var target: Dictionary = run.targets[i]
-		if target.id != id or target.caught:
+		if target.id != id or target.get("caught", false):
 			continue
 		_move(target, now)
 		if run.type == "golden_rain" and target.y >= _shower.despawnY:
