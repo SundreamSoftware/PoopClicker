@@ -172,7 +172,13 @@ func fmt(digits: int = 2) -> String:
 	else:
 		var value := absf(num()) if group <= 0 else absf(m) * pow(10.0, e % 3)
 		if group <= 0 and value >= 100:
-			displayed = str(floori(value))
+			# Decimal normalization of whole numbers can reconstruct one ULP
+			# below the integer (688 -> 687.999...). Only undo it when the
+			# rounded integer has exactly the same normalized significand.
+			var whole := floori(value)
+			if value > whole and absf(m) == Big.of(whole + 1).m:
+				whole += 1
+			displayed = str(whole)
 		else:
 			var decimals := mini(digits, 2) if group <= 0 else digits
 			if value >= 10:

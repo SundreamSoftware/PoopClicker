@@ -16,6 +16,13 @@ static func run() -> Array[String]:
 	suite._compare_reference()
 	TranslationServer.set_locale("pl")
 	suite._check(Big.of(1250).fmt() == "1,25K", "Polish decimal comma")
+	for language: String in ["en", "pl"]:
+		TranslationServer.set_locale(language)
+		for i: int in 1000:
+			suite._check(Big.of(i).fmt() == str(i), "%s integer %d" % [language,i])
+		suite._check(Big.of(-688).fmt() == "-688", "negative display")
+		suite._check(Big.of(687.999999999).fmt() == "687", "keep floor below whole number")
+		suite._check(Big.of(113.9).fmt() == "113", "keep floor on fractions")
 	TranslationServer.set_locale(locale)
 	suite._regressions()
 	print("Economy: %d TypeScript vectors, %d assertions, %d failures" % [
