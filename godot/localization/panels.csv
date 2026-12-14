@@ -1,0 +1,251 @@
+keys,en,pl
+P_world_bonus,+%s production,Produkcja +%s
+P_flush_req,Requires %d Flushes,Wymagane spłukania · %d
+P_enter,Enter,Wejdź
+P_active,Active,Aktywny
+P_locked,Locked,Blokada
+P_royal_price,Requires %d FP · Costs %d GTP,Próg %d FP · Koszt %d GTP
+P_need,Requires %s,Wymaga · %s
+P_complete,Complete,Ukończono
+P_max,MAX,MAKS.
+P_on,On,Wł.
+P_off,Off,Wył.
+P_prestige,Prestige,Prestiż
+P_run,Flush,Spłucz
+P_permanent,Permanent,Stałe bonusy
+P_run_pp,Current run,Bieżąca seria
+P_resets,"Resets PP, generators and run upgrades.","Resetuje PP, generatory i ulepszenia serii."
+P_reward,Flush Power gained,Zysk mocy spłukania
+P_next_bonus,Next run,Następna seria
+P_flush_warning,"Reset PP, generators, upgrades and active boosts? Permanent rewards and GTP will stay.","Usunąć PP, generatory, ulepszenia serii i aktywne bonusy? Stałe nagrody i GTP pozostaną."
+P_confirm_flush,Confirm Flush,Potwierdź spłukanie
+P_cancel,Cancel,Anuluj
+P_milestones,Flush milestones,Progi spłukań
+P_next,Next,Dalej
+P_flush_n,Flush %d,Spłukanie %d
+P_royal,Royal Flush,Królewskie spłukanie
+P_royal_hint,Unlock after your first Flush.,Odblokujesz po pierwszym spłukaniu.
+P_fp,+%s FP,+%s FP
+P_first,First Flush today · +%s,Pierwsze spłukanie dzisiaj · +%s
+P_future,×%s global · +%s tap · +%s idle,Łącznie ×%s · Kliknięcia +%s · Produkcja pasywna +%s
+P_group_pressure,Pressure,Ciśnienie
+P_group_plumbing,Plumbing,Hydraulika
+P_group_luck,Luck,Szczęście
+P_group_combo,Combo & Frenzy,Seria i szał
+P_group_tap,Tap,Kliknięcia
+P_group_idle,Idle,Produkcja
+P_group_crit,Critical,Krytyczne
+P_eff_tap_multiplier,+{p} tap power per level,+{p} mocy kliknięcia na poziom
+P_eff_tap_power,+{p} tap power per level,+{p} mocy kliknięcia na poziom
+P_eff_idle_multiplier,+{p} idle production per level,+{p} produkcji pasywnej na poziom
+P_eff_generator_production,+{p} generator output per level,+{p} produkcji generatorów na poziom
+P_eff_global_production,+{p} all production per level,+{p} całej produkcji na poziom
+P_eff_crit_chance,+{p} critical chance per level,+{p} szansy na trafienie krytyczne na poziom
+P_eff_crit_multiplier,+{n}× critical multiplier per level,+{n}× do mnożnika trafień krytycznych na poziom
+P_eff_combo_max,+{n} max combo per level,+{n} do limitu serii na poziom
+P_eff_combo_decay,{n} combo decay per level,Zanik serii {n} na poziom
+P_eff_frenzy_threshold,{n} CPS Frenzy threshold per level,Próg szału {n} CPS na poziom
+P_eff_frenzy_duration,+{n}s Frenzy per level,+{n} s szału na poziom
+P_eff_offline_cap,+{n}h offline limit per level,+{n} godz. limitu offline na poziom
+P_eff_golden_chance,+{p} golden chance per level,+{p} szansy na złotą kupę na poziom
+P_eff_event_reward,+{p} event rewards per level,+{p} do nagród z wydarzeń na poziom
+P_eff_auto_buy_interval,{n}s Auto-Buy interval per level,Odstęp między zakupami {n} s na poziom
+P_eff_splash_power,+{p} splash every 5th tap per level,+{p} rozprysku co 5. kliknięcie na poziom
+P_eff_crit_chain,+{p} critical chain chance per level,+{p} szansy na serię trafień krytycznych na poziom
+P_eff_combo_crit,+{p} critical chance per combo per level,+{p} szansy na krytyk za punkt serii na poziom
+P_eff_tap_from_pps,+{p} of PP/s on each tap per level,+{p} z PP/s do kliknięcia na poziom
+P_eff_milestone_tap,+{p} tap per generator milestone per level,+{p} do kliknięcia za próg generatora na poziom
+P_eff_frenzy_idle,+{p} PP/s in Frenzy per level,+{p} PP/s w szale na poziom
+P_eff_best_gen_amp,+{p} to your best generator per level,+{p} dla najlepszego generatora na poziom
+P_eff_golden_frenzy,+{n}s Frenzy per Golden Poop per level,+{n} s szału za złotą kupę na poziom
+P_eff_overdrive_crit,+{n}× critical multiplier in Overdrive per level,+{n}× do krytyków w przeciążeniu na poziom
+P_eff_combo_gen,+{p} generator PP/s at combo 8+ per level,+{p} produkcji generatorów od serii 8 na poziom
+P_shop,Shop,Sklep
+P_production,Idle,Produkcja
+P_upgrades,Upgrades,Ulepszenia
+P_powerups,Boosts,Bonusy
+P_premium,Store,Pakiety
+P_quick,Quick shop,Szybkie zakupy
+P_full,Full shop,Cały sklep
+P_remove,Remove ads,Usuń reklamy
+P_unowned,Not owned,Brak
+P_no_products,No products are currently available.,Brak dostępnych produktów.
+P_restore,Restore purchases,Przywróć zakupy
+P_auto,Auto,Auto
+P_auto_buy,Auto-Buy,Automatyczne zakupy
+P_interval,Buys one item every %s s. Survives Flush.,Kupuje jeden przedmiot co %s s. Działa również po spłukaniu.
+P_auto_pack,Also in the Convenience Pack after the first Flush.,Również w pakiecie wygody po pierwszym spłukaniu.
+P_enabled,Auto-Buy enabled,Automatyczny zakup
+P_generators,Generators,Generatory
+P_strategy,Strategy,Strategia
+P_strategy_balanced,Balanced,Równowaga
+P_strategy_production,Production,Produkcja
+P_strategy_tap,Tap,Kliknięcia
+P_strategy_smart,Smart,Optymalizacja
+P_boosts,Boosts,Wzmocnienia
+P_income_boost,2× idle,Produkcja ×2
+P_info_income_boost,5 minutes,5 minut
+P_instant_pps,Instant PP,Natychmiastowe PP
+P_info_instant_pps,1 minute of idle PP,1 minuta produkcji
+P_golden_spawn,Golden shower,Deszcz złota
+P_info_golden_spawn,30 Golden Poops in 15 s,30 złotych kup w 15 s
+P_event_retry,Event retry,Kolejne wydarzenie
+P_info_event_retry,Bring the next event forward,Przyspiesz następne wydarzenie
+P_inventory,Inventory,Ekwipunek
+P_regular,Regular chest,Zwykła skrzynia
+P_silver,Silver chest,Srebrna skrzynia
+P_golden,Golden chest,Złota skrzynia
+P_open,Open,Otwórz
+P_odds,Reward chances,Szanse na nagrody
+P_pp_minutes,%d min of PP,%d min produkcji PP
+P_acquisition,Chests and keys · GTP,Skrzynie i klucze · GTP
+P_use,Use,Użyj
+P_watch,Watch ad,Reklama
+P_stock,Chests ×%d · Keys ×%d,Skrzynie ×%d · Klucze ×%d
+P_build,Build,Specjalizacja
+P_tapper,Tapper,Klikanie
+P_idler,Idler,Produkcja
+P_hybrid,Hybrid,Hybryda
+P_scores,Tap %d · Idle %d · Hybrid %d,Klikanie %d · Produkcja %d · Hybryda %d
+P_max_combo,Max %d,Maks. %d
+P_level,Lv. %d,Poz. %d
+P_milestone,Lv. %d → ×%d · %d left,Poz. %d → ×%d · brakuje %d
+P_cross,Reached with this buy,Próg po zakupie
+P_pp_req,Requires %s lifetime PP,Wymaga łącznie %s PP
+P_MILESTONE,Milestone,Próg premii
+P_RECOMMENDED,Recommended,Polecane
+P_BEST_VALUE,Best value,Najlepszy zwrot
+P_BEST_TAP,Best tap,Najlepsze kliknięcie
+P_BEST_IDLE,Best idle,Najlepsza produkcja
+P_stats,Statistics,Statystyki
+P_tapCount,Total taps,Wszystkie kliknięcia
+P_sessionTapCount,Session taps,Kliknięcia w tej sesji
+P_critCount,Critical taps,Kliknięcia krytyczne
+P_highestCPS,Peak CPS,Rekord CPS
+P_highestPPS,Peak PP/s,Rekord PP/s
+P_runPPEarned,Run PP earned,PP w tej serii
+P_lifetimePPEarned,Lifetime PP earned,Wszystkie zdobyte PP
+P_flushCount,Flushes,Spłukania
+P_flushPower,Flush Power,Moc spłukania
+P_dailyChallengesCompletedTotal,Daily challenges completed,Ukończone wyzwania dzienne
+P_bathroomBreakClaimsTotal,Bathroom breaks used,Wykorzystane przerwy
+P_goldenPoopsCaught,Golden Poops caught,Złapane złote kupy
+P_clogsCompleted,Clogs cleared,Usunięte zatory
+P_clogsFailed,Clogs failed,Nieusunięte zatory
+P_eventsCompleted,Events completed,Ukończone wydarzenia
+P_sessionsCount,Sessions,Sesje
+P_totalPlayTimeMs,Time played,Czas gry
+P_back,Back,Wróć
+P_settings,Settings,Ustawienia
+P_language,Language,Język
+P_en,English,English
+P_pl,Polski,Polski
+P_display,Display,Obraz
+P_scale,Interface,Interfejs
+P_fullscreen,Fullscreen,Pełny ekran
+P_reducedMotion,Reduced motion,Ograniczone animacje
+P_audio,Sound and feedback,Dźwięk i wibracje
+P_sfx,Sound effects,Efekty dźwiękowe
+P_music,Music,Muzyka
+P_haptics,Vibration,Wibracje
+P_notifications,Notifications,Powiadomienia
+P_privacy,Privacy choices,Prywatność
+P_save,Save data,Zapis gry
+P_sign_in,Sign in,Zaloguj się
+P_cloud_upload,Upload to cloud,Zapisz w chmurze
+P_cloud_download,Restore from cloud,Wczytaj z chmury
+P_export,Export save,Eksportuj zapis
+P_import,Import save,Importuj zapis
+P_reset,Reset progress,Wyzeruj postępy
+P_licenses,Licenses,Licencje
+P_warn_reset,"Erase PP, GTP, upgrades, achievements and all local unlocks? Settings are retained. Export a backup before resetting.","Usunąć PP, GTP, ulepszenia, osiągnięcia i całą lokalną kolekcję? Ustawienia pozostaną. Przed resetem wyeksportuj kopię zapisu."
+P_confirm_reset,Erase progress,Usuń postępy
+P_warn_cloud_upload,Replace the cloud save with your current progress? This overwrites progress uploaded from other devices.,Zastąpić zapis w chmurze bieżącym postępem? Dane z innych urządzeń zostaną nadpisane.
+P_confirm_cloud_upload,Replace cloud save,Zastąp zapis w chmurze
+P_collection,Collection,Kolekcja
+P_overview,Overview,Przegląd
+P_skins,Skins,Skórki
+P_worlds,Worlds,Światy
+P_events,Events,Wydarzenia
+P_awards,Awards,Osiągnięcia
+P_less,Hide costumes,Ukryj kostiumy
+P_costumes,Show extra costumes,Pokaż dodatkowe kostiumy
+P_starter,Starter,Początkowa
+P_daily_req,%d / %d daily challenges,Wyzwania dzienne · %d / %d
+P_equipped,Equipped,Wybrana
+P_equip,Equip,Wybierz
+P_buy,Buy,Kup
+P_rarity_common,Common,Zwykła
+P_rarity_rare,Rare,Rzadka
+P_rarity_epic,Epic,Epicka
+P_rarity_legendary,Legendary,Legendarna
+P_rarity_mythic,Mythic,Mityczna
+P_claim,Claim,Odbierz
+P_claimed,Claimed,Odebrano
+P_secret,Secret achievement,Ukryte osiągnięcie
+P_tier,Tier %d,Stopień %d
+P_cat_all,All,Wszystkie
+P_cat_tapping,Tapping,Kliknięcia
+P_cat_pp,PP,PP
+P_cat_cps,CPS,CPS
+P_cat_flush,Flush,Spłukania
+P_cat_generators,Generators,Generatory
+P_cat_golden,Golden,Złoto
+P_cat_clogs,Clogs,Zatory
+P_cat_events,Events,Wydarzenia
+P_cat_collection,Collection,Kolekcja
+P_cat_hidden,Hidden,Ukryte
+P_metric_tapCount,Perform taps,Klikaj w postać
+P_metric_lifetimePPEarned,Earn lifetime PP,Zdobywaj PP
+P_metric_highestCPS,Reach peak CPS,Zwiększ rekord CPS
+P_metric_flushCount,Perform Flushes,Wykonuj spłukania
+P_metric_goldenPoopsCaught,Catch Golden Poops,Łap złote kupy
+P_metric_clogsCompleted,Clear clogs,Usuwaj zatory
+P_metric_totalGeneratorLevels,Buy generator levels,Kupuj poziomy generatorów
+P_metric_highestGeneratorLevel,Level up a single generator,Rozwijaj jeden generator
+P_metric_ownedSkins,Own skins,Zbieraj skórki
+P_metric_unlockedWorlds,Unlock worlds,Odblokowuj światy
+P_metric_achievementsCompleted,Earn awards,Zdobywaj osiągnięcia
+P_metric_eventsCompleted,Complete events,Kończ wydarzenia
+P_metric_dailyChallengesCompleted,Complete daily challenges,Kończ dzienne wyzwania
+P_metric_highestPPS,Reach peak PP/s,Zwiększ rekord PP/s
+P_metric_collectionPercent,Complete the collection (%),Uzupełnij kolekcję (%)
+P_daily,Daily challenges,Wyzwania dzienne
+P_streak,Daily streak,Seria dni
+P_dump,Daily Dump,Daily Dump
+P_challenges,Today’s challenges,Dzisiejsze wyzwania
+P_reroll,Reroll,Zmień cel
+P_reroll_ad,Reroll with ad,Zmień za reklamę
+P_daily_chest,Daily toilet chest,Dzienna skrzynia
+P_break,Bathroom break,Przerwa na toaletę
+P_break_pp,15 min of PP,15 min produkcji
+P_break_tap_boost,2× tap · 10 min,Klik ×2 · 10 min
+P_session,Session missions,Misje sesji
+P_objectives,Next objectives,Kolejne cele
+P_weekly,Local weekly grade,Lokalna ocena tygodnia
+P_copy,Copy,Kopiuj
+P_share,Poop Clicker · Daily Dump · My local weekly grade %s · %d points · %s,Poop Clicker · Daily Dump · Moja lokalna ocena za tydzień %s · %d pkt · %s
+P_copied,Grade copied to clipboard,Skopiowano wynik
+P_copy_failed,Clipboard unavailable,Schowek niedostępny
+P_streak_day,Day %d · Streak savers ×%d,Dzień %d · Ochrona serii ×%d
+P_day,Day %d,Dzień %d
+P_charges,%d / %d charges · +1 every %s h,Ładunki %d / %d · +1 co %s godz.
+P_claim_count,%d / %d claimed,Odebrano %d / %d
+P_mission_cap,%d / %d GTP left today,Do zdobycia dzisiaj %d / %d GTP
+P_taps_50,Perform %d taps,Kliknij %d razy
+P_crits_3,Land %d critical taps,Uzyskaj %d kliknięcia krytyczne
+P_events_1,Complete %d event,Ukończ %d wydarzenie
+P_trial,%d s trial · Best %d,Próba %d s · Rekord %d
+P_last,Last %d · %s,Ostatnio %d · %s
+P_start,Start,Start
+P_played,Played,Rozegrano
+P_week,Week %s · Local score,Tydzień %s · Wynik lokalny
+P_result,%d points · %s · Top %d%%,%d pkt · %s · Top %d%%
+P_trial_hint,Play Daily Dump to earn a grade.,Zagraj w Daily Dump i zdobądź ocenę.
+P_grade_None,No medal,Brak medalu
+P_grade_Wood,Wood,Drewno
+P_grade_Bronze,Bronze,Brąz
+P_grade_Silver,Silver,Srebro
+P_grade_Gold,Gold,Złoto
+P_grade_Platinum,Platinum,Platyna
+P_grade_Diamond,Diamond,Diament

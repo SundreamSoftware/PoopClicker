@@ -1,0 +1,43 @@
+class_name GamePanels extends VBoxContainer
+## Shared by portrait navigation and the persistent desktop sidebar.
+
+signal navigate(tab: String)
+
+var game: GameSession
+var page: PanelPage
+var locale: String
+var state: Dictionary
+
+
+func setup(session: GameSession) -> void:
+	game = session
+	size_flags_vertical = SIZE_EXPAND_FILL
+	size_flags_horizontal = SIZE_EXPAND_FILL
+
+
+func open(tab: String) -> void:
+	if page:
+		remove_child(page)
+		page.queue_free()
+		page = null
+	match tab:
+		"shop", "quick", "boosts": page = ShopPage.new()
+		"daily": page = DailyPage.new()
+		"achieve", "collection": page = CollectionPage.new()
+		"flush": page = PrestigePage.new()
+		"stats", "settings": page = OptionsPage.new()
+		_: return
+	locale = TranslationServer.get_locale()
+	state = game.save
+	page.navigate.connect(navigate.emit)
+	add_child(page)
+	page.setup(game, tab)
+
+
+func refresh() -> void:
+	if not page or not is_visible_in_tree():
+		return
+	if locale != TranslationServer.get_locale() or not is_same(state, game.save):
+		open(page.tab)
+	else:
+		page.refresh()

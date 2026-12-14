@@ -1,0 +1,323 @@
+class_name ShopPage extends PanelPage
+
+const BOOSTS := ["income_boost", "instant_pps", "golden_spawn", "event_retry"]
+var area := "production"
+var expanded := ""
+var versions := 0
+var auto_button: Button
+var stock: Array[Dictionary] = []
+var groups: Dictionary[String, Button] = {}
+var counts: Dictionary[String, int] = {}
+var tab_buttons: Array[Button] = []
+var badge_map: Dictionary = {}
+var auto_id: String
+var quick := false
+var offers: Array = []
+
+
+func build() -> void:
+	stock.clear()
+	groups.clear()
+	counts.clear()
+	tab_buttons.clear()
+	auto_id = data.AUTO_BUY_SPEED_NODE_ID
+	quick = tab == "quick"
+	if quick:
+		area = "quick"
+		headline("quick")
+	elif tab == "boosts":
+		area = "powerups"
+		headline("powerups")
+	else:
+		var header := headline("shop")
+		auto_button = button(header, tr("P_auto"), _change_area.bind("production" if area == "auto" else "auto"))
+		var tabs := ["production", "upgrades", "powerups"]
+		if game.platform.billing_available():
+			tabs.append("premium")
+		segments(tabs, area, _change_area)
+	match area:
+		"production":
+			var line := HBoxContainer.new()
+			bar.add_child(line)
+			for index: int in range(data.ECONOMY.buyMultipliers.size() + 1):
+				var caption := tr("P_max") if index == data.ECONOMY.buyMultipliers.size() else "×%d" % data.ECONOMY.buyMultipliers[index]
+				var btn := button(line, caption, dispatch.bind("multiplier", "", index))
+				btn.size_flags_horizontal = SIZE_EXPAND_FILL
+				tab_buttons.append(btn)
+			for gen: Dictionary in eco.visible_generators():
+				_add_item(gen)
+		"upgrades":
+			_add_upgrades()
+		"quick":
+			for pick: Dictionary in eco.quick_picks(game.now):
+				var source: Array = data.GENERATORS if pick.kind == "generator" else data.UPGRADES
+				for item: Dictionary in source:
+					if item.id == pick.id:
+						_add_item(item)
+						break
+			button(body, tr("P_full"), switch_to.bind("shop"), &"Accent")
+		"auto": _add_auto()
+		"powerups": _add_inventory()
+		"premium":
+			entry("remove", tr("P_remove"), tr("P_active" if save.removeAds else "P_unowned"))
+			offers = game.platform.products()
+			if offers.is_empty():
+				text_line(body, tr("P_no_products"))
+			for product: Dictionary in offers:
+				entry(product.id, product.title, product.description).button(dispatch.bind("purchase", product.id), product.price)
+			button(body, tr("P_restore"), dispatch.bind("restore"))
+	versions = _fingerprint()
+	_update_badges()
+
+
+func _change_area(value: String) -> void:
+	area = value
+	clear()
+	build()
+	refresh()
+
+
+func _choose_group(id: String) -> void:
+	expanded = "" if expanded == id else id
+	clear(true)
+	build()
+	refresh()
+	scroller.ensure_control_visible.call_deferred(groups[id])
+
+
+func _add_item(item: Dictionary) -> void:
+	stock.append(item)
+	var row := entry(item.id, tr(item.name))
+	row.button(dispatch.bind("buy", item.id, 0 if area == "production" else 1))
+
+
+func _add_upgrades() -> void:
+	entry("archetype", tr("P_build"))
+	var view := eco.visible_upgrades()
+	var teaser: Dictionary = {}
+	for id: String in ["tap", "combo", "crit", "idle"]:
+		var choices: Array = view[id]
+		if choices.is_empty():
+			continue
+		var group := button(body, "", _choose_group.bind(id), &"Accent" if id == expanded else &"")
+		group.add_theme_font_size_override("font_size", 15)
+		groups[id] = group
+		var level := 0
+		var cap := 0
+		var next := ""
+		for item: Dictionary in choices:
+			level += eco.level(item.id)
+			cap += int(item.maxLevel)
+			if not next and eco.level(item.id) < item.maxLevel and eco.unlocked(item.id):
+				next = tr(item.name)
+			if item.get("requiresFlushCount", 0) > save.flushCount:
+				if teaser.is_empty() or item.requiresFlushCount < teaser.requiresFlushCount:
+					teaser = item
+		var summary := tr("P_level") % level + "/%d" % cap
+		if next:
+			summary += "  ·  " + tr("P_next") + "  " + next
+		text_line(body, summary, 14, PanelEntry.MUTED)
+		if expanded == id:
+			for item: Dictionary in choices:
+				_add_item(item)
+	if not teaser.is_empty():
+		entry("teaser", tr(teaser.name), tr("P_flush_req") % teaser.requiresFlushCount)
+
+
+func _add_auto() -> void:
+	var interval := number(eco.auto_interval() / 1000.0)
+	var row := entry("speed", tr("P_auto_buy"), tr("P_interval") % interval)
+	if not save.autoBuyUnlocked:
+		row.button(dispatch.bind("buy_auto"), "%d GTP" % data.ECONOMY.autoBuyGtpCost)
+		if game.platform.billing_available():
+			row.highlight(tr("P_auto_pack"))
+		return
+	toggle("enabled", save.autoBuyEnabled, "auto")
+	for key: String in ["generators", "upgrades"]:
+		toggle(key, save.autoBuyPreferences[key], "auto")
+	section("strategy")
+	var strategies := GridContainer.new()
+	strategies.columns = 2
+	body.add_child(strategies)
+	for strategy: String in data.AUTO_BUY_STRATEGIES:
+		var active: bool = strategy == save.autoBuyStrategy
+		var btn := button(strategies, tr("P_strategy_" + strategy), dispatch.bind("strategy", strategy), &"Accent" if active else &"")
+		btn.size_flags_horizontal = SIZE_EXPAND_FILL
+	for node: Dictionary in data.ROYAL_FLUSH_NODES:
+		if node.id == auto_id:
+			royal_entry(node)
+
+
+func _add_inventory() -> void:
+	if game.platform.rewards_available():
+		section("boosts")
+		for placement: String in BOOSTS:
+			var row := entry(placement, tr("P_" + placement), tr("P_info_" + placement))
+			row.button(dispatch.bind("boost", placement))
+	section("inventory")
+	for tier: String in data.CHEST_ASSET:
+		var row := entry(tier, tr("P_" + tier), "", data.CHEST_ASSET[tier])
+		row.button(dispatch.bind("chest_open", tier), tr("P_open"))
+		var detail := text_line(body, _odds(tier), 14, PanelEntry.MUTED)
+		detail.hide()
+		var odds := button(body, tr("P_odds"), _toggle_odds.bind(detail))
+		odds.add_theme_font_size_override("font_size", 14)
+	section("acquisition")
+	for index: int in data.CHEST_SHOP_OFFERS.size():
+		var offer: Dictionary = data.CHEST_SHOP_OFFERS[index]
+		var row := entry(str(index), tr(offer.name), tr(offer.description), offer.asset)
+		row.button(dispatch.bind("chest_buy", str(index)), "%d GTP" % offer.gtpCost)
+
+
+func _toggle_odds(label: Label) -> void:
+	label.visible = not label.visible
+
+
+func _odds(tier: String) -> String:
+	var results := PackedStringArray()
+	for option: Dictionary in game.progress.chest_odds(tier):
+		var reward := ""
+		match option.kind:
+			"gtp": reward = "%d GTP" % option.gtp
+			"pp_minutes": reward = tr("P_pp_minutes") % option.ppMinutes
+			"combo": reward = "%d GTP + " % option.gtp + tr("P_pp_minutes") % option.ppMinutes
+			"idle_boost": reward = tr("P_income_boost") + " · %d min" % option.idleBoostMinutes
+			"golden_shower": reward = tr("P_golden_spawn")
+		results.append("%s%%   %s" % [number(option.percent), reward])
+	return "\n".join(results)
+
+
+func _fingerprint() -> int:
+	# Avoid repeating the advisor's production comparisons on passive balance ticks.
+	match area:
+		"auto": return hash([save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
+		"premium": return hash([game.platform.products(), save.removeAds])
+		"production", "upgrades", "quick":
+			var unlocked := 0
+			for gen: Dictionary in data.GENERATORS:
+				unlocked += int(eco.unlocked(gen.id))
+			return hash([save.generators, save.purchasedRunUpgrades, save.flushCount, save.currentWorldId, save.royalFlushLevels, save.activeBoosts, save.buyMultiplierIndex, unlocked])
+	return 0
+
+
+func _update_badges() -> void:
+	if stock.is_empty():
+		return
+	var count := 1
+	if area == "production" and save.buyMultiplierIndex < data.ECONOMY.buyMultipliers.size():
+		count = data.ECONOMY.buyMultipliers[save.buyMultiplierIndex]
+	badge_map = eco.advice(game.now, count)
+
+
+func refresh() -> void:
+	if _fingerprint() != versions:
+		if area == "production":
+			versions = _fingerprint()
+			counts.clear()
+			_update_badges()
+		else:
+			clear(true)
+			build()
+	if auto_button:
+		auto_button.text = tr("P_auto") + (" · " + tr("P_on" if save.autoBuyEnabled else "P_off") if save.autoBuyUnlocked else "")
+	if area == "auto":
+		if save.autoBuyUnlocked:
+			entries.speed.describe(tr("P_interval") % number(eco.auto_interval() / 1000.0))
+			for node: Dictionary in data.ROYAL_FLUSH_NODES:
+				if node.id == auto_id:
+					refresh_royal(node)
+		else:
+			entries.speed.action.disabled = save.gtp < data.ECONOMY.autoBuyGtpCost
+	elif area == "powerups":
+		_update_inventory()
+	elif area == "upgrades":
+		_update_groups()
+	elif area == "production":
+		for index: int in tab_buttons.size():
+			tab_buttons[index].theme_type_variation = &"Accent" if index == save.buyMultiplierIndex else &""
+	for item: Dictionary in stock:
+		_update_item(item)
+
+
+func _update_inventory() -> void:
+	for placement: String in BOOSTS:
+		if not entries.has(placement):
+			continue
+		var btn := entries[placement].action
+		var delay := game.platform.cooldown(placement, game.now)
+		btn.text = tr("P_use" if game.platform.premium() else "P_watch") if delay <= 0 else "%ds" % ceili(delay / 1000.0)
+		btn.disabled = not game.platform.can_apply(placement, game.now)
+	for tier: String in data.CHEST_ASSET:
+		var row := entries[tier]
+		var chests: int = save.inventoryChests[tier]
+		var keys: int = save.inventoryKeys[tier]
+		row.describe(tr("P_stock") % [chests, keys])
+		row.action.disabled = chests == 0 or keys == 0 or save.activeEvent != null
+	for index: int in data.CHEST_SHOP_OFFERS.size():
+		entries[str(index)].action.disabled = save.gtp < data.CHEST_SHOP_OFFERS[index].gtpCost
+
+
+func _update_groups() -> void:
+	var prod := game.production
+	var build_info := eco.archetypes()
+	var lead := "tapper"
+	for id: String in ["idler", "hybrid"]:
+		if build_info[id] > build_info[lead]:
+			lead = id
+	entries.archetype.heading.text = tr("P_build") + " · " + tr("P_" + lead)
+	entries.archetype.describe(tr("P_scores") % [build_info.tapper, build_info.idler, build_info.hybrid])
+	var values := {"tap": prod.tapPower.fmt() + " PP", "idle": prod.pps.fmt() + " PP/s", "combo": tr("P_max_combo") % prod.comboMax, "crit": percent(prod.critChance) + " ×" + number(prod.critMultiplier)}
+	for id: String in groups:
+		groups[id].text = ("−  " if expanded == id else "+  ") + tr("P_group_" + id) + "    " + values[id]
+
+
+func _update_item(item: Dictionary) -> void:
+	var id: String = item.id
+	var row := entries[id]
+	var amount := eco.quantity(id) if area == "production" else 1
+	var level := eco.level(id)
+	var cost := eco.cost(id, amount)
+	var allowed := eco.unlocked(id)
+	var maxed: bool = item.has("maxLevel") and level >= item.maxLevel
+	var affordable := Big.of(save.currentPP).gte(cost)
+	row.action.text = tr("P_max") if maxed else (cost.fmt() if allowed else tr("P_locked"))
+	row.action.disabled = not allowed or not affordable or maxed
+	if counts.get(id) == amount:
+		return
+	counts[id] = amount
+	var tag := eco.badge(id, badge_map)
+	row.heading.text = tr(item.name) + " · " + tr("P_level") % level
+	var highlights := PackedStringArray()
+	if tag:
+		highlights.append(tr("P_" + tag))
+	if item.has("milestones"):
+		if allowed:
+			var base := eco.generator_pps(id, level, game.now)
+			var delta := eco.generator_pps(id, level + amount, game.now).sub(base)
+			row.describe("%s PP/s  ·  +%s PP/s" % [base.fmt(), delta.fmt()])
+			if area == "production" and save.buyMultiplierIndex == data.ECONOMY.buyMultipliers.size():
+				row.action.text += " ×%d" % amount
+		else:
+			row.describe(_lock(item))
+		var next := eco.milestone(id)
+		if not next.is_empty():
+			var hint := tr("P_milestone") % [next.level, next.multiplier, next.level - level]
+			if level + amount >= next.level and allowed:
+				hint += " · " + tr("P_cross")
+			highlights.append(hint)
+	else:
+		row.heading.text += "/%d" % item.maxLevel
+		row.describe(level_effect(item))
+		if not allowed and not maxed:
+			highlights.append(_lock(item))
+	row.highlight("  ·  ".join(highlights), PanelEntry.MINT if tag else PanelEntry.HONEY)
+
+
+func _lock(item: Dictionary) -> String:
+	match eco.lock_reason(item.id):
+		"flush_locked": return tr("P_flush_req") % item.get("unlockFlushCount", item.get("requiresFlushCount", 0))
+		"pp_locked": return tr("P_pp_req") % Big.of(item.unlockPP).fmt()
+		"world_locked": return tr("P_need") % find_name(data.WORLDS, item.requiresWorldId)
+		"upgrade_locked": return tr("P_need") % find_name(data.UPGRADES, item.requiresUpgradeId)
+		"achievement_locked": return tr("P_need") % find_name(data.ACHIEVEMENTS, item.requiresAchievementId)
+	return tr("P_locked")

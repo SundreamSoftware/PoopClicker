@@ -1,0 +1,175 @@
+@abstract
+class_name PanelPage extends VBoxContainer
+## A fixed control strip over one scroll surface. Binding updates never steal focus.
+
+signal navigate(tab: String)
+
+var game: GameSession
+var tab: String
+var bar := VBoxContainer.new()
+var scroller := ScrollContainer.new()
+var body := VBoxContainer.new()
+var entries: Dictionary[String, PanelEntry] = {}
+var save: Dictionary:
+	get: return game.save
+var data: Dictionary:
+	get: return game.catalog
+var eco: Economy:
+	get: return game.economy
+
+
+func setup(session: GameSession, route: String) -> void:
+	game = session
+	tab = route
+	size_flags_vertical = SIZE_EXPAND_FILL
+	add_theme_constant_override("separation", 10)
+	bar.add_theme_constant_override("separation", 7)
+	add_child(bar)
+	scroller.size_flags_vertical = SIZE_EXPAND_FILL
+	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroller.follow_focus = true
+	scroller.scroll_deadzone = 8
+	add_child(scroller)
+	body.size_flags_horizontal = SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	scroller.add_child(body)
+	build()
+	refresh()
+
+
+@abstract func build() -> void
+@abstract func refresh() -> void
+
+
+func clear(keep_position: bool = false) -> void:
+	entries.clear()
+	for container: Control in [bar, body]:
+		for child: Node in container.get_children():
+			container.remove_child(child)
+			child.queue_free()
+	if not keep_position:
+		scroller.scroll_vertical = 0
+
+
+func switch_to(route: String) -> void:
+	navigate.emit(route)
+
+
+func entry(key: String, title: String, description: String = "", icon: String = "") -> PanelEntry:
+	var art: Texture2D = GameCatalog.texture(icon) if icon else null
+	var row := PanelEntry.new(title, description, art)
+	body.add_child(row)
+	entries[key] = row
+	return row
+
+
+func text_line(parent: Control, value: String, size_px: int = 15, color: Color = PanelEntry.INK) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = SIZE_EXPAND_FILL
+	label.add_theme_font_size_override("font_size", size_px)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+	return label
+
+
+func section(key: String) -> Label:
+	return text_line(body, tr("P_" + key), 17, PanelEntry.MINT)
+
+
+func headline(key: String) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	bar.add_child(line)
+	var heading := text_line(line, tr("P_" + key), 23)
+	heading.size_flags_vertical = SIZE_SHRINK_CENTER
+	return line
+
+
+func button(parent: Control, caption: String, callback: Callable, variant: StringName = &"") -> Button:
+	var result := Button.new()
+	result.theme_type_variation = variant
+	result.text = caption
+	result.custom_minimum_size.y = 44
+	result.pressed.connect(callback)
+	parent.add_child(result)
+	return result
+
+
+func segments(options: Array, current: String, selected: Callable, parent: Control = bar) -> void:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 5)
+	parent.add_child(line)
+	for opt: String in options:
+		var btn := button(line, tr("P_" + opt), selected.bind(opt), &"Accent" if current == opt else &"")
+		btn.add_theme_font_size_override("font_size", 14)
+		btn.size_flags_horizontal = SIZE_EXPAND_FILL
+
+
+func dispatch(action: String, id: String = "", amount: int = 1) -> void:
+	if game.act(action, id, amount) and is_inside_tree():
+		refresh()
+
+
+func toggle(key: String, value: bool, action: String) -> void:
+	var row := entry(key, tr("P_" + key))
+	row.button(dispatch.bind(action, key, int(not value)), tr("P_on" if value else "P_off"), &"Accent" if value else &"")
+
+
+func find_name(items: Array, id: String) -> String:
+	for item: Dictionary in items:
+		if item.id == id:
+			return tr(item.name)
+	return id
+
+
+func world_card(world: Dictionary) -> void:
+	var owned: bool = world.id in save.unlockedWorlds
+	var active: bool = world.id == save.currentWorldId
+	var row := entry(world.id, tr(world.name), tr(world.description))
+	if owned:
+		row.highlight(tr("P_world_bonus") % percent(world.productionBonus), PanelEntry.MINT)
+	else:
+		row.highlight(tr("P_flush_req") % world.unlockFlushCount)
+	row.button(dispatch.bind("world", world.id), tr("P_active" if active else ("P_enter" if owned else "P_locked"))).disabled = not owned or active
+
+
+func percent(ratio: float) -> String:
+	return number(snappedf(ratio * 100.0, 0.01)) + "%"
+
+
+func number(value: float) -> String:
+	var s := String.num(value, 3)
+	return s.replace(".", ",") if TranslationServer.get_locale().begins_with("pl") else s
+
+
+func level_effect(item: Dictionary) -> String:
+	var raw := number(item.effectValue)
+	var pct := percent(absf(item.effectValue))
+	return tr("P_eff_" + item.effectType).format({"n": raw, "p": pct})
+
+
+func royal_entry(item: Dictionary) -> void:
+	var row := entry(item.id, tr(item.name), level_effect(item))
+	row.button(dispatch.bind("buy", item.id))
+
+
+func refresh_royal(node: Dictionary) -> void:
+	var row := entries[String(node.id)]
+	var level := eco.level(node.id)
+	var price := roundi(eco.cost(node.id).num())
+	var reason := eco.lock_reason(node.id)
+	var info := tr("P_royal_price") % [node.baseCost, price]
+	match reason:
+		"requires":
+			var missing := PackedStringArray()
+			for id: String in node.requires:
+				if eco.level(id) <= 0:
+					missing.append(find_name(data.ROYAL_FLUSH_NODES, id))
+			info += " · " + tr("P_need") % ", ".join(missing)
+		"flush_locked": info += " · " + tr("P_flush_req") % node.unlockFlushCount
+		"maxed": info = tr("P_complete")
+	row.heading.text = "%s  %d/%d" % [tr(node.name), level, node.maxLevel]
+	row.highlight(info)
+	row.action.text = tr("P_max") if level >= node.maxLevel else "%d GTP" % price
+	row.action.disabled = not eco.unlocked(node.id) or level >= node.maxLevel or save.gtp < price
