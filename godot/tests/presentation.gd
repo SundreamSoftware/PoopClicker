@@ -72,7 +72,7 @@ func _run() -> void:
 		var sample := load("res://assets/P0_audio/farts/fart_%s.mp3" % name) as AudioStreamMP3
 		_check(sample and sample.get_length() > 0.0, "MP3 "+name)
 	for frequencies: Array in GameAudio.CUES.values():
-		var cue := app.sound._samples(frequencies,false)
+		var cue := app.sound._samples(frequencies)
 		_check(cue.data.size() > 0 and cue.get_length() > 0.0,"synthesized cue")
 	_check(game.progress.spawn_event("golden_poop",game.now),"spawn")
 	game.advance(700)
@@ -83,10 +83,10 @@ func _run() -> void:
 	game.save.inventoryKeys.regular = 1
 	game.progress.inventory.rng.seed = 108
 	_check(game.act("chest_open","regular"),"open chest")
-	await _animation("chest_reward_animation/chest_animation",6)
+	await _animation("regular",0)
 	game.economy.credit(Big.of(game.catalog.ECONOMY.firstFlushRequirement))
 	_check(game.act("flush"),"flush")
-	await _animation("flush/flush_",5)
+	await _animation("flush",3)
 	_check(game.save.flushCount == 1,"prestige")
 	_check(game.act("dump_start"),"start trial for feedback")
 	game.advance(3100)
@@ -102,10 +102,18 @@ func _run() -> void:
 	print("Presentation checks: ",checks," failures: ",failures)
 	quit(0 if failures == 0 else 1)
 
-func _animation(prefix: String, count: int) -> void:
-	_check(app.dialogs.kind == "sequence",prefix)
-	for i: int in range(1,count+1):
-		await create_timer(0.20 if i == 1 else 0.5).timeout
-		var frame := GameCatalog.texture("P4_misc/%s%d.png" % [prefix,i])
-		_check(app.dialogs.art.texture == frame,"frame %s %d" % [prefix,i])
-	app.dialogs.close()
+func _animation(tier: String, level: int) -> void:
+	var dialogs := app.dialogs
+	_check(dialogs.kind == "sequence",tier)
+	var reveal := dialogs.reveal
+	if not reveal:
+		_check(false,"missing reveal: "+tier)
+		return
+	_check(reveal.level == level and not reveal.result_shown(),"tier and initial state "+tier)
+	await create_timer(0.25).timeout
+	_check(reveal.time > 0 and reveal.is_visible_in_tree(),"motion advances "+tier)
+	_key(KEY_SPACE)
+	_check(reveal.result_shown() and not reveal.summary.text.is_empty(),"skip to summary "+tier)
+	_key(KEY_ENTER)
+	_check(not dialogs.visible and dialogs.reveal == null,"dismiss "+tier)
+	await process_frame

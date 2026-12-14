@@ -41,6 +41,11 @@ static func build() -> Theme:
 			if state.contains("pressed"): paint = fill.darkened(0.12)
 			if state == "disabled": paint = Color("#192e40")
 			var style := box(paint, 12, 6)
+			if kind == &"Nav" or kind == &"Current":
+				# Reserve the 44 px hit area on the Button. At 320 logical
+				# pixels translated titles need the remaining horizontal room.
+				style.content_margin_left = 2
+				style.content_margin_right = 2
 			if state == "focus":
 				style.bg_color = Color.TRANSPARENT
 				style.set_border_width_all(2)

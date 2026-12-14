@@ -19,6 +19,15 @@ var gtp: Label
 var fp: Label
 var mult: Button
 var brand: Label
+var wallet := HFlowContainer.new()
+var header_width := 340.0:
+	set(value):
+		header_width = value
+		wallet.queue_sort()
+var values := HBoxContainer.new()
+var reserves := BoxContainer.new()
+var paper: TextureRect
+var power: TextureRect
 var number_tween: Tween
 var wide: bool = false
 
@@ -65,8 +74,16 @@ func header(parent: VBoxContainer) -> void:
 	brand = GameStyle.label(line,22,GameStyle.HONEY)
 	brand.text = "Poop Clicker"
 	brand.custom_minimum_size.x = 158
-	var values := HBoxContainer.new()
-	line.add_child(values)
+	# Flow whole currency groups so scientific notation can wrap onto two
+	# rows without pushing the multiplier, the sidebar or the tabs offscreen.
+	line.add_child(wallet)
+	wallet.size_flags_horizontal = SIZE_EXPAND_FILL
+	wallet.add_theme_constant_override("h_separation",8)
+	wallet.add_theme_constant_override("v_separation",2)
+	wallet.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	wallet.tooltip_text = "U_PARTS"
+	wallet.gui_input.connect(_wallet_input)
+	wallet.add_child(values)
 	values.size_flags_horizontal = SIZE_EXPAND_FILL
 	values.add_theme_constant_override("separation",4)
 	var coin := GameStyle.picture(values,"P1_ui/currency/icon_pp.svg")
@@ -77,17 +94,57 @@ func header(parent: VBoxContainer) -> void:
 	values.add_child(totals)
 	pp = GameStyle.label(totals,23)
 	pps = GameStyle.label(totals,14,GameStyle.MINT)
-	var paper := GameStyle.picture(values,"P4_misc/golden_toilet_paper.png")
-	paper.custom_minimum_size.x = 30
-	gtp = GameStyle.label(values,17,GameStyle.HONEY)
+	wallet.add_child(reserves)
+	reserves.size_flags_horizontal = SIZE_EXPAND_FILL
+	var gold := HBoxContainer.new()
+	gold.add_theme_constant_override("separation",4)
+	gold.size_flags_horizontal = SIZE_EXPAND_FILL
+	reserves.add_child(gold)
+	paper = GameStyle.picture(gold,"P4_misc/golden_toilet_paper.png")
+	gtp = GameStyle.label(gold,16,GameStyle.HONEY)
 	gtp.size_flags_horizontal = SIZE_EXPAND_FILL
-	var power := GameStyle.picture(values,"P1_ui/currency/icon_flush_power.svg")
-	power.custom_minimum_size.x = 26
-	fp = GameStyle.label(values,16)
+	var flush := HBoxContainer.new()
+	flush.add_theme_constant_override("separation",4)
+	flush.size_flags_horizontal = SIZE_EXPAND_FILL
+	reserves.add_child(flush)
+	power = GameStyle.picture(flush,"P1_ui/currency/icon_flush_power.svg")
+	fp = GameStyle.label(flush,16)
 	fp.size_flags_horizontal = SIZE_EXPAND_FILL
 	mult = GameStyle.button(line,"",breakdown.emit)
+	mult.custom_minimum_size = Vector2(44,44)
 	mult.add_theme_font_size_override("font_size",14)
 	mult.tooltip_text = "U_PARTS"
+	wallet.pre_sort_children.connect(_fit_wallet)
+
+func _wallet_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		wallet.accept_event()
+		breakdown.emit()
+
+func _fit_wallet() -> void:
+	# Measure against the available width, not a row already widened by its
+	# content. This lets a long number shrink again after rotating the screen.
+	var room := header_width - 8 - mult.get_combined_minimum_size().x
+	var compact := room < 420
+	var size_px := 23
+	if compact and pp.text.length() >= 11:
+		var width := pp.get_theme_font("font").get_string_size(pp.text,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x
+		size_px = clampi(floori(23.0 * (room - 40) / width),15,23)
+	if pp.get_theme_font_size("font_size") != size_px:
+		pp.add_theme_font_size_override("font_size",size_px)
+	var icon_width := 23 if compact else 30
+	if paper.custom_minimum_size.x != icon_width:
+		paper.custom_minimum_size.x = icon_width
+		power.custom_minimum_size.x = 23 if compact else 26
+	# Keep a single row while the two smaller balances fit beside PP.
+	# Otherwise the flow places them side by side below PP.
+	var gold_width := gtp.get_combined_minimum_size().x + icon_width + 4
+	var power_width := fp.get_combined_minimum_size().x + icon_width + 4
+	var together := values.get_combined_minimum_size().x + maxf(gold_width,power_width) + 8
+	var stack := compact and (together <= room or gold_width + power_width + 8 > room)
+	if reserves.vertical != stack:
+		reserves.vertical = stack
+		reserves.add_theme_constant_override("separation",0 if stack else 8)
 
 func _animate_total(_result: Dictionary) -> void:
 	if game.save.settings.reducedMotion: return
@@ -107,8 +164,8 @@ func refresh(detail: bool) -> void:
 	brand.visible = wide
 	pp.text = Big.of(save.currentPP).fmt() + " PP"
 	pps.text = game.production.pps.fmt() + " /s"
-	gtp.text = Big.of(save.gtp).fmt() + (" GTP" if wide else "")
-	fp.text = Big.of(save.flushPower).fmt() + (" FP" if wide else "")
+	gtp.text = Big.of(save.gtp).fmt() + " GTP"
+	fp.text = Big.of(save.flushPower).fmt() + " FP"
 	mult.text = "×" + Big.of(game.production.globalMultiplier).fmt()
 	if not visible: return
 	field.refresh()

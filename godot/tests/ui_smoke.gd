@@ -118,7 +118,9 @@ func _run() -> void:
 	_check(app.dialogs.double_claim.visible,"premium reward after resume")
 	await _capture("offline")
 	app.dialogs.back()
-	_check(game.save.offlineReward == null,"back claims offline")
+	_check(game.save.offlineReward != null and app.dialogs.double_claim.visible,"back preserves double choice")
+	app.dialogs._claim("offline")
+	_check(game.save.offlineReward == null,"explicit claim")
 	app.dialogs.transfer(true)
 	var exported := app.dialogs.input.text
 	app.dialogs.close()

@@ -1,7 +1,16 @@
 class_name GameDialogs
 extends ColorRect
 
+const Reveal := preload("res://motion/reward.gd")
+const SHADE := Color("#03111acd")
 signal navigate(tab: String)
+signal reward_skipped
+signal reward_closed
+var reveal: Reveal
+var _return_to_field := false
+var _transcript := ScrollContainer.new()
+var _offline_tween: Tween
+var _offline_meter := ProgressBar.new()
 var game: GameSession
 var kind := ""
 var shell := PanelContainer.new()
@@ -9,19 +18,17 @@ var stack := VBoxContainer.new()
 var title: Label
 var detail: Label
 var controls := HBoxContainer.new()
-var art: TextureRect
 var input: TextEdit
 var dump_button: Button
 var share: Button
 var double_claim: Button
-var sequence: Tween
 var pending_text := ""
 var picker: FileDialog
 
 func setup(session: GameSession) -> void:
 	game = session
 	GameStyle.full(self)
-	color = Color("#03111acd")
+	color = SHADE
 	var center := CenterContainer.new()
 	add_child(center)
 	GameStyle.full(center)
@@ -31,13 +38,24 @@ func setup(session: GameSession) -> void:
 	stack.add_theme_constant_override("separation",12)
 	title = GameStyle.label(stack,22,GameStyle.HONEY,true)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	art = GameStyle.picture(stack)
-	detail = GameStyle.label(stack,16,GameStyle.INK,true)
+	stack.add_child(_transcript)
+	_transcript.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_transcript.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_transcript.follow_focus = true
+	detail = GameStyle.label(_transcript,16,GameStyle.INK,true)
+	detail.size_flags_horizontal = SIZE_EXPAND_FILL
+	detail.minimum_size_changed.connect(_resize_text)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	input = TextEdit.new()
 	input.custom_minimum_size = Vector2(0,104)
 	input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	stack.add_child(input)
+	_offline_meter.custom_minimum_size.y = 8
+	_offline_meter.show_percentage = false
+	_offline_meter.max_value = 1.0
+	_offline_meter.step = .001
+	stack.add_child(_offline_meter)
+	_offline_meter.hide()
 	stack.add_child(controls)
 	resized.connect(_resize)
 	game.platform.cloud.downloaded.connect(confirm_import)
@@ -45,10 +63,18 @@ func setup(session: GameSession) -> void:
 
 func _resize() -> void:
 	shell.custom_minimum_size.x = clampf(size.x-24,290,410)
-	art.custom_minimum_size.y = minf(size.y*0.4,300.0)
+	_resize_text()
+
+func _resize_text() -> void:
+	var limit := maxf(76, size.y - (325 if input and input.visible else 230))
+	_transcript.custom_minimum_size.y = minf(limit, maxf(28, detail.get_combined_minimum_size().y))
 
 func _open(key: String, heading: String, body: String) -> void:
-	if sequence: sequence.kill()
+	_offline_meter.visible = key == "offline"
+	if is_instance_valid(reveal): _release_reveal()
+	color = SHADE
+	shell.show()
+	_transcript.scroll_vertical = 0
 	for item: Node in controls.get_children():
 		controls.remove_child(item)
 		item.queue_free()
@@ -57,7 +83,6 @@ func _open(key: String, heading: String, body: String) -> void:
 	if focused: focused.release_focus()
 	title.text = heading
 	detail.text = body
-	art.hide()
 	input.hide()
 	_resize()
 	show()
@@ -69,15 +94,30 @@ func _option(key: String, call: Callable, primary: bool = false) -> Button:
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return btn
 
+func _release_reveal() -> void:
+	reveal.hide()
+	reveal.queue_free()
+	reveal = null
+	reward_closed.emit()
+	shell.show()
+	color = SHADE
+
 func close() -> void:
+	if _offline_tween: _offline_tween.kill()
+	if is_instance_valid(reveal): _release_reveal()
 	kind = ""
 	input.clear()
 	pending_text = ""
 	hide()
+	if _return_to_field:
+		_return_to_field = false
+		navigate.emit("play")
 
 func refresh() -> void:
 	var reward: Variant = game.save.offlineReward
 	var run: Variant = game.save.dailyDumpState.activeRuntime
+	if kind == "abandon" and (run == null or run.phase == "finished"):
+		close()
 	if kind == "dump" and run == null: close()
 	if kind == "offline":
 		if reward == null: close()
@@ -88,6 +128,10 @@ func refresh() -> void:
 	if visible: return
 	if reward != null:
 		_open("offline","U_AWAY",tr("U_GAIN") % [Big.of(reward.earned).fmt(),int(reward.awayMs/60000.0)])
+		_offline_meter.value = 1.0 if game.save.settings.reducedMotion else 0.0
+		if not game.save.settings.reducedMotion:
+			_offline_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_offline_tween.tween_property(_offline_meter, "value", 1.0, 0.55)
 		_option("U_CLAIM",_claim.bind("offline"),true)
 		double_claim = _option("U_DOUBLE" if game.platform.premium() else "U_AD_DOUBLE",_claim.bind("double_offline"))
 		double_claim.visible = game.platform.rewards_available()
@@ -133,12 +177,24 @@ func _update_dump(run: Dictionary) -> void:
 		if tier.next != null: detail.text += "\n"+tr("U_NEXT") % tier.remaining
 
 func _leave() -> void:
+	var run: Variant = game.save.dailyDumpState.activeRuntime
+	if kind != "abandon" or run == null or run.phase == "finished":
+		refresh()
+		return
 	game.act("dump_abandon")
 	close()
 
 func back() -> void:
 	match kind:
-		"offline": _claim("offline")
+		"offline":
+			if not double_claim.visible: _claim("offline")
+			else:
+				if not detail.text.ends_with(tr("U_CHOOSE")): detail.text += "\n"+tr("U_CHOOSE")
+				controls.get_child(0).grab_focus()
+		"sequence": reveal.skip_or_finish()
+		"abandon":
+			close()
+			refresh()
 		"dump":
 			var run: Variant = game.save.dailyDumpState.activeRuntime
 			if run and run.phase == "finished": hit()
@@ -161,8 +217,10 @@ func tutorial() -> void:
 	if step.is_empty(): return
 	_open("tutorial","U_T_"+step,"U_HELP_"+step)
 	title.set_meta("step",step)
-	_option("U_GOT",_ack.bind(step),true)
-	if step == "generators": _option("U_shop",_shop)
+	if step == "generators":
+		_option("U_GO_SHOP",_shop,true)
+	else:
+		_option("U_GOT",_ack.bind(step),true)
 	_option("U_SKIP",_ack.bind("skip"))
 
 func _shop() -> void:
@@ -178,23 +236,59 @@ func factors() -> void:
 	for key: String in game.production.parts:
 		rows.append(tr("U_MULT_"+key)+"   ×"+Big.of(game.production.parts[key]).fmt())
 	rows.append(tr("U_TOTAL")+"   ×"+Big.of(game.production.globalMultiplier).fmt())
+	rows.append("")
+	for key: String in ["PP", "GTP", "FP", "CPS"]:
+		rows.append(tr("U_TERM_"+key))
 	_open("factors","U_PARTS","\n".join(rows))
 	_option("U_GOT",close,true)
 
-func animate(flush: bool, reward: String = "") -> void:
-	var path := "P4_misc/flush/flush_%d.png" if flush else "P4_misc/chest_reward_animation/chest_animation%d.png"
-	var count := 5 if flush else 6
-	_open("sequence","U_flush" if flush else "U_CHEST",reward)
-	art.show()
-	_option("U_GOT",close,true)
-	if game.save.settings.reducedMotion:
-		art.texture = GameCatalog.texture(path % count)
-		return
-	sequence = create_tween()
-	for index: int in range(1,count+1):
-		sequence.tween_callback(art.set_texture.bind(GameCatalog.texture(path % index)))
-		sequence.tween_interval(0.5)
-	if flush: sequence.tween_callback(close)
+func animate(tier: String, reward: Dictionary) -> void:
+	_open("sequence","","")
+	color = Color.TRANSPARENT
+	shell.hide()
+	_return_to_field = tier == "flush" or reward.get("goldenShower",false)
+	reveal = Reveal.new()
+	add_child(reveal)
+	reveal.finished.connect(close, CONNECT_ONE_SHOT)
+	reveal.skipped.connect(reward_skipped.emit)
+	reveal.setup(tier, reward, game.save.settings.reducedMotion)
+
+## Called before the GUI handles keys. Keep keyboard navigation inside the top
+## dialog, including when a button is disabled or replaced under the pointer.
+func handle_key(event: InputEventKey) -> bool:
+	var code := event.keycode
+	if code == KEY_ESCAPE:
+		if event.pressed and not event.echo: back()
+		return true
+	if kind == "sequence":
+		if event.pressed and not event.echo:
+			if code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]: reveal.skip_or_finish()
+			elif code == KEY_TAB and not reveal.action.disabled: reveal.action.grab_focus()
+		return true
+	if code == KEY_SPACE and kind == "dump":
+		if event.pressed and not event.echo: hit()
+		return true
+	var owner := get_viewport().gui_get_focus_owner()
+	if code == KEY_TAB or (code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN] and owner != input):
+		if event.pressed:
+			_cycle_focus(-1 if event.shift_pressed or code in [KEY_LEFT,KEY_UP] else 1)
+		return true
+	if code in [KEY_PAGEUP, KEY_PAGEDOWN] and owner != input:
+		if event.pressed:
+			_transcript.scroll_vertical += (1 if code == KEY_PAGEDOWN else -1) * int(_transcript.size.y * .85)
+		return true
+	return not is_instance_valid(owner) or not is_ancestor_of(owner)
+
+func _cycle_focus(step: int) -> void:
+	var items: Array[Control] = []
+	if input.visible: items.append(input)
+	for item: Button in controls.get_children():
+		if item.visible and not item.disabled: items.append(item)
+	if items.is_empty(): return
+	var owner := get_viewport().gui_get_focus_owner()
+	var index := items.find(owner)
+	var target := posmod(index+step,items.size()) if index >= 0 else (0 if step > 0 else items.size()-1)
+	items[target].grab_focus()
 
 func transfer(exporting: bool) -> void:
 	_open("transfer","U_EXPORT" if exporting else "U_IMPORT","U_FILES")
@@ -243,12 +337,27 @@ func _file(path: String, exporting: bool) -> void:
 	file.close()
 
 func confirm_import(text: String) -> void:
+	var state := game.store.preview_import(text,game.now)
+	if state.is_empty():
+		pending_text = ""
+		if kind == "transfer":
+			detail.text = tr("U_invalid")
+		else:
+			_open("invalid","U_IMPORT","U_invalid")
+			_option("U_GOT",close,true)
+		return
 	pending_text = text
-	_open("confirm","U_IMPORT","U_REPLACE")
+	var stamp := Time.get_datetime_string_from_unix_time(floori(state.lastSaveTimestamp/1000.0),true)
+	var lines := PackedStringArray([tr("U_SAVE_AT") % stamp, tr("U_IMPORT_COMPARE")])
+	for key: String in ["currentPP","gtp","flushPower","flushCount","tapCount"]:
+		lines.append("%s   %s → %s" % [tr("U_VALUE_"+key),Big.of(game.save[key]).fmt(),Big.of(state[key]).fmt()])
+	lines.append(tr("U_REPLACE"))
+	_open("confirm","U_IMPORT","\n".join(lines))
 	_option("U_CANCEL",close)
 	_option("U_IMPORT",_replace,true)
 
 func _replace() -> void:
+	if kind != "confirm" or pending_text.is_empty(): return
 	var value := pending_text
 	close()
 	game.import_text(value)

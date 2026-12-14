@@ -14,8 +14,8 @@ var column := VBoxContainer.new()
 var row := HBoxContainer.new()
 var nav := HBoxContainer.new()
 var sidebar := PanelContainer.new()
-var notice: Label
-var toast_animation: Tween
+var notice := NoticeFeed.new()
+var return_event: Button
 var buttons: Dictionary[String, Button] = {}
 var nav_icons: Dictionary[String, TextureRect] = {}
 var tab := "play"
@@ -48,6 +48,9 @@ func _ready() -> void:
 	sidebar.add_child(panels)
 	panels.setup(game)
 	panels.navigate.connect(navigate)
+	return_event = GameStyle.button(column,"U_READY_EVENT",navigate.bind("play"),&"Accent")
+	return_event.hide()
+	column.add_child(notice)
 	column.add_child(nav)
 	nav.add_theme_constant_override("separation",3)
 	for name_key: String in TABS:
@@ -61,16 +64,14 @@ func _ready() -> void:
 		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		btn.add_theme_constant_override("v_separation",2)
 		btn.size_flags_horizontal = SIZE_EXPAND_FILL
-		btn.clip_text = true
-		btn.custom_minimum_size.y = 56
-		buttons[name_key] = btn
+		# Let HBox distribute spare space after each translated title fits.
+		btn.custom_minimum_size = Vector2(44,56)
 	add_child(dialogs)
 	dialogs.setup(game)
 	dialogs.navigate.connect(navigate)
-	notice = GameStyle.label(self,15,GameStyle.INK,true)
-	notice.add_theme_stylebox_override("normal",GameStyle.box(Color("#06111af5"),12,12,GameStyle.MINT))
-	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notice.hide()
+	dialogs.reward_skipped.connect(sound.skip_reward)
+	dialogs.reward_closed.connect(sound.end_reward)
+	dialogs.visibility_changed.connect(_modal_changed)
 	game.problem.connect(_problem)
 	game.completed.connect(_action)
 	game.changed.connect(_refresh)
@@ -112,14 +113,11 @@ func _scale_window() -> void:
 	var window := get_window()
 	var pixels: Vector2i = window.size
 	if pixels.x <= 0 or pixels.y <= 0: return
-	var factor: float = game.save.settings.uiScale
-	var landscape := pixels.x >= pixels.y
-	var units: float = minf(pixels.y/800.0, pixels.x/1140.0) if landscape else minf(pixels.x/404.0,pixels.y/760.0)
-	var scale_by: float = minf(maxf(units,1.0)*factor,minf(pixels.x/360.0,pixels.y/580.0))
-	var logical := Vector2i((Vector2(pixels)/maxf(0.1,scale_by)).round())
+	var logical := UiScale.logical_size(pixels,game.save.settings.uiScale)
 	if window.content_scale_size != logical: window.content_scale_size = logical
 
 func _apply_settings() -> void:
+	notice.reduced = game.save.settings.reducedMotion
 	Engine.max_fps = game.save.settings.fps
 	if not OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -146,9 +144,12 @@ func _layout() -> void:
 	sidebar.custom_minimum_size.x = clampf(size.x*0.41,405,540) if wide else 0.0
 	sidebar.size_flags_horizontal = SIZE_FILL if wide else SIZE_EXPAND_FILL
 	sidebar.add_theme_stylebox_override("panel",GameStyle.box(Color("#11293b"),16,12 if wide else 6))
+	var nav_width: float = size.x - margins[0] - margins[2]
+	dashboard.header_width = nav_width
+	var font_size := 16 if wide else (12 if nav_width >= 365 else 11)
 	for key: String in buttons:
 		var btn := buttons[key]
-		btn.add_theme_font_size_override("font_size",16 if wide else 11)
+		btn.add_theme_font_size_override("font_size",font_size)
 		btn.add_theme_constant_override("icon_max_width",22 if wide else 20)
 		var icon := nav_icons[key]
 		icon.position = btn.size*0.5 - Vector2(11,11)
@@ -167,7 +168,6 @@ func _layout() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if wide: btn.add_theme_constant_override("icon_max_width",24)
 	if ready_to_play and previous != wide: navigate("shop" if wide and tab == "play" else tab)
-	_position_notice()
 
 func navigate(route: String) -> void:
 	if route not in TABS and route not in ["stats","flush","boosts","quick"]: return
@@ -184,83 +184,86 @@ func navigate(route: String) -> void:
 	next_panel = 0
 	if ready_to_play: _refresh()
 
+func _modal_changed() -> void:
+	if not is_inside_tree(): return
+	game.modal_active = dialogs.visible
+	safe.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if dialogs.visible else Control.FOCUS_BEHAVIOR_INHERITED
+	_sync_event_visibility()
+
+func _sync_event_visibility() -> void:
+	var field_ready := dashboard.is_visible_in_tree() and not dialogs.visible
+	game.progress.events.set_field_available(field_ready, game.now)
+	var active := game.save.activeEvent != null
+	return_event.visible = active and not dashboard.visible and not dialogs.visible
+	notice.block(dialogs.visible or (active and field_ready))
+
 func _refresh() -> void:
 	if not ready_to_play: return
 	var detail := game.now >= next_panel
 	if detail:
 		next_panel = game.now+250
 		panels.refresh()
-	dashboard.refresh(detail)
 	dialogs.refresh()
+	_sync_event_visibility()
+	dashboard.refresh(detail)
 	if detail and dashboard.visible and (wide or tab == "play"): dialogs.tutorial()
 
 func _action(action: String, id: String) -> void:
 	next_panel = 0
 	match action:
 		"language","setting":
+			if id in ["sfxVolume","musicVolume","musicTrack"]: return
 			_apply_settings()
 			_layout()
 		"import","export": dialogs.transfer(action == "export")
 		"reset","imported":
+			notice.clear()
 			_apply_settings()
 			navigate.call_deferred("play")
 			_toast("U_RESET" if action == "reset" else "U_IMPORTED")
-		"flush":
-			navigate.call_deferred("play")
-			dialogs.animate(true)
-		"chest_open":
-			var results := PackedStringArray()
-			var reward := game.progress.last_chest
-			if reward.gtp > 0: results.append("+%d GTP" % reward.gtp)
-			if reward.ppMinutes > 0: results.append(tr("U_MIN") % reward.ppMinutes)
-			if reward.idleBoostMinutes > 0: results.append(tr("U_IDLE"))
-			if reward.goldenShower: results.append(tr("Golden Poop Shower"))
-			dialogs.animate(false," · ".join(results))
+		"flush": dialogs.animate("flush",{"fp":game.last_flush_gain})
+		"chest_open": dialogs.animate(id, game.progress.last_chest)
+		"buy":
+			_toast(tr("U_BOUGHT_RATE") % game.last_buy_increase.fmt() if game.last_buy_increase.gt(0) else "U_BOUGHT")
 		"restored": _toast("U_SYNCHRONIZED")
-		"buy","buy_auto","buy_skin","chest_buy","purchased": _toast("U_BOUGHT")
+		"buy_auto","buy_skin","chest_buy","purchased": _toast("U_BOUGHT")
 		"achievement","streak","bathroom","daily","mission","daily_chest","dump_claim","instant_pps","income_boost": _toast("U_COLLECTED")
 		"world","equip": navigate.call_deferred("play")
 		"golden_spawn","event_retry":
 			if not wide: navigate.call_deferred("play")
 
 func _event(id: String, success: bool, gtp: int, pp: Big) -> void:
-	_toast("+%s PP  ·  +%d GTP" % [pp.fmt(),gtp] if success else "U_FAIL")
+	notice.push(dashboard.field.event_result(id,success,gtp,pp),true)
 	platform.track("event_complete" if success else "event_fail",{"event":id})
 
 func _achievement(id: String) -> void:
 	for entry: Dictionary in game.catalog.ACHIEVEMENTS:
 		if entry.id == id:
-			_toast(tr("U_UNLOCK")+" · "+tr(entry.name))
+			notice.unlock(entry.name)
 			break
 	platform.track("achievement_unlock",{"achievement":id})
 
 func _problem(reason: String) -> void:
 	_toast("U_"+reason)
 
-func _position_notice() -> void:
-	if not notice: return
-	notice.size = Vector2(minf(size.x-32,425),0)
-	notice.position = Vector2((size.x-notice.size.x)/2.0,74.0)
-
 func _toast(key: String) -> void:
-	if not notice: return
-	notice.text = key
-	notice.modulate.a = 1.0
-	notice.show()
-	_position_notice()
-	if toast_animation: toast_animation.kill()
-	toast_animation = create_tween()
-	toast_animation.tween_interval(1.45)
-	if not game.save.settings.reducedMotion: toast_animation.tween_property(notice,"modulate:a",0,0.3)
-	toast_animation.tween_callback(notice.hide)
+	notice.push(tr(key))
+
+func _input(event: InputEvent) -> void:
+	if not ready_to_play or not event is InputEventKey: return
+	if dialogs.visible:
+		if dialogs.handle_key(event): get_viewport().set_input_as_handled()
+		return
+	# Space belongs to the field even when a purchase retained keyboard focus.
+	# Consume both edges before BaseButton processes them. Enter activates focus.
+	if event.keycode == KEY_SPACE and dashboard.visible:
+		get_viewport().set_input_as_handled()
+		if event.pressed and not event.echo: game.tap()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo: return
+	if not event is InputEventKey or not event.pressed or event.echo or dialogs.visible: return
 	if event.keycode == KEY_ESCAPE: _back()
 	elif event.keycode == KEY_F11: game.act("setting","fullscreen",int(not game.save.settings.fullscreen))
-	elif dialogs.visible:
-		if event.keycode == KEY_SPACE: dialogs.hit()
-	elif event.keycode == KEY_SPACE and dashboard.visible: game.tap()
 	elif SHORTCUTS.has(event.keycode): navigate(SHORTCUTS[event.keycode])
 	else: return
 	get_viewport().set_input_as_handled()
