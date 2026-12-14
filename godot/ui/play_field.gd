@@ -2,24 +2,33 @@ class_name PlayField
 extends Control
 ## Layers mirror the P4 authored character. Input is on the stage behind catchable targets.
 var game: GameSession
+const Portrait := preload("res://ui/skin_portrait.gd")
+const Palace := preload("res://ui/palace.gd")
 var scene: TextureRect
+var palace: Palace
+var fade: Tween
+var portrait := Portrait.new()
 var character: Control
 var body: TextureRect
 var face: TextureRect
-var aura: TextureRect
 var location: Label
 var speed: Label
-var event_label: Label
-var current_material := ""
+const EventReadout := preload("res://ui/event_readout.gd")
+const BURST_MS := 150
+var event_label := EventReadout.new()
 var current_location := ""
+var location_key := ""
 var current_expression := 0
 var squish: Tween
 var floaters: Array[Label] = []
 var tweens: Array[Tween] = []
+var burst_at: Array[int] = [-BURST_MS, -BURST_MS]
+var burst_pp: Array[Big] = [Big.new(), Big.new()]
 var expressions: Array[Texture2D] = []
 var targets: Array[TextureButton] = []
 var catch_ids: Array[String] = []
 var movement: Array[Tween] = []
+var target_layout := Vector2.ZERO
 var pointer: int = 0
 var tip: Label
 
@@ -28,15 +37,13 @@ func setup(session: GameSession) -> void:
 	clip_contents = true
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	GameStyle.expand(self)
-	scene = GameStyle.picture(self)
-	scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	GameStyle.full(scene)
+	_new_room()
 	character = Control.new()
 	character.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(character)
-	aura = GameStyle.picture(character, "P0_character/poop_classic_frenzy_aura.svg")
-	body = GameStyle.picture(character)
-	face = GameStyle.picture(character)
+	character.add_child(portrait)
+	body = portrait.body
+	face = portrait.face
 	for i: int in range(1,7):
 		expressions.append(GameCatalog.texture("P4_expressions/expr_0%d.png" % i))
 	var shade := Gradient.new()
@@ -52,7 +59,7 @@ func setup(session: GameSession) -> void:
 	location = GameStyle.label(self,18)
 	speed = GameStyle.label(self,16,GameStyle.HONEY)
 	speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	event_label = GameStyle.label(self,17,GameStyle.MINT,true)
+	add_child(event_label)
 	tip = GameStyle.label(self,16,GameStyle.INK,true)
 	for label: Label in [location, speed, event_label, tip]:
 		label.clip_text = true
@@ -69,9 +76,9 @@ func setup(session: GameSession) -> void:
 		targets.append(target)
 		catch_ids.append("")
 		movement.append(null)
-	for i: int in 14:
-		var item := GameStyle.label(self,25,GameStyle.HONEY,true)
-		item.add_theme_constant_override("outline_size",7)
+	for i: int in 2:
+		var item := GameStyle.label(self,25,GameStyle.INK if i == 0 else GameStyle.HONEY,true)
+		item.add_theme_constant_override("outline_size",5)
 		item.add_theme_color_override("font_outline_color",GameStyle.DARK)
 		item.hide()
 		floaters.append(item)
@@ -87,19 +94,32 @@ func _layout() -> void:
 	character.size = base
 	character.position = (size-base)*0.5
 	character.pivot_offset = base*0.5
-	body.size = base
-	aura.size = base*1.22
-	aura.position = -base*0.11
-	face.size = base*Vector2(0.78,0.52)
-	face.position = base*Vector2(0.11,0.26)
+	portrait.size = base
 	location.position = Vector2(14,11)
 	location.size = Vector2(maxf(0,size.x-137),32)
 	speed.position = Vector2(size.x-137,11)
 	speed.size = Vector2(123,32)
 	event_label.position = Vector2(4,44)
-	event_label.size = Vector2(maxf(0,size.x-8),26)
+	event_label.size = Vector2(maxf(0,size.x-8),40)
 	tip.position = Vector2(6,size.y-44)
 	tip.size = Vector2(maxf(0,size.x-12),28)
+	_fit_text(tip, 16)
+	_fit_text(location, 18)
+	_fit_text(event_label, 17)
+	for item: Label in floaters:
+		item.hide()
+	if game and game.save.activeEvent:
+		_show_event(game.save.activeEvent)
+
+func _fit_text(label: Label, normal_size: int) -> void:
+	if label.text.is_empty() or label.size.x < 1:
+		return
+	var font := label.get_theme_font("font")
+	var px := normal_size
+	while px > 12 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > label.size.x - 4.0:
+		px -= 1
+	if label.get_theme_font_size("font_size") != px:
+		label.add_theme_font_size_override("font_size",px)
 
 func _gui_input(event: InputEvent) -> void:
 	# Each finger produces a touch. The first can also generate a synthetic mouse click.
@@ -118,39 +138,87 @@ func _bounce(result: Dictionary) -> void:
 	character.scale = Vector2(1.075,0.90)
 	squish = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	squish.tween_property(character,"scale",Vector2.ONE,0.21)
-	var item := floaters[pointer]
-	if tweens[pointer]: tweens[pointer].kill()
-	var color: Color = GameStyle.HONEY if result.crit else GameStyle.INK
-	item.add_theme_color_override("font_color",color)
-	item.text = "+" + result.gained.fmt() + ("!" if result.crit else "")
-	item.modulate.a = 1.0
+	_show_gain(result.gained, result.crit)
+
+func _show_gain(gain: Big, critical: bool) -> void:
+	# Aggregate the display only. Critical and normal hits own distinct lanes.
+	var lane := int(critical)
+	var item := floaters[lane]
+	var clock := Time.get_ticks_msec()
+	var fresh := not item.visible or clock - burst_at[lane] >= BURST_MS
+	if fresh:
+		burst_at[lane] = clock
+		burst_pp[lane] = gain
+		pointer += 1
+	else:
+		burst_pp[lane] = burst_pp[lane].add(gain)
+	item.text = "+" + burst_pp[lane].fmt() + ("!" if critical else "")
+	var max_width := size.x * 0.45
+	var top := 83.0 if game.save.activeEvent else 44.0
+	var bottom := character.position.y + character.size.y * 0.25 - 6.0
+	var px := clampi(floori((bottom - top) / 1.5), 14, 25)
+	var measured := item.get_theme_font("font").get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+	if measured.x > max_width:
+		px = maxi(10, floori(px * max_width / measured.x))
+	item.add_theme_font_size_override("font_size",px)
 	item.show()
 	item.reset_size()
-	item.position = Vector2(size.x*randf_range(0.33,0.67)-item.size.x/2.0,size.y*0.34)
+	item.position.x = size.x * (0.25 + 0.50 * lane) - item.size.x * 0.5
+	if not fresh:
+		return
+	if tweens[lane]: tweens[lane].kill()
+	item.modulate.a = 1.0
+	item.position.y = maxf(top, minf(size.y * 0.30, bottom - item.size.y))
 	var tween := create_tween().set_parallel()
-	tween.tween_property(item,"position:y",item.position.y-76.0,0.65)
+	tween.tween_property(item,"position:y",maxf(top,item.position.y-44.0),0.65)
 	tween.tween_property(item,"modulate:a",0.0,0.38).set_delay(0.27)
 	tween.chain().tween_callback(item.hide)
-	tweens[pointer] = tween
-	pointer = (pointer + 1) % floaters.size()
+	tweens[lane] = tween
 
 func _catch(index: int) -> void:
 	if not catch_ids[index].is_empty():
 		game.act("catch",catch_ids[index])
 
+func _new_room() -> void:
+	scene = GameStyle.picture(self)
+	scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	GameStyle.full(scene)
+	palace = Palace.new()
+	scene.add_child(palace)
+	GameStyle.full(palace)
+
+func _room(world: String, reduced: bool) -> void:
+	if fade and fade.is_valid():
+		fade.custom_step(1.0)
+	if scene.texture and not reduced:
+		var previous := scene
+		_new_room()
+		move_child(scene,previous.get_index()+1)
+		scene.modulate.a = 0.
+		fade = create_tween().set_trans(Tween.TRANS_SINE)
+		fade.tween_property(scene,"modulate:a",1.,.34)
+		fade.tween_callback(previous.queue_free)
+	scene.texture = GameCatalog.texture(game.catalog.BACKDROPS[world])
+	palace.dress(scene,world)
+
 func refresh() -> void:
 	var save := game.save
+	if save.settings.reducedMotion:
+		if fade and fade.is_valid(): fade.custom_step(1.0)
+		if squish and squish.is_valid(): squish.custom_step(1.0)
 	if current_location != save.currentWorldId:
 		current_location = save.currentWorldId
-		scene.texture = GameCatalog.texture(game.catalog.BACKDROPS[current_location])
+		_room(current_location,save.settings.reducedMotion)
 		for world: Dictionary in game.catalog.WORLDS:
 			if world.id == current_location:
-				location.text = world.name
+				location_key = world.name
 				break
-	var material := GameCatalog.material(save.equippedSkinId)
-	if current_material != material:
-		current_material = material
-		body.texture = GameCatalog.texture("P4_skins/%s.png" % material)
+	var title := tr(location_key)
+	if title != location.text:
+		location.text = title
+		_fit_text(location, 18)
+	if portrait.current_id != save.equippedSkinId:
+		portrait.dress(save.equippedSkinId)
 	var cps := game.economy.instant_cps
 	var level: int = 1 if cps < 2 else 2 if cps < 6 else 3 if cps < 10 else 4 if cps < 13 else 5 if cps <= 16 else 6
 	var band: String = game.economy.tap_state
@@ -159,43 +227,72 @@ func refresh() -> void:
 	if current_expression != level:
 		current_expression = level
 		face.texture = expressions[level-1]
-		aura.texture = GameCatalog.texture("P0_character/poop_classic_%s_aura.svg" % ("overdrive" if level == 6 else "frenzy"))
-	aura.visible = level >= 4 and not save.settings.reducedMotion
+	portrait.animate(level,save.settings.reducedMotion)
 	speed.text = "CPS " + Big.of(game.economy.rolling_cps).fmt(1)
-	tip.text = tr("U_TAP") % game.production.tapPower.fmt()
+	var info := tr("U_TAP") % game.production.tapPower.fmt()
 	if game.economy.combo >= 2.0:
-		tip.text += "    ·    " + tr("U_COMBO") % int(game.economy.combo)
+		info += " · " + tr("U_COMBO") % int(game.economy.combo)
 	if game.economy.frenzy_until > game.now:
-		tip.text += "    ·    " + tr("U_FRENZY")
+		info += " · " + tr("U_FRENZY")
+	if info != tip.text:
+		tip.text = info
+		_fit_text(tip, 16)
 	_show_event(save.activeEvent if save.activeEvent else {})
 
+func event_result(id: String, success: bool, gtp: int, pp: Big) -> String:
+	return event_label.result(id, game.progress.events.last_result, success, gtp, pp)
+
+func _target_rect(i: int, point: Dictionary, rain: bool) -> Rect2:
+	# One full-height track on the right, two half-height tracks on the left.
+	# Map the same simulated fall into each track without altering its lifetime.
+	var right: bool = i == 1 if rain else point.originX >= 50.0
+	var top := 72.0
+	var height := maxf(0.0, tip.position.y - top)
+	if rain and not right:
+		height = maxf(0.0, (height - 6.0) * 0.5)
+		if i == 2: top += height + 6.0
+	var margin := minf(size.x * 0.32, character.position.x + character.size.x * 0.09)
+	var diameter := minf(minf(margin - 6.0, height), game.catalog.GOLDEN_SHOWER.targetSizePx)
+	diameter = maxf(0, diameter)
+	var x := 3.0 + maxf(0, margin - diameter - 6.0) * clampf(point.x * 0.01, 0, 1)
+	var descent := clampf(inverse_lerp(point.originY,game.catalog.GOLDEN_SHOWER.despawnY,point.y),0,1)
+	var y := top + descent * (height - diameter)
+	return Rect2(size.x - x - diameter if right else x, y, diameter, diameter)
+
 func _show_event(run: Dictionary) -> void:
-	event_label.text = ""
-	var live: Array = run.get("targets",[])
-	if not run.is_empty():
-		var seconds: int = maxi(0, ceili((run.endsAt-game.now)/1000.0))
-		match run.type:
-			"golden_rain": event_label.text = tr("U_RAIN") % [run.caughtCount,seconds]
-			"golden_poop": event_label.text = tr("U_GOLD") % seconds
-			"mega_clog": event_label.text = tr("U_CLOG") % [run.phase,run.taps,run.tapTarget,seconds]
-			"plumber_inspection": event_label.text = tr("U_BAND") % [roundi(run.bandScore*100),seconds]
+	var previous := event_label.text
+	event_label.update_event(run, game.now, game.economy.rolling_cps)
+	if previous != event_label.text:
+		_fit_text(event_label, 17)
+	var live: Array = run.get("targets", [])
+	# Keep survivors in their assigned slots even when the first target is
+	# caught and the simulation compacts the array.
 	for i: int in targets.size():
-		var target := targets[i]
-		target.visible = i < live.size()
-		if not target.visible:
+		var found := false
+		for point: Dictionary in live:
+			if point.id == catch_ids[i]:
+				found = true
+				break
+		if not found:
+			targets[i].hide()
 			catch_ids[i] = ""
-			continue
-		var point: Dictionary = live[i]
-		var fresh: bool = catch_ids[i] != point.id
+	for point: Dictionary in live:
+		var i := catch_ids.find(point.id)
+		var fresh := i < 0
+		if fresh: i = catch_ids.find("")
+		if i < 0: break
+		var target := targets[i]
 		if fresh:
 			catch_ids[i] = point.id
-			var frame: int = clampi(point.get("frame",1),1,6)
+			var frame := clampi(point.get("frame",1),1,6)
 			target.texture_normal = GameCatalog.texture("P4_misc/golden_poop_shower/_display/golden_poop_0%d.png" % frame)
-		target.size = Vector2.ONE * clampf(minf(size.x,size.y)*0.22,72,112)
-		var destination := (size-target.size)*Vector2(point.x,point.y)*0.01
+			target.show()
+		var rect := _target_rect(i,point,run.type == "golden_rain")
+		target.size = rect.size
 		if movement[i]: movement[i].kill()
-		if fresh or game.save.settings.reducedMotion:
-			target.position = destination
+		if fresh or game.save.settings.reducedMotion or target_layout != size:
+			target.position = rect.position
 		else:
 			movement[i] = create_tween()
-			movement[i].tween_property(target,"position",destination,0.10)
+			movement[i].tween_property(target,"position",rect.position,0.10)
+	target_layout = size
