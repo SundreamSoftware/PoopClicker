@@ -26,6 +26,7 @@ var next_panel := 0
 var storage_path := "user://poop-clicker.json"
 var clock := Timer.new()
 var ready_to_play := false
+var _own_close := false
 
 func _ready() -> void:
 	theme = GameStyle.build()
@@ -89,6 +90,9 @@ func _ready() -> void:
 	clock.start()
 	last_tick = Time.get_ticks_msec()
 	last_wall = _utc()
+	# Only the running game owns window close. Embedded test scenes keep their host's policy.
+	_own_close = get_tree().current_scene == self and get_tree().auto_accept_quit and AudioServer.get_driver_name() != "Dummy"
+	if _own_close: get_tree().auto_accept_quit = false
 	ready_to_play = true
 	_refresh()
 	if game.store.recovered: _problem("recovered")
@@ -271,14 +275,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _back() -> void:
 	if dialogs.visible: dialogs.back()
 	elif tab != "play": navigate("play")
-	elif OS.has_feature("android"):
-		game.suspend()
-		get_tree().quit()
+	elif OS.has_feature("android"): _close_app()
+
+func _close_app() -> void:
+	if not ready_to_play: return
+	ready_to_play = false
+	clock.stop()
+	game.suspend()
+	await sound.shutdown()
+	get_tree().quit()
 
 func _notification(what: int) -> void:
 	if not ready_to_play: return
 	match what:
-		NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST:
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			if _own_close: _close_app()
+			else: game.suspend()
+		NOTIFICATION_APPLICATION_PAUSED:
 			clock.stop()
 			sound.suspend(true)
 			game.suspend()
@@ -295,4 +308,5 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_IN: Engine.max_fps = game.save.settings.fps
 
 func _exit_tree() -> void:
+	if _own_close: get_tree().auto_accept_quit = true
 	if ready_to_play and not game.paused: game.suspend()

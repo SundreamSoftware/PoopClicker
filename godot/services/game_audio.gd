@@ -249,3 +249,12 @@ func suspend(paused: bool) -> void:
 	for player: AudioStreamPlayer in stems:
 		if player.playing: player.stream_paused = paused
 	if paused and _cue_player: _stop_effects()
+
+func shutdown() -> void:
+	if not _cue_player: return
+	_suspended = true
+	_music_level = 0
+	_stop_effects()
+	_mix_music()
+	# The mixer releases stopped playbacks asynchronously, including Vorbis decoders.
+	await get_tree().create_timer(0.12, true, false, true).timeout
