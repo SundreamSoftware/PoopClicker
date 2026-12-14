@@ -15,7 +15,7 @@ if adb devices | grep -q "^$ANDROID_SERIAL"; then
     exit 1
 fi
 echo no | avdmanager create avd --name clicker --package 'system-images;android-35;default;x86_64' --device pixel_5
-"$ANDROID_HOME/emulator/emulator" -avd clicker -port 5554 -accel on -gpu swiftshader_indirect \
+"$ANDROID_HOME/emulator/emulator" -avd clicker -port 5554 -accel on -gpu swiftshader \
     -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics > "$out/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
@@ -30,6 +30,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell wm size 808x1680
 adb install -t "$apk"
+adb logcat -c
 launch_game() {
     adb shell am start -W -n "$package/com.godot.game.GodotAppLauncher"
     sleep 7
