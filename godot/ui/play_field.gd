@@ -143,7 +143,7 @@ func refresh() -> void:
 	if current_material != material:
 		current_material = material
 		body.texture = GameCatalog.texture("P4_skins/%s.png" % material)
-	var cps := game.economy.rolling_cps
+	var cps := game.economy.instant_cps
 	var level: int = 1 if cps < 2 else 2 if cps < 6 else 3 if cps < 10 else 4 if cps < 13 else 5 if cps <= 16 else 6
 	var band: String = game.economy.tap_state
 	level = maxi(level, {"active":2,"fast":3,"frenzy":4,"overdrive":6}.get(band,1))
@@ -153,7 +153,7 @@ func refresh() -> void:
 		face.texture = expressions[level-1]
 		aura.texture = GameCatalog.texture("P0_character/poop_classic_%s_aura.svg" % ("overdrive" if level == 6 else "frenzy"))
 	aura.visible = level >= 4 and not save.settings.reducedMotion
-	speed.text = "CPS %.1f" % cps
+	speed.text = "CPS " + Big.of(game.economy.rolling_cps).fmt(1)
 	tip.text = tr("U_TAP") % game.production.tapPower.fmt()
 	if game.economy.combo >= 2.0:
 		tip.text += "    ·    " + tr("U_COMBO") % int(game.economy.combo)
@@ -165,7 +165,7 @@ func _show_event(run: Dictionary) -> void:
 	event_label.text = ""
 	var live: Array = run.get("targets",[])
 	if not run.is_empty():
-		var seconds: int = ceili((run.endsAt-game.now)/1000.0)
+		var seconds: int = maxi(0, ceili((run.endsAt-game.now)/1000.0))
 		match run.type:
 			"golden_rain": event_label.text = tr("U_RAIN") % [run.caughtCount,seconds]
 			"golden_poop": event_label.text = tr("U_GOLD") % seconds

@@ -1,0 +1,84 @@
+keys,en,pl
+U_play,Play,Graj
+U_shop,Shop,Sklep
+U_daily,Missions,Misje
+U_achieve,Awards,Nagrody
+U_collection,Collection,Kolekcja
+U_settings,Settings,Opcje
+U_quick,Quick shop,Na skróty
+U_boosts,Boosts,Premie
+U_flush,Flush,Spłucz
+U_STATS,Statistics,Statystyki
+U_PARTS,Production multiplier,Mnożnik produkcji
+U_MULT_flush,Flush Power,Moc spłukania
+U_MULT_world,World,Świat
+U_MULT_permanent,Milestones,Kamienie milowe
+U_MULT_paid,Legacy pack,Poprzedni pakiet
+U_MULT_royal,Royal and permanent perks,Królewskie i stałe premie
+U_MULT_boost,Active bonuses,Aktywne premie
+U_TOTAL,Total,Łącznie
+U_STREAK,Claim streak,Odbierz serię
+U_TAP,+%s PP per tap,+%s PP za klik
+U_COMBO,Combo %d,Seria %d
+U_FRENZY,Frenzy,Szał
+U_RAIN,Golden rain  %d/30    ·    %ds,Złoty deszcz  %d/30    ·    %ds
+U_GOLD,Catch the gold!    ·    %ds,Złap złoto!    ·    %ds
+U_CLOG,Clog %d    ·    %d/%d    ·    %ds,Zator %d    ·    %d/%d    ·    %ds
+U_BAND,Keep 4–6 CPS    ·    %d%%    ·    %ds,Utrzymaj 4–6 CPS    ·    %d%%    ·    %ds
+U_AWAY,Welcome back,Witaj ponownie
+U_GAIN,You earned %s PP during %d min away.,Podczas nieobecności zdobyto %s PP w %d min.
+U_CLAIM,Claim,Odbierz
+U_DOUBLE,Double ×2,Podwój ×2
+U_AD_DOUBLE,Ad ×2,Reklama ×2
+U_DUMP,Daily Dump,Codzienny zrzut
+U_HIT,Tap!,Klikaj!
+U_LEAVE,Leave,Wyjdź
+U_COUNT,Starting in %d…,Start za %d…
+U_SCORE,%d points · %s · +%d GTP,%d pkt · %s · +%d GTP
+U_DUMP_SCORE,%ds · %d points\n%d taps · Combo %d · %d CPS,%ds · %d pkt\n%d klików · Seria %d · %d CPS
+U_ABORT,Abandon today's attempt? You won't receive a reward.,Przerwać dzisiejszą próbę? Nagroda przepadnie.
+U_none,No medal,Bez medalu
+U_bronze,Bronze,Brąz
+U_silver,Silver,Srebro
+U_gold,Gold,Złoto
+U_diamond,Diamond,Diament
+U_T_core,Poop Clicker,Poop Clicker
+U_HELP_core,Tap the poop for PP. Fast taps build a combo. Buy generators to earn PP while away.,Klikaj kupę i zdobywaj PP. Szybkie kliknięcia tworzą serię. Kup generatory i zarabiaj także poza grą.
+U_T_generators,Your first generator,Pierwszy generator
+U_HELP_generators,Buy a Plunger Intern in the shop to produce PP automatically.,Kup w sklepie stażystę z przepychaczką. Zacznie automatycznie produkować PP.
+U_T_flush,Ready to Flush,Czas na spłukanie
+U_HELP_flush,Convert this run into permanent Flush Power. Review your gains before confirming.,Zamień postęp tej rundy na stałą moc spłukania. Przed potwierdzeniem sprawdź zyski.
+U_T_daily,Daily rewards,Nagrody dzienne
+U_HELP_daily,Finish challenges and try the 60-second Daily Dump in Missions.,Wykonuj zadania i zagraj w 60-sekundowy Codzienny zrzut w zakładce Misje.
+U_T_collection,Your collection,Twoja kolekcja
+U_HELP_collection,Equip unlocked skins and visit new worlds from Collection.,Wybieraj odblokowane skórki i odwiedzaj nowe światy w zakładce Kolekcja.
+U_SKIP,Skip tutorial,Pomiń samouczek
+U_GOT,OK,OK
+U_CANCEL,Cancel,Anuluj
+U_CHEST,Chest reward,Nagroda ze skrzyni
+U_EXPORT,Export save,Eksport zapisu
+U_IMPORT,Import,Wczytaj
+U_FILES,Use a JSON file or the clipboard.,Użyj pliku JSON lub schowka.
+U_FILE,File,Plik
+U_COPY,Copy,Kopiuj
+U_COPIED,Copied to clipboard.,Skopiowano do schowka.
+U_SAVED,Progress saved.,Zapisano postęp.
+U_REPLACE,Replace local progress with this save?,Zastąpić bieżący postęp tym zapisem?
+U_save_error,Could not save. Check free space and other running instances.,Błąd zapisu. Sprawdź wolne miejsce i zamknij pozostałe instancje.
+U_invalid,Invalid or unsupported save.,Uszkodzony lub nieobsługiwany zapis.
+U_recovered,Last valid backup restored.,Przywrócono ostatnią poprawną kopię.
+U_pending,Purchase pending,Oczekiwanie na zakup
+U_unavailable,Action unavailable,Akcja niedostępna
+U_cancelled,Cancelled,Anulowano
+U_FAIL,Event ended,Wydarzenie zakończone
+U_BOUGHT,Purchase complete,Zakup zakończony
+U_COLLECTED,Reward collected,Odebrano nagrodę
+U_UNLOCK,Achievement unlocked,Odblokowano osiągnięcie
+U_RESET,Progress reset,Zresetowano postęp
+U_IMPORTED,Save imported,Wczytano zapis
+U_EXIT,Quit the game?,Zamknąć grę?
+U_IDLE,Double idle production for 5 min,Podwójna produkcja przez 5 min
+U_MIN,%d min of production,%d min produkcji
+U_NEXT,Next medal in %d points,Do kolejnego medalu brakuje %d pkt
+U_PEAK,Peak combo %d,Najlepsza seria %d
+U_SHARE,Copy score,Kopiuj wynik
