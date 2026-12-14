@@ -4,6 +4,7 @@
     {
       "now": 1767268800000,
       "pps": 0,
+      "profile": {},
       "tasks": [
         [
           "tap_pp",
@@ -27,29 +28,41 @@
     {
       "now": 1767268800000,
       "pps": 20,
+      "profile": {
+        "flushCount": 6,
+        "highestCPS": 8.5,
+        "generators": {
+          "plunger_intern": 140
+        },
+        "purchasedRunUpgrades": {
+          "lucky_seat": 10,
+          "rhythm_plumbing": 5
+        }
+      },
       "tasks": [
         [
-          "frenzy_once",
-          1
-        ],
-        [
-          "idle_pp",
+          "tap_pp",
           1800
         ],
         [
-          "clog_n",
+          "gen_level",
+          16
+        ],
+        [
+          "frenzy_complete",
           1
         ]
       ],
       "rerolled": [
-        "tap_pp",
-        "buy_upgrades",
-        "events_n"
+        "frenzy_once",
+        "spend_pp",
+        "flush_once"
       ]
     },
     {
       "now": 1767268800000,
       "pps": 1000000000000000,
+      "profile": {},
       "tasks": [
         [
           "crit_n",
@@ -73,6 +86,7 @@
     {
       "now": 1767268800000,
       "pps": 1e+24,
+      "profile": {},
       "tasks": [
         [
           "cps_reach",
@@ -96,6 +110,7 @@
     {
       "now": 1786190400000,
       "pps": 0,
+      "profile": {},
       "tasks": [
         [
           "tap_pp",
@@ -119,29 +134,41 @@
     {
       "now": 1786190400000,
       "pps": 20,
+      "profile": {
+        "flushCount": 6,
+        "highestCPS": 8.5,
+        "generators": {
+          "plunger_intern": 140
+        },
+        "purchasedRunUpgrades": {
+          "lucky_seat": 10,
+          "rhythm_plumbing": 5
+        }
+      },
       "tasks": [
         [
           "tap_n",
-          200
+          560
         ],
         [
-          "spend_pp",
-          2400
+          "buy_gens",
+          16
         ],
         [
-          "flush_once",
+          "clog_n",
           1
         ]
       ],
       "rerolled": [
         "crit_n",
-        "idle_pp",
-        "events_n"
+        "buy_upgrades",
+        "golden_n"
       ]
     },
     {
       "now": 1786190400000,
       "pps": 1000000000000000,
+      "profile": {},
       "tasks": [
         [
           "combo_reach",
@@ -165,6 +192,7 @@
     {
       "now": 1786190400000,
       "pps": 1e+24,
+      "profile": {},
       "tasks": [
         [
           "tap_n",
@@ -188,6 +216,7 @@
     {
       "now": 1797249600000,
       "pps": 0,
+      "profile": {},
       "tasks": [
         [
           "combo_reach",
@@ -211,14 +240,25 @@
     {
       "now": 1797249600000,
       "pps": 20,
+      "profile": {
+        "flushCount": 6,
+        "highestCPS": 8.5,
+        "generators": {
+          "plunger_intern": 140
+        },
+        "purchasedRunUpgrades": {
+          "lucky_seat": 10,
+          "rhythm_plumbing": 5
+        }
+      },
       "tasks": [
         [
-          "crit_n",
-          10
+          "frenzy_once",
+          1
         ],
         [
-          "gen_level",
-          10
+          "buy_gens",
+          16
         ],
         [
           "golden_n",
@@ -226,14 +266,15 @@
         ]
       ],
       "rerolled": [
-        "tap_n",
-        "spend_pp",
+        "combo_reach",
+        "buy_upgrades",
         "clog_n"
       ]
     },
     {
       "now": 1797249600000,
       "pps": 1000000000000000,
+      "profile": {},
       "tasks": [
         [
           "crit_n",
@@ -257,6 +298,7 @@
     {
       "now": 1797249600000,
       "pps": 1e+24,
+      "profile": {},
       "tasks": [
         [
           "cps_reach",
@@ -280,6 +322,7 @@
     {
       "now": 1798804800000,
       "pps": 0,
+      "profile": {},
       "tasks": [
         [
           "frenzy_once",
@@ -303,29 +346,41 @@
     {
       "now": 1798804800000,
       "pps": 20,
+      "profile": {
+        "flushCount": 6,
+        "highestCPS": 8.5,
+        "generators": {
+          "plunger_intern": 140
+        },
+        "purchasedRunUpgrades": {
+          "lucky_seat": 10,
+          "rhythm_plumbing": 5
+        }
+      },
       "tasks": [
         [
-          "crit_n",
-          10
+          "combo_reach",
+          16
         ],
         [
           "gen_level",
-          10
+          16
         ],
         [
-          "clog_n",
-          1
+          "events_n",
+          2
         ]
       ],
       "rerolled": [
-        "cps_reach",
+        "frenzy_once",
         "spend_pp",
-        "events_n"
+        "clog_n"
       ]
     },
     {
       "now": 1798804800000,
       "pps": 1000000000000000,
+      "profile": {},
       "tasks": [
         [
           "combo_reach",
@@ -349,6 +404,7 @@
     {
       "now": 1798804800000,
       "pps": 1e+24,
+      "profile": {},
       "tasks": [
         [
           "tap_pp",
@@ -372,6 +428,7 @@
     {
       "now": 1799064000000,
       "pps": 0,
+      "profile": {},
       "tasks": [
         [
           "cps_reach",
@@ -395,29 +452,41 @@
     {
       "now": 1799064000000,
       "pps": 20,
+      "profile": {
+        "flushCount": 6,
+        "highestCPS": 8.5,
+        "generators": {
+          "plunger_intern": 140
+        },
+        "purchasedRunUpgrades": {
+          "lucky_seat": 10,
+          "rhythm_plumbing": 5
+        }
+      },
       "tasks": [
         [
-          "tap_n",
-          200
+          "cps_reach",
+          8
         ],
         [
-          "gen_level",
-          10
+          "spend_pp",
+          2400
         ],
         [
-          "golden_n",
+          "events_n",
           2
         ]
       ],
       "rerolled": [
-        "crit_n",
-        "spend_pp",
-        "clog_n"
+        "combo_reach",
+        "idle_pp",
+        "flush_once"
       ]
     },
     {
       "now": 1799064000000,
       "pps": 1000000000000000,
+      "profile": {},
       "tasks": [
         [
           "tap_n",
@@ -441,6 +510,7 @@
     {
       "now": 1799064000000,
       "pps": 1e+24,
+      "profile": {},
       "tasks": [
         [
           "tap_pp",
@@ -464,6 +534,7 @@
     {
       "now": 1893412800000,
       "pps": 0,
+      "profile": {},
       "tasks": [
         [
           "combo_reach",
@@ -487,29 +558,41 @@
     {
       "now": 1893412800000,
       "pps": 20,
+      "profile": {
+        "flushCount": 6,
+        "highestCPS": 8.5,
+        "generators": {
+          "plunger_intern": 140
+        },
+        "purchasedRunUpgrades": {
+          "lucky_seat": 10,
+          "rhythm_plumbing": 5
+        }
+      },
       "tasks": [
         [
-          "combo_reach",
-          10
+          "crit_n",
+          40
         ],
         [
-          "buy_gens",
-          5
+          "spend_pp",
+          2400
         ],
         [
-          "frenzy_complete",
+          "clog_n",
           1
         ]
       ],
       "rerolled": [
         "cps_reach",
-        "buy_upgrades",
-        "flush_once"
+        "idle_pp",
+        "events_n"
       ]
     },
     {
       "now": 1893412800000,
       "pps": 1000000000000000,
+      "profile": {},
       "tasks": [
         [
           "tap_pp",
@@ -533,6 +616,7 @@
     {
       "now": 1893412800000,
       "pps": 1e+24,
+      "profile": {},
       "tasks": [
         [
           "tap_n",

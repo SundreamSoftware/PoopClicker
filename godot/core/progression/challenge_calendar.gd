@@ -6,13 +6,15 @@ extends RefCounted
 const DAY_MS := 86_400_000
 const MASK := 0xffffffff
 
+var _economy: Economy
 var _save: Dictionary
 var _catalog: Dictionary
 var rules: Dictionary
 var _seed: int
 var _checked_day := -1
 
-func _init(state: Dictionary, catalog: Dictionary, config: Dictionary) -> void:
+func _init(state: Dictionary, catalog: Dictionary, config: Dictionary, economy: Economy) -> void:
+	_economy = economy
 	_save = state
 	_catalog = catalog
 	rules = config
@@ -72,6 +74,9 @@ func _scale(template: Dictionary, pps: float, crit: float, levels: int) -> float
 
 func generate(now: int, prod: Dictionary, exclude: Array = []) -> Array:
 	var pps: float = prod.pps.num()
+	# The original takes the current PPS, but computes expected critical taps
+	# with combo zero. A reroll during Frenzy must not raise the crit target.
+	var crit: float = _economy.income.compute(_save, now).critChance
 	_seed = hash_seed("%s:%d:%s" % [date_key(now), _save.flushCount, _pps_key(pps)])
 	var levels := 0
 	for level: int in _save.generators.values():
@@ -89,7 +94,7 @@ func generate(now: int, prod: Dictionary, exclude: Array = []) -> Array:
 		result.append({
 			"templateId": template.id, "category": category, "metric": template.metric,
 			"name": template.name, "description": template.description,
-			"target": _scale(template, pps, prod.critChance, levels), "progress": 0,
+			"target": _scale(template, pps, crit, levels), "progress": 0,
 			"completed": false, "claimed": false, "rewardGtp": rules.dailyGtp[i],
 			"rewardBoostMinutes": rules.dailyBoostMinutes[i],
 		})
@@ -103,6 +108,15 @@ func refresh(now: int, prod: Dictionary, force: bool = false) -> bool:
 	_checked_day = day
 	var today := date_key(now)
 	_restore_missions(today)
+	if force:
+		# Legacy descriptions embedded an English formatted target. Keep the
+		# saved progress and use the canonical translation key for the label.
+		for task: Dictionary in _save.dailyChallenges:
+			for definition: Dictionary in _catalog.CHALLENGE_TEMPLATES:
+				if task.templateId == definition.id:
+					task.name = definition.name
+					task.description = definition.description
+					break
 	if _save.dailyChallengeDate != null and _save.dailyChallengeDate > today:
 		return false
 	if _save.dailyChallengeDate == today and _save.dailyChallenges.size() == rules.categories.size():
@@ -269,13 +283,13 @@ func _charge(now: int) -> void:
 		_save.bathroomBreakCharges = mini(limit, _save.bathroomBreakCharges + gained)
 		_save.lastBathroomBreakGeneration += gained * interval
 
-func bathroom(choice: String, now: int, prod: Dictionary, economy: Economy) -> bool:
+func bathroom(choice: String, now: int, prod: Dictionary) -> bool:
 	if choice not in ["pp", "tap_boost"] or _save.bathroomBreakCharges <= 0:
 		return false
 	_save.bathroomBreakCharges -= 1
 	_save.bathroomBreakClaimsTotal += 1
 	if choice == "pp":
-		economy.credit(prod.pps.mul(rules.bathroom.ppMinutes * 60))
+		_economy.credit(prod.pps.mul(rules.bathroom.ppMinutes * 60))
 	else:
 		_boost("bathroom_tap", now, rules.bathroom.boostMinutes, rules.bathroom.tap)
 	return true

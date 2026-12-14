@@ -109,6 +109,7 @@ func tick(now: int, elapsed: int) -> bool:
 	if now < run.endsAt:
 		return false
 	run.phase = "finished"
+	state.lastPlayedDate = ChallengeCalendar.date_key(now)
 	run.rewardTier = tier(run.score).current
 	run.gtpReward = _config.rewards[run.rewardTier]
 	return true

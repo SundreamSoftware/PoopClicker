@@ -30,10 +30,14 @@ for (const date of ['2026-01-01', '2026-08-08', '2026-12-14', '2027-01-01', '202
   const now = Date.parse(date + 'T12:00Z')
   for (const pps of [0, 20, 1e15, 1e24]) {
     const save = createDefaultSave(now)
+    const profile = pps === 20
+      ? {flushCount: 6, highestCPS: 8.5, generators: {plunger_intern: 140}, purchasedRunUpgrades: {lucky_seat: 10, rhythm_plumbing: 5}}
+      : {}
+    Object.assign(save, profile)
     const tasks = generateDailyChallenges(save, now, LargeNumber.from(pps))
     const rerolled = generateDailyChallenges(save, now, LargeNumber.from(pps), tasks.map(t => t.templateId))
     challenges.push({
-      now, pps, tasks: tasks.map(t => [t.templateId, t.target]),
+      now, pps, profile, tasks: tasks.map(t => [t.templateId, t.target]),
       rerolled: rerolled.map(t => t.templateId),
     })
   }

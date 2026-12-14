@@ -24,7 +24,7 @@ var _catalog: Dictionary
 func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
 	_economy = economy
 	_catalog = catalog
-	_calendar = ChallengeCalendar.new(state, catalog, RULES.data)
+	_calendar = ChallengeCalendar.new(state, catalog, RULES.data, economy)
 	_trial = DailyTrial.new(state, catalog.DAILY_DUMP, RULES.data)
 	_collection = CollectionProgress.new(state, catalog)
 	_goals = NextGoals.new(state, catalog, economy)
@@ -47,7 +47,6 @@ func bootstrap(now: int, away_ms: int = 0) -> void:
 
 func tick(now: int, dt_ms: int, cps: float, prod: Dictionary) -> void:
 	if _calendar.refresh(now, prod):
-		_trial.restore(now)
 		urgent_save = true
 	if _trial.tick(now, dt_ms):
 		urgent_save = true
@@ -72,7 +71,7 @@ func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 		"streak": changed = _calendar.claim_streak(now)
 		"daily": changed = id.is_valid_int() and _calendar.claim(id.to_int(), now)
 		"daily_chest": changed = _calendar.claim_chest()
-		"bathroom": changed = _calendar.bathroom(id, now, prod, _economy)
+		"bathroom": changed = _calendar.bathroom(id, now, prod)
 		"mission": changed = _calendar.claim_mission(id)
 		"achievement": changed = _collection.claim(id)
 		"buy_skin": changed = _collection.buy(id)

@@ -45,8 +45,13 @@ func _restart(now: int) -> void:
 
 func _calendar_reference() -> void:
 	for row: Dictionary in REFERENCE.data.challenges:
-		var calendar := ChallengeCalendar.new(SaveSchema.fresh(row.now), _catalog, Progression.RULES.data)
-		var prod := {"pps": Big.of(row.pps), "critChance": 0.02}
+		var state := SaveSchema.fresh(row.now)
+		state.merge(row.profile, true)
+		var economy := Economy.new(state, _catalog)
+		economy.combo = 20
+		var calendar := ChallengeCalendar.new(state, _catalog, Progression.RULES.data, economy)
+		var prod := economy.production(row.now)
+		prod.pps = Big.of(row.pps)
 		var goals := calendar.generate(row.now, prod)
 		var excluded: Array = []
 		for i: int in goals.size():
@@ -76,6 +81,10 @@ func _calendar_integrations() -> void:
 	_progress.act("streak", "", _start + 4 * DAY, _prod)
 	_expect(_state.dailyStreak == 1 and _state.dailyStreakCycle == 1, "break without wrap")
 	_load(SaveSchema.fresh(_start), _start)
+	var legacy: String = _state.dailyChallenges[0].description
+	_state.dailyChallenges[0].description = legacy + ": 10"
+	_restart(_start)
+	_expect(_state.dailyChallenges[0].description == legacy, "restore canonical localization key")
 	var first: String = _state.dailyChallenges[0].templateId
 	_expect(not _progress.act("reroll", "0", _start, _prod), "no bypass of platform reward")
 	_expect(_progress.reroll(0, _start) and _state.dailyChallenges[0].templateId != first, "replace one task")
@@ -165,6 +174,15 @@ func _trials() -> void:
 	_progress.act("dump_start", "", _start + DAY, _prod)
 	_restart(_start + 2 * DAY)
 	_expect(_state.dailyDumpState.activeRuntime == null and _progress.can_start_dump(_start + 2 * DAY), "overnight resume")
+
+	var midnight := _start + 12 * HOUR
+	_load(SaveSchema.fresh(midnight - 5000), midnight - 5000)
+	_progress.act("dump_start", "", midnight - 5000, _prod)
+	_progress.tick(midnight, 5000, 0, _prod)
+	_expect(_progress.act("dump_tap", "", midnight + 100, _prod), "active run survives midnight")
+	_progress.tick(midnight + 58000, 58000, 0, _prod)
+	_expect(_progress.act("dump_claim", "", midnight + 58000, _prod), "midnight claim")
+	_expect(not _progress.can_start_dump(midnight + 60000), "finish date used at midnight")
 
 func _event_rewards() -> void:
 	for row: Dictionary in REFERENCE.data.rewards:
@@ -282,18 +300,36 @@ func _collections() -> void:
 		"retain after reset")
 	_progress.bootstrap(_start + 48 * HOUR, 48 * HOUR)
 	_expect(_state.achievements.touch_grass.completed, "48-hour absence")
+	# Reach every threshold through its metric, with no preset completion flags.
+	_state.gtp = 100000
 	for row: Dictionary in _catalog.SKINS:
-		if row.id not in _state.ownedSkins:
-			_state.ownedSkins.append(row.id)
+		if row.unlock.type == "gtp" and row.id not in _state.ownedSkins:
+			_expect(_progress.act("buy_skin", row.id, _start, _prod), "skin " + row.id)
 	for row: Dictionary in _catalog.EVENTS:
-		_state.eventCompletions[row.id] = 1
+		_state.eventCompletions[row.id] = 250
 	for row: Dictionary in _catalog.GENERATORS:
 		_state.generators[row.id] = 1000
 	_state.flushCount = 9999
+	_state.tapCount = 1000000000
+	_state.lifetimePPEarned = Big.of(1e24).data()
+	_state.highestPPS = Big.of(1e18).data()
+	_state.highestCPS = 15
+	_state.dailyStreak = 7
+	_state.goldenPoopsCaught = 250
+	_state.clogsCompleted = 250
+	_state.clogsFailed = 5
+	_state.dailyChallengesCompletedTotal = 60
+	_state.eventsCompleted = 1000
+	_state.officeSessionMs = 1800000
+	_progress.events.golden_in_session = 5
+	# Collection and achievements-of-achievements consume the previous snapshot.
+	for i: int in 4:
+		_progress.sync(_start + i)
+	for row: Dictionary in _catalog.SKINS:
+		_expect(row.id in _state.ownedSkins, "unlock " + row.id)
 	for id: String in _state.achievements:
-		if id != "collection_100":
-			_state.achievements[id].completed = true
-	_progress.sync(_start)
+		_expect(_state.achievements[id].completed, "unlock achievement " + id)
+	_expect(_progress.collection_percent() == 100, "full collection")
 	_expect(_state.unlockedWorlds.size() == 12 and _state.achievements.collection_100.completed,
 		"all worlds and no circular collection dependency")
 
