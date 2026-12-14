@@ -1,0 +1,1153 @@
+{
+  "start": 1797249600000,
+  "challenges": [
+    {
+      "now": 1767268800000,
+      "pps": 0,
+      "tasks": [
+        [
+          "tap_pp",
+          500
+        ],
+        [
+          "gen_level",
+          10
+        ],
+        [
+          "flush_once",
+          1
+        ]
+      ],
+      "rerolled": [
+        "frenzy_once",
+        "spend_pp",
+        "events_n"
+      ]
+    },
+    {
+      "now": 1767268800000,
+      "pps": 20,
+      "tasks": [
+        [
+          "frenzy_once",
+          1
+        ],
+        [
+          "idle_pp",
+          1800
+        ],
+        [
+          "clog_n",
+          1
+        ]
+      ],
+      "rerolled": [
+        "tap_pp",
+        "buy_upgrades",
+        "events_n"
+      ]
+    },
+    {
+      "now": 1767268800000,
+      "pps": 1000000000000000,
+      "tasks": [
+        [
+          "crit_n",
+          10
+        ],
+        [
+          "buy_gens",
+          5
+        ],
+        [
+          "frenzy_complete",
+          1
+        ]
+      ],
+      "rerolled": [
+        "cps_reach",
+        "buy_upgrades",
+        "flush_once"
+      ]
+    },
+    {
+      "now": 1767268800000,
+      "pps": 1e+24,
+      "tasks": [
+        [
+          "cps_reach",
+          5
+        ],
+        [
+          "gen_level",
+          10
+        ],
+        [
+          "events_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "crit_n",
+        "spend_pp",
+        "clog_n"
+      ]
+    },
+    {
+      "now": 1786190400000,
+      "pps": 0,
+      "tasks": [
+        [
+          "tap_pp",
+          500
+        ],
+        [
+          "buy_upgrades",
+          2
+        ],
+        [
+          "events_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "frenzy_once",
+        "idle_pp",
+        "flush_once"
+      ]
+    },
+    {
+      "now": 1786190400000,
+      "pps": 20,
+      "tasks": [
+        [
+          "tap_n",
+          200
+        ],
+        [
+          "spend_pp",
+          2400
+        ],
+        [
+          "flush_once",
+          1
+        ]
+      ],
+      "rerolled": [
+        "crit_n",
+        "idle_pp",
+        "events_n"
+      ]
+    },
+    {
+      "now": 1786190400000,
+      "pps": 1000000000000000,
+      "tasks": [
+        [
+          "combo_reach",
+          10
+        ],
+        [
+          "buy_gens",
+          5
+        ],
+        [
+          "events_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "cps_reach",
+        "buy_upgrades",
+        "clog_n"
+      ]
+    },
+    {
+      "now": 1786190400000,
+      "pps": 1e+24,
+      "tasks": [
+        [
+          "tap_n",
+          200
+        ],
+        [
+          "buy_upgrades",
+          2
+        ],
+        [
+          "flush_once",
+          1
+        ]
+      ],
+      "rerolled": [
+        "crit_n",
+        "idle_pp",
+        "events_n"
+      ]
+    },
+    {
+      "now": 1797249600000,
+      "pps": 0,
+      "tasks": [
+        [
+          "combo_reach",
+          10
+        ],
+        [
+          "buy_gens",
+          5
+        ],
+        [
+          "events_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "cps_reach",
+        "buy_upgrades",
+        "clog_n"
+      ]
+    },
+    {
+      "now": 1797249600000,
+      "pps": 20,
+      "tasks": [
+        [
+          "crit_n",
+          10
+        ],
+        [
+          "gen_level",
+          10
+        ],
+        [
+          "golden_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "tap_n",
+        "spend_pp",
+        "clog_n"
+      ]
+    },
+    {
+      "now": 1797249600000,
+      "pps": 1000000000000000,
+      "tasks": [
+        [
+          "crit_n",
+          10
+        ],
+        [
+          "gen_level",
+          10
+        ],
+        [
+          "events_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "cps_reach",
+        "spend_pp",
+        "flush_once"
+      ]
+    },
+    {
+      "now": 1797249600000,
+      "pps": 1e+24,
+      "tasks": [
+        [
+          "cps_reach",
+          5
+        ],
+        [
+          "spend_pp",
+          120000000000000
+        ],
+        [
+          "flush_once",
+          1
+        ]
+      ],
+      "rerolled": [
+        "combo_reach",
+        "gen_level",
+        "events_n"
+      ]
+    },
+    {
+      "now": 1798804800000,
+      "pps": 0,
+      "tasks": [
+        [
+          "frenzy_once",
+          1
+        ],
+        [
+          "buy_upgrades",
+          2
+        ],
+        [
+          "frenzy_complete",
+          1
+        ]
+      ],
+      "rerolled": [
+        "combo_reach",
+        "idle_pp",
+        "flush_once"
+      ]
+    },
+    {
+      "now": 1798804800000,
+      "pps": 20,
+      "tasks": [
+        [
+          "crit_n",
+          10
+        ],
+        [
+          "gen_level",
+          10
+        ],
+        [
+          "clog_n",
+          1
+        ]
+      ],
+      "rerolled": [
+        "cps_reach",
+        "spend_pp",
+        "events_n"
+      ]
+    },
+    {
+      "now": 1798804800000,
+      "pps": 1000000000000000,
+      "tasks": [
+        [
+          "combo_reach",
+          10
+        ],
+        [
+          "buy_upgrades",
+          2
+        ],
+        [
+          "clog_n",
+          1
+        ]
+      ],
+      "rerolled": [
+        "cps_reach",
+        "idle_pp",
+        "events_n"
+      ]
+    },
+    {
+      "now": 1798804800000,
+      "pps": 1e+24,
+      "tasks": [
+        [
+          "tap_pp",
+          90000000000000
+        ],
+        [
+          "gen_level",
+          10
+        ],
+        [
+          "flush_once",
+          1
+        ]
+      ],
+      "rerolled": [
+        "frenzy_once",
+        "spend_pp",
+        "events_n"
+      ]
+    },
+    {
+      "now": 1799064000000,
+      "pps": 0,
+      "tasks": [
+        [
+          "cps_reach",
+          5
+        ],
+        [
+          "gen_level",
+          10
+        ],
+        [
+          "golden_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "combo_reach",
+        "spend_pp",
+        "clog_n"
+      ]
+    },
+    {
+      "now": 1799064000000,
+      "pps": 20,
+      "tasks": [
+        [
+          "tap_n",
+          200
+        ],
+        [
+          "gen_level",
+          10
+        ],
+        [
+          "golden_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "crit_n",
+        "spend_pp",
+        "clog_n"
+      ]
+    },
+    {
+      "now": 1799064000000,
+      "pps": 1000000000000000,
+      "tasks": [
+        [
+          "tap_n",
+          200
+        ],
+        [
+          "idle_pp",
+          90000000000000
+        ],
+        [
+          "frenzy_complete",
+          1
+        ]
+      ],
+      "rerolled": [
+        "crit_n",
+        "spend_pp",
+        "flush_once"
+      ]
+    },
+    {
+      "now": 1799064000000,
+      "pps": 1e+24,
+      "tasks": [
+        [
+          "tap_pp",
+          90000000000000
+        ],
+        [
+          "gen_level",
+          10
+        ],
+        [
+          "golden_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "frenzy_once",
+        "spend_pp",
+        "clog_n"
+      ]
+    },
+    {
+      "now": 1893412800000,
+      "pps": 0,
+      "tasks": [
+        [
+          "combo_reach",
+          10
+        ],
+        [
+          "buy_gens",
+          5
+        ],
+        [
+          "clog_n",
+          1
+        ]
+      ],
+      "rerolled": [
+        "frenzy_once",
+        "buy_upgrades",
+        "events_n"
+      ]
+    },
+    {
+      "now": 1893412800000,
+      "pps": 20,
+      "tasks": [
+        [
+          "combo_reach",
+          10
+        ],
+        [
+          "buy_gens",
+          5
+        ],
+        [
+          "frenzy_complete",
+          1
+        ]
+      ],
+      "rerolled": [
+        "cps_reach",
+        "buy_upgrades",
+        "flush_once"
+      ]
+    },
+    {
+      "now": 1893412800000,
+      "pps": 1000000000000000,
+      "tasks": [
+        [
+          "tap_pp",
+          90000000000000
+        ],
+        [
+          "idle_pp",
+          90000000000000
+        ],
+        [
+          "golden_n",
+          2
+        ]
+      ],
+      "rerolled": [
+        "frenzy_once",
+        "spend_pp",
+        "clog_n"
+      ]
+    },
+    {
+      "now": 1893412800000,
+      "pps": 1e+24,
+      "tasks": [
+        [
+          "tap_n",
+          200
+        ],
+        [
+          "spend_pp",
+          120000000000000
+        ],
+        [
+          "clog_n",
+          1
+        ]
+      ],
+      "rerolled": [
+        "crit_n",
+        "gen_level",
+        "events_n"
+      ]
+    }
+  ],
+  "weekly": [
+    {
+      "now": 1767268800000,
+      "score": 0,
+      "weekKey": "2026-W01",
+      "percentile": 1,
+      "tier": "Wood"
+    },
+    {
+      "now": 1767268800000,
+      "score": 100,
+      "weekKey": "2026-W01",
+      "percentile": 30,
+      "tier": "Bronze"
+    },
+    {
+      "now": 1767268800000,
+      "score": 400,
+      "weekKey": "2026-W01",
+      "percentile": 76,
+      "tier": "Gold"
+    },
+    {
+      "now": 1767268800000,
+      "score": 900,
+      "weekKey": "2026-W01",
+      "percentile": 96,
+      "tier": "Diamond"
+    },
+    {
+      "now": 1767268800000,
+      "score": 2000,
+      "weekKey": "2026-W01",
+      "percentile": 99,
+      "tier": "Diamond"
+    },
+    {
+      "now": 1786190400000,
+      "score": 0,
+      "weekKey": "2026-W32",
+      "percentile": 2,
+      "tier": "Wood"
+    },
+    {
+      "now": 1786190400000,
+      "score": 100,
+      "weekKey": "2026-W32",
+      "percentile": 32,
+      "tier": "Bronze"
+    },
+    {
+      "now": 1786190400000,
+      "score": 400,
+      "weekKey": "2026-W32",
+      "percentile": 78,
+      "tier": "Gold"
+    },
+    {
+      "now": 1786190400000,
+      "score": 900,
+      "weekKey": "2026-W32",
+      "percentile": 98,
+      "tier": "Diamond"
+    },
+    {
+      "now": 1786190400000,
+      "score": 2000,
+      "weekKey": "2026-W32",
+      "percentile": 99,
+      "tier": "Diamond"
+    },
+    {
+      "now": 1797249600000,
+      "score": 0,
+      "weekKey": "2026-W51",
+      "percentile": 2,
+      "tier": "Wood"
+    },
+    {
+      "now": 1797249600000,
+      "score": 100,
+      "weekKey": "2026-W51",
+      "percentile": 32,
+      "tier": "Bronze"
+    },
+    {
+      "now": 1797249600000,
+      "score": 400,
+      "weekKey": "2026-W51",
+      "percentile": 78,
+      "tier": "Gold"
+    },
+    {
+      "now": 1797249600000,
+      "score": 900,
+      "weekKey": "2026-W51",
+      "percentile": 98,
+      "tier": "Diamond"
+    },
+    {
+      "now": 1797249600000,
+      "score": 2000,
+      "weekKey": "2026-W51",
+      "percentile": 99,
+      "tier": "Diamond"
+    },
+    {
+      "now": 1798804800000,
+      "score": 0,
+      "weekKey": "2026-W53",
+      "percentile": 1,
+      "tier": "Wood"
+    },
+    {
+      "now": 1798804800000,
+      "score": 100,
+      "weekKey": "2026-W53",
+      "percentile": 28,
+      "tier": "Bronze"
+    },
+    {
+      "now": 1798804800000,
+      "score": 400,
+      "weekKey": "2026-W53",
+      "percentile": 74,
+      "tier": "Gold"
+    },
+    {
+      "now": 1798804800000,
+      "score": 900,
+      "weekKey": "2026-W53",
+      "percentile": 94,
+      "tier": "Platinum"
+    },
+    {
+      "now": 1798804800000,
+      "score": 2000,
+      "weekKey": "2026-W53",
+      "percentile": 98,
+      "tier": "Diamond"
+    },
+    {
+      "now": 1799064000000,
+      "score": 0,
+      "weekKey": "2027-W01",
+      "percentile": 2,
+      "tier": "Wood"
+    },
+    {
+      "now": 1799064000000,
+      "score": 100,
+      "weekKey": "2027-W01",
+      "percentile": 32,
+      "tier": "Bronze"
+    },
+    {
+      "now": 1799064000000,
+      "score": 400,
+      "weekKey": "2027-W01",
+      "percentile": 78,
+      "tier": "Gold"
+    },
+    {
+      "now": 1799064000000,
+      "score": 900,
+      "weekKey": "2027-W01",
+      "percentile": 98,
+      "tier": "Diamond"
+    },
+    {
+      "now": 1799064000000,
+      "score": 2000,
+      "weekKey": "2027-W01",
+      "percentile": 99,
+      "tier": "Diamond"
+    },
+    {
+      "now": 1893412800000,
+      "score": 0,
+      "weekKey": "2030-W01",
+      "percentile": 1,
+      "tier": "Wood"
+    },
+    {
+      "now": 1893412800000,
+      "score": 100,
+      "weekKey": "2030-W01",
+      "percentile": 28,
+      "tier": "Bronze"
+    },
+    {
+      "now": 1893412800000,
+      "score": 400,
+      "weekKey": "2030-W01",
+      "percentile": 74,
+      "tier": "Gold"
+    },
+    {
+      "now": 1893412800000,
+      "score": 900,
+      "weekKey": "2030-W01",
+      "percentile": 94,
+      "tier": "Platinum"
+    },
+    {
+      "now": 1893412800000,
+      "score": 2000,
+      "weekKey": "2030-W01",
+      "percentile": 98,
+      "tier": "Diamond"
+    }
+  ],
+  "dump": [
+    {
+      "gap": 0,
+      "rewardTier": "none",
+      "gtpReward": 0,
+      "score": 0,
+      "peakCombo": 0
+    },
+    {
+      "gap": 1000,
+      "rewardTier": "bronze",
+      "gtpReward": 8,
+      "score": 60,
+      "peakCombo": 1
+    },
+    {
+      "gap": 600,
+      "rewardTier": "silver",
+      "gtpReward": 15,
+      "score": 124,
+      "peakCombo": 25.75
+    },
+    {
+      "gap": 400,
+      "rewardTier": "diamond",
+      "gtpReward": 40,
+      "score": 262,
+      "peakCombo": 30
+    },
+    {
+      "gap": 300,
+      "rewardTier": "diamond",
+      "gtpReward": 40,
+      "score": 369,
+      "peakCombo": 30
+    },
+    {
+      "gap": 150,
+      "rewardTier": "diamond",
+      "gtpReward": 40,
+      "score": 776,
+      "peakCombo": 30
+    }
+  ],
+  "streak": [
+    [
+      1,
+      1,
+      1,
+      5
+    ],
+    [
+      2,
+      1,
+      1,
+      13
+    ],
+    [
+      3,
+      1,
+      1,
+      13
+    ],
+    [
+      4,
+      1,
+      1,
+      25
+    ],
+    [
+      5,
+      1,
+      1,
+      40
+    ],
+    [
+      6,
+      1,
+      1,
+      60
+    ],
+    [
+      7,
+      1,
+      2,
+      110
+    ],
+    [
+      1,
+      2,
+      2,
+      115
+    ],
+    [
+      2,
+      2,
+      2,
+      124
+    ],
+    [
+      3,
+      2,
+      2,
+      124
+    ],
+    [
+      4,
+      2,
+      2,
+      137
+    ],
+    [
+      5,
+      2,
+      2,
+      152
+    ],
+    [
+      6,
+      2,
+      2,
+      175
+    ],
+    [
+      7,
+      2,
+      2,
+      232
+    ],
+    [
+      1,
+      3,
+      2,
+      238
+    ],
+    [
+      2,
+      3,
+      2,
+      248
+    ],
+    [
+      3,
+      3,
+      2,
+      248
+    ],
+    [
+      4,
+      3,
+      2,
+      263
+    ],
+    [
+      5,
+      3,
+      2,
+      278
+    ],
+    [
+      6,
+      3,
+      2,
+      304
+    ],
+    [
+      7,
+      3,
+      2,
+      369
+    ],
+    [
+      1,
+      4,
+      2,
+      376
+    ],
+    [
+      2,
+      4,
+      2,
+      387
+    ],
+    [
+      3,
+      4,
+      2,
+      387
+    ],
+    [
+      4,
+      4,
+      2,
+      404
+    ],
+    [
+      5,
+      4,
+      2,
+      419
+    ],
+    [
+      6,
+      4,
+      2,
+      448
+    ],
+    [
+      7,
+      4,
+      2,
+      520
+    ],
+    [
+      1,
+      5,
+      2,
+      528
+    ],
+    [
+      2,
+      5,
+      2,
+      540
+    ],
+    [
+      3,
+      5,
+      2,
+      540
+    ],
+    [
+      4,
+      5,
+      2,
+      559
+    ],
+    [
+      5,
+      5,
+      2,
+      574
+    ],
+    [
+      6,
+      5,
+      2,
+      606
+    ],
+    [
+      7,
+      5,
+      2,
+      686
+    ],
+    [
+      1,
+      5,
+      2,
+      694
+    ],
+    [
+      2,
+      5,
+      2,
+      706
+    ],
+    [
+      3,
+      5,
+      2,
+      706
+    ],
+    [
+      4,
+      5,
+      2,
+      725
+    ],
+    [
+      5,
+      5,
+      2,
+      740
+    ]
+  ],
+  "rewards": [
+    {
+      "id": "golden_poop",
+      "flushCount": 3,
+      "pp": 252,
+      "gtp": 7
+    },
+    {
+      "id": "plumber_inspection",
+      "flushCount": 3,
+      "pp": 336,
+      "gtp": 16
+    },
+    {
+      "id": "mega_clog",
+      "flushCount": 3,
+      "pp": 839.9999999999999,
+      "gtp": 28
+    },
+    {
+      "id": "golden_rain",
+      "flushCount": 3,
+      "pp": 168,
+      "gtp": 21
+    },
+    {
+      "id": "golden_poop",
+      "flushCount": 5,
+      "pp": 270,
+      "gtp": 7
+    },
+    {
+      "id": "plumber_inspection",
+      "flushCount": 5,
+      "pp": 359.99999999999994,
+      "gtp": 18
+    },
+    {
+      "id": "mega_clog",
+      "flushCount": 5,
+      "pp": 900,
+      "gtp": 30
+    },
+    {
+      "id": "golden_rain",
+      "flushCount": 5,
+      "pp": 179.99999999999997,
+      "gtp": 22
+    },
+    {
+      "id": "golden_poop",
+      "flushCount": 15,
+      "pp": 297,
+      "gtp": 8
+    },
+    {
+      "id": "plumber_inspection",
+      "flushCount": 15,
+      "pp": 395.99999999999994,
+      "gtp": 19
+    },
+    {
+      "id": "mega_clog",
+      "flushCount": 15,
+      "pp": 989.9999999999999,
+      "gtp": 33
+    },
+    {
+      "id": "golden_rain",
+      "flushCount": 15,
+      "pp": 197.99999999999997,
+      "gtp": 24
+    },
+    {
+      "id": "golden_poop",
+      "flushCount": 100,
+      "pp": 297,
+      "gtp": 8
+    },
+    {
+      "id": "plumber_inspection",
+      "flushCount": 100,
+      "pp": 395.99999999999994,
+      "gtp": 19
+    },
+    {
+      "id": "mega_clog",
+      "flushCount": 100,
+      "pp": 989.9999999999999,
+      "gtp": 33
+    },
+    {
+      "id": "golden_rain",
+      "flushCount": 100,
+      "pp": 197.99999999999997,
+      "gtp": 24
+    }
+  ]
+}
