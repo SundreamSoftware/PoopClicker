@@ -1,0 +1,164 @@
+class_name SaveStore
+extends RefCounted
+## Single-writer local store. Export/import is also the boundary for a future
+## cloud transport. No Variant deserialization or executable resources are used.
+
+const MAX_BYTES := 512_000
+const FORMAT := "poop-clicker"
+var recovered := false
+var _path: String
+var _revision := 0
+var _checkpoint := ""
+var _invalid_primary := false
+var _unreadable := false
+var _redeemed: Array = []
+
+
+func _init(path: String = "user://poop-clicker.json") -> void:
+	_path = ProjectSettings.globalize_path(path)
+
+
+func restore(now_ms: int) -> Dictionary:
+	recovered = false
+	_checkpoint = _read(_path)
+	_invalid_primary = false
+	_unreadable = false
+	var state := _decode(_checkpoint, now_ms)
+	if state.is_empty():
+		_invalid_primary = FileAccess.file_exists(_path)
+		if _invalid_primary and _checkpoint.is_empty():
+			# A truncated zero-byte file can be replaced. Leave oversized or
+			# inaccessible files in place instead of silently overwriting.
+			var file := FileAccess.open(_path, FileAccess.READ)
+			_unreadable = file == null or file.get_length() > 0
+		state = _decode(_read(_path + ".bak"), now_ms)
+		recovered = not state.is_empty()
+	if state.is_empty():
+		state = SaveSchema.fresh(now_ms)
+	_revision = state.saveRevision
+	_redeemed = state.redeemedPurchaseHashes.duplicate()
+	return state
+
+
+func write(state: Dictionary, now_ms: int) -> bool:
+	return _commit(state, now_ms, true, false)
+
+
+func export_json(state: Dictionary) -> String:
+	# Hash the exact bytes stored, independent of dictionary order, serializer
+	# changes or floating point reformatting on another device.
+	var payload := JSON.stringify(state, "", true, true)
+	var encoded := JSON.stringify({
+		"format": FORMAT, "payload": payload, "sha256": payload.sha256_text(),
+	})
+	return encoded if encoded.to_utf8_buffer().size() <= MAX_BYTES else ""
+
+
+func import_json(text: String, now_ms: int) -> Dictionary:
+	var state := _decode(text, now_ms)
+	if state.is_empty():
+		return {}
+	# Do not replay a previously redeemed consumable by importing an old file.
+	for digest: String in _redeemed:
+		if digest not in state.redeemedPurchaseHashes:
+			state.redeemedPurchaseHashes.append(digest)
+	# The immediate post-bootstrap autosave will rotate .bak. Keep a separate
+	# pre-import checkpoint until the next confirmed replacement or reset.
+	if not _invalid_primary and not _checkpoint.is_empty():
+		if not _replace(_path + ".before-import", _checkpoint):
+			return {}
+	# Preserve lastActiveTimestamp until the caller stages the imported absence.
+	return state if _commit(state, now_ms, false, false) else {}
+
+
+func reset(state: Dictionary, now_ms: int) -> Dictionary:
+	var fresh := SaveSchema.fresh(now_ms)
+	fresh.settings = state.settings.duplicate(true)
+	fresh.redeemedPurchaseHashes = state.redeemedPurchaseHashes.duplicate()
+	return fresh if _commit(fresh, now_ms, true, true) else {}
+
+
+func _commit(state: Dictionary, now_ms: int, touch_active: bool, reset_backup: bool) -> bool:
+	if _unreadable:
+		return false
+	var candidate := state.duplicate()
+	candidate.saveRevision = maxi(_revision, state.saveRevision) + 1
+	candidate.lastSaveTimestamp = now_ms
+	if touch_active:
+		candidate.lastActiveTimestamp = maxi(state.lastActiveTimestamp, now_ms)
+	var encoded := export_json(candidate)
+	if encoded.is_empty() or _decode(encoded, now_ms).is_empty():
+		return false
+	# Another process may have written since restore. Avoid overwriting a valid
+	# newer save or copying post-load corruption over the recovery point.
+	if _read(_path) != _checkpoint:
+		return false
+	if _invalid_primary:
+		var quarantine := _path + ".damaged-" + _checkpoint.sha256_text().left(16)
+		if not _replace(quarantine, _checkpoint):
+			return false
+	elif not _checkpoint.is_empty() and not reset_backup:
+		if not _replace(_path + ".bak", _checkpoint):
+			return false
+	if reset_backup:
+		for suffix: String in [".bak", ".before-import"]:
+			if FileAccess.file_exists(_path + suffix) and DirAccess.remove_absolute(_path + suffix) != OK:
+				return false
+	if not _replace(_path, encoded):
+		return false
+	_checkpoint = encoded
+	_invalid_primary = false
+	_revision = candidate.saveRevision
+	_redeemed = state.redeemedPurchaseHashes.duplicate()
+	state.saveRevision = _revision
+	state.lastSaveTimestamp = now_ms
+	state.lastActiveTimestamp = candidate.lastActiveTimestamp
+	return true
+
+
+static func _decode(text: String, now_ms: int) -> Dictionary:
+	if text.is_empty() or text.to_utf8_buffer().size() > MAX_BYTES:
+		return {}
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary:
+		return {}
+	var raw: Dictionary = json.data
+	if raw.has("format") or raw.has("sha256") or raw.has("payload"):
+		if raw.get("format") != FORMAT or not raw.get("payload") is String:
+			return {}
+		var payload: String = raw.payload
+		if not raw.get("sha256") is String or payload.sha256_text() != raw.sha256:
+			return {}
+		if json.parse(payload) != OK or not json.data is Dictionary:
+			return {}
+		raw = json.data
+	elif raw.get("schemaVersion") == SaveSchema.VERSION:
+		return {} # Native saves always carry the digest.
+	return SaveMigration.decode(raw, now_ms)
+
+
+static func _read(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return ""
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() > MAX_BYTES:
+		return ""
+	return file.get_as_text()
+
+
+static func _replace(path: String, text: String) -> bool:
+	# Keep the temp file and its destination on one filesystem. Never unlink
+	# the live slot first. A failed/interrupted write leaves it loadable.
+	var staging := path + ".tmp"
+	var file := FileAccess.open(staging, FileAccess.WRITE)
+	if file == null:
+		return false
+	var ok := file.store_string(text)
+	file.flush()
+	ok = ok and file.get_error() == OK
+	file.close()
+	if ok and _read(staging) == text and DirAccess.rename_absolute(staging, path) == OK:
+		return true
+	if FileAccess.file_exists(staging):
+		DirAccess.remove_absolute(staging)
+	return false

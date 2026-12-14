@@ -1,0 +1,300 @@
+class_name SaveMigration
+extends RefCounted
+## Pure JSON boundary. An empty result rejects the document without touching a
+## live session. Catalog IDs and persisted types are validated before gameplay.
+
+const PP_KEYS := ["currentPP", "runPPEarned", "lifetimePPEarned", "highestPPS"]
+const DUMP_TIERS := ["none", "bronze", "silver", "gold", "diamond"]
+const MAX_COUNTER := 9007199254740991 # largest consecutive integer in a JS Number
+
+static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
+	var version: Variant = raw.get("schemaVersion", 1)
+	if not _number(version) or version < 1 or version > SaveSchema.VERSION or version != int(version):
+		return {}
+	var fields := ["pp", "currentPP", "gtp", "tapCount", "flushCount", "runPPEarned"]
+	if not fields.any(func(key: String) -> bool: return raw.has(key)):
+		return {}
+	var data := raw.duplicate(true)
+	var save := SaveSchema.fresh(now_ms)
+	if version == SaveSchema.VERSION and not raw.has_all(save.keys()):
+		return {}
+	if version == 1 and not raw.has("runPPEarned") and not raw.has("flushPower"):
+		var prestige: Variant = raw.get("prestigeBonus", 0)
+		var gtp: Variant = raw.get("gtp", 0)
+		if not _number(prestige) or not _number(gtp):
+			return {}
+		data.flushPower = floorf(prestige if prestige > 0 else gtp * 0.1)
+	data.schemaVersion = SaveSchema.VERSION
+	data.currentPP = raw.get("currentPP", raw.get("pp", 0))
+	data.runPPEarned = raw.get("runPPEarned", data.currentPP)
+	data.lifetimePPEarned = raw.get("lifetimePPEarned", data.runPPEarned)
+	data.purchasedRunUpgrades = raw.get("purchasedRunUpgrades", raw.get("upgrades", {}))
+	data.equippedSkinId = raw.get("equippedSkinId", raw.get("equippedSkin", "classic_poop"))
+	data.lastSaveTimestamp = raw.get("lastSaveTimestamp", raw.get("lastSave", now_ms))
+	data.lastActiveTimestamp = raw.get("lastActiveTimestamp", data.lastSaveTimestamp)
+	for key: String in PP_KEYS:
+		var amount := _amount(data.get(key, 0))
+		if amount.is_empty():
+			return {}
+		save[key] = amount
+		data.erase(key)
+	if not _apply(save, data) or not _valid_dates(save):
+		return {}
+	# Reject impossible multiplicative inputs instead of passing an overflow
+	# to the production model or silently discarding the player's progression.
+	if save.paidProductionMultiplier > 2 or save.permanentProductionBonus > 1:
+		return {}
+	if save.flushPower > IncomeModel.FP_LIMIT or save.saveRevision >= MAX_COUNTER:
+		return {}
+	var catalog := GameCatalog.load_data()
+	if not _validate_inventories(save, catalog) or not _validate_progress(save, catalog):
+		return {}
+	if not _validate_active(save, catalog):
+		return {}
+	var settings: Dictionary = save.settings
+	settings.uiScale = clampf(settings.uiScale, 0.85, 1.25)
+	if settings.language not in ["en", "pl"]:
+		settings.language = "en"
+	if settings.fps not in [30, 60]:
+		settings.fps = 60
+	save.buyMultiplierIndex = mini(save.buyMultiplierIndex, catalog.ECONOMY.buyMultipliers.size())
+	save.dailyStreakCycle = maxi(1, save.dailyStreakCycle)
+	save.flushPower = floorf(save.flushPower)
+	return save
+
+
+static func _number(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(value)
+
+
+static func _amount(value: Variant) -> Dictionary:
+	if value is Dictionary:
+		if not _number(value.get("m")) or not _number(value.get("e")):
+			return {}
+		if absf(value.e) > Big.MAX_EXPONENT or value.m < 0:
+			return {}
+	elif not _number(value) or value < 0:
+		return {}
+	return Big.of(value).data()
+
+
+# Godot JSON decodes numbers as floats. Use defaults to restore integral types
+# without recursively trusting arbitrary keys or coercing strings to zero.
+static func _apply(target: Dictionary, raw: Dictionary) -> bool:
+	for key: String in target:
+		if not raw.has(key):
+			continue
+		var value: Variant = raw[key]
+		match typeof(target[key]):
+			TYPE_INT, TYPE_FLOAT:
+				if not _number(value):
+					return false
+				if target[key] is int:
+					target[key] = int(clampf(value, 0, MAX_COUNTER))
+				else:
+					target[key] = maxf(0.0, value)
+			TYPE_DICTIONARY:
+				if not value is Dictionary:
+					return false
+				if target[key].is_empty():
+					target[key] = value
+				elif not _apply(target[key], value):
+					return false
+			TYPE_NIL:
+				if value == null:
+					continue
+				if key in ["activeEvent", "activeRuntime", "offlineReward"]:
+					if not value is Dictionary:
+						return false
+				elif key == "completedAt":
+					if not _number(value):
+						return false
+					value = int(value)
+				elif not value is String:
+					return false
+				target[key] = value
+			_:
+				if typeof(target[key]) != typeof(value):
+					return false
+				target[key] = value
+	return true
+
+
+static func _valid_dates(save: Dictionary) -> bool:
+	for value: Variant in [save.lastDailyClaim, save.lastStreakSaverEarnDate, save.dailyChallengeDate,
+			save.firstFlushOfDayClaimedDate, save.dailyDumpState.lastPlayedDate, save.sessionMissions.dateKey]:
+		if value == null:
+			continue
+		var parts: PackedStringArray = value.split("-")
+		if parts.size() != 3 or parts[0].length() != 4 or parts[1].length() != 2 or parts[2].length() != 2:
+			return false
+		var month := int(parts[1])
+		var day := int(parts[2])
+		if month < 1 or month > 12 or day < 1 or day > 31 or not parts[0].is_valid_int():
+			return false
+		var start := Time.get_unix_time_from_datetime_string("%04d-%02d-01T00:00:00" % [int(parts[0]), month])
+		if Time.get_date_string_from_unix_time(start + (day - 1) * 86400) != value:
+			return false
+	return true
+
+
+static func _indexed(entries: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for item: Dictionary in entries:
+		out[item.id] = item
+	return out
+
+
+static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool:
+	var generators := _indexed(catalog.GENERATORS)
+	var royal := _indexed(catalog.ROYAL_FLUSH_NODES)
+	var products := _indexed(catalog.IAP_PRODUCTS)
+	var maps := {
+		"generators": generators, "purchasedRunUpgrades": _indexed(catalog.UPGRADES),
+		"royalFlushLevels": royal, "eventCompletions": _indexed(catalog.EVENTS),
+		"lastEventEndedAt": _indexed(catalog.EVENTS),
+	}
+	for key: String in maps:
+		var entries: Dictionary = save[key]
+		var definitions: Dictionary = maps[key]
+		for id: String in entries.keys():
+			var level: Variant = entries[id]
+			if not _number(level):
+				return false
+			if not definitions.has(id) or level < 1:
+				entries.erase(id)
+			else:
+				entries[id] = int(minf(MAX_COUNTER, level))
+	for id: String in save.claimedGeneratorMilestones.keys():
+		var levels: Variant = save.claimedGeneratorMilestones[id]
+		if not levels is Array:
+			return false
+		if not generators.has(id):
+			save.claimedGeneratorMilestones.erase(id)
+			continue
+		var unique: Array = []
+		for value: Variant in levels:
+			if not _number(value):
+				return false
+			if value >= 1 and not unique.has(int(value)):
+				unique.append(int(value))
+		save.claimedGeneratorMilestones[id] = unique
+	for key: String in ["ownedSkins", "unlockedWorlds", "ownedIapProducts", "redeemedPurchaseHashes"]:
+		var ids: Dictionary = {}
+		for id: Variant in save[key]:
+			if not id is String:
+				return false
+			if key == "ownedIapProducts" and not products.has(id):
+				continue
+			if key == "redeemedPurchaseHashes" and (id.length() != 64 or not id.is_valid_hex_number()):
+				return false
+			ids[id] = true
+		save[key] = ids.keys()
+	if not save.ownedSkins.has("classic_poop"):
+		save.ownedSkins.push_front("classic_poop")
+	if not save.unlockedWorlds.has("home_bathroom"):
+		save.unlockedWorlds.push_front("home_bathroom")
+	if not save.ownedSkins.has(save.equippedSkinId):
+		save.equippedSkinId = "classic_poop"
+	if not save.unlockedWorlds.has(save.currentWorldId):
+		save.currentWorldId = "home_bathroom"
+	if save.autoBuyStrategy not in catalog.AUTO_BUY_STRATEGIES:
+		save.autoBuyStrategy = "balanced"
+	var servo: String = catalog.AUTO_BUY_SPEED_NODE_ID
+	var speed := maxi(save.autoBuySpeedLevel, save.royalFlushLevels.get(servo, 0))
+	save.autoBuySpeedLevel = mini(speed, royal[servo].maxLevel)
+	if speed > 0:
+		save.royalFlushLevels[servo] = save.autoBuySpeedLevel
+	save.paidProductionMultiplier = maxf(1, save.paidProductionMultiplier)
+	if save.ownedIapProducts.has("convenience_pack"):
+		var grants: Dictionary = products.convenience_pack.grants
+		save.paidOfflineCapHours = maxi(save.paidOfflineCapHours, grants.offlineCapHours)
+		save.paidBathroomChargeBonus = maxi(save.paidBathroomChargeBonus, grants.bathroomChargeBonus)
+	return true
+
+
+static func _validate_progress(save: Dictionary, catalog: Dictionary) -> bool:
+	var achievements := _indexed(catalog.ACHIEVEMENTS)
+	for id: String in save.achievements.keys():
+		var value: Variant = save.achievements[id]
+		if not achievements.has(id):
+			save.achievements.erase(id)
+			continue
+		var row := {"progress": 0.0, "claimed": false, "completed": false,
+			"discovered": false, "completedAt": null}
+		if not value is Dictionary or not _apply(row, value):
+			return false
+		save.achievements[id] = row
+	for value: Variant in save.sessionMissions.missions:
+		var row := {"id": "", "progress": 0.0, "claimed": false, "target": 0, "reward": 0}
+		if not value is Dictionary or not _apply(row, value) or row.id.is_empty():
+			return false
+		value.merge(row, true)
+	for value: Variant in save.dailyChallenges:
+		var row := {"templateId": "", "category": "", "metric": "", "name": "", "description": "",
+			"target": 0, "progress": 0.0, "completed": false, "claimed": false,
+			"rewardGtp": 0, "rewardBoostMinutes": 0}
+		if not value is Dictionary or not _apply(row, value) or row.templateId.is_empty() or row.target < 1:
+			return false
+		value.merge(row, true)
+	for value: Variant in save.activeBoosts:
+		var row := {"id": "", "label": "", "expiresAt": 0, "tapMultiplier": 1.0, "idleMultiplier": 1.0}
+		if not value is Dictionary or not _apply(row, value) or row.id.is_empty():
+			return false
+		if row.tapMultiplier > 2 or row.idleMultiplier > 2:
+			return false
+		value.merge(row, true)
+	return true
+
+
+static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
+	if save.offlineReward != null:
+		var pending: Dictionary = save.offlineReward
+		var amount := _amount(pending.get("earned"))
+		if amount.is_empty() or not _number(pending.get("awayMs")) or pending.awayMs <= 0:
+			return false
+		save.offlineReward = {"awayMs": int(pending.awayMs), "earned": amount}
+	var dump: Dictionary = save.dailyDumpState
+	if dump.lastTier not in DUMP_TIERS:
+		dump.lastTier = "none"
+	if dump.activeRuntime != null:
+		var row := {"phase": "", "startedAt": 0, "endsAt": 0, "countdownEndsAt": 0,
+			"score": 0, "taps": 0, "combo": 0.0, "peakCombo": 0.0, "rewardTier": "none",
+			"gtpReward": 0, "rollingCps": 0, "tapTimestamps": []}
+		if not _apply(row, dump.activeRuntime) or row.rewardTier not in DUMP_TIERS:
+			return false
+		if row.phase not in ["countdown", "running", "finished"]:
+			return false
+		for timestamp: Variant in row.tapTimestamps:
+			if not _number(timestamp):
+				return false
+		dump.activeRuntime.merge(row, true)
+	if save.activeEvent != null:
+		var event: Dictionary = save.activeEvent
+		var row := {"defId": "", "type": "", "startedAt": 0, "endsAt": 0, "taps": 0, "tapTarget": 0,
+			"completed": false, "failed": false, "rewardClaimed": false, "caughtCount": 0,
+			"spawnedCount": 0, "inBandMs": 0, "bandScore": 0.0}
+		if not _apply(row, event) or not _indexed(catalog.EVENTS).has(row.type):
+			return false
+		if row.defId.is_empty():
+			row.defId = row.type
+		if row.defId != row.type:
+			return false
+		event.merge(row, true)
+		for key: String in ["phase", "phaseTapTarget", "lastCpsSampleAt"]:
+			if event.has(key) and not _number(event[key]):
+				return false
+		if row.type == "mega_clog" and event.get("phaseTapTarget", 1) < 1:
+			event.erase("phaseTapTarget") # LiveEvents.restore derives it from the definition.
+		if not event.get("targets", []) is Array:
+			return false
+		for target: Variant in event.get("targets", []):
+			if not target is Dictionary or not target.get("id") is String:
+				return false
+			if not target.get("caught", false) is bool:
+				return false
+			target.caught = target.get("caught", false)
+			for key: String in ["x", "y", "originX", "originY", "vx", "vy", "bornAt", "frame"]:
+				if not _number(target.get(key)):
+					return false
+	return true
