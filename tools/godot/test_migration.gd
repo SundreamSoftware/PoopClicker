@@ -28,3 +28,7 @@ func test_platform() -> void:
 
 func test_session() -> void:
 	_check_suite("session")
+
+
+func test_panels() -> void:
+	_check_suite("panels")

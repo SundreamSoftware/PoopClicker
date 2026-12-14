@@ -43,7 +43,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 tests = ET.parse(sys.argv[1]).findall(".//testcase")
-expected = {"test_" + name for name in ("economy", "persistence", "progression", "platform", "session")}
+expected = {"test_" + name for name in ("economy", "persistence", "progression", "platform", "session", "panels")}
 if {t.get("name") for t in tests} != expected or any(
     t.find(e) is not None for t in tests for e in ("error", "failure", "skipped")
 ):

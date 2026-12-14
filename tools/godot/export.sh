@@ -19,9 +19,7 @@ for target in "$@"; do
         linux)   preset=Linux;         ext=x86_64; args=(--export-release) ;;
         windows) preset=Windows;       ext=exe;    args=(--export-release) ;;
         apk)     preset='Android APK'; ext=apk;    args=(--export-debug) ;;
-        aab)
-            preset='Android AAB'; ext=aab; args=(--export-release)
-            ;;
+        aab)     preset='Android AAB'; ext=aab;    args=(--export-release) ;;
         *) echo "Unknown target $target" >&2; exit 2 ;;
     esac
     if [[ ( "$target" == aab || "$target" == apk ) && ! -e godot/android/build ]]; then
@@ -47,6 +45,7 @@ for target in "$@"; do
         apk)
             tools="${ANDROID_HOME:?}/build-tools/36.1.0"
             "$tools/apksigner" verify "$file"
+            "$tools/zipalign" -c -P 16 4 "$file"
             "$tools/aapt2" dump badging "$file" > "$work/package"
             grep -F "package: name='pl.sundreamsoftware.poopclicker'" "$work/package"
             unzip -tq "$file"
