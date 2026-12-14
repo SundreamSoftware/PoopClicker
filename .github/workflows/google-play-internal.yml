@@ -9,7 +9,7 @@ on:
         default: '1.0.0'
         type: string
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - '.github/release/internal-trigger.txt'
 

@@ -73,7 +73,7 @@ Baseline is main at bdfac90c1b0c4616f3f38dd66c76a6ce944e957e. Preserve the web/C
 - [x] Windows export and launch.
 - [ ] Android APK and AAB build, install and device verification.
 - [x] English documentation, measured report, remaining issues and readiness assessment.
-- [x] Pull request to main, no merge or store release.
+- [x] [PR #12](https://github.com/SundreamSoftware/PoopClicker/pull/12) merged with approval. The default branch was renamed from `main` to `master`. No store release.
 
 ## Verification history
 

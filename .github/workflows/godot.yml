@@ -2,9 +2,9 @@ name: Godot validation and builds
 
 on:
   pull_request:
-    branches: [main]
+    branches: [master]
   push:
-    branches: [main, feature/godot-migration]
+    branches: [master, feature/godot-migration]
   workflow_dispatch:
 
 permissions:
