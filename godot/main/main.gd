@@ -17,6 +17,7 @@ var sidebar := PanelContainer.new()
 var notice: Label
 var toast_animation: Tween
 var buttons: Dictionary[String, Button] = {}
+var nav_icons: Dictionary[String, TextureRect] = {}
 var tab := "play"
 var wide := false
 var last_tick := 0
@@ -51,7 +52,11 @@ func _ready() -> void:
 	nav.add_theme_constant_override("separation",3)
 	for name_key: String in TABS:
 		var btn := GameStyle.button(nav,"U_"+name_key,navigate.bind(name_key),&"Nav")
-		btn.icon = GameCatalog.texture("P1_ui/nav/"+name_key+".svg")
+		var icon := GameStyle.picture(btn,"P1_ui/nav/"+name_key+".svg")
+		nav_icons[name_key] = icon
+		icon.size = Vector2(22,22)
+		icon.set_anchors_preset(Control.PRESET_CENTER)
+		buttons[name_key] = btn
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		btn.add_theme_constant_override("v_separation",2)
@@ -145,6 +150,16 @@ func _layout() -> void:
 		var btn := buttons[key]
 		btn.add_theme_font_size_override("font_size",16 if wide else 11)
 		btn.add_theme_constant_override("icon_max_width",22 if wide else 20)
+		var icon := nav_icons[key]
+		icon.position = btn.size*0.5 - Vector2(11,11)
+		var font := btn.get_theme_font("font")
+		var text_width := font.get_string_size(tr("U_"+key),HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+		icon.visible = wide
+		icon.offset_left = -text_width*0.5-30.0
+		icon.offset_right = icon.offset_left+22.0
+		icon.offset_top = -11.0
+		icon.offset_bottom = 11.0
+		btn.icon = null if wide else icon.texture
 		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if wide else VERTICAL_ALIGNMENT_TOP
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER
 		btn.custom_minimum_size.y = 50 if wide else 54
@@ -182,7 +197,9 @@ func _refresh() -> void:
 func _action(action: String, id: String) -> void:
 	next_panel = 0
 	match action:
-		"language","setting": _apply_settings()
+		"language","setting":
+			_apply_settings()
+			_layout()
 		"import","export": dialogs.transfer(action == "export")
 		"reset","imported":
 			_apply_settings()

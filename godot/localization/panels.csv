@@ -251,3 +251,5 @@ P_grade_Platinum,Platinum,Platyna
 P_grade_Diamond,Diamond,Diament
 P_analytics,Share usage analytics,Udostępniaj dane o użytkowaniu
 P_sound,Sound,Dźwięk
+P_running_boosts,Active boosts,Aktywne premie
+P_current_bonus,Tap ×%s · Idle ×%s,Klik ×%s · Produkcja ×%s

@@ -7,6 +7,7 @@ signal breakdown
 var game: GameSession
 var field := PlayField.new()
 var goal: Button
+var goal_progress := ProgressBar.new()
 var streak: Button
 var boost: Button
 var prestige: Button
@@ -32,6 +33,16 @@ func setup(session: GameSession) -> void:
 	goal.size_flags_horizontal = SIZE_EXPAND_FILL
 	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	goal.add_theme_font_size_override("font_size",15)
+	goal.add_child(goal_progress)
+	goal_progress.mouse_filter = MOUSE_FILTER_IGNORE
+	goal_progress.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	goal_progress.offset_left = 10
+	goal_progress.offset_right = -10
+	goal_progress.offset_top = -5
+	goal_progress.offset_bottom = -2
+	goal_progress.show_percentage = false
+	goal_progress.max_value = 1.0
+	goal_progress.step = 0.001
 	streak = GameStyle.button(goals,"U_STREAK",_claim_streak,&"Accent")
 	streak.add_theme_font_size_override("font_size",14)
 	var line := HBoxContainer.new()
@@ -112,8 +123,10 @@ func refresh(detail: bool) -> void:
 		var entry: Dictionary = list.front()
 		goal.text = entry.title + ("    " if wide else "  ·  ") + entry.subtitle
 		goal.tooltip_text = goal.text
+		goal_progress.value = entry.progress
 		goal_route = {"upgrade":"shop","world":"collection","milestone":"shop","flush":"flush"}.get(entry.kind,"daily")
 	else:
+		goal_progress.value = 0
 		goal.text = tr("U_daily")
 		goal_route = "daily"
 	streak.visible = game.progress.streak_day(game.now) > 0

@@ -19,6 +19,7 @@ var tweens: Array[Tween] = []
 var expressions: Array[Texture2D] = []
 var targets: Array[TextureButton] = []
 var catch_ids: Array[String] = []
+var movement: Array[Tween] = []
 var pointer: int = 0
 var tip: Label
 
@@ -67,6 +68,7 @@ func setup(session: GameSession) -> void:
 		add_child(target)
 		targets.append(target)
 		catch_ids.append("")
+		movement.append(null)
 	for i: int in 14:
 		var item := GameStyle.label(self,25,GameStyle.HONEY,true)
 		item.add_theme_constant_override("outline_size",7)
@@ -178,9 +180,16 @@ func _show_event(run: Dictionary) -> void:
 			catch_ids[i] = ""
 			continue
 		var point: Dictionary = live[i]
-		if catch_ids[i] != point.id:
+		var fresh: bool = catch_ids[i] != point.id
+		if fresh:
 			catch_ids[i] = point.id
 			var frame: int = clampi(point.get("frame",1),1,6)
 			target.texture_normal = GameCatalog.texture("P4_misc/golden_poop_shower/_display/golden_poop_0%d.png" % frame)
 		target.size = Vector2.ONE * clampf(minf(size.x,size.y)*0.22,72,112)
-		target.position = (size-target.size)*Vector2(point.x,point.y)*0.01
+		var destination := (size-target.size)*Vector2(point.x,point.y)*0.01
+		if movement[i]: movement[i].kill()
+		if fresh or game.save.settings.reducedMotion:
+			target.position = destination
+		else:
+			movement[i] = create_tween()
+			movement[i].tween_property(target,"position",destination,0.10)

@@ -156,6 +156,12 @@ func _add_auto() -> void:
 
 
 func _add_inventory() -> void:
+	if not save.activeBoosts.is_empty():
+		section("running_boosts")
+		for index: int in save.activeBoosts.size():
+			var effect: Dictionary = save.activeBoosts[index]
+			var label := tr("P_current_bonus") % [number(effect.tapMultiplier),number(effect.idleMultiplier)]
+			entry("active_%d" % index,label)
 	if game.platform.rewards_available():
 		section("boosts")
 		for placement: String in BOOSTS:
@@ -206,7 +212,7 @@ func _fingerprint() -> int:
 	# Avoid repeating the advisor's production comparisons on passive balance ticks.
 	match area:
 		"auto": return hash([save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
-		"powerups": return int(game.platform.rewards_available())
+		"powerups": return hash([game.platform.rewards_available(),save.activeBoosts])
 		"premium": return hash([game.platform.products(), save.removeAds])
 		"production", "upgrades", "quick":
 			var unlocked := 0
@@ -260,6 +266,9 @@ func refresh() -> void:
 
 
 func _update_inventory() -> void:
+	for index: int in save.activeBoosts.size():
+		var remaining := maxi(0, ceili((save.activeBoosts[index].expiresAt - game.now)/1000.0))
+		entries["active_%d" % index].highlight("%d:%02d" % [floori(remaining/60.0), remaining%60])
 	for placement: String in BOOSTS:
 		if not entries.has(placement):
 			continue

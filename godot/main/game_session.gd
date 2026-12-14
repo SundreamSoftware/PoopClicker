@@ -224,6 +224,6 @@ func resume(timestamp: int) -> void:
 	now = maxi(timestamp, now)
 	var away: int = OfflineRewards.stage(save, now, economy.production(now))
 	progress.bootstrap(now, away)
+	platform.on_resume()
 	_refresh()
 	persist()
-	platform.on_resume()

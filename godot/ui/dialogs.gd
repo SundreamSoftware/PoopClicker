@@ -13,6 +13,7 @@ var art: TextureRect
 var input: TextEdit
 var dump_button: Button
 var share: Button
+var double_claim: Button
 var sequence: Tween
 var pending_text := ""
 var picker: FileDialog
@@ -52,6 +53,8 @@ func _open(key: String, heading: String, body: String) -> void:
 		controls.remove_child(item)
 		item.queue_free()
 	kind = key
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused: focused.release_focus()
 	title.text = heading
 	detail.text = body
 	art.hide()
@@ -76,7 +79,9 @@ func refresh() -> void:
 	var reward: Variant = game.save.offlineReward
 	var run: Variant = game.save.dailyDumpState.activeRuntime
 	if kind == "dump" and run == null: close()
-	if kind == "offline" and reward == null: close()
+	if kind == "offline":
+		if reward == null: close()
+		else: double_claim.visible = game.platform.rewards_available()
 	if kind == "dump":
 		_update_dump(run)
 		return
@@ -84,8 +89,8 @@ func refresh() -> void:
 	if reward != null:
 		_open("offline","U_AWAY",tr("U_GAIN") % [Big.of(reward.earned).fmt(),int(reward.awayMs/60000.0)])
 		_option("U_CLAIM",_claim.bind("offline"),true)
-		if game.platform.rewards_available():
-			_option("U_DOUBLE" if game.platform.premium() else "U_AD_DOUBLE",_claim.bind("double_offline"))
+		double_claim = _option("U_DOUBLE" if game.platform.premium() else "U_AD_DOUBLE",_claim.bind("double_offline"))
+		double_claim.visible = game.platform.rewards_available()
 	elif run != null:
 		_open("dump","U_DUMP","")
 		dump_button = _option("U_HIT",hit,true)
