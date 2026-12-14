@@ -4,13 +4,17 @@ var area := "run"
 var confirming := false
 var visible_nodes: Array[Dictionary] = []
 var count := -1
+var expanded: Dictionary[String, bool] = {}
+var group_buttons: Dictionary[String, Button] = {}
+var royal_balance: Label
 
 
 func build() -> void:
 	count = save.flushCount
 	visible_nodes.clear()
+	group_buttons.clear()
 	headline("prestige")
-	segments(["run", "permanent"], area, _select)
+	segments(["run", "permanent", "destinations"], area, _select)
 	if area == "run":
 		entry("progress", tr("P_run_pp"), tr("P_resets"))
 		entry("reward", tr("P_reward"))
@@ -21,7 +25,7 @@ func build() -> void:
 			button(body, tr("P_cancel"), _select.bind("run"))
 		else:
 			entries.reward.action = button(body, tr("P_run"), _confirm, &"Primary")
-	else:
+	elif area == "destinations":
 		section("milestones")
 		for item: Dictionary in data.FLUSH_MILESTONES:
 			if item.flushCount > count + 1:
@@ -35,10 +39,12 @@ func build() -> void:
 				entry("world_teaser", tr(world.name), tr("P_flush_req") % world.unlockFlushCount)
 				break
 			world_card(world)
+	else:
 		section("royal")
 		if count < 1:
 			entry("locked", tr("P_royal_hint"))
 			return
+		royal_balance = text_line(body, "", 14, PanelEntry.MUTED)
 		var next: Dictionary = {}
 		for group: String in data.ROYAL_FLUSH_CATEGORY_ORDER:
 			var first := true
@@ -50,12 +56,31 @@ func build() -> void:
 						next = node
 					continue
 				if first:
-					text_line(body, tr("P_group_" + group), 16, PanelEntry.HONEY)
+					if not expanded.has(group):
+						expanded[group] = group_buttons.is_empty()
+					group_buttons[group] = button(body, "", _toggle_group.bind(group))
 					first = false
 				visible_nodes.append(node)
 				royal_entry(node)
+			if not first:
+				_display_group(group)
 		if not next.is_empty():
 			entry("node_teaser", tr(next.name), tr("P_flush_req") % next.unlockFlushCount)
+
+
+func _display_group(group: String) -> void:
+	var shown := expanded[group]
+	group_buttons[group].text = ("−   " if shown else "+   ") + tr("P_group_" + group)
+	group_buttons[group].theme_type_variation = &"Accent" if shown else &""
+	for node: Dictionary in visible_nodes:
+		if node.category == group:
+			entries[String(node.id)].visible = shown
+
+
+func _toggle_group(group: String) -> void:
+	expanded[group] = not expanded[group]
+	_display_group(group)
+	reveal_after_layout(group_buttons[group])
 
 
 func _select(value: String) -> void:
@@ -71,7 +96,7 @@ func _confirm() -> void:
 	clear(true)
 	build()
 	refresh()
-	reveal.call_deferred(entries.reward.action)
+	reveal_after_layout(entries.reward.action)
 
 
 func refresh() -> void:
@@ -79,8 +104,12 @@ func refresh() -> void:
 		_select("run")
 		return
 	if area == "permanent":
+		if count >= 1:
+			royal_balance.text = tr("P_royal_rules") % [Big.of(save.flushPower).fmt(), Big.of(save.gtp).fmt()]
 		for item: Dictionary in visible_nodes:
 			refresh_royal(item)
+		return
+	if area == "destinations":
 		for world: Dictionary in data.WORLDS:
 			if entries.has(world.id) and world.id in save.unlockedWorlds:
 				var active: bool = world.id == save.currentWorldId

@@ -13,6 +13,9 @@ var badge_map: Dictionary = {}
 var auto_id: String
 var quick := false
 var offers: Array = []
+var odds_labels: Dictionary[String, Label] = {}
+var open_odds: Dictionary[String, bool] = {}
+var previous_pps: Big
 var billing_ready := false
 var pp_icon := GameCatalog.texture("P1_ui/currency/icon_pp.svg")
 
@@ -55,6 +58,13 @@ func build() -> void:
 		"upgrades":
 			_add_upgrades()
 		"quick":
+			entry("next_goal", "")
+			var shortcuts := HBoxContainer.new()
+			body.add_child(shortcuts)
+			for route: String in ["daily", "boosts", "flush"]:
+				var btn := button(shortcuts, tr("U_" + route), switch_to.bind(route))
+				btn.size_flags_horizontal = SIZE_EXPAND_FILL
+				btn.add_theme_font_size_override("font_size", 14)
 			for pick: Dictionary in eco.quick_picks(game.now):
 				var source: Array = data.GENERATORS if pick.kind == "generator" else data.UPGRADES
 				for item: Dictionary in source:
@@ -88,7 +98,7 @@ func _choose_group(id: String) -> void:
 	clear(true)
 	build()
 	refresh()
-	reveal.call_deferred(groups[id])
+	reveal_after_layout(groups[id])
 
 
 func _add_item(item: Dictionary) -> void:
@@ -131,6 +141,17 @@ func _add_upgrades() -> void:
 		entry("teaser", tr(teaser.name), tr("P_flush_req") % teaser.requiresFlushCount)
 
 
+func _quick_goal() -> void:
+	var goals := game.progress.next_goals(game.now)
+	var row := entries.next_goal
+	row.visible = not goals.is_empty()
+	if row.visible:
+		var goal: Dictionary = goals.front()
+		row.heading.text = goal.title
+		row.describe(goal.subtitle)
+		row.progress(goal.progress)
+
+
 func _add_auto() -> void:
 	var interval := number(eco.auto_interval() / 1000.0)
 	var row := entry("speed", tr("P_auto_buy"), tr("P_interval") % interval)
@@ -138,6 +159,14 @@ func _add_auto() -> void:
 		row.button(dispatch.bind("buy_auto"), "%d GTP" % data.ECONOMY.autoBuyGtpCost)
 		if billing_ready:
 			row.highlight(tr("P_auto_pack"))
+		entry("earn", tr("P_auto_earn"), tr("P_auto_source"))
+		var sources := HBoxContainer.new()
+		body.add_child(sources)
+		for route: String in ["daily", "achieve"]:
+			button(sources, tr("U_" + route), switch_to.bind(route)).size_flags_horizontal = SIZE_EXPAND_FILL
+		section("strategy")
+		for strategy: String in data.AUTO_BUY_STRATEGIES:
+			text_line(body, tr("P_strategy_" + strategy) + " · " + tr("P_explain_" + strategy), 14, PanelEntry.MUTED)
 		return
 	toggle("enabled", save.autoBuyEnabled, "auto")
 	for key: String in ["generators", "upgrades"]:
@@ -156,6 +185,8 @@ func _add_auto() -> void:
 
 
 func _add_inventory() -> void:
+	previous_pps = null
+	odds_labels.clear()
 	if not save.activeBoosts.is_empty():
 		section("running_boosts")
 		for index: int in save.activeBoosts.size():
@@ -163,7 +194,8 @@ func _add_inventory() -> void:
 			var label := tr("P_current_bonus") % [number(effect.tapMultiplier),number(effect.idleMultiplier)]
 			entry("active_%d" % index,label)
 	if game.platform.rewards_available():
-		section("boosts")
+		if tab != "boosts" or not save.activeBoosts.is_empty():
+			section("boosts")
 		for placement: String in BOOSTS:
 			var name_key := tr("P_" + placement)
 			var info := tr("P_info_" + placement)
@@ -179,10 +211,10 @@ func _add_inventory() -> void:
 	for tier: String in data.CHEST_ASSET:
 		var row := entry(tier, tr("P_" + tier), "", data.CHEST_ASSET[tier])
 		row.button(dispatch.bind("chest_open", tier), tr("P_open"))
-		var detail := text_line(body, _odds(tier), 14, PanelEntry.MUTED)
-		detail.hide()
-		var odds := button(body, tr("P_odds"), _toggle_odds.bind(detail))
+		var odds := button(body, tr("P_odds"), _toggle_odds.bind(tier))
 		odds.add_theme_font_size_override("font_size", 14)
+		odds_labels[tier] = text_line(body, "", 14, PanelEntry.MUTED)
+		odds_labels[tier].visible = open_odds.get(tier, false)
 	section("acquisition")
 	for index: int in data.CHEST_SHOP_OFFERS.size():
 		var offer: Dictionary = data.CHEST_SHOP_OFFERS[index]
@@ -190,22 +222,38 @@ func _add_inventory() -> void:
 		row.button(dispatch.bind("chest_buy", str(index)), "%d GTP" % offer.gtpCost)
 
 
-func _toggle_odds(label: Label) -> void:
+func _toggle_odds(tier: String) -> void:
+	var label := odds_labels[tier]
 	label.visible = not label.visible
+	open_odds[tier] = label.visible
+	if label.visible:
+		reveal_after_layout(label)
 
 
-func _odds(tier: String) -> String:
+func _update_odds(tier: String) -> void:
 	var results := PackedStringArray()
+	var amounts := PackedStringArray()
+	var empty_chance := 0.0
 	for option: Dictionary in game.progress.chest_odds(tier):
 		var reward := ""
 		match option.kind:
 			"gtp": reward = "%d GTP" % option.gtp
-			"pp_minutes": reward = tr("P_pp_minutes") % option.ppMinutes
-			"combo": reward = "%d GTP + " % option.gtp + tr("P_pp_minutes") % option.ppMinutes
+			"pp_minutes", "combo":
+				var amount := ChestInventory.production_reward(game.production.pps, option.ppMinutes)
+				var converted := "%d min ≈ %s PP" % [option.ppMinutes, amount.fmt()]
+				if converted not in amounts:
+					amounts.append(converted)
+				reward = ("%d GTP + " % option.gtp if option.gtp else "") + converted
+				if option.kind == "pp_minutes" and amount.m == 0:
+					empty_chance += option.percent
 			"idle_boost": reward = tr("P_income_boost") % Progression.RULES.data.chestIdle + " · %d min" % option.idleBoostMinutes
 			"golden_shower": reward = tr("P_golden_spawn")
 		results.append("%s%%   %s" % [number(option.percent), reward])
-	return "\n".join(results)
+	odds_labels[tier].text = "\n".join(results)
+	if empty_chance > 0:
+		entries[tier].highlight(tr("P_no_pps") % number(empty_chance), Color("#ffb993"))
+	else:
+		entries[tier].highlight(" · ".join(amounts), PanelEntry.MUTED)
 
 
 func _fingerprint() -> int:
@@ -254,6 +302,10 @@ func refresh() -> void:
 					refresh_royal(node)
 		else:
 			entries.speed.action.disabled = save.gtp < data.ECONOMY.autoBuyGtpCost
+			entries.earn.highlight("%s / %d GTP" % [Big.of(save.gtp).fmt(), data.ECONOMY.autoBuyGtpCost])
+			entries.earn.progress(float(save.gtp) / data.ECONOMY.autoBuyGtpCost)
+	elif area == "quick":
+		_quick_goal()
 	elif area == "powerups":
 		_update_inventory()
 	elif area == "upgrades":
@@ -265,16 +317,26 @@ func refresh() -> void:
 		_update_item(item)
 
 
+func _clock(milliseconds: int) -> String:
+	var seconds := maxi(0, ceili(milliseconds / 1000.0))
+	return "%d:%02d" % [floori(seconds / 60.0), seconds % 60]
+
+
 func _update_inventory() -> void:
+	if previous_pps == null or previous_pps.cmp(game.production.pps) != 0:
+		previous_pps = game.production.pps
+		for tier: String in data.CHEST_ASSET:
+			_update_odds(tier)
 	for index: int in save.activeBoosts.size():
-		var remaining := maxi(0, ceili((save.activeBoosts[index].expiresAt - game.now)/1000.0))
-		entries["active_%d" % index].highlight("%d:%02d" % [floori(remaining/60.0), remaining%60])
+		var remaining := _clock(save.activeBoosts[index].expiresAt - game.now)
+		entries["active_%d" % index].highlight(tr("P_ends_in") % remaining)
 	for placement: String in BOOSTS:
 		if not entries.has(placement):
 			continue
 		var btn := entries[placement].action
 		var delay := game.platform.cooldown(placement, game.now)
-		btn.text = tr("P_use" if game.platform.premium() else "P_watch") if delay <= 0 else "%ds" % ceili(delay / 1000.0)
+		btn.text = tr("P_use" if game.platform.premium() else "P_watch")
+		entries[placement].highlight(tr("P_available_in") % _clock(delay) if delay > 0 else "")
 		btn.disabled = not game.platform.can_apply(placement, game.now)
 	for tier: String in data.CHEST_ASSET:
 		var row := entries[tier]
@@ -322,9 +384,16 @@ func _update_item(item: Dictionary) -> void:
 	var tag := eco.badge(id, badge_map)
 	row.heading.text = tr(item.name) + " · " + tr("P_level") % level
 	var highlights := PackedStringArray()
-	if tag:
+	var first_generator: bool = save.flushCount == 0 and save.generators.is_empty()
+	if tag and not (first_generator and area == "quick"):
 		highlights.append(tr("P_" + tag))
 	if item.has("milestones"):
+		if id == data.GENERATORS[0].id:
+			if first_generator:
+				row.add_theme_stylebox_override("panel", GameStyle.box(GameStyle.CARD, 14, 12, GameStyle.HONEY))
+				highlights = PackedStringArray([tr("P_first_generator")])
+			else:
+				row.remove_theme_stylebox_override("panel")
 		if allowed:
 			var base := eco.generator_pps(id, level, game.now)
 			var delta := eco.generator_pps(id, level + amount, game.now).sub(base)

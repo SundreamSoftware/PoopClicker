@@ -37,7 +37,9 @@ func open(tab: String) -> void:
 func refresh() -> void:
 	if not page or not is_visible_in_tree():
 		return
-	if locale != TranslationServer.get_locale() or not is_same(state, game.save):
+	if not is_same(state, game.save) or (locale != TranslationServer.get_locale() and page.tab != "settings"):
 		open(page.tab)
 	else:
+		# Settings restore focus by stable control name across a locale switch.
+		locale = TranslationServer.get_locale()
 		page.refresh()

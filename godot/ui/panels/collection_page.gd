@@ -1,5 +1,6 @@
 class_name CollectionPage extends PanelPage
 
+const SkinPortrait := preload("res://ui/skin_portrait.gd")
 const FILTERS := ["all", "tapping", "pp", "cps", "flush", "generators", "golden", "clogs", "events", "collection", "hidden"]
 const COUNTS := ["skins", "worlds", "events", "generators", "awards"]
 var category := "all"
@@ -7,34 +8,50 @@ var area := "overview"
 var legacy := false
 var visible_defs: Array[Dictionary] = []
 var status_version := -1
+var ready_only := false
+var ready_button: Button
+var pending: Array[String] = []
+var secret_numbers: Dictionary[String, int] = {}
 
 
 func build() -> void:
 	visible_defs.clear()
 	status_version = -1
 	if tab == "achieve":
-		headline("awards")
+		var header := headline("awards")
+		ready_button = button(header, "", _show_ready, &"Accent" if ready_only else &"")
+		ready_button.add_theme_font_size_override("font_size", 14)
+		pending = _claimable()
 		var selector := OptionButton.new()
 		selector.custom_minimum_size.y = 44
 		selector.get_popup().add_theme_constant_override("v_separation", 20)
 		for option: String in FILTERS:
 			selector.add_item(tr("P_cat_" + option))
 		selector.select(FILTERS.find(category))
+		selector.visible = not ready_only
 		selector.item_selected.connect(_filter)
 		bar.add_child(selector)
+		secret_numbers.clear()
 		for award: Dictionary in data.ACHIEVEMENTS:
+			if award.hidden:
+				secret_numbers[award.id] = secret_numbers.size() + 1
+			if ready_only and award.id not in pending:
+				continue
 			if category != "all" and award.category != category:
 				continue
 			visible_defs.append(award)
 			var row := entry(award.id, "")
 			row.button(dispatch.bind("achievement", award.id))
+		if ready_only and visible_defs.is_empty():
+			text_line(body, tr("P_no_pending"), 16, PanelEntry.MUTED)
 		return
 	headline("collection")
 	segments(["overview", "skins", "worlds"], area, _select)
 	match area:
 		"overview":
 			var id: String = save.equippedSkinId
-			entry("skin", find_name(data.SKINS, id), tr("P_equipped"), _image(id))
+			var skin := entry("skin", find_name(data.SKINS, id), tr("P_equipped"))
+			SkinPortrait.preview(skin, id)
 			for title: String in COUNTS:
 				entry(title, tr("P_" + title))
 		"skins":
@@ -57,7 +74,23 @@ func _select(value: String) -> void:
 	refresh()
 
 
+func _claimable() -> Array[String]:
+	var ids: Array[String] = []
+	for id: String in save.achievements:
+		var record: Dictionary = save.achievements[id]
+		if record.completed and not record.claimed:
+			ids.append(id)
+	return ids
+
+
+func _show_ready() -> void:
+	ready_only = not ready_only
+	category = "all"
+	_select(area)
+
+
 func _filter(index: int) -> void:
+	ready_only = false
 	category = FILTERS[index]
 	_select(area)
 
@@ -69,13 +102,10 @@ func _toggle_legacy() -> void:
 	refresh()
 
 
-func _image(id: String) -> String:
-	return "P4_skins/_thumbnails/%s_192.png" % GameCatalog.material(id)
-
-
 func _skin(skin: Dictionary) -> void:
 	visible_defs.append(skin)
-	var row := entry(skin.id, tr(skin.name), tr(skin.description), _image(skin.id))
+	var row := entry(skin.id, tr(skin.name), tr(skin.description))
+	SkinPortrait.preview(row, skin.id)
 	row.button(_choose_skin.bind(skin.id))
 
 
@@ -101,6 +131,12 @@ func refresh() -> void:
 	if tab == "achieve":
 		var version := hash(save.achievements)
 		if version != status_version:
+			var current := _claimable()
+			if ready_only and current != pending:
+				clear(true)
+				build()
+			pending = current
+			ready_button.text = tr("P_ready") % pending.size() + ("  ×" if ready_only else "")
 			status_version = version
 			for item: Dictionary in visible_defs:
 				_update_achievement(item)
@@ -161,7 +197,7 @@ func _update_achievement(item: Dictionary) -> void:
 	row.action.text = tr("P_claimed" if claimed else ("P_claim" if completed else "P_locked"))
 	row.action.disabled = claimed or not completed
 	if secret:
-		row.describe(tr("P_secret"))
+		row.describe(tr("P_secret") + " · %02d" % secret_numbers[item.id])
 		return
 	row.describe(tr(item.description) if item.hidden else tr("P_metric_" + item.metric))
 	var amount := minf(state.get("progress", 0), item.target)

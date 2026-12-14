@@ -1,0 +1,136 @@
+extends SceneTree
+## Post-layout regression tests against an isolated game session.
+## Pass -- --capture /absolute/path with a display to save the tested views.
+
+var app: GameRoot
+var checks := 0
+var failures := 0
+var output := ""
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("Panel UX: ", label)
+
+
+func _settle() -> void:
+	for i: int in 5:
+		await process_frame
+
+
+func _capture(label: String) -> void:
+	if output.is_empty():
+		return
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	_check(image.save_png(output.path_join(label + ".png")) == OK, "capture " + label)
+
+
+func _focus_and_press(key: String) -> void:
+	var page := app.panels.page as OptionsPage
+	var button := page.find_child(key, true, false) as Button
+	button.grab_focus()
+	await _settle()
+	var offset := page.scroller.scroll_vertical
+	button.pressed.emit()
+	await _settle()
+	var focus := root.gui_get_focus_owner()
+	_check(focus != null and focus.name == key and focus != button, "restore focus " + key)
+	_check(absi(page.scroller.scroll_vertical - offset) <= 1, "preserve scroll " + key)
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if "--capture" in args and DisplayServer.get_name() != "headless":
+		output = args[args.find("--capture") + 1]
+		DirAccess.make_dir_recursive_absolute(output)
+	var path := "user://panel-ux-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	root.size = Vector2i(360, 800)
+	app = (load("res://main/main.tscn") as PackedScene).instantiate()
+	app.storage_path = path
+	root.add_child(app)
+	app.clock.stop()
+	app.dialogs._ack("skip")
+	var game := app.game
+	game.act("language", "en")
+	game.act("setting", "reducedMotion", 1)
+	game.act("setting", "uiScale", 125)
+	app.navigate("settings")
+	await _settle()
+	var page := app.panels.page as OptionsPage
+	var plus := page.find_child("ScaleUp", true, false) as Button
+	_check(plus.disabled and page.entries.scale.heading.text.contains("100%"), "show 100% limit at 360 px")
+	_check(game.save.settings.uiScale == 1.25, "retain preferred scale when capped")
+	await _focus_and_press("Segment_pl")
+	_check(TranslationServer.get_locale().begins_with("pl"), "apply Polish")
+	await _focus_and_press("AudioSfx")
+	_check(not game.save.settings.sfx, "disable sound effects")
+	await _capture("sound")
+	await _focus_and_press("FPS30")
+	_check(game.save.settings.fps == 30, "apply 30 FPS")
+	await _focus_and_press("AudioTrack1")
+	_check(game.save.settings.musicTrack == 1, "select second track")
+	await _focus_and_press("AudioSfx")
+	_check(game.save.settings.sfx, "restore sound effects")
+	game.act("setting", "fps", 60)
+	game.act("setting", "uiScale", 100)
+	game.economy.credit(Big.of(15))
+	app.navigate("shop")
+	await _settle()
+	await _capture("shop")
+	var shop := app.panels.page as ShopPage
+	shop._change_area("auto")
+	await _settle()
+	await _capture("auto")
+	app.navigate("boosts")
+	shop = app.panels.page as ShopPage
+	await _settle()
+	shop.scroller.ensure_control_visible(shop.entries.regular)
+	await _settle()
+	await _capture("empty")
+	shop._toggle_odds("regular")
+	await _settle()
+	_check(shop.odds_labels.regular.visible and shop.scroller.get_global_rect().encloses(shop.odds_labels.regular.get_global_rect()), "odds visible after expansion")
+	await _capture("odds")
+	app.navigate("quick")
+	await _settle()
+	await _capture("quick")
+	game.save.achievements.session_taps_1k.merge({"completed":true, "progress":1000, "discovered":true}, true)
+	app.navigate("achieve")
+	var awards := app.panels.page as CollectionPage
+	awards.ready_button.pressed.emit()
+	await _settle()
+	_check(awards.scroller.get_global_rect().encloses(awards.entries.session_taps_1k.get_global_rect()), "late ready award above fold")
+	await _capture("ready")
+	game.save.flushCount = 25
+	game.save.flushPower = 100.0
+	game.save.gtp = 1000
+	app.navigate("flush")
+	var prestige := app.panels.page as PrestigePage
+	prestige._select("permanent")
+	await _settle()
+	var first := prestige.entries.rf_tap_1.action
+	_check(prestige.scroller.get_global_rect().encloses(first.get_global_rect()), "royal purchase above fold")
+	await _capture("permanent")
+	prestige.scroller.scroll_vertical = 160
+	await _settle()
+	var previous := prestige.scroller.scroll_vertical
+	first.pressed.emit()
+	await _settle()
+	_check(game.economy.level("rf_tap_1") == 1 and prestige.scroller.scroll_vertical == previous, "royal purchase retains scroll")
+	prestige._select("destinations")
+	await _settle()
+	await _capture("worlds")
+	app.queue_free()
+	await _settle()
+	for suffix: String in ["", ".bak", ".tmp", ".before-import"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
+	print("Panel UX: ", checks, " checks, ", failures, " failures")
+	quit(0 if failures == 0 else 1)

@@ -11,7 +11,14 @@ var prompt := ""
 
 
 func _stamp() -> int:
-	return hash([save.settings, game.platform.billing_available(), game.platform.auth.sign_in_available(), game.platform.cloud.available(), game.platform.has_privacy(), game.platform.has_notifications()])
+	# A live volume adjustment must keep the original slider and pointer capture.
+	var settings: Dictionary = save.settings.duplicate()
+	settings.erase("sfxVolume")
+	settings.erase("musicVolume")
+	return hash([settings, TranslationServer.get_locale(), UiScale.limit(get_window().size),
+		game.platform.billing_available(), game.platform.auth.sign_in_available(),
+		game.platform.cloud.available(), game.platform.has_privacy(),
+		game.platform.has_notifications(), game.platform.has_analytics()])
 
 
 func build() -> void:
@@ -43,21 +50,27 @@ func build() -> void:
 	body.add_child(controls)
 	for fps: int in [30, 60]:
 		var btn := button(controls, "%d FPS" % fps, dispatch.bind("setting", "fps", fps), &"Accent" if conf.fps == fps else &"")
+		btn.name = "FPS%d" % fps
 		btn.size_flags_horizontal = SIZE_EXPAND_FILL
-	var scale_percent := roundi(conf.uiScale * 100.0)
+	var pixels := get_window().size
+	var scale_percent := roundi(UiScale.effective(pixels, conf.uiScale) * 100.0)
+	var limit := roundi(UiScale.limit(pixels) * 100.0)
 	var row := entry("scale", tr("P_scale") + " · %d%%" % scale_percent)
+	if scale_percent >= limit and limit < 125:
+		row.highlight(tr("P_scale_limit"))
 	for step: int in [-5, 5]:
-		var btn := button(row.line, "−" if step < 0 else "+", dispatch.bind("setting", "uiScale", scale_percent + step))
+		var proposed := floori((scale_percent - 1) / 5.0) * 5 if step < 0 else mini(ceili((scale_percent + 1) / 5.0) * 5, limit)
+		var btn := button(row.line, "−" if step < 0 else "+", dispatch.bind("setting", "uiScale", proposed))
+		btn.name = "ScaleDown" if step < 0 else "ScaleUp"
 		btn.custom_minimum_size.x = 46
-		btn.disabled = scale_percent + step < 85 or scale_percent + step > 125
+		btn.disabled = proposed < 85 or proposed == scale_percent
 	if not OS.has_feature("mobile"):
 		toggle("fullscreen", conf.fullscreen, "setting")
 	toggle("reducedMotion", conf.reducedMotion, "setting")
 	section("audio" if OS.has_feature("mobile") else "sound")
 	if OS.has_feature("mobile"):
 		toggle("haptics", conf.haptics, "setting")
-	for key: String in ["sfx", "music"]:
-		toggle(key, conf[key], "setting")
+	AudioControls.build(self)
 	if game.platform.has_notifications():
 		toggle("notifications", conf.notifications, "setting")
 	if game.platform.has_analytics():
@@ -89,16 +102,44 @@ func _show(mode: String) -> void:
 
 
 func _confirm() -> void:
+	if game.modal_active or prompt not in ["reset", "cloud_upload"]:
+		return
 	var command := prompt
 	_show("")
 	dispatch(command)
 
 
+func _rebuild() -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	var key: StringName = focus.name if focus and is_ancestor_of(focus) else &""
+	var offset := scroller.scroll_vertical
+	clear(true)
+	build()
+	if key != &"" and not game.modal_active:
+		var target := find_child(key, true, false) as Control
+		if target is Button and target.disabled and key in [&"ScaleUp", &"ScaleDown"]:
+			target = find_child("ScaleDown" if key == &"ScaleUp" else "ScaleUp", true, false) as Control
+		if target and target.is_visible_in_tree() and target.focus_mode != FOCUS_NONE:
+			# Wrapped text changes height during the container's first sort.
+			# Keep keyboard ownership immediately and reveal after layout settles.
+			scroller.follow_focus = false
+			target.grab_focus()
+			scroller.follow_focus = true
+			await get_tree().process_frame
+			if is_instance_valid(target):
+				_restore_scroll(target, offset)
+
+
+func _restore_scroll(target: Control, offset: int) -> void:
+	if is_inside_tree() and is_instance_valid(target) and target.has_focus() and scroller.is_ancestor_of(target):
+		scroller.scroll_vertical = offset
+		reveal(target)
+
+
 func refresh() -> void:
 	if tab == "settings":
 		if _stamp() != signature:
-			clear(true)
-			build()
+			_rebuild()
 		return
 	for stat: String in COUNTERS:
 		var value := Big.of(save[stat]).fmt()

@@ -51,7 +51,14 @@ func clear(keep_position: bool = false) -> void:
 		scroller.scroll_vertical = 0
 
 
-# A second input may switch the page before the deferred layout pass.
+# Wait for container layout before scrolling. A second input can switch pages.
+func reveal_after_layout(item: Control) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(item):
+		reveal(item)
+
+
+
 func reveal(item: Control) -> void:
 	if is_inside_tree() and is_instance_valid(item) and scroller.is_ancestor_of(item):
 		scroller.ensure_control_visible(item)
@@ -102,6 +109,7 @@ func segments(options: Array, current: String, selected: Callable, parent: Contr
 	parent.add_child(line)
 	for opt: String in options:
 		var btn := button(line, tr("P_" + opt), selected.bind(opt), &"Accent" if current == opt else &"")
+		btn.name = "Segment_" + opt
 		btn.add_theme_font_size_override("font_size", 13 if options.size() >= 4 else 14)
 		btn.size_flags_horizontal = SIZE_EXPAND_FILL
 
@@ -114,6 +122,7 @@ func dispatch(action: String, id: String = "", amount: int = 1) -> void:
 func toggle(key: String, value: bool, action: String) -> void:
 	var row := entry(key, tr("P_" + key))
 	row.button(dispatch.bind(action, key, int(not value)), tr("P_on" if value else "P_off"), &"Accent" if value else &"")
+	row.action.name = "Toggle_" + key
 
 
 func find_name(items: Array, id: String) -> String:

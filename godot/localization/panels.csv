@@ -12,7 +12,7 @@ P_on,On,Wł.
 P_off,Off,Wył.
 P_prestige,Prestige,Prestiż
 P_run,Flush,Spłucz
-P_permanent,Permanent,Stałe bonusy
+P_permanent,Permanent,Stałe premie
 P_run_pp,Current run,Bieżąca seria
 P_resets,"Resets PP, generators and run upgrades.","Resetuje PP, generatory i ulepszenia serii."
 P_reward,Flush Power gained,Zysk mocy spłukania
@@ -63,7 +63,7 @@ P_eff_combo_gen,+{p} generator PP/s at combo 8+ per level,+{p} produkcji generat
 P_shop,Shop,Sklep
 P_production,Idle,Produkcja
 P_upgrades,Upgrades,Ulepszenia
-P_powerups,Boosts,Bonusy
+P_powerups,Boosts,Premie
 P_premium,Store,Pakiety
 P_quick,Quick shop,Szybkie zakupy
 P_full,Full shop,Cały sklep
@@ -82,9 +82,9 @@ P_strategy_balanced,Balanced,Równowaga
 P_strategy_production,Production,Produkcja
 P_strategy_tap,Tap,Kliknięcia
 P_strategy_smart,Smart,Optymalizacja
-P_boosts,Boosts,Wzmocnienia
+P_boosts,Boosts,Premie
 P_income_boost,%d× idle,Produkcja ×%d
-P_info_income_boost,%s min,%s min
+P_info_income_boost,Duration · %s min,Czas działania · %s min
 P_instant_pps,Instant PP,Natychmiastowe PP
 P_info_instant_pps,%d s of idle PP,%d s produkcji
 P_golden_spawn,Golden shower,Deszcz złota
@@ -212,7 +212,7 @@ P_metric_highestPPS,Reach peak PP/s,Zwiększ rekord PP/s
 P_metric_collectionPercent,Complete the collection (%),Uzupełnij kolekcję (%)
 P_daily,Daily challenges,Wyzwania dzienne
 P_streak,Daily streak,Seria dni
-P_dump,Daily Dump,Daily Dump
+P_dump,Daily Dump,Codzienny zrzut
 P_challenges,Today’s challenges,Dzisiejsze wyzwania
 P_reroll,Reroll,Zmień cel
 P_reroll_ad,Reroll with ad,Zmień za reklamę
@@ -224,7 +224,7 @@ P_session,Session missions,Misje sesji
 P_objectives,Next objectives,Kolejne cele
 P_weekly,Local weekly grade,Lokalna ocena tygodnia
 P_copy,Copy,Kopiuj
-P_share,Poop Clicker · Daily Dump · My local weekly grade %s · %d points · %s,Poop Clicker · Daily Dump · Moja lokalna ocena za tydzień %s · %d pkt · %s
+P_share,Poop Clicker · Daily Dump · My local weekly grade %s · %d points · %s,Poop Clicker · Codzienny zrzut · Moja lokalna ocena za tydzień %s · %d pkt · %s
 P_copied,Grade copied to clipboard,Skopiowano wynik
 P_copy_failed,Clipboard unavailable,Schowek niedostępny
 P_streak_day,Day %d · Streak savers ×%d,Dzień %d · Ochrona serii ×%d
@@ -241,7 +241,7 @@ P_start,Start,Start
 P_played,Played,Rozegrano
 P_week,Week %s · Local score,Tydzień %s · Wynik lokalny
 P_result,%d points · %s · Top %d%%,%d pkt · %s · Top %d%%
-P_trial_hint,Play Daily Dump to earn a grade.,Zagraj w Daily Dump i zdobądź ocenę.
+P_trial_hint,Play Daily Dump to earn a grade.,Zagraj w Codzienny zrzut i zdobądź ocenę.
 P_grade_None,No medal,Brak medalu
 P_grade_Wood,Wood,Drewno
 P_grade_Bronze,Bronze,Brąz
