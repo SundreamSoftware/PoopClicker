@@ -1,5 +1,11 @@
 # Poop Clicker migration report
 
+## First bathroom preview on the 1.2 campaign
+
+The initial image is L1. The clean and emerald paintings are new full-frame edits of L1, each 941 × 1672. Godot selects the artwork from the room objective count, preserves the same framing at each stage and skips the transition when reduced motion is enabled. No imagery is composited over the character.
+
+All six GUT suites and the additional headless scripts passed. The graphical room test passed 643 checks on X11 with software rendering. A separate QA harness captured the running main scene at 1280 × 800 and 404 × 840 using isolated PL fixtures. A disposable desktop package uses F1, F2 and F3 to load matching snapshots. The Linux export passed five consecutive stage switches. The Windows export contains the same PCK by SHA-256. Its Windows executable and physical mobile devices remain untested for this trial.
+
 ## Campaign in the 1.2 development build
 
 The [campaign record](CAMPAIGN.md) and [economy](ECONOMY.md) describe the approved departures from the historical reference. Three active runs reached the throne room after a median 7 h 00 min and built the throne after a median 7 h 40 min. A mixed active and offline run built it after 21 h 25 min elapsed. The first golden key remained affordable in all three optional chapter runs. Human pacing, natural progression to 100 Flushes and physical devices remain unverified.
