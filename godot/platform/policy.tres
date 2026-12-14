@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PlatformPolicy" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://platform/common/platform_policy.gd" id="1_policy"]
+
+[resource]
+script = ExtResource("1_policy")
+interstitial_session_age_ms = 90000
+interstitial_interval_ms = 180000
+interstitial_after_reward_ms = 120000
+interstitial_session_limit = 2
+interstitial_flush_delay_sec = 1.2
+boost_cooldown_ms = 600000
+income_duration_ms = 300000
+income_multiplier = 2
+instant_seconds = 60
