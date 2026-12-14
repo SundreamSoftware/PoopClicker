@@ -191,8 +191,9 @@ func claim_mission(id: String) -> bool:
 		if mission.id == id and not mission.claimed and mission.progress >= mission.target:
 			var reward := mini(mission.reward, remaining)
 			mission.claimed = true
+			# Spend the original quota so old saves and daily eligibility stay consistent.
 			state.dailyClaimedGtp += reward
-			_save.gtp += reward
+			_save.gtp += GtpBalance.reward(reward)
 			return true
 	return false
 
@@ -210,7 +211,7 @@ func claim(index: int, now: int) -> bool:
 	if task.claimed or not task.completed:
 		return false
 	task.claimed = true
-	_save.gtp += task.rewardGtp
+	_save.gtp += GtpBalance.reward(task.rewardGtp)
 	_save.dailyChallengesCompletedTotal += 1
 	if task.rewardBoostMinutes > 0:
 		_boost("daily_boost", now, task.rewardBoostMinutes, rules.dailyTap, rules.dailyIdle)
@@ -223,7 +224,7 @@ func claim_chest() -> bool:
 		if not task.claimed:
 			return false
 	_save.dailyChestClaimed = true
-	_save.gtp += rules.dailyChestBase + _save.dailyStreakCycle * rules.dailyChestPerCycle
+	_save.gtp += GtpBalance.reward(rules.dailyChestBase + _save.dailyStreakCycle * rules.dailyChestPerCycle)
 	return true
 
 func _days_since_claim(now: int) -> int:
@@ -257,9 +258,10 @@ func claim_streak(now: int) -> bool:
 	_save.lastDailyClaim = today
 	_save.dailyStreak = day
 	var multiplier: float = 1.0 + (_save.dailyStreakCycle - 1) * config.bonusPerCycle
-	_save.gtp += floori(config.gtp[day - 1] * multiplier)
+	var reward := floori(config.gtp[day - 1] * multiplier)
 	if day == config.extraDay:
-		_save.gtp += config.extraGtp
+		reward += int(config.extraGtp)
+	_save.gtp += GtpBalance.reward(reward)
 	if day == config.boostDay:
 		_boost("streak_boost", now, config.boostMinutes, config.tap)
 	if day == config.gtp.size() and _save.lastStreakSaverEarnDate != today:
@@ -285,7 +287,7 @@ func bathroom(choice: String, now: int, prod: Dictionary) -> bool:
 	_save.bathroomBreakCharges -= 1
 	_save.bathroomBreakClaimsTotal += 1
 	if choice == "pp":
-		_economy.credit(prod.pps.mul(rules.bathroom.ppMinutes * 60))
+		_economy.credit(IncomeModel.reward_rate(prod).mul(rules.bathroom.ppMinutes * 60))
 	else:
 		_boost("bathroom_tap", now, rules.bathroom.boostMinutes, rules.bathroom.tap)
 	return true

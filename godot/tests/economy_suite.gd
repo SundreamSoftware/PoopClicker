@@ -3,6 +3,17 @@ extends RefCounted
 
 const ORACLE: JSON = preload("res://tests/economy_reference.json")
 const EPSILON := 1e-10
+# Independent 1.3.0 results for TS cases above 100× the gate. Each row holds
+# FP gain, resulting FP, global multiplier and the resulting starter wallet.
+const SOFTENED_FLUSH := {
+	4: [66.0, 150.0, 8.5, 0.0],
+	9: [300.0, 489.0, 25.45, 4581.0],
+	14: [300.0, 594.0, 28.35, 5103.0],
+	24: [430.0, 934.0, 36.85, 6633.0],
+	49: [690.0, 1719.0, 56.475, 12706.875],
+	99: [1081.0, 3160.0, 92.5, 24975.0],
+}
+
 var _catalog: Dictionary = GameCatalog.load_data()
 var _errors: Array[String] = []
 var _now: int = ORACLE.data.now
@@ -114,10 +125,13 @@ func _compare_reference() -> void:
 	for row: Dictionary in fixtures.flush:
 		var s := _state(row.init)
 		# Imported rounds keep the original 25K threshold through their next
-		# Flush. Validate every TS preview and all unchanged post-reset data.
+		# Flush. Preserve the TS expectations except for explicit balance changes.
 		s.legacyFlushCount = s.flushCount
 		var eco := Economy.new(s, _catalog)
 		var label := "legacy flush %d" % s.flushCount
+		var preview: Dictionary = row.preview.duplicate(true)
+		var ratio := Big.of(row.init.runPPEarned).div(_catalog.ECONOMY.firstFlushRequirement)
+		_check(SOFTENED_FLUSH.has(int(s.flushCount)) == ratio.gt(100), label + " revised curve range")
 		var expected: Dictionary = row.output.duplicate(true)
 		if row.ok:
 			# Only campaign tasks grant rooms. The original starting award
@@ -125,18 +139,24 @@ func _compare_reference() -> void:
 			expected.unlockedWorlds = s.unlockedWorlds.duplicate()
 			_equals(expected.runPPEarned, expected.currentPP, label + " TS starter amount")
 			expected.runPPEarned = Big.new().data()
-		_equals(eco.flush_preview(_now), row.preview, label + " preview")
+		if SOFTENED_FLUSH.has(int(s.flushCount)):
+			var revised: Array = SOFTENED_FLUSH[int(s.flushCount)]
+			preview.flushPowerGain = revised[0]
+			preview.newFlushPower = revised[1]
+			preview.newGlobalMultiplier = revised[2]
+			expected.currentPP = Big.of(revised[3]).data()
+			expected.lifetimePPEarned = Big.of(row.init.lifetimePPEarned).add(revised[3]).data()
+			_check(preview.flushPowerGain < row.preview.flushPowerGain, label + " tapered FP")
+		_equals(eco.flush_preview(_now), preview, label + " preview")
 		_equals(eco.flush(_now), row.ok, label + " eligibility")
 		_equals(s, expected, label)
-		# Matching progress in a fresh campaign must preserve the TS FP
-		# calculation, including both floors and the UTC-day eligibility.
+		# A fresh campaign at the same ratio must give identical FP and UTC bonuses.
 		var fresh := _state(row.init)
 		var campaign := Economy.new(fresh, _catalog)
-		var ratio := Big.of(row.init.runPPEarned).div(_catalog.ECONOMY.firstFlushRequirement)
 		fresh.runPPEarned = ratio.mul(campaign.flush_requirement()).data()
-		_equals(campaign.flush_preview(_now), row.preview, label + " scaled")
+		_equals(campaign.flush_preview(_now), preview, label + " scaled")
 		_equals(campaign.flush(_now), row.ok, label + " scaled eligibility")
-		var fp: float = row.preview.newFlushPower if row.ok else row.init.flushPower
+		var fp: float = preview.newFlushPower if row.ok else row.init.flushPower
 		_equals(fresh.flushPower, fp, label + " scaled FP")
 		_equals(s.flushPower, fp, label + " imported FP")
 	for row: Dictionary in fixtures.purchases:
