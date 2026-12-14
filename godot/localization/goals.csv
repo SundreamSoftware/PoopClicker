@@ -1,0 +1,13 @@
+keys,en,pl
+GOAL_CLAIM,Claim reward,Odbierz nagrodę
+GOAL_READY,Daily rewards ready · %d,Dostępne nagrody dzienne · %d
+GOAL_DAILY,Daily challenges,Zadania dzienne
+GOAL_MILESTONE,Next goal,Następny cel
+GOAL_GENERATOR,%s · Lv. %d · %d left · ×%d,%s · Poz. %d · Pozostało %d · ×%d
+GOAL_FLUSH_READY,Flush ready,Spłukanie dostępne
+GOAL_FLUSH,Next Flush,Kolejne spłukanie
+GOAL_POWER,+%s Flush Power,+%s mocy spłukania
+GOAL_WORLD,Next world,Następny świat
+GOAL_WORLD_TARGET,%s · Flushes required %d,%s · Wymagane spłukania %d
+GOAL_UPGRADE,Next upgrade,Następne ulepszenie
+GOAL_FLUSH_MILESTONE,Next milestone,Następny próg

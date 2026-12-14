@@ -1,0 +1,37 @@
+{
+  "categories": ["activity", "economy", "event"],
+  "dailyGtp": [8, 10, 18],
+  "dailyBoostMinutes": [0, 0, 10],
+  "dailyTap": 2,
+  "dailyIdle": 1.5,
+  "dailyChestBase": 40,
+  "dailyChestPerCycle": 5,
+  "dailyRerolls": 1,
+  "target": {
+    "ppsCap": 1e12, "spendMinutes": 2, "earnMinutes": 1.5,
+    "tapsBase": 150, "tapsPerFlush": 40, "tapsPerCps": 20,
+    "generatorBase": 3, "levelsPerTarget": 20, "flushesPerTarget": 10,
+    "cpsBase": 4, "cpsMin": 5, "cpsMax": 15, "cpsFactor": 0.5,
+    "comboMin": 10, "comboMax": 40
+  },
+  "streak": {
+    "gtp": [5, 8, 0, 12, 0, 20, 50],
+    "boostDay": 3, "extraDay": 5, "extraGtp": 15,
+    "boostMinutes": 15, "tap": 2, "maxSavers": 2,
+    "maxCycle": 5, "bonusPerCycle": 0.15
+  },
+  "bathroom": { "ppMinutes": 15, "boostMinutes": 10, "tap": 2 },
+  "missions": [
+    {"id": "taps_50", "metric": "taps", "target": 50, "reward": 2},
+    {"id": "crits_3", "metric": "crit_taps", "target": 3, "reward": 3},
+    {"id": "events_1", "metric": "events", "target": 1, "reward": 5}
+  ],
+  "dumpDecayPerSecond": 1.25,
+  "weekly": {
+    "curve": 280, "jitter": 0.06,
+    "tiers": {"Diamond": 95, "Platinum": 85, "Gold": 70, "Silver": 50, "Bronze": 25, "Wood": 1}
+  },
+  "plumber": { "minCps": 4, "maxCps": 6, "ratio": 0.55 },
+  "bossPhases": 3,
+  "chestIdle": 2
+}

@@ -1,0 +1,58 @@
+# Local saves and offline income
+
+## Moving from the previous app
+
+1. Before replacing the Capacitor installation, open Settings and choose Export save. Keep the downloaded `poop-clicker-save.json` or copy the JSON into a UTF-8 file. Keep an independent copy until the migrated game has been checked.
+2. In the Godot build, select the JSON import in Settings. Confirm the replacement only for a trusted export. Check the balances, collection, generators and Royal Flush levels after opening it.
+3. Export the migrated game again for a portable native backup. Do not import this native backup into the old app. Its parser does not understand the checksum envelope.
+
+The old app stored its data in WebView localStorage under `poop_clicker_save_v2` and `poop_clicker_save_v2_bak`. Godot has no direct access to those values. An in-place Android package update alone does not transfer a save. Test a signed upgrade with an existing user profile before rollout. The project does not include an automated Android WebView data extractor.
+
+## Data contract
+
+`SaveSchema.fresh` defines schema 3. The TypeScript camelCase keys remain stable. PP values use decimal mantissa and exponent objects such as `{"m":1.25,"e":4}`. New exports include an optional `m64` field on PP values, the 16 hexadecimal digits of the little-endian binary64 mantissa. This avoids one-ULP drift during Godot JSON parsing. The decoder requires a finite, nonnegative value within 10⁻¹⁴ of the decimal mantissa. It still accepts old values without this field. UTC timestamps use Unix milliseconds. The native format adds a pending offline award, receipt hashes and display/language preferences. Purchases require independent verification by the platform. Receipt hashes reduce duplicate grants on one device.
+
+| Input | Treatment |
+| --- | --- |
+| Legacy v1 or unversioned save | Copy pp into current, run and lifetime PP. Keep GTP. Use positive prestigeBonus or floor(0.1 × GTP) as permanent Flush Power. Map upgrades, equippedSkin and lastSave. |
+| Original v2 export | Restore balances, content, settings, timed boosts, purchases, missions, active event and Daily Dump. Keep the greater Turbo Servo level, including old autoBuySpeedLevel. Preserve legacy 2× production and apply the Convenience Pack charge and offline time benefits. |
+| Native v3 export | Verify the SHA-256 digest of the exact payload string and validate the schema and runtime types. Native saves without the envelope are rejected. |
+| Unknown schema, invalid data or input larger than 512,000 bytes | Reject the import before swapping sessions. A failed import leaves the live game in place. |
+
+The decoder fills omitted legacy fields from defaults. Importing a file leaves analytics disabled until the player opts in on the destination. Legacy challenge descriptions with embedded numbers are remapped to translatable template text, preserving the original numeric goals. Unknown upgrade, generator, achievement, event-counter and product IDs are excluded. The five events retired before this migration retain historical counters but no active timers. Unknown equipped skins or backgrounds fall back to the starter visuals without dropping ownership. Content synchronization expands legacy skins into material aliases. Session missions reconcile with the current session ID and retain the current day's claim cap. A checksum detects accidental damage. Someone who can edit a file can recalculate it. Local files cannot authenticate store purchases or competitive scores.
+
+## Persistence and recovery
+
+`GameSession` writes on installation, at two-second gameplay intervals, on significant progress and claims, and during suspension. A successful write advances saveRevision and lastSaveTimestamp. Foregrounding recalculates the offline offer before persisting. A paused session skips further writes.
+
+| File under user:// | Purpose |
+| --- | --- |
+| poop-clicker.json | Live JSON envelope containing format, payload and sha256. |
+| poop-clicker.json.bak | Previous validated live snapshot. |
+| poop-clicker.json.before-import | Last valid primary before a confirmed import. Kept across automatic saves. |
+| *.tmp | Same-directory staging file, flushed, closed and compared with the submitted text before renaming. |
+| *.damaged-* | Quarantined invalid primary, identified by a digest prefix, on the next successful repair. |
+
+Startup validates the live file first and tries the backup if that fails. A recovery save avoids rotating the damaged primary into the backup. If both copies fail, the game starts with defaults. Oversized or inaccessible primary files block overwriting. A writer also refuses an unexpected change to the primary since its last read. A reset removes the backup and pre-import checkpoint, clears local progress, and preserves preferences and the consumed transaction hashes. It does not grant store products again.
+
+The store assumes one active writer. Renaming a verified file on the same filesystem protects against partial writes. There is no cross-process locking or guarantee against power loss below the filesystem layer. For future cloud transport use the same envelope and compare the remote and local revisions, timestamps and progress before asking the player to choose between divergent branches. Revision counters alone cannot resolve concurrent edits.
+
+## Offline calculation
+
+The original engine uses the PPS at return, including only boosts still active at that time. The rules come from `ECONOMY` and `OFFLINE_POLICY` in the catalog.
+
+- Clamp the elapsed UTC time since lastActiveTimestamp to 0–48 hours for absence achievements. A timezone or daylight-saving change has no effect on a Unix timestamp.
+- Only a gap strictly longer than five seconds and a positive PPS can generate an offer. The cap is min(24, 8 + production.offlineCapHoursBonus) hours, including paid hours.
+- Multiply current PPS by the capped gap in seconds. There is no per-second catch-up loop. Keep an existing pending offer unchanged on repeated resumes.
+- Advance the activity watermark without moving it backwards. A negative clock adjustment yields no award. A legitimate long absence and a forward clock jump cannot be distinguished without trusted time. The cap applies to both.
+- Store the pending amount and activity watermark together. A claim clears the offer and credits the current, run and lifetime balances in one snapshot. A second claim does nothing. Only an authorized reward path requests a double claim.
+
+`godot/tests/persistence_suite.gd` covers both legacy formats, corruption, stale writes, imports, reset, interrupted claims, rollback, the five-second threshold and gaps of 1, 24, 168 and 720 hours. Filesystem tests use a unique test slot. These tests do not establish device-specific Android lifecycle behavior.
+
+To verify the reference fixture with Node 24, run `node --experimental-transform-types scripts/godot-save-reference.mjs --check` from the repository root. This replays 120 taps, a Flush, purchases, a streak, the existing simulated entitlement grant, a running Daily Dump and Golden Rain in the TypeScript engine. The fixture contains the serialized export and the expected award after a 24-hour absence. The native suite imports it, verifies the retained state and compares the resulting 12-hour capped offer of 151,200 PP. Node is unnecessary to run the committed fixture or play the game.
+
+## Local timing
+
+After importing the project, run `godot --headless --path godot --script tests/profile_persistence.gd` from the repository root. The script changes the tap counter in a disposable slot, warms up with 10 writes, then records 100 writes including validation, previous-save rotation, file flush, read-back and rename. It reports nearest-rank percentiles.
+
+Godot 4.7.2 on Linux x86-64 with a memory-backed user directory and a 14,803-byte snapshot measured 1.573 ms at p50, 1.767 ms at p95, 1.876 ms at p99 and a maximum of 1.906 ms. These measurements cover the synchronous save path. They do not predict flash storage latency, mobile battery usage or frame pacing on hardware.

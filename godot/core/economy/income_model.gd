@@ -1,0 +1,188 @@
+class_name IncomeModel
+extends RefCounted
+## Pure calculations used by both the live game and hypothetical shop previews.
+## In each category, stack additive modifiers in reference catalog order.
+
+const INTERACTION: JSON = preload("res://data/balance/interaction.json")
+const FP_LIMIT := 1.0e240
+# Bound only the binary64 projections of pathological imported boost stacks.
+# The idle and tap currencies keep the excess in a separate decimal factor.
+const BOOST_DISPLAY_LIMIT := 1.0e32
+
+var config: Dictionary
+var quality: Dictionary
+var tuning: Dictionary = INTERACTION.data
+var worlds: Dictionary[String, float] = {}
+var generators: Dictionary[String, Dictionary] = {}
+var upgrades: Dictionary[String, Dictionary] = {}
+var royal: Dictionary[String, Dictionary] = {}
+var _achievement_bonuses: Dictionary[String, Dictionary] = {}
+
+
+func _init(catalog: Dictionary) -> void:
+	config = catalog.ECONOMY
+	quality = catalog.QUALITY
+	for def: Dictionary in catalog.WORLDS:
+		worlds[def.id] = def.get("productionBonus", 0.0)
+	for def: Dictionary in catalog.GENERATORS:
+		generators[def.id] = def
+	for def: Dictionary in catalog.UPGRADES:
+		upgrades[def.id] = def
+	for def: Dictionary in catalog.ROYAL_FLUSH_NODES:
+		royal[def.id] = def
+	for def: Dictionary in catalog.ACHIEVEMENTS:
+		if def.get("permanentBonus") is Dictionary:
+			_achievement_bonuses[def.id] = def.permanentBonus
+
+
+func flush_multiplier(fp: float) -> float:
+	var threshold: float = config.flushPowerSoftCapStart
+	var per_point: float = config.flushPowerProductionBonus
+	if fp <= 0.0 or not is_finite(fp):
+		return 1.0
+	if fp <= threshold:
+		return 1.0 + fp * per_point
+	return 1.0 + (threshold * per_point + (fp - threshold) * per_point * config.flushPowerSoftCapFactor)
+
+
+func _stack(totals: Dictionary, definitions: Dictionary, levels: Dictionary) -> void:
+	for id: String in definitions:
+		var level: int = levels.get(id, 0)
+		if level > 0:
+			var def: Dictionary = definitions[id]
+			totals[def.effectType] = totals.get(def.effectType, 0.0) + level * def.effectValue
+
+
+func _effects(state: Dictionary) -> Dictionary:
+	var totals: Dictionary = {}
+	_stack(totals, upgrades, state.purchasedRunUpgrades)
+	_stack(totals, royal, state.royalFlushLevels)
+	for id: String in _achievement_bonuses:
+		if state.achievements.get(id, {}).get("claimed", false):
+			var bonus: Dictionary = _achievement_bonuses[id]
+			totals[bonus.type] = totals.get(bonus.type, 0.0) + bonus.value
+	return totals
+
+
+func generator_rate(state: Dictionary, id: String, level: int, factors: Array[Big]) -> Big:
+	if level <= 0:
+		return Big.new()
+	var def: Dictionary = generators[id]
+	var multiplier := 1.0
+	var claimed: Array = state.claimedGeneratorMilestones.get(id, [])
+	for item: Dictionary in def.milestones:
+		if item.level <= level and (int(item.level) in claimed or float(item.level) in claimed):
+			multiplier *= item.productionMultiplier
+	var rate := Big.of(def.baseProduction).mul(level).mul(factors[0])
+	return rate.mul(multiplier).mul(factors[1]).mul(factors[2])
+
+
+func aggregate(rates: Dictionary, best_bonus: float) -> Big:
+	var best := Big.new()
+	var pps := Big.new()
+	for id: String in generators:
+		if not rates.has(id):
+			continue
+		var rate: Big = rates[id]
+		pps = pps.add(rate)
+		if rate.gt(best):
+			best = rate
+	if best_bonus > 0.0:
+		pps = pps.add(best.mul(best_bonus))
+	return pps
+
+
+func _idle(state: Dictionary, totals: Dictionary, global: Big, combo: float, frenzy: bool,
+		projection: Dictionary) -> Big:
+	var rates := {}
+	var factors: Array[Big] = [
+		Big.new(1.0 + totals.get("generator_production", 0.0)),
+		Big.new(1.0 + totals.get("idle_multiplier", 0.0)),
+		global
+	]
+	for id: String in generators:
+		var level: int = state.generators.get(id, 0)
+		if level > 0:
+			rates[id] = generator_rate(state, id, level, factors)
+	var pps := aggregate(rates, totals.get("best_gen_amp", 0.0))
+	if not projection.is_empty():
+		projection.factors = factors
+		projection.rates = rates
+	if frenzy and totals.has("frenzy_idle"):
+		pps = pps.mul(1.0 + totals.frenzy_idle)
+	if combo >= quality.comboGenThreshold and totals.has("combo_gen"):
+		pps = pps.mul(1.0 + totals.combo_gen)
+	return pps
+
+
+func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = false,
+		tap_state: String = "idle", projection: Dictionary = {}, unchanged_pps: Big = null) -> Dictionary:
+	var fx := _effects(state)
+	var tap_boost := 1.0
+	var idle_boost := 1.0
+	var excess_tap: Big
+	var excess_idle: Big
+	for boost: Dictionary in state.activeBoosts:
+		if boost.expiresAt > now:
+			tap_boost *= boost.tapMultiplier
+			idle_boost *= boost.idleMultiplier
+			if tap_boost > BOOST_DISPLAY_LIMIT:
+				excess_tap = Big.of(boost.tapMultiplier) if not excess_tap else excess_tap.mul(boost.tapMultiplier)
+				tap_boost /= boost.tapMultiplier
+			if idle_boost > BOOST_DISPLAY_LIMIT:
+				excess_idle = Big.of(boost.idleMultiplier) if not excess_idle else excess_idle.mul(boost.idleMultiplier)
+				idle_boost /= boost.idleMultiplier
+
+	var parts := {
+		"flush": flush_multiplier(state.flushPower),
+		"world": 1.0 + worlds.get(state.currentWorldId, 0.0),
+		"permanent": 1.0 + state.permanentProductionBonus,
+		"paid": state.paidProductionMultiplier if state.paidProductionMultiplier > 0 else 1.0,
+		"royal": 1.0 + fx.get("global_production", 0.0),
+		"boost": idle_boost
+	}
+	var global: float = parts.flush * parts.world * parts.permanent * parts.paid * parts.royal * idle_boost
+	var pps := unchanged_pps
+	if pps == null:
+		var global_rate := Big.new(global)
+		if excess_idle:
+			global_rate = global_rate.mul(excess_idle)
+		pps = _idle(state, fx, global_rate, combo, frenzy, projection)
+	var milestone_count := 0
+	for levels: Array in state.claimedGeneratorMilestones.values():
+		milestone_count += levels.size()
+	var tap_mult: float = 1.0 + fx.get("tap_multiplier", 0.0) + fx.get("tap_power", 0.0)
+	tap_mult = tap_mult * tap_boost * parts.flush * parts.world * parts.permanent * parts.paid * parts.royal
+	tap_mult *= 1.0 + milestone_count * fx.get("milestone_tap", 0.0)
+	var tap := Big.of(config.tapBase).mul(tap_mult).mul(1.0 + combo * tuning.comboTapStep)
+	if excess_tap:
+		tap = tap.mul(excess_tap)
+	if fx.has("tap_from_pps"):
+		tap = tap.add(pps.mul(fx.tap_from_pps))
+
+	var chance: float = config.critBaseChance + fx.get("crit_chance", 0.0)
+	chance += minf(quality.comboCritChanceCap, combo * fx.get("combo_crit", 0.0))
+	var critical: float = config.critBaseMultiplier + fx.get("crit_multiplier", 0.0)
+	if tap_state == "overdrive":
+		critical += fx.get("overdrive_crit", 0.0)
+	var splash: float = fx.get("splash_power", 0.0)
+	return {
+		"tapPower": tap, "pps": pps, "parts": parts,
+		"critChance": minf(tuning.maxCritChance, chance), "critMultiplier": critical,
+		"comboMax": maxf(tuning.minComboCap, config.comboMaxBase + fx.get("combo_max", 0.0)),
+		"comboDecay": maxf(tuning.minComboDecay, config.comboDecayPerSecond + fx.get("combo_decay", 0.0)),
+		"frenzyThreshold": maxf(tuning.minFrenzyThreshold, config.frenzyCpsThreshold + fx.get("frenzy_threshold", 0.0)),
+		"frenzyDurationBonus": fx.get("frenzy_duration", 0.0),
+		"offlineCapHoursBonus": fx.get("offline_cap", 0.0) + maxf(0, state.paidOfflineCapHours),
+		"goldenChanceBonus": fx.get("golden_chance", 0.0),
+		"eventRewardBonus": fx.get("event_reward", 0.0),
+		"globalMultiplier": global, "tapMultiplier": tap_mult,
+		"idleMultiplier": (1.0 + fx.get("idle_multiplier", 0.0)) * global,
+		"splashEveryN": int(quality.splashEveryN) if splash > 0 else null,
+		"splashMultiplier": 1.0 + splash if splash > 0 else 0.0,
+		"critChainChance": minf(quality.critChainChanceCap, fx.get("crit_chain", 0.0)),
+		"comboCritPerCombo": fx.get("combo_crit", 0.0), "tapFromPps": fx.get("tap_from_pps", 0.0),
+		"milestoneTapPer": fx.get("milestone_tap", 0.0), "frenzyIdleBonus": fx.get("frenzy_idle", 0.0),
+		"bestGenAmp": fx.get("best_gen_amp", 0.0), "goldenFrenzySec": fx.get("golden_frenzy", 0.0),
+		"overdriveCritBonus": fx.get("overdrive_crit", 0.0), "comboGenBonus": fx.get("combo_gen", 0.0)
+	}

@@ -1,0 +1,22 @@
+{
+  "comboTapStep": 0.05,
+  "minComboCap": 5,
+  "minComboDecay": 0.2,
+  "minFrenzyThreshold": 4,
+  "maxCritChance": 0.75,
+  "frenzyMs": 8000,
+  "completeFrenzyMs": 3000,
+  "tapWindowMs": 1000,
+  "tapIdleMs": 3000,
+  "cpsWeight": 0.3,
+  "speed": ["idle", "slow", "active", "fast", "frenzy", "overdrive"],
+  "enter": [0, 0.5, 2, 6, 10, 16.05],
+  "exit": [0, 0.2, 1.5, 5, 9, 15.5],
+  "maxBulk": 10000,
+  "adviceTapRate": 5,
+  "adviceGoldenWeight": 0.15,
+  "milestoneNear": 10,
+  "milestonePriority": 5,
+  "flushLookahead": 1,
+  "startGenerator": "plunger_intern"
+}

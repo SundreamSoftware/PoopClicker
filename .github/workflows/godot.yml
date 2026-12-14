@@ -1,0 +1,167 @@
+name: Godot validation and builds
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/godot-migration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit
+      - name: Verify native content and test fixtures against the TypeScript reference
+        run: |
+          node --experimental-transform-types scripts/godot-economy.mjs --check
+          node --experimental-transform-types scripts/godot-progression-reference.mjs --check
+          node --experimental-transform-types scripts/godot-save-reference.mjs --check
+          node --experimental-transform-types scripts/godot-catalog.mjs
+          git diff --exit-code -- godot/data/catalog.json
+
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: tools/godot/ci_install.sh editor
+      - name: Import, parse native scripts and run GUT and UI regression suites
+        run: tools/godot/test.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: godot-tests-${{ github.run_number }}
+          path: artifacts/godot/test/gut.xml
+          if-no-files-found: error
+
+  build:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - first: linux
+            second: windows
+            package: desktop
+          - first: apk
+            second: aab
+            package: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: tools/godot/ci_install.sh editor
+      - run: tools/godot/ci_install.sh templates
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        if: matrix.package == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        if: matrix.package == 'android'
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.1.0'
+      - name: Stamp the temporary checkout with a CI revision
+        run: |
+          version=$(sed -n 's/^config\/version="\([^"]*\)"/\1/p' godot/project.godot)
+          test -n "$version"
+          sed -i "s|^config/version=.*|config/version=\"$version.$GITHUB_RUN_NUMBER\"|" godot/project.godot
+          sed -i "s|^version/code=.*|version/code=$((100000 + GITHUB_RUN_NUMBER))|" godot/export_presets.cfg
+      - name: Export and verify ${{ matrix.first }}
+        id: first
+        run: tools/godot/export.sh ${{ matrix.first }}
+      - name: Export and verify ${{ matrix.second }}
+        run: tools/godot/export.sh ${{ matrix.second }}
+      - name: Validate the unsigned Android App Bundle
+        if: matrix.package == 'android'
+        run: |
+          curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$RUNNER_TEMP/bundletool.jar"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=artifacts/godot/aab/PoopClicker.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=artifacts/godot/aab/PoopClicker.aab --module=base > "$RUNNER_TEMP/game-manifest.xml"
+          grep -F 'android.permission.VIBRATE' "$RUNNER_TEMP/game-manifest.xml"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && !cancelled() && steps.first.outcome == 'success' && matrix.package == 'desktop'
+        with:
+          name: PoopClicker-linux-${{ github.run_number }}
+          path: artifacts/godot/PoopClicker-linux.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: matrix.package == 'desktop'
+        with:
+          name: PoopClicker-windows-${{ github.run_number }}
+          path: artifacts/godot/windows/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && !cancelled() && steps.first.outcome == 'success' && matrix.package == 'android'
+        with:
+          name: PoopClicker-debug-apk-${{ github.run_number }}
+          path: artifacts/godot/apk/PoopClicker.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: matrix.package == 'android'
+        with:
+          name: PoopClicker-unsigned-aab-${{ github.run_number }}
+          path: artifacts/godot/aab/PoopClicker.aab
+          if-no-files-found: error
+
+  windows-smoke:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: PoopClicker-windows-${{ github.run_number }}
+      - name: Start the exported Windows game
+        shell: pwsh
+        run: |
+          $game = Start-Process -FilePath .\PoopClicker.exe -ArgumentList '--headless','--quit-after','10','--log-file',(Join-Path $PWD 'startup.log') -PassThru -Wait
+          Get-Content startup.log
+          if ($game.ExitCode -ne 0 -or (Select-String -Path startup.log -Pattern 'ERROR:')) { throw 'Windows startup failed' }
+
+  android-smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: PoopClicker-debug-apk-${{ github.run_number }}
+          path: artifacts/app
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: 'platform-tools emulator system-images;android-35;default;x86_64'
+      - name: Enable the hosted runner user to start a hardware-accelerated emulator
+        run: sudo chown "$(id -un)" /dev/kvm
+      - name: Verify the Android launch, Back, touch, background save and cold restart
+        run: tools/godot/android_smoke.sh artifacts/app/PoopClicker.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: android-smoke-${{ github.run_number }}
+          path: artifacts/android-smoke

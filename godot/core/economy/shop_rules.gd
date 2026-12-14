@@ -1,0 +1,142 @@
+class_name ShopRules
+extends RefCounted
+## Pure quotes and eligibility shared by the UI, automated and manual purchases.
+
+var income: IncomeModel
+var save: Dictionary
+
+
+func _init(state: Dictionary, model: IncomeModel) -> void:
+	save = state
+	income = model
+
+
+static func series(base: Big, growth: float, start: int, count: int) -> Big:
+	if count <= 0:
+		return Big.new()
+	var ratio := Big.new(growth)
+	var first := base if start <= 0 else base.mul(ratio.power(start))
+	if absf(growth - 1.0) < 1e-9:
+		return first.mul(count)
+	return first.mul(ratio.power(count).sub(1)).div(growth - 1.0)
+
+
+static func affordable(funds: Big, base: Big, growth: float, start: int, limit: int) -> int:
+	if funds.m <= 0.0 or base.m <= 0.0:
+		return 0
+	var low := 0
+	var high := mini(limit, 1)
+	while high < limit and series(base, growth, start, high).lte(funds):
+		low = high
+		high = mini(limit, high * 2)
+	while low < high:
+		var mid := (low + high + 1) >> 1
+		if series(base, growth, start, mid).lte(funds):
+			low = mid
+		else:
+			high = mid - 1
+	return low
+
+
+func level(id: String) -> int:
+	if income.generators.has(id):
+		return save.generators.get(id, 0)
+	if income.upgrades.has(id):
+		return save.purchasedRunUpgrades.get(id, 0)
+	return save.royalFlushLevels.get(id, 0)
+
+
+func cost(id: String, count: int = 1) -> Big:
+	var current := level(id)
+	if income.generators.has(id):
+		var def: Dictionary = income.generators[id]
+		return series(Big.of(def.baseCost), def.costGrowth, current, count)
+	if income.upgrades.has(id):
+		var def: Dictionary = income.upgrades[id]
+		return Big.of(def.baseCost).mul(Big.of(def.costGrowth).power(current))
+	if income.royal.has(id):
+		var def: Dictionary = income.royal[id]
+		return Big.new(floorf(def.baseCost * pow(def.costGrowth, current)))
+	return Big.new()
+
+
+func affordable_quantity(id: String, limit: int) -> int:
+	var def: Dictionary = income.generators[id]
+	return affordable(Big.of(save.currentPP), Big.of(def.baseCost), def.costGrowth,
+		level(id), mini(limit, income.tuning.maxBulk))
+
+
+func quantity(id: String) -> int:
+	if not income.generators.has(id):
+		return 1
+	var index: int = save.buyMultiplierIndex
+	if index >= 0 and index < income.config.buyMultipliers.size():
+		return int(income.config.buyMultipliers[index])
+	return maxi(1, affordable_quantity(id, income.tuning.maxBulk))
+
+
+func lock_reason(id: String) -> String:
+	if income.generators.has(id):
+		var def: Dictionary = income.generators[id]
+		if save.flushCount < def.get("unlockFlushCount", 0):
+			return "flush_locked"
+		if def.has("unlockPP") and level(id) == 0:
+			if Big.of(save.currentPP).lt(def.unlockPP) and Big.of(save.lifetimePPEarned).lt(def.unlockPP):
+				return "pp_locked"
+	elif income.upgrades.has(id):
+		var def: Dictionary = income.upgrades[id]
+		if level(id) >= def.maxLevel:
+			return "maxed"
+		if save.flushCount < def.get("requiresFlushCount", 0):
+			return "flush_locked"
+		if def.has("requiresWorldId") and def.requiresWorldId not in save.unlockedWorlds:
+			return "world_locked"
+		if def.has("requiresUpgradeId") and level(def.requiresUpgradeId) <= 0:
+			return "upgrade_locked"
+		if def.has("requiresAchievementId") and not save.achievements.get(def.requiresAchievementId, {}).get("completed", false):
+			return "achievement_locked"
+	elif income.royal.has(id):
+		var def: Dictionary = income.royal[id]
+		if level(id) >= def.maxLevel:
+			return "maxed"
+		if save.flushCount < maxi(1, def.unlockFlushCount):
+			return "flush_locked"
+		if save.flushPower < def.baseCost:
+			return "insufficient_flush_power"
+		for required: String in def.requires:
+			if level(required) <= 0:
+				return "requires"
+	else:
+		return "missing"
+	return ""
+
+
+func milestone(id: String) -> Dictionary:
+	if income.generators.has(id):
+		var current := level(id)
+		for item: Dictionary in income.generators[id].milestones:
+			if current < item.level:
+				return {"level": int(item.level), "multiplier": item.productionMultiplier}
+	return {}
+
+
+func visible_generators() -> Array:
+	var result := []
+	for def: Dictionary in income.generators.values():
+		if def.get("unlockFlushCount", 0) <= save.flushCount + income.tuning.flushLookahead:
+			result.append(def)
+	return result
+
+
+func visible_upgrades() -> Dictionary:
+	var groups := {"tap": [], "combo": [], "crit": [], "idle": []}
+	var next: Dictionary = {}
+	for def: Dictionary in income.upgrades.values():
+		var count: int = def.get("requiresFlushCount", 0)
+		if count > save.flushCount and (next.is_empty() or count < next.requiresFlushCount):
+			next = def
+	for def: Dictionary in income.upgrades.values():
+		if def.get("requiresFlushCount", 0) <= save.flushCount + income.tuning.flushLookahead or def == next:
+			var group: String = "crit" if def.category == "critical" else def.category
+			groups[group].append(def)
+	return groups

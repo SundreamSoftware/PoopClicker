@@ -1,0 +1,5105 @@
+{
+  "GENERATORS": [
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "plunger_intern",
+      "name": "Plunger Intern",
+      "description": "Works for exposure and mild trauma.",
+      "baseCost": 15,
+      "costGrowth": 1.12,
+      "baseProduction": 0.1
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "fiber_farmer",
+      "name": "Fiber Farmer",
+      "description": "Harvests oats with suspicious dedication.",
+      "baseCost": 100,
+      "costGrowth": 1.13,
+      "baseProduction": 1,
+      "unlockPP": 50
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "bathroom_bard",
+      "name": "Bathroom Bard",
+      "description": "Sings motivational flush anthems.",
+      "baseCost": 1100,
+      "costGrowth": 1.14,
+      "baseProduction": 8,
+      "unlockPP": 500
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "portapotty_fleet",
+      "name": "Porta-Potty Fleet",
+      "description": "Mobile relief with questionable GPS.",
+      "baseCost": 12000,
+      "costGrowth": 1.15,
+      "baseProduction": 47,
+      "unlockPP": 5000
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "sewer_syndicate",
+      "name": "Sewer Syndicate",
+      "description": "Unionized sludge with benefits.",
+      "baseCost": 130000,
+      "costGrowth": 1.15,
+      "baseProduction": 260,
+      "unlockPP": 50000
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "chili_refinery",
+      "name": "Chili Refinery",
+      "description": "Processes spice into pure urgency.",
+      "baseCost": 1400000,
+      "costGrowth": 1.16,
+      "baseProduction": 1400,
+      "unlockPP": 400000
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "office_toilet_network",
+      "name": "Office Toilet Network",
+      "description": "Corporate plumbing, unpaid overtime.",
+      "baseCost": 20000000,
+      "costGrowth": 1.16,
+      "baseProduction": 7800,
+      "unlockPP": 5000000
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "luxury_bidet_lab",
+      "name": "Luxury Bidet Lab",
+      "description": "Science, but splashier.",
+      "baseCost": 330000000,
+      "costGrowth": 1.17,
+      "baseProduction": 44000,
+      "unlockPP": 80000000
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "space_station_loo",
+      "name": "Space Station Loo",
+      "description": "Zero-G requires advanced technique.",
+      "baseCost": 5100000000,
+      "costGrowth": 1.17,
+      "baseProduction": 260000,
+      "unlockPP": 1000000000
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "quantum_septic",
+      "name": "Quantum Septic Tank",
+      "description": "Both empty and full until observed.",
+      "baseCost": 75000000000,
+      "costGrowth": 1.18,
+      "baseProduction": 1600000,
+      "unlockPP": 20000000000,
+      "unlockFlushCount": 1
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "temporal_restroom",
+      "name": "Temporal Restroom",
+      "description": "You already flushed yesterday tomorrow.",
+      "baseCost": 1000000000000,
+      "costGrowth": 1.18,
+      "baseProduction": 10000000,
+      "unlockFlushCount": 3
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "galactic_septic_tank",
+      "name": "Galactic Septic Tank",
+      "description": "Holds civilizations. Barely.",
+      "baseCost": 14000000000000,
+      "costGrowth": 1.19,
+      "baseProduction": 65000000,
+      "unlockFlushCount": 5
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "black_hole_plumber",
+      "name": "Black Hole Plumber",
+      "description": "Nothing escapes. Not even excuses.",
+      "baseCost": 170000000000000,
+      "costGrowth": 1.19,
+      "baseProduction": 430000000,
+      "unlockFlushCount": 8
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "multiverse_bidet_network",
+      "name": "Multiverse Bidet Network",
+      "description": "Infinite cheeks, synchronized rinse.",
+      "baseCost": 2100000000000000,
+      "costGrowth": 1.2,
+      "baseProduction": 2900000000,
+      "unlockFlushCount": 10
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "chrono_toilet",
+      "name": "Chrono Toilet",
+      "description": "Schedules bowel movements across eras.",
+      "baseCost": 26000000000000000,
+      "costGrowth": 1.2,
+      "baseProduction": 21000000000,
+      "unlockFlushCount": 12
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "reality_recycling_plant",
+      "name": "Reality Recycling Plant",
+      "description": "Turns plot holes into fiber.",
+      "baseCost": 310000000000000000,
+      "costGrowth": 1.21,
+      "baseProduction": 150000000000,
+      "unlockFlushCount": 15
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "cosmic_colon_collider",
+      "name": "Cosmic Colon Collider",
+      "description": "Accelerates particles of destiny.",
+      "baseCost": 3800000000000000000,
+      "costGrowth": 1.21,
+      "baseProduction": 1100000000000,
+      "unlockFlushCount": 20
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "universal_brown_matter_reactor",
+      "name": "Universal Brown Matter Reactor",
+      "description": "Clean energy. Dirty jokes.",
+      "baseCost": 46000000000000000000,
+      "costGrowth": 1.22,
+      "baseProduction": 8300000000000,
+      "unlockFlushCount": 25
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "infinite_bathroom_bureaucracy",
+      "name": "Infinite Bathroom Bureaucracy",
+      "description": "Please take a number. Forever.",
+      "baseCost": 550000000000000000000,
+      "costGrowth": 1.22,
+      "baseProduction": 62000000000000,
+      "unlockFlushCount": 35
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "toilet_singularity",
+      "name": "Toilet Singularity",
+      "description": "The swirl that ends swirls.",
+      "baseCost": 6.6e+21,
+      "costGrowth": 1.23,
+      "baseProduction": 470000000000000,
+      "unlockFlushCount": 50
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "omniversal_sewer",
+      "name": "Omniversal Sewer",
+      "description": "All pipes lead here. All of them.",
+      "baseCost": 8e+22,
+      "costGrowth": 1.24,
+      "baseProduction": 3500000000000000,
+      "unlockFlushCount": 75
+    },
+    {
+      "milestones": [
+        {
+          "level": 10,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 25,
+          "productionMultiplier": 2
+        },
+        {
+          "level": 50,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 100,
+          "productionMultiplier": 3
+        },
+        {
+          "level": 250,
+          "productionMultiplier": 4
+        },
+        {
+          "level": 500,
+          "productionMultiplier": 5
+        },
+        {
+          "level": 1000,
+          "productionMultiplier": 10
+        }
+      ],
+      "id": "final_flush_foundry",
+      "name": "Final Flush Foundry",
+      "description": "Forges legends from leftover burrito.",
+      "baseCost": 1e+24,
+      "costGrowth": 1.25,
+      "baseProduction": 25000000000000000,
+      "unlockFlushCount": 100
+    }
+  ],
+  "ARCHETYPE_UPGRADE_IDS": {
+    "tapper": [
+      "more_fiber",
+      "chili_accelerator",
+      "triple_chili_disaster",
+      "chain_reaction_seat",
+      "rhythm_plumbing",
+      "overdrive_gloves",
+      "lucky_seat",
+      "sticky_combo"
+    ],
+    "idler": [
+      "night_light_loo",
+      "auto_flush_firmware",
+      "long_meeting_bladder",
+      "frenzy_festival",
+      "advanced_bathroom_physics"
+    ],
+    "hybrid": [
+      "reinforced_toilet_seat",
+      "titanium_toilet_seat",
+      "eternal_combo",
+      "golden_flush_instinct"
+    ]
+  },
+  "UPGRADES": [
+    {
+      "id": "more_fiber",
+      "name": "More Fiber",
+      "description": "A polite suggestion from your gut.",
+      "category": "tap",
+      "tier": "bathroom_basics",
+      "baseCost": 50,
+      "costGrowth": 1.35,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.15
+    },
+    {
+      "id": "premium_fiber",
+      "name": "Premium Fiber",
+      "description": "Artisanal oats. Fancy.",
+      "category": "tap",
+      "tier": "bathroom_basics",
+      "baseCost": 250,
+      "costGrowth": 1.35,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.2,
+      "requiresUpgradeId": "more_fiber"
+    },
+    {
+      "id": "questionable_burrito",
+      "name": "Questionable Burrito",
+      "description": "Was that beef? Ambiguous.",
+      "category": "tap",
+      "tier": "bathroom_basics",
+      "baseCost": 1000,
+      "costGrowth": 1.35,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.25,
+      "requiresUpgradeId": "premium_fiber"
+    },
+    {
+      "id": "emergency_espresso",
+      "name": "Emergency Espresso",
+      "description": "For deadlines and digestion.",
+      "category": "tap",
+      "tier": "bathroom_basics",
+      "baseCost": 4000,
+      "costGrowth": 1.35,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.3
+    },
+    {
+      "id": "double_espresso",
+      "name": "Double Espresso",
+      "description": "Now with extra regret.",
+      "category": "tap",
+      "tier": "bathroom_basics",
+      "baseCost": 12000,
+      "costGrowth": 1.35,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.35,
+      "requiresUpgradeId": "emergency_espresso"
+    },
+    {
+      "id": "chili_accelerator",
+      "name": "Chili Accelerator",
+      "description": "Every 5th tap splashes extra PP.",
+      "category": "tap",
+      "tier": "advanced_plumbing",
+      "baseCost": 50000,
+      "costGrowth": 1.45,
+      "maxLevel": 25,
+      "effectType": "splash_power",
+      "effectValue": 0.4
+    },
+    {
+      "id": "triple_chili_disaster",
+      "name": "Triple Chili Disaster",
+      "description": "Splash hits even harder.",
+      "category": "tap",
+      "tier": "advanced_plumbing",
+      "baseCost": 180000,
+      "costGrowth": 1.45,
+      "maxLevel": 25,
+      "effectType": "splash_power",
+      "effectValue": 0.5,
+      "requiresUpgradeId": "chili_accelerator"
+    },
+    {
+      "id": "reinforced_toilet_seat",
+      "name": "Reinforced Toilet Seat",
+      "description": "Each tap siphons a slice of current PPS.",
+      "category": "tap",
+      "tier": "advanced_plumbing",
+      "baseCost": 500000,
+      "costGrowth": 1.45,
+      "maxLevel": 25,
+      "effectType": "tap_from_pps",
+      "effectValue": 0.006
+    },
+    {
+      "id": "titanium_toilet_seat",
+      "name": "Titanium Toilet Seat",
+      "description": "Generator milestones harden your tap.",
+      "category": "tap",
+      "tier": "advanced_plumbing",
+      "baseCost": 1500000,
+      "costGrowth": 1.45,
+      "maxLevel": 25,
+      "effectType": "milestone_tap",
+      "effectValue": 0.02,
+      "requiresUpgradeId": "reinforced_toilet_seat"
+    },
+    {
+      "id": "industrial_plunger",
+      "name": "Industrial Plunger",
+      "description": "HR has questions.",
+      "category": "tap",
+      "tier": "advanced_plumbing",
+      "baseCost": 4000000,
+      "costGrowth": 1.45,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.6
+    },
+    {
+      "id": "hydraulic_plunger",
+      "name": "Hydraulic Plunger",
+      "description": "Pressurized persuasion.",
+      "category": "tap",
+      "tier": "industrial_digestion",
+      "baseCost": 15000000,
+      "costGrowth": 1.55,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.7
+    },
+    {
+      "id": "diamond_plunger",
+      "name": "Diamond Plunger",
+      "description": "Bling for the bowl.",
+      "category": "tap",
+      "tier": "industrial_digestion",
+      "baseCost": 60000000,
+      "costGrowth": 1.55,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.8,
+      "requiresUpgradeId": "hydraulic_plunger"
+    },
+    {
+      "id": "turbo_digestion",
+      "name": "Turbo Digestion",
+      "description": "Vroom. Internally.",
+      "category": "tap",
+      "tier": "industrial_digestion",
+      "baseCost": 200000000,
+      "costGrowth": 1.55,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.9
+    },
+    {
+      "id": "military_grade_fiber",
+      "name": "Military Grade Fiber",
+      "description": "Classified bran.",
+      "category": "tap",
+      "tier": "industrial_digestion",
+      "baseCost": 800000000,
+      "costGrowth": 1.55,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 1
+    },
+    {
+      "id": "advanced_bathroom_physics",
+      "name": "Advanced Bathroom Physics",
+      "description": "Your best generator gets a swirl bonus.",
+      "category": "tap",
+      "tier": "industrial_digestion",
+      "baseCost": 3000000000,
+      "costGrowth": 1.55,
+      "maxLevel": 25,
+      "effectType": "best_gen_amp",
+      "effectValue": 0.25
+    },
+    {
+      "id": "experimental_digestion",
+      "name": "Experimental Digestion",
+      "description": "Peer-reviewed panic.",
+      "category": "tap",
+      "tier": "nuclear_bathroom",
+      "baseCost": 12000000000,
+      "costGrowth": 1.7,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 1.25,
+      "requiresFlushCount": 1
+    },
+    {
+      "id": "nasa_flush_technology",
+      "name": "NASA Flush Technology",
+      "description": "One small sit for man.",
+      "category": "tap",
+      "tier": "nuclear_bathroom",
+      "baseCost": 50000000000,
+      "costGrowth": 1.7,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 1.4,
+      "requiresFlushCount": 1,
+      "requiresUpgradeId": "experimental_digestion"
+    },
+    {
+      "id": "nuclear_fiber",
+      "name": "Nuclear Fiber",
+      "description": "Glows in the dark. Probably fine.",
+      "category": "tap",
+      "tier": "nuclear_bathroom",
+      "baseCost": 200000000000,
+      "costGrowth": 1.7,
+      "maxLevel": 25,
+      "effectType": "tap_multiplier",
+      "effectValue": 1.6,
+      "requiresFlushCount": 3
+    },
+    {
+      "id": "quantum_pooping",
+      "name": "Quantum Pooping",
+      "description": "Superposition of relief.",
+      "category": "tap",
+      "tier": "quantum_pooping",
+      "baseCost": 850000000000000,
+      "costGrowth": 1.85,
+      "maxLevel": 15,
+      "effectType": "tap_multiplier",
+      "effectValue": 2,
+      "requiresFlushCount": 10,
+      "requiresWorldId": "quantum_bathroom"
+    },
+    {
+      "id": "dark_matter_digestion",
+      "name": "Dark Matter Digestion",
+      "description": "96% unexplained.",
+      "category": "tap",
+      "tier": "quantum_pooping",
+      "baseCost": 4000000000000000,
+      "costGrowth": 1.85,
+      "maxLevel": 15,
+      "effectType": "tap_multiplier",
+      "effectValue": 2.2,
+      "requiresFlushCount": 12,
+      "requiresUpgradeId": "quantum_pooping"
+    },
+    {
+      "id": "antimatter_burrito",
+      "name": "Antimatter Burrito",
+      "description": "Annihilates hunger and dignity.",
+      "category": "tap",
+      "tier": "quantum_pooping",
+      "baseCost": 20000000000000000,
+      "costGrowth": 1.85,
+      "maxLevel": 12,
+      "effectType": "tap_multiplier",
+      "effectValue": 2.5,
+      "requiresFlushCount": 15
+    },
+    {
+      "id": "relativistic_taco",
+      "name": "Relativistic Taco",
+      "description": "Time dilates near salsa.",
+      "category": "tap",
+      "tier": "quantum_pooping",
+      "baseCost": 100000000000000000,
+      "costGrowth": 1.85,
+      "maxLevel": 12,
+      "effectType": "tap_multiplier",
+      "effectValue": 2.8,
+      "requiresFlushCount": 18
+    },
+    {
+      "id": "temporal_digestion",
+      "name": "Temporal Digestion",
+      "description": "Finished before you started.",
+      "category": "tap",
+      "tier": "multiversal_plumbing",
+      "baseCost": 800000000000000000,
+      "costGrowth": 2.05,
+      "maxLevel": 10,
+      "effectType": "tap_multiplier",
+      "effectValue": 3.2,
+      "requiresFlushCount": 20
+    },
+    {
+      "id": "interdimensional_fiber",
+      "name": "Interdimensional Fiber",
+      "description": "Bran from realm B.",
+      "category": "tap",
+      "tier": "multiversal_plumbing",
+      "baseCost": 5000000000000000000,
+      "costGrowth": 2.05,
+      "maxLevel": 10,
+      "effectType": "tap_multiplier",
+      "effectValue": 3.6,
+      "requiresFlushCount": 25
+    },
+    {
+      "id": "multiverse_metabolism",
+      "name": "Multiverse Metabolism",
+      "description": "Every you is digesting.",
+      "category": "tap",
+      "tier": "multiversal_plumbing",
+      "baseCost": 30000000000000000000,
+      "costGrowth": 2.05,
+      "maxLevel": 10,
+      "effectType": "tap_multiplier",
+      "effectValue": 4,
+      "requiresFlushCount": 30
+    },
+    {
+      "id": "reality_bending_burrito",
+      "name": "Reality-Bending Burrito",
+      "description": "Plot armor optional.",
+      "category": "tap",
+      "tier": "multiversal_plumbing",
+      "baseCost": 200000000000000000000,
+      "costGrowth": 2.05,
+      "maxLevel": 8,
+      "effectType": "tap_multiplier",
+      "effectValue": 4.5,
+      "requiresFlushCount": 40
+    },
+    {
+      "id": "infinite_digestion",
+      "name": "Infinite Digestion",
+      "description": "The gut that never quits.",
+      "category": "tap",
+      "tier": "multiversal_plumbing",
+      "baseCost": 1.5e+21,
+      "costGrowth": 2.05,
+      "maxLevel": 8,
+      "effectType": "tap_multiplier",
+      "effectValue": 5,
+      "requiresFlushCount": 50
+    },
+    {
+      "id": "forbidden_taco",
+      "name": "Forbidden Taco",
+      "description": "HR banned this twice.",
+      "category": "tap",
+      "tier": "multiversal_plumbing",
+      "baseCost": 1e+22,
+      "costGrowth": 2.05,
+      "maxLevel": 8,
+      "effectType": "tap_multiplier",
+      "effectValue": 5.5,
+      "requiresFlushCount": 60
+    },
+    {
+      "id": "the_brown_equation",
+      "name": "The Brown Equation",
+      "description": "E = mc², but brown.",
+      "category": "tap",
+      "tier": "multiversal_plumbing",
+      "baseCost": 8e+22,
+      "costGrowth": 2.05,
+      "maxLevel": 5,
+      "effectType": "tap_multiplier",
+      "effectValue": 6,
+      "requiresFlushCount": 75
+    },
+    {
+      "id": "ultimate_poop_theory",
+      "name": "Ultimate Poop Theory",
+      "description": "Unifies all bathroom forces.",
+      "category": "tap",
+      "tier": "multiversal_plumbing",
+      "baseCost": 1e+24,
+      "costGrowth": 2.05,
+      "maxLevel": 5,
+      "effectType": "tap_multiplier",
+      "effectValue": 8,
+      "requiresFlushCount": 100
+    },
+    {
+      "id": "sticky_combo",
+      "name": "Sticky Combo",
+      "description": "Combo fades slower.",
+      "category": "combo",
+      "tier": "bathroom_basics",
+      "baseCost": 2000,
+      "costGrowth": 1.5,
+      "maxLevel": 20,
+      "effectType": "combo_decay",
+      "effectValue": -0.05
+    },
+    {
+      "id": "combo_ceiling",
+      "name": "Combo Ceiling Raise",
+      "description": "Higher combo cap.",
+      "category": "combo",
+      "tier": "advanced_plumbing",
+      "baseCost": 25000,
+      "costGrowth": 1.55,
+      "maxLevel": 15,
+      "effectType": "combo_max",
+      "effectValue": 2
+    },
+    {
+      "id": "frenzy_warmup",
+      "name": "Frenzy Warm-Up",
+      "description": "Enter Frenzy sooner.",
+      "category": "combo",
+      "tier": "advanced_plumbing",
+      "baseCost": 120000,
+      "costGrowth": 1.6,
+      "maxLevel": 10,
+      "effectType": "frenzy_threshold",
+      "effectValue": -0.3
+    },
+    {
+      "id": "frenzy_encore",
+      "name": "Frenzy Encore",
+      "description": "Frenzy lasts longer.",
+      "category": "combo",
+      "tier": "industrial_digestion",
+      "baseCost": 2000000,
+      "costGrowth": 1.65,
+      "maxLevel": 10,
+      "effectType": "frenzy_duration",
+      "effectValue": 0.5
+    },
+    {
+      "id": "overdrive_gloves",
+      "name": "Overdrive Gloves",
+      "description": "Crits in Overdrive hit harder.",
+      "category": "combo",
+      "tier": "nuclear_bathroom",
+      "baseCost": 80000000,
+      "costGrowth": 1.7,
+      "maxLevel": 8,
+      "effectType": "overdrive_crit",
+      "effectValue": 0.35,
+      "requiresFlushCount": 1
+    },
+    {
+      "id": "rhythm_plumbing",
+      "name": "Rhythm Plumbing",
+      "description": "High combo raises crit chance.",
+      "category": "combo",
+      "tier": "nuclear_bathroom",
+      "baseCost": 400000000,
+      "costGrowth": 1.75,
+      "maxLevel": 10,
+      "effectType": "combo_crit",
+      "effectValue": 0.0025,
+      "requiresFlushCount": 2
+    },
+    {
+      "id": "combo_insurance",
+      "name": "Combo Insurance",
+      "description": "Decay takes a coffee break.",
+      "category": "combo",
+      "tier": "quantum_pooping",
+      "baseCost": 5000000000000,
+      "costGrowth": 1.8,
+      "maxLevel": 12,
+      "effectType": "combo_decay",
+      "effectValue": -0.08,
+      "requiresFlushCount": 8
+    },
+    {
+      "id": "frenzy_festival",
+      "name": "Frenzy Festival",
+      "description": "Frenzy buffs generators, not just taps.",
+      "category": "combo",
+      "tier": "quantum_pooping",
+      "baseCost": 300000000000000,
+      "costGrowth": 1.85,
+      "maxLevel": 8,
+      "effectType": "frenzy_idle",
+      "effectValue": 0.12,
+      "requiresFlushCount": 12
+    },
+    {
+      "id": "maximum_poopacity_prep",
+      "name": "Maximum Poopacity Prep",
+      "description": "Train for Overdrive.",
+      "category": "combo",
+      "tier": "multiversal_plumbing",
+      "baseCost": 2000000000000000000,
+      "costGrowth": 1.9,
+      "maxLevel": 6,
+      "effectType": "frenzy_threshold",
+      "effectValue": -0.4,
+      "requiresFlushCount": 25
+    },
+    {
+      "id": "eternal_combo",
+      "name": "Eternal Combo",
+      "description": "Combo 8+ wakes the generators.",
+      "category": "combo",
+      "tier": "multiversal_plumbing",
+      "baseCost": 500000000000000000000,
+      "costGrowth": 2,
+      "maxLevel": 5,
+      "effectType": "combo_gen",
+      "effectValue": 0.15,
+      "requiresFlushCount": 40
+    },
+    {
+      "id": "lucky_seat",
+      "name": "Lucky Seat",
+      "description": "Slightly more critical moments.",
+      "category": "critical",
+      "tier": "bathroom_basics",
+      "baseCost": 3000,
+      "costGrowth": 1.55,
+      "maxLevel": 20,
+      "effectType": "crit_chance",
+      "effectValue": 0.005
+    },
+    {
+      "id": "crit_plunger",
+      "name": "Crit Plunger",
+      "description": "Critical hits hit harder.",
+      "category": "critical",
+      "tier": "advanced_plumbing",
+      "baseCost": 40000,
+      "costGrowth": 1.6,
+      "maxLevel": 15,
+      "effectType": "crit_multiplier",
+      "effectValue": 0.5
+    },
+    {
+      "id": "precision_wipe",
+      "name": "Precision Wipe",
+      "description": "Accuracy matters.",
+      "category": "critical",
+      "tier": "advanced_plumbing",
+      "baseCost": 200000,
+      "costGrowth": 1.65,
+      "maxLevel": 15,
+      "effectType": "crit_chance",
+      "effectValue": 0.008
+    },
+    {
+      "id": "golden_flush_instinct",
+      "name": "Golden Flush Instinct",
+      "description": "Catching a Golden Poop extends Frenzy.",
+      "category": "critical",
+      "tier": "industrial_digestion",
+      "baseCost": 5000000,
+      "costGrowth": 1.7,
+      "maxLevel": 12,
+      "effectType": "golden_frenzy",
+      "effectValue": 1.5
+    },
+    {
+      "id": "critical_mass",
+      "name": "Critical Mass",
+      "description": "Do not exceed recommended dosage.",
+      "category": "critical",
+      "tier": "nuclear_bathroom",
+      "baseCost": 100000000,
+      "costGrowth": 1.75,
+      "maxLevel": 10,
+      "effectType": "crit_chance",
+      "effectValue": 0.01,
+      "requiresFlushCount": 1
+    },
+    {
+      "id": "chain_reaction_seat",
+      "name": "Chain Reaction Seat",
+      "description": "A crit can chain into another crit.",
+      "category": "critical",
+      "tier": "nuclear_bathroom",
+      "baseCost": 600000000,
+      "costGrowth": 1.8,
+      "maxLevel": 8,
+      "effectType": "crit_chain",
+      "effectValue": 0.08,
+      "requiresFlushCount": 3
+    },
+    {
+      "id": "supernova_splat",
+      "name": "Supernova Splat",
+      "description": "Crit multiplier goes stellar.",
+      "category": "critical",
+      "tier": "quantum_pooping",
+      "baseCost": 8000000000000,
+      "costGrowth": 1.85,
+      "maxLevel": 10,
+      "effectType": "crit_multiplier",
+      "effectValue": 1,
+      "requiresFlushCount": 10
+    },
+    {
+      "id": "probability_plunger",
+      "name": "Probability Plunger",
+      "description": "Luck, but engineered.",
+      "category": "critical",
+      "tier": "quantum_pooping",
+      "baseCost": 500000000000000,
+      "costGrowth": 1.9,
+      "maxLevel": 8,
+      "effectType": "crit_chance",
+      "effectValue": 0.015,
+      "requiresFlushCount": 15
+    },
+    {
+      "id": "destiny_dump",
+      "name": "Destiny Dump",
+      "description": "The universe crits with you.",
+      "category": "critical",
+      "tier": "multiversal_plumbing",
+      "baseCost": 3000000000000000000,
+      "costGrowth": 2,
+      "maxLevel": 6,
+      "effectType": "crit_multiplier",
+      "effectValue": 1.5,
+      "requiresFlushCount": 30
+    },
+    {
+      "id": "final_crit_form",
+      "name": "Final Crit Form",
+      "description": "Still not 100%. We have standards.",
+      "category": "critical",
+      "tier": "multiversal_plumbing",
+      "baseCost": 2e+21,
+      "costGrowth": 2.1,
+      "maxLevel": 5,
+      "effectType": "crit_chance",
+      "effectValue": 0.02,
+      "requiresFlushCount": 50
+    },
+    {
+      "id": "night_light_loo",
+      "name": "Night Light Loo",
+      "description": "Idle work while you sleep.",
+      "category": "idle",
+      "tier": "bathroom_basics",
+      "baseCost": 5000,
+      "costGrowth": 1.5,
+      "maxLevel": 20,
+      "effectType": "idle_multiplier",
+      "effectValue": 0.1
+    },
+    {
+      "id": "auto_flush_firmware",
+      "name": "Auto-Flush Firmware",
+      "description": "Generators feel motivated.",
+      "category": "idle",
+      "tier": "advanced_plumbing",
+      "baseCost": 80000,
+      "costGrowth": 1.55,
+      "maxLevel": 15,
+      "effectType": "generator_production",
+      "effectValue": 0.15
+    },
+    {
+      "id": "long_meeting_bladder",
+      "name": "Long Meeting Bladder",
+      "description": "Offline cap practice.",
+      "category": "idle",
+      "tier": "industrial_digestion",
+      "baseCost": 10000000,
+      "costGrowth": 1.7,
+      "maxLevel": 5,
+      "effectType": "offline_cap",
+      "effectValue": 1
+    }
+  ],
+  "COLLECTION_SKINS": [
+    {
+      "id": "classic_poop",
+      "name": "Basic",
+      "description": "The classic brown swirl. Reliable. Iconic. Soft.",
+      "rarity": "common",
+      "unlock": {
+        "type": "default"
+      },
+      "asset": "skins/classic_poop",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "wood",
+      "name": "Wood",
+      "description": "Grainy, stubborn, and slightly splintered.",
+      "rarity": "common",
+      "unlock": {
+        "type": "gtp",
+        "amount": 25
+      },
+      "asset": "skins/wood",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "stone",
+      "name": "Stone",
+      "description": "Carved by pressure and poor decisions.",
+      "rarity": "common",
+      "unlock": {
+        "type": "gtp",
+        "amount": 40
+      },
+      "asset": "skins/stone",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "pink",
+      "name": "Pink",
+      "description": "Unapologetically extra.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 75
+      },
+      "asset": "skins/pink",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "ooze",
+      "name": "Ooze",
+      "description": "Still moving. Do not ask how.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 100
+      },
+      "asset": "skins/ooze",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "lava",
+      "name": "Lava",
+      "description": "Hotter than chili night.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "flush",
+        "count": 5
+      },
+      "asset": "skins/lava",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "cosmic",
+      "name": "Cosmic",
+      "description": "Swirls through several zip codes.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 150
+      },
+      "asset": "skins/cosmic",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "description": "Cooled rage in swirl form.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 250
+      },
+      "asset": "skins/obsidian",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "description": "Royal flush optional.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "flush",
+        "count": 10
+      },
+      "asset": "skins/gold",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "diamond_poop",
+      "name": "Diamond Poop",
+      "description": "Pressure makes sparkles.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "flush",
+        "count": 25
+      },
+      "asset": "skins/diamond_poop",
+      "animationVariant": "crystal",
+      "vfx": "diamond"
+    },
+    {
+      "id": "pearl",
+      "name": "Pearl",
+      "description": "Polished. Judgmental. Expensive.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 400
+      },
+      "asset": "skins/pearl",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "emerald",
+      "name": "Emerald",
+      "description": "Green with envy and fiber.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "gtp",
+        "amount": 600
+      },
+      "asset": "skins/emerald",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "rainbow",
+      "name": "Rainbow",
+      "description": "Taste the fiber spectrum.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "gtp",
+        "amount": 800
+      },
+      "asset": "skins/rainbow",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "strawberry_jam",
+      "name": "Strawberry Jam",
+      "description": "Sticky, sweet, and a little late.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "streak",
+        "day": 7
+      },
+      "asset": "skins/strawberry_jam",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "black_crystal",
+      "name": "Black Crystal",
+      "description": "Absorbs snacks and hope.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "collection",
+        "percent": 50
+      },
+      "asset": "skins/black_crystal",
+      "animationVariant": "default",
+      "vfx": "none"
+    }
+  ],
+  "P4_COLLECTION_SKIN_IDS": [
+    "classic_poop",
+    "wood",
+    "stone",
+    "pink",
+    "ooze",
+    "lava",
+    "cosmic",
+    "obsidian",
+    "gold",
+    "diamond_poop",
+    "pearl",
+    "emerald",
+    "rainbow",
+    "strawberry_jam",
+    "black_crystal"
+  ],
+  "SKINS": [
+    {
+      "id": "classic_poop",
+      "name": "Basic",
+      "description": "The classic brown swirl. Reliable. Iconic. Soft.",
+      "rarity": "common",
+      "unlock": {
+        "type": "default"
+      },
+      "asset": "skins/classic_poop",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "corny_poop",
+      "name": "Corny Poop",
+      "description": "Contains visible plot kernels.",
+      "rarity": "common",
+      "unlock": {
+        "type": "achievement",
+        "achievementId": "taps_1000"
+      },
+      "asset": "skins/corny_poop",
+      "animationVariant": "chunky",
+      "vfx": "kernels"
+    },
+    {
+      "id": "coffee_poop",
+      "name": "Coffee Poop",
+      "description": "Jittery and judgmental.",
+      "rarity": "common",
+      "unlock": {
+        "type": "gtp",
+        "amount": 25
+      },
+      "asset": "skins/coffee_poop",
+      "animationVariant": "jitter",
+      "vfx": "steam"
+    },
+    {
+      "id": "burrito_poop",
+      "name": "Burrito Poop",
+      "description": "Wrapped in consequences.",
+      "rarity": "common",
+      "unlock": {
+        "type": "gtp",
+        "amount": 40
+      },
+      "asset": "skins/burrito_poop",
+      "animationVariant": "soft",
+      "vfx": "beans"
+    },
+    {
+      "id": "taco_poop",
+      "name": "Taco Poop",
+      "description": "Crunchy exterior, chaotic interior.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 75
+      },
+      "asset": "skins/taco_poop",
+      "animationVariant": "crunch",
+      "vfx": "salsa"
+    },
+    {
+      "id": "office_poop",
+      "name": "Office Poop",
+      "description": "Has a calendar invite.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "world",
+        "worldId": "office_toilet"
+      },
+      "asset": "skins/office_poop",
+      "animationVariant": "tie",
+      "vfx": "stapler"
+    },
+    {
+      "id": "gamer_poop",
+      "name": "Gamer Poop",
+      "description": "Needs a hydration break.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 90
+      },
+      "asset": "skins/gamer_poop",
+      "animationVariant": "rgb",
+      "vfx": "pixels"
+    },
+    {
+      "id": "construction_poop",
+      "name": "Construction Poop",
+      "description": "Hard hat, soft landing.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 100
+      },
+      "asset": "skins/construction_poop",
+      "animationVariant": "helmet",
+      "vfx": "dust"
+    },
+    {
+      "id": "chef_poop",
+      "name": "Chef Poop",
+      "description": "Michelin-starred mistake.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "daily",
+        "count": 5
+      },
+      "asset": "skins/chef_poop",
+      "animationVariant": "hat",
+      "vfx": "sparkle_food"
+    },
+    {
+      "id": "doctor_poop",
+      "name": "Doctor Poop",
+      "description": "Will see you now. Unfortunately.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 120
+      },
+      "asset": "skins/doctor_poop",
+      "animationVariant": "stethoscope",
+      "vfx": "cross"
+    },
+    {
+      "id": "cactus_poop",
+      "name": "Cactus Poop",
+      "description": "Hydration is ironic here.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 110
+      },
+      "asset": "skins/cactus_poop",
+      "animationVariant": "spiky",
+      "vfx": "needles"
+    },
+    {
+      "id": "cowboy_poop",
+      "name": "Cowboy Poop",
+      "description": "Yeehaw and yee-ow.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "streak",
+        "day": 3
+      },
+      "asset": "skins/cowboy_poop",
+      "animationVariant": "hat_tip",
+      "vfx": "dust_trail"
+    },
+    {
+      "id": "pirate_poop",
+      "name": "Pirate Poop",
+      "description": "Seeks the golden flush.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 150
+      },
+      "asset": "skins/pirate_poop",
+      "animationVariant": "eyepatch",
+      "vfx": "waves"
+    },
+    {
+      "id": "rainbow_poop",
+      "name": "Rainbow Poop",
+      "description": "Taste the fiber spectrum.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 250
+      },
+      "asset": "skins/rainbow_poop",
+      "animationVariant": "prism",
+      "vfx": "rainbow"
+    },
+    {
+      "id": "disco_poop",
+      "name": "Disco Poop",
+      "description": "Stays alive. On the seat.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "event",
+        "eventId": "golden_rain",
+        "count": 3
+      },
+      "asset": "skins/disco_poop",
+      "animationVariant": "disco",
+      "vfx": "mirrorball"
+    },
+    {
+      "id": "ghost_poop",
+      "name": "Ghost Poop",
+      "description": "Boo-wel movement.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 280
+      },
+      "asset": "skins/ghost_poop",
+      "animationVariant": "fade",
+      "vfx": "ectoplasm"
+    },
+    {
+      "id": "zombie_poop",
+      "name": "Zombie Poop",
+      "description": "Brains optional.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 300
+      },
+      "asset": "skins/zombie_poop",
+      "animationVariant": "lurch",
+      "vfx": "moss"
+    },
+    {
+      "id": "vampire_poop",
+      "name": "Vampire Poop",
+      "description": "Allergic to morning meetings.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "achievement",
+        "achievementId": "session_taps_1k"
+      },
+      "asset": "skins/vampire_poop",
+      "animationVariant": "cape",
+      "vfx": "bat"
+    },
+    {
+      "id": "pumpkin_poop",
+      "name": "Pumpkin Poop",
+      "description": "Seasonal and judgmental.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 320
+      },
+      "asset": "skins/pumpkin_poop",
+      "animationVariant": "carve",
+      "vfx": "leaves"
+    },
+    {
+      "id": "santa_poop",
+      "name": "Santa Poop",
+      "description": "He knows when you have been clogging.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "streak",
+        "day": 7
+      },
+      "asset": "skins/santa_poop",
+      "animationVariant": "jolly",
+      "vfx": "snow"
+    },
+    {
+      "id": "unicorn_poop",
+      "name": "Unicorn Poop",
+      "description": "Sparkles are non-negotiable.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 400
+      },
+      "asset": "skins/unicorn_poop",
+      "animationVariant": "sparkle",
+      "vfx": "glitter"
+    },
+    {
+      "id": "alien_poop",
+      "name": "Alien Poop",
+      "description": "Probe complete.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "world",
+        "worldId": "space_loo"
+      },
+      "asset": "skins/alien_poop",
+      "animationVariant": "float",
+      "vfx": "ufo"
+    },
+    {
+      "id": "astronaut_poop",
+      "name": "Astronaut Poop",
+      "description": "One small squat.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 450
+      },
+      "asset": "skins/astronaut_poop",
+      "animationVariant": "zero_g",
+      "vfx": "stars"
+    },
+    {
+      "id": "viking_poop",
+      "name": "Viking Poop",
+      "description": "Raids the snack drawer.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 420
+      },
+      "asset": "skins/viking_poop",
+      "animationVariant": "horn",
+      "vfx": "frost"
+    },
+    {
+      "id": "samurai_poop",
+      "name": "Samurai Poop",
+      "description": "Honor before odor.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "daily",
+        "count": 15
+      },
+      "asset": "skins/samurai_poop",
+      "animationVariant": "katana",
+      "vfx": "slash"
+    },
+    {
+      "id": "knight_poop",
+      "name": "Knight Poop",
+      "description": "Armor-plated dignity.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 480
+      },
+      "asset": "skins/knight_poop",
+      "animationVariant": "armor",
+      "vfx": "shine"
+    },
+    {
+      "id": "wizard_poop",
+      "name": "Wizard Poop",
+      "description": "Casts Prestige.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "flush",
+        "count": 5
+      },
+      "asset": "skins/wizard_poop",
+      "animationVariant": "staff",
+      "vfx": "arcane"
+    },
+    {
+      "id": "devil_poop",
+      "name": "Devil Poop",
+      "description": "Hotter than chili night.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 500
+      },
+      "asset": "skins/devil_poop",
+      "animationVariant": "horns",
+      "vfx": "flame"
+    },
+    {
+      "id": "angel_poop",
+      "name": "Angel Poop",
+      "description": "Blessed be the fiber.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 500
+      },
+      "asset": "skins/angel_poop",
+      "animationVariant": "halo",
+      "vfx": "light"
+    },
+    {
+      "id": "diamond_poop",
+      "name": "Diamond Poop",
+      "description": "Pressure makes sparkles.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "flush",
+        "count": 25
+      },
+      "asset": "skins/diamond_poop",
+      "animationVariant": "crystal",
+      "vfx": "diamond"
+    },
+    {
+      "id": "cyber_poop",
+      "name": "Cyber Poop",
+      "description": "Jacked into the bowl.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "gtp",
+        "amount": 800
+      },
+      "asset": "skins/cyber_poop",
+      "animationVariant": "neon",
+      "vfx": "circuit"
+    },
+    {
+      "id": "pixel_poop",
+      "name": "Pixel Poop",
+      "description": "8-bit aroma.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "achievement",
+        "achievementId": "gens_total_500"
+      },
+      "asset": "skins/pixel_poop",
+      "animationVariant": "pixel",
+      "vfx": "pixel_burst"
+    },
+    {
+      "id": "glitch_poop",
+      "name": "Glitch Poop",
+      "description": "Rendering... uncertain.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "gtp",
+        "amount": 900
+      },
+      "asset": "skins/glitch_poop",
+      "animationVariant": "glitch",
+      "vfx": "glitch"
+    },
+    {
+      "id": "nuclear_poop",
+      "name": "Nuclear Poop",
+      "description": "Handle with tongs.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "flush",
+        "count": 15
+      },
+      "asset": "skins/nuclear_poop",
+      "animationVariant": "glow",
+      "vfx": "radiation"
+    },
+    {
+      "id": "king_poop",
+      "name": "King Poop",
+      "description": "Royal flush optional.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "flush",
+        "count": 10
+      },
+      "asset": "skins/king_poop",
+      "animationVariant": "crown",
+      "vfx": "royalty"
+    },
+    {
+      "id": "black_hole_poop",
+      "name": "Black Hole Poop",
+      "description": "Absorbs snacks and hope.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "collection",
+        "percent": 50
+      },
+      "asset": "skins/black_hole_poop",
+      "animationVariant": "singularity",
+      "vfx": "event_horizon"
+    },
+    {
+      "id": "holographic_poop",
+      "name": "Holographic Poop",
+      "description": "Looks expensive. Is.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 1500
+      },
+      "asset": "skins/holographic_poop",
+      "animationVariant": "holo",
+      "vfx": "holo"
+    },
+    {
+      "id": "time_traveller_poop",
+      "name": "Time Traveller Poop",
+      "description": "Already flushed in 3026.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "world",
+        "worldId": "chrono_chamber"
+      },
+      "asset": "skins/time_traveller_poop",
+      "animationVariant": "chrono",
+      "vfx": "clock"
+    },
+    {
+      "id": "multiverse_poop",
+      "name": "Multiverse Poop",
+      "description": "Infinite variants, one smell.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "flush",
+        "count": 50
+      },
+      "asset": "skins/multiverse_poop",
+      "animationVariant": "split",
+      "vfx": "portals"
+    },
+    {
+      "id": "void_poop",
+      "name": "Void Poop",
+      "description": "There is no wipe in the void.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "collection",
+        "percent": 75
+      },
+      "asset": "skins/void_poop",
+      "animationVariant": "void",
+      "vfx": "void"
+    },
+    {
+      "id": "developer_poop",
+      "name": "Developer Poop",
+      "description": "Ships on Friday. Always.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "achievement",
+        "achievementId": "gens_level_1000"
+      },
+      "asset": "skins/developer_poop",
+      "animationVariant": "coffee_code",
+      "vfx": "terminal"
+    },
+    {
+      "id": "ceo_poop",
+      "name": "CEO Poop",
+      "description": "Synergizes the swirl.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "flush",
+        "count": 75
+      },
+      "asset": "skins/ceo_poop",
+      "animationVariant": "suit",
+      "vfx": "money"
+    },
+    {
+      "id": "404_poop",
+      "name": "404 Poop Not Found",
+      "description": "Resource missing. Humor found.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "daily",
+        "count": 30
+      },
+      "asset": "skins/404_poop",
+      "animationVariant": "error",
+      "vfx": "404"
+    },
+    {
+      "id": "schrodingers_poop",
+      "name": "Schrödinger's Poop",
+      "description": "Flushed and not flushed.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "achievement",
+        "achievementId": "flush_50"
+      },
+      "asset": "skins/schrodingers_poop",
+      "animationVariant": "box",
+      "vfx": "quantum"
+    },
+    {
+      "id": "the_final_poop",
+      "name": "The Final Poop",
+      "description": "Endgame swirl supremacy.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "flush",
+        "count": 100
+      },
+      "asset": "skins/the_final_poop",
+      "animationVariant": "final",
+      "vfx": "finale"
+    },
+    {
+      "id": "toilet_tycoon",
+      "name": "Toilet Tycoon",
+      "description": "Platinum-plated porcelain empire.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "flush",
+        "count": 9999
+      },
+      "asset": "skins/toilet_tycoon",
+      "animationVariant": "tycoon",
+      "vfx": "money"
+    },
+    {
+      "id": "wood",
+      "name": "Wood",
+      "description": "Grainy, stubborn, and slightly splintered.",
+      "rarity": "common",
+      "unlock": {
+        "type": "gtp",
+        "amount": 25
+      },
+      "asset": "skins/wood",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "stone",
+      "name": "Stone",
+      "description": "Carved by pressure and poor decisions.",
+      "rarity": "common",
+      "unlock": {
+        "type": "gtp",
+        "amount": 40
+      },
+      "asset": "skins/stone",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "pink",
+      "name": "Pink",
+      "description": "Unapologetically extra.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 75
+      },
+      "asset": "skins/pink",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "ooze",
+      "name": "Ooze",
+      "description": "Still moving. Do not ask how.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 100
+      },
+      "asset": "skins/ooze",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "lava",
+      "name": "Lava",
+      "description": "Hotter than chili night.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "flush",
+        "count": 5
+      },
+      "asset": "skins/lava",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "cosmic",
+      "name": "Cosmic",
+      "description": "Swirls through several zip codes.",
+      "rarity": "rare",
+      "unlock": {
+        "type": "gtp",
+        "amount": 150
+      },
+      "asset": "skins/cosmic",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "description": "Cooled rage in swirl form.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 250
+      },
+      "asset": "skins/obsidian",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "description": "Royal flush optional.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "flush",
+        "count": 10
+      },
+      "asset": "skins/gold",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "pearl",
+      "name": "Pearl",
+      "description": "Polished. Judgmental. Expensive.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "gtp",
+        "amount": 400
+      },
+      "asset": "skins/pearl",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "emerald",
+      "name": "Emerald",
+      "description": "Green with envy and fiber.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "gtp",
+        "amount": 600
+      },
+      "asset": "skins/emerald",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "rainbow",
+      "name": "Rainbow",
+      "description": "Taste the fiber spectrum.",
+      "rarity": "legendary",
+      "unlock": {
+        "type": "gtp",
+        "amount": 800
+      },
+      "asset": "skins/rainbow",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "strawberry_jam",
+      "name": "Strawberry Jam",
+      "description": "Sticky, sweet, and a little late.",
+      "rarity": "epic",
+      "unlock": {
+        "type": "streak",
+        "day": 7
+      },
+      "asset": "skins/strawberry_jam",
+      "animationVariant": "default",
+      "vfx": "none"
+    },
+    {
+      "id": "black_crystal",
+      "name": "Black Crystal",
+      "description": "Absorbs snacks and hope.",
+      "rarity": "mythic",
+      "unlock": {
+        "type": "collection",
+        "percent": 50
+      },
+      "asset": "skins/black_crystal",
+      "animationVariant": "default",
+      "vfx": "none"
+    }
+  ],
+  "COLLECTION_WORLDS": [
+    {
+      "id": "home_bathroom",
+      "name": "Grimy Bathroom",
+      "description": "Peeling paint, stained tiles, and a very tired duck.",
+      "unlockFlushCount": 0,
+      "productionBonus": 0,
+      "asset": "worlds/home_bathroom"
+    },
+    {
+      "id": "office_toilet",
+      "name": "Castle Keep",
+      "description": "Stone throne, wooden seat, lantern lighting.",
+      "unlockFlushCount": 1,
+      "productionBonus": 0.05,
+      "asset": "worlds/office_toilet"
+    },
+    {
+      "id": "gas_station_restroom",
+      "name": "Haunted Stall",
+      "description": "Skull planters, green candles, and a very full moon.",
+      "unlockFlushCount": 2,
+      "productionBonus": 0.08,
+      "asset": "worlds/gas_station"
+    },
+    {
+      "id": "stadium_loo",
+      "name": "Brassworks",
+      "description": "Rivets, gauges, and a sky-high porthole.",
+      "unlockFlushCount": 3,
+      "productionBonus": 0.1,
+      "asset": "worlds/stadium"
+    },
+    {
+      "id": "space_loo",
+      "name": "Neon Sprawl",
+      "description": "Pink-blue city glow. No up, only neon.",
+      "unlockFlushCount": 5,
+      "productionBonus": 0.15,
+      "asset": "worlds/space_loo"
+    },
+    {
+      "id": "quantum_bathroom",
+      "name": "Ice Chamber",
+      "description": "Icicles, snowflakes, and a frozen swirl.",
+      "unlockFlushCount": 6,
+      "productionBonus": 0.2,
+      "asset": "worlds/quantum_bathroom"
+    },
+    {
+      "id": "chrono_chamber",
+      "name": "Renovated Bathroom",
+      "description": "Same layout as the start. Someone finally cleaned.",
+      "unlockFlushCount": 7,
+      "productionBonus": 0.25,
+      "asset": "worlds/chrono_chamber"
+    },
+    {
+      "id": "neon_arcade_stall",
+      "name": "Bamboo Spa",
+      "description": "Palms, reeds, and a woven mat.",
+      "unlockFlushCount": 8,
+      "productionBonus": 0.3,
+      "asset": "worlds/neon_arcade"
+    },
+    {
+      "id": "volcanic_spa_toilet",
+      "name": "Marble Suite",
+      "description": "Veined marble. Gold optional, but present.",
+      "unlockFlushCount": 9,
+      "productionBonus": 0.35,
+      "asset": "worlds/volcanic_spa"
+    },
+    {
+      "id": "cloud_restroom",
+      "name": "Royal Chamber",
+      "description": "Fleur-de-lis, red velvet, chandelier.",
+      "unlockFlushCount": 10,
+      "productionBonus": 0.4,
+      "asset": "worlds/cloud_restroom"
+    }
+  ],
+  "COLLECTION_WORLD_IDS": [
+    "home_bathroom",
+    "office_toilet",
+    "gas_station_restroom",
+    "stadium_loo",
+    "space_loo",
+    "quantum_bathroom",
+    "chrono_chamber",
+    "neon_arcade_stall",
+    "volcanic_spa_toilet",
+    "cloud_restroom"
+  ],
+  "WORLDS": [
+    {
+      "id": "home_bathroom",
+      "name": "Grimy Bathroom",
+      "description": "Peeling paint, stained tiles, and a very tired duck.",
+      "unlockFlushCount": 0,
+      "productionBonus": 0,
+      "asset": "worlds/home_bathroom"
+    },
+    {
+      "id": "office_toilet",
+      "name": "Castle Keep",
+      "description": "Stone throne, wooden seat, lantern lighting.",
+      "unlockFlushCount": 1,
+      "productionBonus": 0.05,
+      "asset": "worlds/office_toilet"
+    },
+    {
+      "id": "gas_station_restroom",
+      "name": "Haunted Stall",
+      "description": "Skull planters, green candles, and a very full moon.",
+      "unlockFlushCount": 2,
+      "productionBonus": 0.08,
+      "asset": "worlds/gas_station"
+    },
+    {
+      "id": "stadium_loo",
+      "name": "Brassworks",
+      "description": "Rivets, gauges, and a sky-high porthole.",
+      "unlockFlushCount": 3,
+      "productionBonus": 0.1,
+      "asset": "worlds/stadium"
+    },
+    {
+      "id": "space_loo",
+      "name": "Neon Sprawl",
+      "description": "Pink-blue city glow. No up, only neon.",
+      "unlockFlushCount": 5,
+      "productionBonus": 0.15,
+      "asset": "worlds/space_loo"
+    },
+    {
+      "id": "quantum_bathroom",
+      "name": "Ice Chamber",
+      "description": "Icicles, snowflakes, and a frozen swirl.",
+      "unlockFlushCount": 6,
+      "productionBonus": 0.2,
+      "asset": "worlds/quantum_bathroom"
+    },
+    {
+      "id": "chrono_chamber",
+      "name": "Renovated Bathroom",
+      "description": "Same layout as the start. Someone finally cleaned.",
+      "unlockFlushCount": 7,
+      "productionBonus": 0.25,
+      "asset": "worlds/chrono_chamber"
+    },
+    {
+      "id": "neon_arcade_stall",
+      "name": "Bamboo Spa",
+      "description": "Palms, reeds, and a woven mat.",
+      "unlockFlushCount": 8,
+      "productionBonus": 0.3,
+      "asset": "worlds/neon_arcade"
+    },
+    {
+      "id": "volcanic_spa_toilet",
+      "name": "Marble Suite",
+      "description": "Veined marble. Gold optional, but present.",
+      "unlockFlushCount": 9,
+      "productionBonus": 0.35,
+      "asset": "worlds/volcanic_spa"
+    },
+    {
+      "id": "cloud_restroom",
+      "name": "Royal Chamber",
+      "description": "Fleur-de-lis, red velvet, chandelier.",
+      "unlockFlushCount": 10,
+      "productionBonus": 0.4,
+      "asset": "worlds/cloud_restroom"
+    },
+    {
+      "id": "void_washroom",
+      "name": "Palace Vault",
+      "description": "The same throne room. More echo.",
+      "unlockFlushCount": 15,
+      "productionBonus": 0.5,
+      "asset": "worlds/void_washroom"
+    },
+    {
+      "id": "omni_throne",
+      "name": "Royal Throne",
+      "description": "The seat at the end of plumbing.",
+      "unlockFlushCount": 25,
+      "productionBonus": 0.75,
+      "asset": "worlds/omni_throne"
+    }
+  ],
+  "ACHIEVEMENTS": [
+    {
+      "id": "taps_100",
+      "name": "Finger Warm-Up",
+      "description": "Reach 100 tapCount.",
+      "category": "tapping",
+      "hidden": false,
+      "metric": "tapCount",
+      "target": 100,
+      "tier": 1,
+      "rewardGtp": 5,
+      "icon": "tap"
+    },
+    {
+      "id": "taps_1000",
+      "name": "Professional Pooper",
+      "description": "Reach 1,000 tapCount.",
+      "category": "tapping",
+      "hidden": false,
+      "metric": "tapCount",
+      "target": 1000,
+      "tier": 2,
+      "rewardGtp": 10,
+      "icon": "tap",
+      "rewardSkinId": "corny_poop"
+    },
+    {
+      "id": "taps_10000",
+      "name": "Tap Addict",
+      "description": "Reach 10,000 tapCount.",
+      "category": "tapping",
+      "hidden": false,
+      "metric": "tapCount",
+      "target": 10000,
+      "tier": 3,
+      "rewardGtp": 15,
+      "icon": "tap"
+    },
+    {
+      "id": "taps_100000",
+      "name": "Finger Destroyer",
+      "description": "Reach 100,000 tapCount.",
+      "category": "tapping",
+      "hidden": false,
+      "metric": "tapCount",
+      "target": 100000,
+      "tier": 4,
+      "rewardGtp": 25,
+      "icon": "tap"
+    },
+    {
+      "id": "taps_1000000",
+      "name": "Touchscreen Warranty",
+      "description": "Reach 1,000,000 tapCount.",
+      "category": "tapping",
+      "hidden": false,
+      "metric": "tapCount",
+      "target": 1000000,
+      "tier": 5,
+      "rewardGtp": 40,
+      "icon": "tap"
+    },
+    {
+      "id": "taps_10000000",
+      "name": "Tapocalypse",
+      "description": "Reach 10,000,000 tapCount.",
+      "category": "tapping",
+      "hidden": false,
+      "metric": "tapCount",
+      "target": 10000000,
+      "tier": 6,
+      "rewardGtp": 60,
+      "icon": "tap"
+    },
+    {
+      "id": "taps_100000000",
+      "name": "Infinite Index Finger",
+      "description": "Reach 100,000,000 tapCount.",
+      "category": "tapping",
+      "hidden": false,
+      "metric": "tapCount",
+      "target": 100000000,
+      "tier": 7,
+      "rewardGtp": 80,
+      "icon": "tap"
+    },
+    {
+      "id": "taps_1000000000",
+      "name": "Tap Singularity",
+      "description": "Reach 1,000,000,000 tapCount.",
+      "category": "tapping",
+      "hidden": false,
+      "metric": "tapCount",
+      "target": 1000000000,
+      "tier": 8,
+      "rewardGtp": 120,
+      "icon": "tap"
+    },
+    {
+      "id": "pp_1000",
+      "name": "First Deposit",
+      "description": "Reach 1,000 lifetimePPEarned.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "lifetimePPEarned",
+      "target": 1000,
+      "tier": 1,
+      "rewardGtp": 5,
+      "icon": "pp"
+    },
+    {
+      "id": "pp_1000000",
+      "name": "Bowl Banker",
+      "description": "Reach 1,000,000 lifetimePPEarned.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "lifetimePPEarned",
+      "target": 1000000,
+      "tier": 2,
+      "rewardGtp": 15,
+      "icon": "pp"
+    },
+    {
+      "id": "pp_1000000000",
+      "name": "Millionaire Movement",
+      "description": "Reach 1,000,000,000 lifetimePPEarned.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "lifetimePPEarned",
+      "target": 1000000000,
+      "tier": 3,
+      "rewardGtp": 25,
+      "icon": "pp"
+    },
+    {
+      "id": "pp_1000000000000",
+      "name": "Billionaire Bathroom",
+      "description": "Reach 1,000,000,000,000 lifetimePPEarned.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "lifetimePPEarned",
+      "target": 1000000000000,
+      "tier": 4,
+      "rewardGtp": 40,
+      "icon": "pp"
+    },
+    {
+      "id": "pp_1000000000000000",
+      "name": "Trillion Throne",
+      "description": "Reach 1,000,000,000,000,000 lifetimePPEarned.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "lifetimePPEarned",
+      "target": 1000000000000000,
+      "tier": 5,
+      "rewardGtp": 60,
+      "icon": "pp"
+    },
+    {
+      "id": "pp_1000000000000000000",
+      "name": "Qa Club",
+      "description": "Reach 1,000,000,000,000,000,000 lifetimePPEarned.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "lifetimePPEarned",
+      "target": 1000000000000000000,
+      "tier": 6,
+      "rewardGtp": 90,
+      "icon": "pp"
+    },
+    {
+      "id": "pp_1e+21",
+      "name": "Qi Crisis",
+      "description": "Reach 1,000,000,000,000,000,000,000 lifetimePPEarned.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "lifetimePPEarned",
+      "target": 1e+21,
+      "tier": 7,
+      "rewardGtp": 120,
+      "icon": "pp"
+    },
+    {
+      "id": "pp_1e+24",
+      "name": "Sx Supreme",
+      "description": "Reach 1,000,000,000,000,000,000,000,000 lifetimePPEarned.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "lifetimePPEarned",
+      "target": 1e+24,
+      "tier": 8,
+      "rewardGtp": 180,
+      "icon": "pp"
+    },
+    {
+      "id": "cps_5",
+      "name": "Speedy Pooper",
+      "description": "Reach 5 highestCPS.",
+      "category": "cps",
+      "hidden": false,
+      "metric": "highestCPS",
+      "target": 5,
+      "tier": 1,
+      "rewardGtp": 10,
+      "icon": "cps"
+    },
+    {
+      "id": "cps_8",
+      "name": "Bathroom Athlete",
+      "description": "Reach 8 highestCPS.",
+      "category": "cps",
+      "hidden": false,
+      "metric": "highestCPS",
+      "target": 8,
+      "tier": 2,
+      "rewardGtp": 15,
+      "icon": "cps"
+    },
+    {
+      "id": "cps_10",
+      "name": "Fingers on Fire",
+      "description": "Reach 10 highestCPS.",
+      "category": "cps",
+      "hidden": false,
+      "metric": "highestCPS",
+      "target": 10,
+      "tier": 3,
+      "rewardGtp": 20,
+      "icon": "cps"
+    },
+    {
+      "id": "cps_12",
+      "name": "Human Auto-Clicker",
+      "description": "Reach 12 highestCPS.",
+      "category": "cps",
+      "hidden": false,
+      "metric": "highestCPS",
+      "target": 12,
+      "tier": 4,
+      "rewardGtp": 30,
+      "icon": "cps"
+    },
+    {
+      "id": "cps_15",
+      "name": "Are You Okay?",
+      "description": "Reach 15 highestCPS.",
+      "category": "cps",
+      "hidden": false,
+      "metric": "highestCPS",
+      "target": 15,
+      "tier": 5,
+      "rewardGtp": 50,
+      "icon": "cps"
+    },
+    {
+      "id": "flush_1",
+      "name": "First Flush",
+      "description": "Reach 1 flushCount.",
+      "category": "flush",
+      "hidden": false,
+      "metric": "flushCount",
+      "target": 1,
+      "tier": 1,
+      "rewardGtp": 20,
+      "icon": "flush"
+    },
+    {
+      "id": "flush_5",
+      "name": "Flush Hobbyist",
+      "description": "Reach 5 flushCount.",
+      "category": "flush",
+      "hidden": false,
+      "metric": "flushCount",
+      "target": 5,
+      "tier": 2,
+      "rewardGtp": 30,
+      "icon": "flush"
+    },
+    {
+      "id": "flush_10",
+      "name": "Flush Professional",
+      "description": "Reach 10 flushCount.",
+      "category": "flush",
+      "hidden": false,
+      "metric": "flushCount",
+      "target": 10,
+      "tier": 3,
+      "rewardGtp": 40,
+      "icon": "flush"
+    },
+    {
+      "id": "flush_25",
+      "name": "Flush Tycoon",
+      "description": "Reach 25 flushCount.",
+      "category": "flush",
+      "hidden": false,
+      "metric": "flushCount",
+      "target": 25,
+      "tier": 4,
+      "rewardGtp": 60,
+      "icon": "flush"
+    },
+    {
+      "id": "flush_50",
+      "name": "Flush Magnate",
+      "description": "Reach 50 flushCount.",
+      "category": "flush",
+      "hidden": false,
+      "metric": "flushCount",
+      "target": 50,
+      "tier": 5,
+      "rewardGtp": 100,
+      "icon": "flush",
+      "rewardSkinId": "schrodingers_poop"
+    },
+    {
+      "id": "flush_100",
+      "name": "Flush Immortal",
+      "description": "Reach 100 flushCount.",
+      "category": "flush",
+      "hidden": false,
+      "metric": "flushCount",
+      "target": 100,
+      "tier": 6,
+      "rewardGtp": 150,
+      "icon": "flush"
+    },
+    {
+      "id": "flush_250",
+      "name": "Flush Myth",
+      "description": "Reach 250 flushCount.",
+      "category": "flush",
+      "hidden": false,
+      "metric": "flushCount",
+      "target": 250,
+      "tier": 7,
+      "rewardGtp": 250,
+      "icon": "flush"
+    },
+    {
+      "id": "golden_1",
+      "name": "Lucky Catch",
+      "description": "Reach 1 goldenPoopsCaught.",
+      "category": "golden",
+      "hidden": false,
+      "metric": "goldenPoopsCaught",
+      "target": 1,
+      "tier": 1,
+      "rewardGtp": 10,
+      "icon": "golden"
+    },
+    {
+      "id": "golden_10",
+      "name": "Golden Hobby",
+      "description": "Reach 10 goldenPoopsCaught.",
+      "category": "golden",
+      "hidden": false,
+      "metric": "goldenPoopsCaught",
+      "target": 10,
+      "tier": 2,
+      "rewardGtp": 20,
+      "icon": "golden"
+    },
+    {
+      "id": "golden_25",
+      "name": "Midas Bathroom",
+      "description": "Reach 25 goldenPoopsCaught.",
+      "category": "golden",
+      "hidden": false,
+      "metric": "goldenPoopsCaught",
+      "target": 25,
+      "tier": 3,
+      "rewardGtp": 35,
+      "icon": "golden"
+    },
+    {
+      "id": "golden_50",
+      "name": "Gilded Instinct",
+      "description": "Reach 50 goldenPoopsCaught.",
+      "category": "golden",
+      "hidden": false,
+      "metric": "goldenPoopsCaught",
+      "target": 50,
+      "tier": 4,
+      "rewardGtp": 50,
+      "icon": "golden"
+    },
+    {
+      "id": "golden_100",
+      "name": "Treasure Toilet",
+      "description": "Reach 100 goldenPoopsCaught.",
+      "category": "golden",
+      "hidden": false,
+      "metric": "goldenPoopsCaught",
+      "target": 100,
+      "tier": 5,
+      "rewardGtp": 80,
+      "icon": "golden"
+    },
+    {
+      "id": "golden_250",
+      "name": "Golden Empire",
+      "description": "Reach 250 goldenPoopsCaught.",
+      "category": "golden",
+      "hidden": false,
+      "metric": "goldenPoopsCaught",
+      "target": 250,
+      "tier": 6,
+      "rewardGtp": 120,
+      "icon": "golden"
+    },
+    {
+      "id": "clogs_1",
+      "name": "Unclogged",
+      "description": "Reach 1 clogsCompleted.",
+      "category": "clogs",
+      "hidden": false,
+      "metric": "clogsCompleted",
+      "target": 1,
+      "tier": 1,
+      "rewardGtp": 10,
+      "icon": "clog"
+    },
+    {
+      "id": "clogs_10",
+      "name": "Plumber Friend",
+      "description": "Reach 10 clogsCompleted.",
+      "category": "clogs",
+      "hidden": false,
+      "metric": "clogsCompleted",
+      "target": 10,
+      "tier": 2,
+      "rewardGtp": 20,
+      "icon": "clog"
+    },
+    {
+      "id": "clogs_25",
+      "name": "Drain Doctor",
+      "description": "Reach 25 clogsCompleted.",
+      "category": "clogs",
+      "hidden": false,
+      "metric": "clogsCompleted",
+      "target": 25,
+      "tier": 3,
+      "rewardGtp": 35,
+      "icon": "clog"
+    },
+    {
+      "id": "clogs_50",
+      "name": "Pipe Whisperer",
+      "description": "Reach 50 clogsCompleted.",
+      "category": "clogs",
+      "hidden": false,
+      "metric": "clogsCompleted",
+      "target": 50,
+      "tier": 4,
+      "rewardGtp": 50,
+      "icon": "clog"
+    },
+    {
+      "id": "clogs_100",
+      "name": "Clog Conqueror",
+      "description": "Reach 100 clogsCompleted.",
+      "category": "clogs",
+      "hidden": false,
+      "metric": "clogsCompleted",
+      "target": 100,
+      "tier": 5,
+      "rewardGtp": 80,
+      "icon": "clog"
+    },
+    {
+      "id": "clogs_250",
+      "name": "Sewer Sage",
+      "description": "Reach 250 clogsCompleted.",
+      "category": "clogs",
+      "hidden": false,
+      "metric": "clogsCompleted",
+      "target": 250,
+      "tier": 6,
+      "rewardGtp": 120,
+      "icon": "clog"
+    },
+    {
+      "id": "gens_total_10",
+      "name": "Hiring Spree",
+      "description": "Reach 10 totalGeneratorLevels.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "totalGeneratorLevels",
+      "target": 10,
+      "tier": 1,
+      "rewardGtp": 10,
+      "icon": "generator"
+    },
+    {
+      "id": "gens_total_50",
+      "name": "Staff Meeting",
+      "description": "Reach 50 totalGeneratorLevels.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "totalGeneratorLevels",
+      "target": 50,
+      "tier": 2,
+      "rewardGtp": 20,
+      "icon": "generator"
+    },
+    {
+      "id": "gens_total_100",
+      "name": "Plumbing Corp",
+      "description": "Reach 100 totalGeneratorLevels.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "totalGeneratorLevels",
+      "target": 100,
+      "tier": 3,
+      "rewardGtp": 30,
+      "icon": "generator"
+    },
+    {
+      "id": "gens_total_250",
+      "name": "Generator Baron",
+      "description": "Reach 250 totalGeneratorLevels.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "totalGeneratorLevels",
+      "target": 250,
+      "tier": 4,
+      "rewardGtp": 50,
+      "icon": "generator"
+    },
+    {
+      "id": "gens_total_500",
+      "name": "Idle Empire",
+      "description": "Reach 500 totalGeneratorLevels.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "totalGeneratorLevels",
+      "target": 500,
+      "tier": 5,
+      "rewardGtp": 80,
+      "icon": "generator"
+    },
+    {
+      "id": "gens_total_1000",
+      "name": "Level Avalanche",
+      "description": "Reach 1,000 totalGeneratorLevels.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "totalGeneratorLevels",
+      "target": 1000,
+      "tier": 6,
+      "rewardGtp": 120,
+      "icon": "generator"
+    },
+    {
+      "id": "gens_level_100",
+      "name": "First Hundred",
+      "description": "Reach 100 highestGeneratorLevel.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "highestGeneratorLevel",
+      "target": 100,
+      "tier": 1,
+      "rewardGtp": 25,
+      "icon": "generator"
+    },
+    {
+      "id": "gens_level_250",
+      "name": "Quarter Master",
+      "description": "Reach 250 highestGeneratorLevel.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "highestGeneratorLevel",
+      "target": 250,
+      "tier": 2,
+      "rewardGtp": 50,
+      "icon": "generator"
+    },
+    {
+      "id": "gens_level_500",
+      "name": "Half Legend",
+      "description": "Reach 500 highestGeneratorLevel.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "highestGeneratorLevel",
+      "target": 500,
+      "tier": 3,
+      "rewardGtp": 80,
+      "icon": "generator"
+    },
+    {
+      "id": "gens_level_1000",
+      "name": "Thousand Club",
+      "description": "Reach 1,000 highestGeneratorLevel.",
+      "category": "generators",
+      "hidden": false,
+      "metric": "highestGeneratorLevel",
+      "target": 1000,
+      "tier": 4,
+      "rewardGtp": 150,
+      "icon": "generator",
+      "rewardSkinId": "developer_poop"
+    },
+    {
+      "id": "skins_3",
+      "name": "Wardrobe Starter",
+      "description": "Reach 3 ownedSkins.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "ownedSkins",
+      "target": 3,
+      "tier": 1,
+      "rewardGtp": 10,
+      "icon": "skin"
+    },
+    {
+      "id": "skins_8",
+      "name": "Fashion Fiber",
+      "description": "Reach 8 ownedSkins.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "ownedSkins",
+      "target": 8,
+      "tier": 2,
+      "rewardGtp": 20,
+      "icon": "skin"
+    },
+    {
+      "id": "skins_15",
+      "name": "Cosmetic Collector",
+      "description": "Reach 15 ownedSkins.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "ownedSkins",
+      "target": 15,
+      "tier": 3,
+      "rewardGtp": 35,
+      "icon": "skin"
+    },
+    {
+      "id": "skins_25",
+      "name": "Closet Chaos",
+      "description": "Reach 25 ownedSkins.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "ownedSkins",
+      "target": 25,
+      "tier": 4,
+      "rewardGtp": 60,
+      "icon": "skin"
+    },
+    {
+      "id": "skins_40",
+      "name": "Skin Tycoon",
+      "description": "Reach 40 ownedSkins.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "ownedSkins",
+      "target": 40,
+      "tier": 5,
+      "rewardGtp": 100,
+      "icon": "skin"
+    },
+    {
+      "id": "worlds_2",
+      "name": "Tourist",
+      "description": "Reach 2 unlockedWorlds.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "unlockedWorlds",
+      "target": 2,
+      "tier": 1,
+      "rewardGtp": 15,
+      "icon": "world"
+    },
+    {
+      "id": "worlds_4",
+      "name": "Traveler",
+      "description": "Reach 4 unlockedWorlds.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "unlockedWorlds",
+      "target": 4,
+      "tier": 2,
+      "rewardGtp": 25,
+      "icon": "world"
+    },
+    {
+      "id": "worlds_6",
+      "name": "World Hopper",
+      "description": "Reach 6 unlockedWorlds.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "unlockedWorlds",
+      "target": 6,
+      "tier": 3,
+      "rewardGtp": 40,
+      "icon": "world"
+    },
+    {
+      "id": "worlds_9",
+      "name": "Bathroom Nomad",
+      "description": "Reach 9 unlockedWorlds.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "unlockedWorlds",
+      "target": 9,
+      "tier": 4,
+      "rewardGtp": 70,
+      "icon": "world"
+    },
+    {
+      "id": "worlds_12",
+      "name": "Omni Tourist",
+      "description": "Reach 12 unlockedWorlds.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "unlockedWorlds",
+      "target": 12,
+      "tier": 5,
+      "rewardGtp": 120,
+      "icon": "world"
+    },
+    {
+      "id": "achievements_meta_5",
+      "name": "Badge Beginner",
+      "description": "Reach 5 achievementsCompleted.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "achievementsCompleted",
+      "target": 5,
+      "tier": 1,
+      "rewardGtp": 10,
+      "icon": "badge"
+    },
+    {
+      "id": "achievements_meta_15",
+      "name": "Trophy Curious",
+      "description": "Reach 15 achievementsCompleted.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "achievementsCompleted",
+      "target": 15,
+      "tier": 2,
+      "rewardGtp": 25,
+      "icon": "badge"
+    },
+    {
+      "id": "achievements_meta_30",
+      "name": "Medal Machine",
+      "description": "Reach 30 achievementsCompleted.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "achievementsCompleted",
+      "target": 30,
+      "tier": 3,
+      "rewardGtp": 40,
+      "icon": "badge"
+    },
+    {
+      "id": "achievements_meta_50",
+      "name": "Achievement Addict",
+      "description": "Reach 50 achievementsCompleted.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "achievementsCompleted",
+      "target": 50,
+      "tier": 4,
+      "rewardGtp": 70,
+      "icon": "badge"
+    },
+    {
+      "id": "achievements_meta_80",
+      "name": "Completionist Core",
+      "description": "Reach 80 achievementsCompleted.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "achievementsCompleted",
+      "target": 80,
+      "tier": 5,
+      "rewardGtp": 120,
+      "icon": "badge"
+    },
+    {
+      "id": "events_1",
+      "name": "Eventful",
+      "description": "Reach 1 eventsCompleted.",
+      "category": "events",
+      "hidden": false,
+      "metric": "eventsCompleted",
+      "target": 1,
+      "tier": 1,
+      "rewardGtp": 10,
+      "icon": "event"
+    },
+    {
+      "id": "events_10",
+      "name": "Chaos Coordinator",
+      "description": "Reach 10 eventsCompleted.",
+      "category": "events",
+      "hidden": false,
+      "metric": "eventsCompleted",
+      "target": 10,
+      "tier": 2,
+      "rewardGtp": 20,
+      "icon": "event"
+    },
+    {
+      "id": "events_25",
+      "name": "Drama Magnet",
+      "description": "Reach 25 eventsCompleted.",
+      "category": "events",
+      "hidden": false,
+      "metric": "eventsCompleted",
+      "target": 25,
+      "tier": 3,
+      "rewardGtp": 35,
+      "icon": "event"
+    },
+    {
+      "id": "events_50",
+      "name": "Incident Manager",
+      "description": "Reach 50 eventsCompleted.",
+      "category": "events",
+      "hidden": false,
+      "metric": "eventsCompleted",
+      "target": 50,
+      "tier": 4,
+      "rewardGtp": 60,
+      "icon": "event"
+    },
+    {
+      "id": "events_100",
+      "name": "Event Horizon",
+      "description": "Reach 100 eventsCompleted.",
+      "category": "events",
+      "hidden": false,
+      "metric": "eventsCompleted",
+      "target": 100,
+      "tier": 5,
+      "rewardGtp": 100,
+      "icon": "event"
+    },
+    {
+      "id": "daily_done_3",
+      "name": "Daily Curious",
+      "description": "Reach 3 dailyChallengesCompleted.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "dailyChallengesCompleted",
+      "target": 3,
+      "tier": 1,
+      "rewardGtp": 15,
+      "icon": "daily"
+    },
+    {
+      "id": "daily_done_15",
+      "name": "Routine Royalty",
+      "description": "Reach 15 dailyChallengesCompleted.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "dailyChallengesCompleted",
+      "target": 15,
+      "tier": 2,
+      "rewardGtp": 30,
+      "icon": "daily"
+    },
+    {
+      "id": "daily_done_30",
+      "name": "Challenge Champ",
+      "description": "Reach 30 dailyChallengesCompleted.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "dailyChallengesCompleted",
+      "target": 30,
+      "tier": 3,
+      "rewardGtp": 50,
+      "icon": "daily"
+    },
+    {
+      "id": "daily_done_60",
+      "name": "Toilet Scheduler",
+      "description": "Reach 60 dailyChallengesCompleted.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "dailyChallengesCompleted",
+      "target": 60,
+      "tier": 4,
+      "rewardGtp": 100,
+      "icon": "daily"
+    },
+    {
+      "id": "pps_10",
+      "name": "Steady Drip",
+      "description": "Reach 10 highestPPS.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "highestPPS",
+      "target": 10,
+      "tier": 1,
+      "rewardGtp": 10,
+      "icon": "pps"
+    },
+    {
+      "id": "pps_1000",
+      "name": "Pipe Pressure",
+      "description": "Reach 1,000 highestPPS.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "highestPPS",
+      "target": 1000,
+      "tier": 2,
+      "rewardGtp": 25,
+      "icon": "pps"
+    },
+    {
+      "id": "pps_1000000",
+      "name": "Industrial Output",
+      "description": "Reach 1,000,000 highestPPS.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "highestPPS",
+      "target": 1000000,
+      "tier": 3,
+      "rewardGtp": 50,
+      "icon": "pps"
+    },
+    {
+      "id": "pps_1000000000000",
+      "name": "This Is Getting Serious",
+      "description": "Reach 1,000,000,000,000 highestPPS.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "highestPPS",
+      "target": 1000000000000,
+      "tier": 4,
+      "rewardGtp": 100,
+      "icon": "pps"
+    },
+    {
+      "id": "pps_1000000000000000000",
+      "name": "Reality Leak",
+      "description": "Reach 1,000,000,000,000,000,000 highestPPS.",
+      "category": "pp",
+      "hidden": false,
+      "metric": "highestPPS",
+      "target": 1000000000000000000,
+      "tier": 5,
+      "rewardGtp": 200,
+      "icon": "pps"
+    },
+    {
+      "id": "session_taps_1k",
+      "name": "Too Much Information",
+      "description": "1,000 taps in one session.",
+      "category": "hidden",
+      "hidden": true,
+      "metric": "sessionTapCount",
+      "target": 1000,
+      "tier": 1,
+      "rewardGtp": 40,
+      "rewardSkinId": "vampire_poop",
+      "icon": "hidden"
+    },
+    {
+      "id": "office_long_session",
+      "name": "Boss Makes a Dollar",
+      "description": "Spend 30 minutes in Castle Keep.",
+      "category": "hidden",
+      "hidden": true,
+      "metric": "officeSessionMs",
+      "target": 1800000,
+      "tier": 1,
+      "rewardGtp": 50,
+      "icon": "hidden"
+    },
+    {
+      "id": "flush_corny",
+      "name": "Corn Identity Crisis",
+      "description": "Flush while wearing Corny Poop.",
+      "category": "hidden",
+      "hidden": true,
+      "metric": "flushWithSkin",
+      "target": 1,
+      "tier": 1,
+      "rewardGtp": 35,
+      "icon": "hidden",
+      "meta": {
+        "skinId": "corny_poop"
+      }
+    },
+    {
+      "id": "golden_session_5",
+      "name": "Golden Shower... Wait, No",
+      "description": "Catch 5 Golden Poops in one session.",
+      "category": "hidden",
+      "hidden": true,
+      "metric": "goldenInSession",
+      "target": 5,
+      "tier": 1,
+      "rewardGtp": 45,
+      "icon": "hidden"
+    },
+    {
+      "id": "clog_fail_5",
+      "name": "Call a Plumber",
+      "description": "Fail 5 clog events.",
+      "category": "hidden",
+      "hidden": true,
+      "metric": "clogsFailed",
+      "target": 5,
+      "tier": 1,
+      "rewardGtp": 30,
+      "icon": "hidden"
+    },
+    {
+      "id": "touch_grass",
+      "name": "Touch Grass",
+      "description": "Return after 48 hours away.",
+      "category": "hidden",
+      "hidden": true,
+      "metric": "absenceMs",
+      "target": 172800000,
+      "tier": 1,
+      "rewardGtp": 60,
+      "icon": "hidden"
+    },
+    {
+      "id": "collection_100",
+      "name": "Museum of Swirl",
+      "description": "Reach 100% collection progress.",
+      "category": "collection",
+      "hidden": false,
+      "metric": "collectionPercent",
+      "target": 100,
+      "tier": 1,
+      "rewardGtp": 300,
+      "icon": "collection"
+    }
+  ],
+  "CHALLENGE_TEMPLATES": [
+    {
+      "id": "tap_n",
+      "category": "activity",
+      "metric": "taps",
+      "name": "Tap Duty",
+      "description": "Perform taps",
+      "baseTarget": 200,
+      "scaling": "taps",
+      "rewardGtp": 8
+    },
+    {
+      "id": "crit_n",
+      "category": "activity",
+      "metric": "crit_taps",
+      "name": "Critical Condition",
+      "description": "Land critical taps",
+      "baseTarget": 10,
+      "scaling": "taps",
+      "rewardGtp": 10
+    },
+    {
+      "id": "cps_reach",
+      "category": "activity",
+      "metric": "cps",
+      "name": "Speed Run to the Stall",
+      "description": "Reach CPS",
+      "baseTarget": 6,
+      "scaling": "none",
+      "rewardGtp": 12
+    },
+    {
+      "id": "combo_reach",
+      "category": "activity",
+      "metric": "combo",
+      "name": "Combo Courtesy",
+      "description": "Reach combo",
+      "baseTarget": 15,
+      "scaling": "none",
+      "rewardGtp": 12
+    },
+    {
+      "id": "frenzy_once",
+      "category": "activity",
+      "metric": "frenzy",
+      "name": "Frenzy Friday (Any Day)",
+      "description": "Enter Frenzy",
+      "baseTarget": 1,
+      "scaling": "none",
+      "rewardGtp": 15
+    },
+    {
+      "id": "tap_pp",
+      "category": "activity",
+      "metric": "tap_pp",
+      "name": "Handmade PP",
+      "description": "Earn PP from tapping",
+      "baseTarget": 500,
+      "scaling": "pps",
+      "rewardGtp": 10
+    },
+    {
+      "id": "buy_gens",
+      "category": "economy",
+      "metric": "generator_levels",
+      "name": "Hire Help",
+      "description": "Buy generator levels",
+      "baseTarget": 5,
+      "scaling": "generators",
+      "rewardGtp": 10
+    },
+    {
+      "id": "buy_upgrades",
+      "category": "economy",
+      "metric": "upgrades",
+      "name": "Upgrade Impulse",
+      "description": "Buy upgrades",
+      "baseTarget": 2,
+      "scaling": "none",
+      "rewardGtp": 10
+    },
+    {
+      "id": "idle_pp",
+      "category": "economy",
+      "metric": "idle_pp",
+      "name": "Passive Aggressive",
+      "description": "Earn idle PP",
+      "baseTarget": 1000,
+      "scaling": "pps",
+      "rewardGtp": 12
+    },
+    {
+      "id": "spend_pp",
+      "category": "economy",
+      "metric": "spend_pp",
+      "name": "Retail Therapy",
+      "description": "Spend PP",
+      "baseTarget": 2000,
+      "scaling": "pps",
+      "rewardGtp": 12
+    },
+    {
+      "id": "gen_level",
+      "category": "economy",
+      "metric": "generator_level",
+      "name": "Level Ambition",
+      "description": "Reach a generator level",
+      "baseTarget": 10,
+      "scaling": "generators",
+      "rewardGtp": 15
+    },
+    {
+      "id": "golden_n",
+      "category": "event",
+      "metric": "golden_poops",
+      "name": "Gold Rush Lite",
+      "description": "Catch Golden Poops",
+      "baseTarget": 2,
+      "scaling": "none",
+      "rewardGtp": 15
+    },
+    {
+      "id": "clog_n",
+      "category": "event",
+      "metric": "clogs",
+      "name": "Declog Duty",
+      "description": "Complete Clogged Toilet",
+      "baseTarget": 1,
+      "scaling": "none",
+      "rewardGtp": 15
+    },
+    {
+      "id": "events_n",
+      "category": "event",
+      "metric": "events",
+      "name": "Chaos Collector",
+      "description": "Complete events",
+      "baseTarget": 2,
+      "scaling": "flush",
+      "rewardGtp": 15
+    },
+    {
+      "id": "flush_once",
+      "category": "event",
+      "metric": "flush",
+      "name": "Ceremonial Flush",
+      "description": "Perform a Flush",
+      "baseTarget": 1,
+      "scaling": "none",
+      "rewardGtp": 25
+    },
+    {
+      "id": "frenzy_complete",
+      "category": "event",
+      "metric": "frenzy_complete",
+      "name": "Ride the Wave",
+      "description": "Complete a Frenzy window",
+      "baseTarget": 1,
+      "scaling": "none",
+      "rewardGtp": 18
+    }
+  ],
+  "EVENTS": [
+    {
+      "id": "golden_poop",
+      "type": "golden_poop",
+      "name": "Golden Poop",
+      "description": "Catch it before it escapes dignity.",
+      "durationMs": 8000,
+      "cooldownMs": 180000,
+      "minFlushCount": 0,
+      "rewardGtp": 5,
+      "rewardPpMinutes": 3,
+      "uiPresentation": "floating_target",
+      "analyticsId": "event_golden_poop"
+    },
+    {
+      "id": "plumber_inspection",
+      "type": "plumber_inspection",
+      "name": "Plumber Inspection",
+      "description": "Hold a steady CPS.",
+      "durationMs": 12000,
+      "cooldownMs": 300000,
+      "minFlushCount": 1,
+      "rewardGtp": 12,
+      "rewardPpMinutes": 4,
+      "tapTarget": 8,
+      "uiPresentation": "cps_meter",
+      "analyticsId": "event_plumber_inspection"
+    },
+    {
+      "id": "mega_clog",
+      "type": "mega_clog",
+      "name": "Mega Clog",
+      "description": "Mini-boss of the pipes.",
+      "durationMs": 25000,
+      "cooldownMs": 420000,
+      "minFlushCount": 3,
+      "rewardGtp": 20,
+      "rewardPpMinutes": 10,
+      "tapTarget": 120,
+      "uiPresentation": "boss_bar",
+      "analyticsId": "event_mega_clog"
+    },
+    {
+      "id": "golden_rain",
+      "type": "golden_rain",
+      "name": "Golden Poop Shower",
+      "description": "30 golden poops in 15s — each catch is worth 40 taps.",
+      "durationMs": 15000,
+      "cooldownMs": 300000,
+      "minFlushCount": 0,
+      "rewardGtp": 15,
+      "rewardPpMinutes": 2,
+      "tapTarget": 30,
+      "uiPresentation": "multi_target",
+      "analyticsId": "event_golden_rain"
+    }
+  ],
+  "GOLDEN_SHOWER": {
+    "totalSpawns": 30,
+    "durationMs": 15000,
+    "maxLive": 3,
+    "catchTapMultiplier": 40,
+    "minRandomCooldownMs": 300000,
+    "frameCount": 6,
+    "targetSizePx": 112,
+    "targetLifeMs": 4000,
+    "despawnY": 96
+  },
+  "ROYAL_FLUSH_CATEGORY_LABEL": {
+    "pressure": "Pressure",
+    "plumbing": "Plumbing",
+    "combo": "Combo",
+    "idle": "Idle",
+    "luck": "Luck"
+  },
+  "ROYAL_FLUSH_CATEGORY_ORDER": [
+    "pressure",
+    "plumbing",
+    "combo",
+    "idle",
+    "luck"
+  ],
+  "ROYAL_FLUSH_NODES": [
+    {
+      "id": "rf_tap_1",
+      "category": "pressure",
+      "name": "Firm Sit",
+      "description": "+Tap power",
+      "maxLevel": 10,
+      "baseCost": 5,
+      "costGrowth": 1.45,
+      "effectType": "tap_power",
+      "effectValue": 0.08,
+      "requires": [],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_tap_2",
+      "category": "pressure",
+      "name": "Power Legs",
+      "description": "+Tap multiplier",
+      "maxLevel": 10,
+      "baseCost": 12,
+      "costGrowth": 1.5,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.1,
+      "requires": [
+        "rf_tap_1"
+      ],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_crit_1",
+      "category": "pressure",
+      "name": "Lucky Elbow",
+      "description": "+Crit chance",
+      "maxLevel": 8,
+      "baseCost": 15,
+      "costGrowth": 1.55,
+      "effectType": "crit_chance",
+      "effectValue": 0.01,
+      "requires": [
+        "rf_tap_1"
+      ],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_crit_2",
+      "category": "pressure",
+      "name": "Critical Plumbing",
+      "description": "+Crit multiplier",
+      "maxLevel": 8,
+      "baseCost": 25,
+      "costGrowth": 1.6,
+      "effectType": "crit_multiplier",
+      "effectValue": 0.4,
+      "requires": [
+        "rf_crit_1"
+      ],
+      "unlockFlushCount": 2
+    },
+    {
+      "id": "rf_combo_click",
+      "category": "pressure",
+      "name": "Click Cadence",
+      "description": "+Combo max",
+      "maxLevel": 8,
+      "baseCost": 20,
+      "costGrowth": 1.55,
+      "effectType": "combo_max",
+      "effectValue": 2,
+      "requires": [
+        "rf_tap_2"
+      ],
+      "unlockFlushCount": 2
+    },
+    {
+      "id": "rf_tap_3",
+      "category": "pressure",
+      "name": "Titanium Thumb",
+      "description": "+Tap multiplier",
+      "maxLevel": 12,
+      "baseCost": 40,
+      "costGrowth": 1.6,
+      "effectType": "tap_multiplier",
+      "effectValue": 0.12,
+      "requires": [
+        "rf_tap_2"
+      ],
+      "unlockFlushCount": 5
+    },
+    {
+      "id": "rf_gen_1",
+      "category": "plumbing",
+      "name": "Pipe Grease",
+      "description": "+Generator production",
+      "maxLevel": 10,
+      "baseCost": 8,
+      "costGrowth": 1.5,
+      "effectType": "generator_production",
+      "effectValue": 0.1,
+      "requires": [],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_gen_2",
+      "category": "plumbing",
+      "name": "Union Benefits",
+      "description": "+Generator production",
+      "maxLevel": 10,
+      "baseCost": 20,
+      "costGrowth": 1.55,
+      "effectType": "generator_production",
+      "effectValue": 0.12,
+      "requires": [
+        "rf_gen_1"
+      ],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_idle_1",
+      "category": "plumbing",
+      "name": "Gravity Assist",
+      "description": "+Idle output",
+      "maxLevel": 10,
+      "baseCost": 15,
+      "costGrowth": 1.5,
+      "effectType": "idle_multiplier",
+      "effectValue": 0.1,
+      "requires": [
+        "rf_gen_1"
+      ],
+      "unlockFlushCount": 2
+    },
+    {
+      "id": "rf_global_1",
+      "category": "plumbing",
+      "name": "Main Line Boost",
+      "description": "+Global production",
+      "maxLevel": 8,
+      "baseCost": 35,
+      "costGrowth": 1.65,
+      "effectType": "global_production",
+      "effectValue": 0.08,
+      "requires": [
+        "rf_gen_2"
+      ],
+      "unlockFlushCount": 3
+    },
+    {
+      "id": "rf_gen_3",
+      "category": "plumbing",
+      "name": "Industrial Valves",
+      "description": "+Generator production",
+      "maxLevel": 12,
+      "baseCost": 50,
+      "costGrowth": 1.6,
+      "effectType": "generator_production",
+      "effectValue": 0.15,
+      "requires": [
+        "rf_global_1"
+      ],
+      "unlockFlushCount": 8
+    },
+    {
+      "id": "rf_milestone_echo",
+      "category": "plumbing",
+      "name": "Milestone Echo",
+      "description": "+Global production from milestones",
+      "maxLevel": 6,
+      "baseCost": 70,
+      "costGrowth": 1.7,
+      "effectType": "global_production",
+      "effectValue": 0.1,
+      "requires": [
+        "rf_gen_3"
+      ],
+      "unlockFlushCount": 12
+    },
+    {
+      "id": "rf_combo_1",
+      "category": "combo",
+      "name": "Slow Fade",
+      "description": "Slower combo decay",
+      "maxLevel": 10,
+      "baseCost": 10,
+      "costGrowth": 1.5,
+      "effectType": "combo_decay",
+      "effectValue": -0.06,
+      "requires": [],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_combo_2",
+      "category": "combo",
+      "name": "Higher Ceiling",
+      "description": "+Combo max",
+      "maxLevel": 10,
+      "baseCost": 18,
+      "costGrowth": 1.55,
+      "effectType": "combo_max",
+      "effectValue": 2,
+      "requires": [
+        "rf_combo_1"
+      ],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_frenzy_1",
+      "category": "combo",
+      "name": "Easy Frenzy",
+      "description": "Lower Frenzy threshold",
+      "maxLevel": 8,
+      "baseCost": 25,
+      "costGrowth": 1.6,
+      "effectType": "frenzy_threshold",
+      "effectValue": -0.25,
+      "requires": [
+        "rf_combo_2"
+      ],
+      "unlockFlushCount": 2
+    },
+    {
+      "id": "rf_frenzy_2",
+      "category": "combo",
+      "name": "Longer Frenzy",
+      "description": "+Frenzy duration",
+      "maxLevel": 8,
+      "baseCost": 30,
+      "costGrowth": 1.6,
+      "effectType": "frenzy_duration",
+      "effectValue": 0.75,
+      "requires": [
+        "rf_frenzy_1"
+      ],
+      "unlockFlushCount": 3
+    },
+    {
+      "id": "rf_combo_3",
+      "category": "combo",
+      "name": "Combo Vault",
+      "description": "+Combo max",
+      "maxLevel": 8,
+      "baseCost": 55,
+      "costGrowth": 1.65,
+      "effectType": "combo_max",
+      "effectValue": 3,
+      "requires": [
+        "rf_frenzy_2"
+      ],
+      "unlockFlushCount": 10
+    },
+    {
+      "id": "rf_overdrive",
+      "category": "combo",
+      "name": "Overdrive Primer",
+      "description": "Easier Overdrive entry",
+      "maxLevel": 5,
+      "baseCost": 90,
+      "costGrowth": 1.75,
+      "effectType": "frenzy_threshold",
+      "effectValue": -0.4,
+      "requires": [
+        "rf_combo_3"
+      ],
+      "unlockFlushCount": 20
+    },
+    {
+      "id": "rf_offline_1",
+      "category": "idle",
+      "name": "Night Shift",
+      "description": "+Idle efficiency",
+      "maxLevel": 10,
+      "baseCost": 10,
+      "costGrowth": 1.5,
+      "effectType": "idle_multiplier",
+      "effectValue": 0.12,
+      "requires": [],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_offline_cap_1",
+      "category": "idle",
+      "name": "Bigger Tank",
+      "description": "+1h offline cap",
+      "maxLevel": 4,
+      "baseCost": 25,
+      "costGrowth": 1.8,
+      "effectType": "offline_cap",
+      "effectValue": 1,
+      "requires": [
+        "rf_offline_1"
+      ],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_offline_2",
+      "category": "idle",
+      "name": "Dream Digestion",
+      "description": "+Idle efficiency",
+      "maxLevel": 10,
+      "baseCost": 35,
+      "costGrowth": 1.55,
+      "effectType": "idle_multiplier",
+      "effectValue": 0.15,
+      "requires": [
+        "rf_offline_cap_1"
+      ],
+      "unlockFlushCount": 3
+    },
+    {
+      "id": "rf_offline_cap_2",
+      "category": "idle",
+      "name": "Extended Leave",
+      "description": "+2h offline cap",
+      "maxLevel": 4,
+      "baseCost": 60,
+      "costGrowth": 1.85,
+      "effectType": "offline_cap",
+      "effectValue": 2,
+      "requires": [
+        "rf_offline_2"
+      ],
+      "unlockFlushCount": 8
+    },
+    {
+      "id": "rf_gen_idle",
+      "category": "idle",
+      "name": "Autonomous Interns",
+      "description": "+Generator production",
+      "maxLevel": 10,
+      "baseCost": 45,
+      "costGrowth": 1.6,
+      "effectType": "generator_production",
+      "effectValue": 0.12,
+      "requires": [
+        "rf_offline_1"
+      ],
+      "unlockFlushCount": 5
+    },
+    {
+      "id": "rf_offline_cap_3",
+      "category": "idle",
+      "name": "Weekend Mode",
+      "description": "+4h offline cap",
+      "maxLevel": 2,
+      "baseCost": 120,
+      "costGrowth": 2,
+      "effectType": "offline_cap",
+      "effectValue": 4,
+      "requires": [
+        "rf_offline_cap_2"
+      ],
+      "unlockFlushCount": 15
+    },
+    {
+      "id": "rf_autobuy_speed",
+      "category": "idle",
+      "name": "Turbo Servo",
+      "description": "Auto-Buy interval −1s per level (15s → 5s). Permanent.",
+      "maxLevel": 10,
+      "baseCost": 20,
+      "costGrowth": 1.75,
+      "effectType": "auto_buy_interval",
+      "effectValue": -1,
+      "requires": [],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_gold_1",
+      "category": "luck",
+      "name": "Shiny Instinct",
+      "description": "Golden Poop more often",
+      "maxLevel": 8,
+      "baseCost": 12,
+      "costGrowth": 1.55,
+      "effectType": "golden_chance",
+      "effectValue": 0.08,
+      "requires": [],
+      "unlockFlushCount": 1
+    },
+    {
+      "id": "rf_gold_2",
+      "category": "luck",
+      "name": "Midas Seat",
+      "description": "Better Golden rewards",
+      "maxLevel": 8,
+      "baseCost": 22,
+      "costGrowth": 1.6,
+      "effectType": "event_reward",
+      "effectValue": 0.15,
+      "requires": [
+        "rf_gold_1"
+      ],
+      "unlockFlushCount": 2
+    },
+    {
+      "id": "rf_event_1",
+      "category": "luck",
+      "name": "Chaos Coupon",
+      "description": "+Event rewards",
+      "maxLevel": 8,
+      "baseCost": 28,
+      "costGrowth": 1.6,
+      "effectType": "event_reward",
+      "effectValue": 0.2,
+      "requires": [
+        "rf_gold_1"
+      ],
+      "unlockFlushCount": 3
+    },
+    {
+      "id": "rf_event_2",
+      "category": "luck",
+      "name": "Incident Magnet",
+      "description": "+Event rewards",
+      "maxLevel": 8,
+      "baseCost": 50,
+      "costGrowth": 1.65,
+      "effectType": "event_reward",
+      "effectValue": 0.25,
+      "requires": [
+        "rf_event_1"
+      ],
+      "unlockFlushCount": 8
+    },
+    {
+      "id": "rf_gold_3",
+      "category": "luck",
+      "name": "Golden Forecast",
+      "description": "Much more Golden Poop",
+      "maxLevel": 6,
+      "baseCost": 80,
+      "costGrowth": 1.7,
+      "effectType": "golden_chance",
+      "effectValue": 0.12,
+      "requires": [
+        "rf_gold_2"
+      ],
+      "unlockFlushCount": 12
+    },
+    {
+      "id": "rf_luck_finale",
+      "category": "luck",
+      "name": "RNGesus Plumbing",
+      "description": "+Global luck rewards",
+      "maxLevel": 5,
+      "baseCost": 140,
+      "costGrowth": 1.8,
+      "effectType": "event_reward",
+      "effectValue": 0.35,
+      "requires": [
+        "rf_event_2",
+        "rf_gold_3"
+      ],
+      "unlockFlushCount": 25
+    }
+  ],
+  "FLUSH_MILESTONES": [
+    {
+      "id": "flush_1_royal",
+      "flushCount": 1,
+      "name": "Royal Flush Tree",
+      "description": "Permanent upgrades unlocked.",
+      "unlockRoyalFlush": true
+    },
+    {
+      "id": "flush_3_start_pp",
+      "flushCount": 3,
+      "name": "Warm Seat Start",
+      "description": "Begin runs with bonus PP.",
+      "startBonusPpMinutes": 5
+    },
+    {
+      "id": "flush_5_events",
+      "flushCount": 5,
+      "name": "Event Warmup",
+      "description": "Events pay a little better.",
+      "eventBonusPercent": 0.1
+    },
+    {
+      "id": "flush_10_generator",
+      "flushCount": 10,
+      "name": "Apprentice Plunger",
+      "description": "Start with Plunger Intern at higher level.",
+      "startGeneratorBonusLevel": 5,
+      "unlockSkinId": "king_poop"
+    },
+    {
+      "id": "flush_15_events",
+      "flushCount": 15,
+      "name": "Event Magnet",
+      "description": "Events pay better.",
+      "eventBonusPercent": 0.25,
+      "unlockSkinId": "nuclear_poop"
+    },
+    {
+      "id": "flush_25_diamond",
+      "flushCount": 25,
+      "name": "Diamond Poop",
+      "description": "Legendary cosmetic unlocked.",
+      "unlockSkinId": "diamond_poop"
+    },
+    {
+      "id": "flush_50_bonus",
+      "flushCount": 50,
+      "name": "Permanent Pressure",
+      "description": "+25% permanent production.",
+      "permanentProductionBonus": 0.25,
+      "unlockSkinId": "multiverse_poop"
+    },
+    {
+      "id": "flush_100_world",
+      "flushCount": 100,
+      "name": "Royal Throne",
+      "description": "Ultimate world and Final Poop.",
+      "unlockWorldId": "omni_throne",
+      "unlockSkinId": "the_final_poop",
+      "permanentProductionBonus": 0.5
+    }
+  ],
+  "IAP_PRODUCTS": [
+    {
+      "id": "remove_ads",
+      "storeId": "pl.sundreamsoftware.poopclicker.remove_ads",
+      "title": "Remove Ads",
+      "description": "Grants: Remove interstitial ads. Rewarded ads stay optional.",
+      "kind": "non_consumable",
+      "displayPrice": "$2.99",
+      "grants": {
+        "removeAds": true
+      }
+    },
+    {
+      "id": "gtp_small",
+      "storeId": "pl.sundreamsoftware.poopclicker.gtp_small",
+      "title": "Small GTP Pack",
+      "description": "Grants: 50 Golden Toilet Paper.",
+      "kind": "consumable",
+      "displayPrice": "$0.99",
+      "grants": {
+        "gtp": 50
+      }
+    },
+    {
+      "id": "gtp_medium",
+      "storeId": "pl.sundreamsoftware.poopclicker.gtp_medium",
+      "title": "Medium GTP Pack",
+      "description": "Grants: 180 Golden Toilet Paper.",
+      "kind": "consumable",
+      "displayPrice": "$2.99",
+      "grants": {
+        "gtp": 180
+      }
+    },
+    {
+      "id": "gtp_large",
+      "storeId": "pl.sundreamsoftware.poopclicker.gtp_large",
+      "title": "Large GTP Pack",
+      "description": "Grants: 350 Golden Toilet Paper.",
+      "kind": "consumable",
+      "displayPrice": "$4.99",
+      "grants": {
+        "gtp": 350
+      }
+    },
+    {
+      "id": "gtp_huge",
+      "storeId": "pl.sundreamsoftware.poopclicker.gtp_huge",
+      "title": "Huge GTP Pack",
+      "description": "Grants: 800 Golden Toilet Paper.",
+      "kind": "consumable",
+      "displayPrice": "$9.99",
+      "grants": {
+        "gtp": 800
+      }
+    },
+    {
+      "id": "gtp_mega",
+      "storeId": "pl.sundreamsoftware.poopclicker.gtp_mega",
+      "title": "Mega GTP Pack",
+      "description": "Grants: 2000 Golden Toilet Paper.",
+      "kind": "consumable",
+      "displayPrice": "$19.99",
+      "grants": {
+        "gtp": 2000
+      }
+    },
+    {
+      "id": "toilet_tycoon_pack",
+      "storeId": "pl.sundreamsoftware.poopclicker.toilet_tycoon_pack",
+      "title": "Toilet Tycoon Pack",
+      "description": "Grants: Remove Ads, 250 GTP, Toilet Tycoon skin.",
+      "kind": "bundle",
+      "displayPrice": "$6.99",
+      "grants": {
+        "removeAds": true,
+        "gtp": 250,
+        "skinIds": [
+          "toilet_tycoon"
+        ]
+      }
+    },
+    {
+      "id": "convenience_pack",
+      "storeId": "pl.sundreamsoftware.poopclicker.convenience_pack",
+      "title": "Convenience Pack",
+      "description": "Grants: Auto-Buy, Remove Ads, +4h offline cap, +1 Bathroom Break charge.",
+      "kind": "bundle",
+      "displayPrice": "$29.99",
+      "unlockFlushCount": 1,
+      "grants": {
+        "removeAds": true,
+        "autoBuy": true,
+        "offlineCapHours": 4,
+        "bathroomChargeBonus": 1
+      }
+    }
+  ],
+  "CHEST_ASSET": {
+    "regular": "P4_misc/regular_chest.png",
+    "silver": "P4_misc/silver_chest.png",
+    "golden": "P4_misc/golden_chest.png"
+  },
+  "CHEST_GTP_LOSS_WEIGHT": 40,
+  "CHEST_GTP_WIN_WEIGHT": 20,
+  "CHEST_SHOP_OFFERS": [
+    {
+      "tier": "regular",
+      "kind": "chest",
+      "name": "Regular Chest",
+      "description": "A plain bathroom stash. Needs a regular key.",
+      "gtpCost": 8,
+      "asset": "P4_misc/regular_chest.png"
+    },
+    {
+      "tier": "silver",
+      "kind": "chest",
+      "name": "Silver Chest",
+      "description": "Polished lid, mysterious rattle. Needs a silver key.",
+      "gtpCost": 20,
+      "asset": "P4_misc/silver_chest.png"
+    },
+    {
+      "tier": "golden",
+      "kind": "chest",
+      "name": "Golden Chest",
+      "description": "Suspect dignity inside. Needs a golden key.",
+      "gtpCost": 45,
+      "asset": "P4_misc/golden_chest.png"
+    },
+    {
+      "tier": "regular",
+      "kind": "key",
+      "name": "Regular Key",
+      "description": "Opens regular chests.",
+      "gtpCost": 35,
+      "asset": "P4_misc/regular_key.png"
+    },
+    {
+      "tier": "silver",
+      "kind": "key",
+      "name": "Silver Key",
+      "description": "Opens silver chests.",
+      "gtpCost": 90,
+      "asset": "P4_misc/silver_key.png"
+    },
+    {
+      "tier": "golden",
+      "kind": "key",
+      "name": "Golden Key",
+      "description": "Opens golden chests.",
+      "gtpCost": 220,
+      "asset": "P4_misc/golden_key.png"
+    }
+  ],
+  "KEY_ASSET": {
+    "regular": "P4_misc/regular_key.png",
+    "silver": "P4_misc/silver_key.png",
+    "golden": "P4_misc/golden_key.png"
+  },
+  "ECONOMY": {
+    "tapBase": 1,
+    "firstFlushRequirement": 25000,
+    "flushPowerBase": 10,
+    "flushPowerExponent": 0.33,
+    "flushPowerProductionBonus": 0.05,
+    "flushPowerSoftCapStart": 500,
+    "flushPowerSoftCapFactor": 0.5,
+    "offlineCapHoursBase": 8,
+    "bathroomBreakIntervalMs": 14400000,
+    "bathroomBreakMaxCharges": 2,
+    "firstFlushOfDayBonus": 0.25,
+    "goldenPoopBaseIntervalMs": 180000,
+    "goldenPoopIntervalJitterMs": 60000,
+    "critBaseChance": 0.02,
+    "critBaseMultiplier": 5,
+    "comboDecayPerSecond": 1.2,
+    "comboMaxBase": 25,
+    "frenzyCpsThreshold": 10,
+    "overdriveCpsThreshold": 15,
+    "buyMultipliers": [
+      1,
+      10,
+      25
+    ],
+    "autoBuyGtpCost": 2000
+  },
+  "QUALITY": {
+    "splashEveryN": 5,
+    "critChainCap": 3,
+    "critChainChanceCap": 0.65,
+    "comboGenThreshold": 8,
+    "comboCritChanceCap": 0.2
+  },
+  "AUTO_BUY": {
+    "baseIntervalMs": 15000,
+    "intervalStepMs": 1000,
+    "maxSpeedLevel": 10,
+    "minIntervalMs": 5000,
+    "speedBaseCost": 25000,
+    "speedCostGrowth": 6
+  },
+  "AUTO_BUY_SPEED_NODE_ID": "rf_autobuy_speed",
+  "AUTO_BUY_STRATEGIES": [
+    "balanced",
+    "production",
+    "tap",
+    "smart"
+  ],
+  "DAILY_DUMP": {
+    "durationMs": 60000,
+    "countdownMs": 3000,
+    "pointsPerTap": 1,
+    "comboBonusPerStack": 0.05,
+    "maxCombo": 30,
+    "tiers": {
+      "bronze": 60,
+      "silver": 120,
+      "gold": 180,
+      "diamond": 240
+    },
+    "rewards": {
+      "none": 0,
+      "bronze": 8,
+      "silver": 15,
+      "gold": 25,
+      "diamond": 40
+    }
+  },
+  "SESSION_MISSION_DAILY_GTP_CAP": 20,
+  "EVENT_SCHEDULER": {
+    "minIntervalMs": 60000,
+    "maxIntervalMs": 240000,
+    "pityMs": 600000
+  },
+  "MATERIAL_BY_SKIN": {
+    "classic_poop": "basic",
+    "corny_poop": "wood",
+    "coffee_poop": "wood",
+    "burrito_poop": "basic",
+    "taco_poop": "basic",
+    "office_poop": "stone",
+    "gamer_poop": "cosmic",
+    "construction_poop": "stone",
+    "chef_poop": "basic",
+    "doctor_poop": "stone",
+    "cactus_poop": "wood",
+    "cowboy_poop": "wood",
+    "pirate_poop": "wood",
+    "rainbow_poop": "pink",
+    "disco_poop": "cosmic",
+    "ghost_poop": "obsidian",
+    "zombie_poop": "ooze",
+    "vampire_poop": "obsidian",
+    "pumpkin_poop": "lava",
+    "santa_poop": "basic",
+    "unicorn_poop": "pink",
+    "alien_poop": "ooze",
+    "astronaut_poop": "cosmic",
+    "viking_poop": "stone",
+    "samurai_poop": "stone",
+    "knight_poop": "stone",
+    "wizard_poop": "cosmic",
+    "devil_poop": "lava",
+    "angel_poop": "pink",
+    "diamond_poop": "diamond",
+    "cyber_poop": "cosmic",
+    "pixel_poop": "cosmic",
+    "glitch_poop": "ooze",
+    "nuclear_poop": "ooze",
+    "king_poop": "gold",
+    "black_hole_poop": "obsidian",
+    "holographic_poop": "cosmic",
+    "time_traveller_poop": "cosmic",
+    "multiverse_poop": "cosmic",
+    "void_poop": "obsidian",
+    "developer_poop": "basic",
+    "ceo_poop": "gold",
+    "404_poop": "stone",
+    "schrodingers_poop": "cosmic",
+    "the_final_poop": "gold",
+    "toilet_tycoon": "gold",
+    "wood": "wood",
+    "stone": "stone",
+    "pink": "pink",
+    "ooze": "ooze",
+    "lava": "lava",
+    "cosmic": "cosmic",
+    "obsidian": "obsidian",
+    "gold": "gold",
+    "pearl": "pearl",
+    "emerald": "emerald",
+    "rainbow": "rainbow",
+    "strawberry_jam": "strawberry_jam",
+    "black_crystal": "black_crystal"
+  },
+  "BACKDROPS": {
+    "home_bathroom": "res://assets/P4_environments/L1.png",
+    "office_toilet": "res://assets/P4_environments/L2.png",
+    "gas_station_restroom": "res://assets/P4_environments/L3.png",
+    "stadium_loo": "res://assets/P4_environments/L4.png",
+    "space_loo": "res://assets/P4_environments/L5.png",
+    "quantum_bathroom": "res://assets/P4_environments/L6.png",
+    "chrono_chamber": "res://assets/P4_environments/L7.png",
+    "neon_arcade_stall": "res://assets/P4_environments/L8.png",
+    "volcanic_spa_toilet": "res://assets/P4_environments/L9.png",
+    "cloud_restroom": "res://assets/P4_environments/L10.png",
+    "void_washroom": "res://assets/P4_environments/L10.png",
+    "omni_throne": "res://assets/P4_environments/L10.png"
+  },
+  "CHEST_ROLLS": {
+    "regular": [
+      {
+        "weight": 25,
+        "kind": "gtp",
+        "gtp": 12,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+12 GTP"
+      },
+      {
+        "weight": 15,
+        "kind": "gtp",
+        "gtp": 25,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+25 GTP"
+      },
+      {
+        "weight": 14,
+        "kind": "gtp",
+        "gtp": 60,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+60 GTP"
+      },
+      {
+        "weight": 6,
+        "kind": "gtp",
+        "gtp": 90,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+90 GTP"
+      },
+      {
+        "weight": 12,
+        "kind": "pp_minutes",
+        "gtp": 0,
+        "ppMinutes": 10,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+10 min PP"
+      },
+      {
+        "weight": 8,
+        "kind": "pp_minutes",
+        "gtp": 0,
+        "ppMinutes": 20,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+20 min PP"
+      },
+      {
+        "weight": 8,
+        "kind": "combo",
+        "gtp": 20,
+        "ppMinutes": 10,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+20 GTP + 10 min PP"
+      },
+      {
+        "weight": 8,
+        "kind": "idle_boost",
+        "gtp": 0,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 5,
+        "goldenShower": false,
+        "label": "2× Idle 5 min"
+      },
+      {
+        "weight": 4,
+        "kind": "golden_shower",
+        "gtp": 0,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": true,
+        "label": "Golden Shower!"
+      }
+    ],
+    "silver": [
+      {
+        "weight": 25,
+        "kind": "gtp",
+        "gtp": 35,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+35 GTP"
+      },
+      {
+        "weight": 15,
+        "kind": "gtp",
+        "gtp": 70,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+70 GTP"
+      },
+      {
+        "weight": 14,
+        "kind": "gtp",
+        "gtp": 150,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+150 GTP"
+      },
+      {
+        "weight": 6,
+        "kind": "gtp",
+        "gtp": 220,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+220 GTP"
+      },
+      {
+        "weight": 12,
+        "kind": "pp_minutes",
+        "gtp": 0,
+        "ppMinutes": 20,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+20 min PP"
+      },
+      {
+        "weight": 8,
+        "kind": "pp_minutes",
+        "gtp": 0,
+        "ppMinutes": 30,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+30 min PP"
+      },
+      {
+        "weight": 8,
+        "kind": "combo",
+        "gtp": 50,
+        "ppMinutes": 10,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+50 GTP + 10 min PP"
+      },
+      {
+        "weight": 8,
+        "kind": "idle_boost",
+        "gtp": 0,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 5,
+        "goldenShower": false,
+        "label": "2× Idle 5 min"
+      },
+      {
+        "weight": 4,
+        "kind": "golden_shower",
+        "gtp": 0,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": true,
+        "label": "Golden Shower!"
+      }
+    ],
+    "golden": [
+      {
+        "weight": 25,
+        "kind": "gtp",
+        "gtp": 80,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+80 GTP"
+      },
+      {
+        "weight": 15,
+        "kind": "gtp",
+        "gtp": 160,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+160 GTP"
+      },
+      {
+        "weight": 14,
+        "kind": "gtp",
+        "gtp": 350,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+350 GTP"
+      },
+      {
+        "weight": 6,
+        "kind": "gtp",
+        "gtp": 500,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+500 GTP"
+      },
+      {
+        "weight": 12,
+        "kind": "pp_minutes",
+        "gtp": 0,
+        "ppMinutes": 20,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+20 min PP"
+      },
+      {
+        "weight": 8,
+        "kind": "pp_minutes",
+        "gtp": 0,
+        "ppMinutes": 30,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+30 min PP"
+      },
+      {
+        "weight": 8,
+        "kind": "combo",
+        "gtp": 120,
+        "ppMinutes": 20,
+        "idleBoostMinutes": 0,
+        "goldenShower": false,
+        "label": "+120 GTP + 20 min PP"
+      },
+      {
+        "weight": 8,
+        "kind": "idle_boost",
+        "gtp": 0,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 5,
+        "goldenShower": false,
+        "label": "2× Idle 5 min"
+      },
+      {
+        "weight": 4,
+        "kind": "golden_shower",
+        "gtp": 0,
+        "ppMinutes": 0,
+        "idleBoostMinutes": 0,
+        "goldenShower": true,
+        "label": "Golden Shower!"
+      }
+    ]
+  },
+  "OFFLINE_POLICY": {
+    "minimumAwayMs": 5000,
+    "maximumAwayMs": 172800000,
+    "maximumCapHours": 24
+  }
+}

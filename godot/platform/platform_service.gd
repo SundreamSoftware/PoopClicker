@@ -1,0 +1,168 @@
+class_name PlatformService
+extends Node
+## Composed once by the game. Native dependencies are acquired by capability,
+## never by a mandatory autoload or an editor-installed singleton.
+
+signal changed
+signal failed(reason: String)
+
+var policy: PlatformPolicy = preload("res://platform/policy.tres")
+var auth := AuthenticationService.new()
+var cloud := CloudSaveService.new()
+var achievements := AchievementService.new()
+var leaderboard := LeaderboardService.new()
+var billing := PurchaseService.new()
+var ads := AdvertisementService.new()
+var analytics := AnalyticsService.new()
+var reminders := ReminderService.new()
+
+var frenzy_check := Callable()
+var _ump_allowed := false
+var _rules: RewardRules
+var _save: Callable
+var _suspended := false
+var _pending := Callable()
+
+func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
+	_save = get_save
+	_rules = RewardRules.new(policy, int(catalog.EVENT_SCHEDULER.minIntervalMs))
+	billing.changed.connect(changed.emit)
+	billing.failed.connect(failed.emit)
+	billing.fulfilled.connect(_purchased)
+	billing.restored.connect(track.bind("iap_restore"))
+	ads.rewarded.impression.connect(track.bind("ad_impression", {"type": "rewarded"}))
+	ads.interstitial.impression.connect(track.bind("ad_impression", {"type": "interstitial"}))
+	ads.changed.connect(changed.emit)
+	ads.failed.connect(failed.emit)
+	cloud.failed.connect(failed.emit)
+	auth.changed.connect(changed.emit)
+	auth.setup(policy)
+	cloud.setup(auth, policy)
+	achievements.setup(auth, policy)
+	leaderboard.setup(auth, policy)
+	reminders.setup(catalog.ECONOMY)
+	var play: Object
+	if OS.has_feature("android") and policy.android_iap and Engine.has_singleton("GodotGooglePlayBilling"):
+		play = Engine.get_singleton("GodotGooglePlayBilling")
+	billing.setup(_save, persist, catalog.IAP_PRODUCTS, play)
+	if has_analytics():
+		ads.consent_updated.connect(_on_consent)
+		analytics.enable(false)
+	ads.setup(policy)
+
+func premium() -> bool:
+	return policy.desktop_premium and OS.get_name() in ["Windows", "Linux", "macOS", "BSD"]
+
+func rewards_available() -> bool:
+	return not _suspended and (premium() or ads.available())
+
+func request_reward(placement: String, grant: Callable) -> bool:
+	if not rewards_available() or not grant.is_valid():
+		return false
+	if placement not in ["daily_reroll", "double_offline"] and not RewardRules.COOLDOWN_KEYS.has(placement):
+		return false
+	if premium():
+		return grant.call() != false
+	return ads.show_rewarded(_earned.bind(placement, grant))
+
+func _earned(placement: String, grant: Callable) -> void:
+	if _suspended:
+		_pending = _earned.bind(placement, grant)
+	elif grant.is_valid() and grant.call() != false:
+		track("rewarded_ad_complete", {"placement": placement})
+
+func cooldown(placement: String, now: int) -> int:
+	return _rules.cooldown(_save.call(), placement, now)
+
+func can_apply(placement: String, now: int) -> bool:
+	return _rules.can_apply(_save.call(), placement, now)
+
+func apply_boost(placement: String, now: int, economy: Economy, progress: Progression) -> bool:
+	return _rules.apply(_save.call(), placement, now, economy, progress)
+
+func after_flush(frenzy: bool) -> void:
+	if not ads.interstitial.ready() or not ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
+		return
+	get_tree().create_timer(policy.interstitial_flush_delay_sec).timeout.connect(_after_delay)
+
+func _after_delay() -> void:
+	var frenzy: bool = frenzy_check.is_valid() and frenzy_check.call()
+	if not _suspended and not ads.rewarded.showing() and ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
+		ads.interstitial.show()
+
+func has_analytics() -> bool:
+	return (policy.android_analytics and OS.has_feature("android") and policy.android_ads
+		and Engine.has_singleton("PoingGodotAdMobConsentInformation")
+		and Engine.has_singleton("GodotxFirebaseCore") and Engine.has_singleton("GodotxFirebaseAnalytics"))
+
+func _on_consent(allowed: bool) -> void:
+	_ump_allowed = allowed
+	update_analytics()
+
+func update_analytics() -> void:
+	if has_analytics():
+		var save: Dictionary = _save.call()
+		analytics.enable(_ump_allowed and save.settings.analytics)
+
+func has_privacy() -> bool:
+	return ads.has_privacy()
+
+func show_privacy() -> bool:
+	return ads.show_privacy()
+
+func has_notifications() -> bool:
+	return reminders.available()
+
+func update_notifications(prompt: bool) -> void:
+	reminders.update(_save.call(), prompt)
+
+func billing_available() -> bool:
+	return billing.available()
+
+func products() -> Array[Dictionary]:
+	return billing.products()
+
+func _purchased(id: String) -> void:
+	track("iap_success", {"product": id})
+
+func purchase(id: String) -> bool:
+	var started := billing.purchase(id)
+	track("iap_start" if started else "iap_unavailable", {"product": id})
+	return started
+
+func restore() -> bool:
+	return billing.restore()
+
+func track(event: String, data: Dictionary = {}) -> void:
+	analytics.track(event, data)
+
+func sync(force := false) -> void:
+	if not _save.is_valid():
+		return
+	if policy.android_analytics:
+		update_analytics()
+	auth.refresh()
+	if auth.signed_in:
+		var state: Dictionary = _save.call()
+		achievements.sync(state, force)
+		leaderboard.sync(state)
+
+func on_leave() -> void:
+	_suspended = true
+	update_notifications(false)
+	sync(true)
+
+func on_resume() -> void:
+	_suspended = false
+	reminders.cancel()
+	billing.resume()
+	ads.resume()
+	if _pending.is_valid():
+		var apply := _pending
+		_pending = Callable()
+		apply.call()
+
+func _exit_tree() -> void:
+	billing.shutdown()
+	ads.shutdown()
+	auth.shutdown()

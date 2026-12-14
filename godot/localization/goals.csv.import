@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://6k5c66klqwc5"
+
+[deps]
+
+files=["res://localization/goals.en.translation", "res://localization/goals.pl.translation"]
+
+source_file="res://localization/goals.csv"
+dest_files=["res://localization/goals.en.translation", "res://localization/goals.pl.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

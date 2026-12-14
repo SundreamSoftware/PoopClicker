@@ -1,0 +1,169 @@
+class_name CollectionPage extends PanelPage
+
+const FILTERS := ["all", "tapping", "pp", "cps", "flush", "generators", "golden", "clogs", "events", "collection", "hidden"]
+const COUNTS := ["skins", "worlds", "events", "generators", "awards"]
+var category := "all"
+var area := "overview"
+var legacy := false
+var visible_defs: Array[Dictionary] = []
+var status_version := -1
+
+
+func build() -> void:
+	visible_defs.clear()
+	status_version = -1
+	if tab == "achieve":
+		headline("awards")
+		var selector := OptionButton.new()
+		selector.custom_minimum_size.y = 44
+		selector.get_popup().add_theme_constant_override("v_separation", 20)
+		for option: String in FILTERS:
+			selector.add_item(tr("P_cat_" + option))
+		selector.select(FILTERS.find(category))
+		selector.item_selected.connect(_filter)
+		bar.add_child(selector)
+		for award: Dictionary in data.ACHIEVEMENTS:
+			if category != "all" and award.category != category:
+				continue
+			visible_defs.append(award)
+			var row := entry(award.id, "")
+			row.button(dispatch.bind("achievement", award.id))
+		return
+	headline("collection")
+	segments(["overview", "skins", "worlds"], area, _select)
+	match area:
+		"overview":
+			var id: String = save.equippedSkinId
+			entry("skin", find_name(data.SKINS, id), tr("P_equipped"), _image(id))
+			for title: String in COUNTS:
+				entry(title, tr("P_" + title))
+		"skins":
+			for skin: Dictionary in data.COLLECTION_SKINS:
+				_skin(skin)
+			button(body, tr("P_less" if legacy else "P_costumes"), _toggle_legacy)
+			if legacy:
+				for skin: Dictionary in data.SKINS:
+					if skin.id not in data.P4_COLLECTION_SKIN_IDS:
+						_skin(skin)
+		"worlds":
+			for world: Dictionary in data.WORLDS:
+				world_card(world)
+
+
+func _select(value: String) -> void:
+	area = value
+	clear()
+	build()
+	refresh()
+
+
+func _filter(index: int) -> void:
+	category = FILTERS[index]
+	_select(area)
+
+
+func _toggle_legacy() -> void:
+	legacy = not legacy
+	clear(true)
+	build()
+	refresh()
+
+
+func _image(id: String) -> String:
+	return "P4_skins/_thumbnails/%s_192.png" % GameCatalog.material(id)
+
+
+func _skin(skin: Dictionary) -> void:
+	visible_defs.append(skin)
+	var row := entry(skin.id, tr(skin.name), tr(skin.description), _image(skin.id))
+	row.button(_choose_skin.bind(skin.id))
+
+
+func _choose_skin(id: String) -> void:
+	dispatch("buy_skin" if game.progress.skin_status(id) == "purchasable" else "equip", id)
+
+
+func _requirement(rule: Dictionary) -> String:
+	match rule.type:
+		"default": return tr("P_starter")
+		"gtp": return "%d GTP" % rule.amount
+		"flush": return tr("P_flush_req") % rule.count
+		"daily": return tr("P_daily_req") % [save.dailyChallengesCompletedTotal, rule.count]
+		"streak": return tr("P_day") % rule.day
+		"achievement": return find_name(data.ACHIEVEMENTS, rule.achievementId)
+		"world": return find_name(data.WORLDS, rule.worldId)
+		"collection": return tr("P_collection") + " %d%%" % rule.percent
+		"event": return find_name(data.EVENTS, rule.eventId) + " ×%d" % rule.count
+	return tr("P_locked")
+
+
+func refresh() -> void:
+	if tab == "achieve":
+		var version := hash(save.achievements)
+		if version != status_version:
+			status_version = version
+			for item: Dictionary in visible_defs:
+				_update_achievement(item)
+		return
+	match area:
+		"overview":
+			var unlocked := [save.ownedSkins.size(), save.unlockedWorlds.size(), 0, 0, 0]
+			for event: Dictionary in data.EVENTS:
+				unlocked[2] += int(save.eventCompletions.get(event.id, 0) > 0)
+			for value: int in save.generators.values():
+				unlocked[3] += int(value > 0)
+			for state: Dictionary in save.achievements.values():
+				unlocked[4] += int(state.completed)
+			var totals := [data.SKINS.size(), data.WORLDS.size(), data.EVENTS.size(), data.GENERATORS.size(), data.ACHIEVEMENTS.size()]
+			entries.skin.highlight(tr("P_collection") + " %d%%" % game.progress.collection_percent())
+			for index: int in COUNTS.size():
+				var row := entries[String(COUNTS[index])]
+				row.highlight("%d / %d" % [unlocked[index], totals[index]])
+				row.progress(float(unlocked[index]) / totals[index])
+		"worlds":
+			for world: Dictionary in data.WORLDS:
+				if world.id in save.unlockedWorlds:
+					var active: bool = world.id == save.currentWorldId
+					var btn := entries[String(world.id)].action
+					btn.disabled = active
+					btn.text = tr("P_active" if active else "P_enter")
+		"skins":
+			var version := hash([save.ownedSkins, save.gtp, save.equippedSkinId, save.dailyChallengesCompletedTotal])
+			if status_version != version:
+				status_version = version
+				for skin: Dictionary in visible_defs:
+					_update_skin(skin)
+
+
+func _update_skin(skin: Dictionary) -> void:
+	var status := game.progress.skin_status(skin.id)
+	var row := entries[String(skin.id)]
+	row.highlight(tr("P_rarity_" + skin.rarity) + " · " + _requirement(skin.unlock))
+	row.action.disabled = true
+	match status:
+		"equipped": row.action.text = tr("P_equipped")
+		"owned":
+			row.action.text = tr("P_equip")
+			row.action.disabled = false
+		"purchasable":
+			row.action.text = tr("P_buy")
+			row.action.disabled = save.gtp < skin.unlock.get("amount", 0)
+		_: row.action.text = tr("P_locked")
+
+
+func _update_achievement(item: Dictionary) -> void:
+	var row := entries[String(item.id)]
+	var state: Dictionary = save.achievements.get(item.id, {})
+	var completed: bool = state.get("completed", false)
+	var claimed: bool = state.get("claimed", false)
+	var secret: bool = item.hidden and not completed and not state.get("discovered", false)
+	row.heading.text = "???" if secret else tr(item.name)
+	row.action.text = tr("P_claimed" if claimed else ("P_claim" if completed else "P_locked"))
+	row.action.disabled = claimed or not completed
+	if secret:
+		row.describe(tr("P_secret"))
+		return
+	row.describe(tr(item.description) if item.hidden else tr("P_metric_" + item.metric))
+	var amount := minf(state.get("progress", 0), item.target)
+	row.progress(amount / item.target)
+	row.highlight(tr("P_tier") % item.tier + " · %s / %s · +%d GTP" % [Big.of(amount).fmt(), Big.of(item.target).fmt(), item.rewardGtp])

@@ -1,0 +1,232 @@
+class_name GameSession
+extends RefCounted
+## Composition root for one player. No scene or rendering dependency.
+signal changed
+signal event_resolved(id: String, success: bool, gtp: int, pp: Big)
+signal achievement_unlocked(id: String)
+signal tapped(result: Dictionary)
+signal trial_tapped
+signal completed(action: String, id: String)
+signal problem(reason: String)
+
+var save: Dictionary
+var catalog: Dictionary = GameCatalog.load_data()
+var economy: Economy
+var progress: Progression
+var production: Dictionary
+var platform: PlatformService
+var store: SaveStore
+var now: int
+var paused: bool = false
+var _unsaved_ms: int = 0
+var _generation: int = 0
+
+func start(storage: SaveStore, services: PlatformService, timestamp: int) -> void:
+	store = storage
+	platform = services
+	now = timestamp
+	save = store.restore(now)
+	platform.changed.connect(_platform_changed)
+	platform.failed.connect(problem.emit)
+	platform.billing.fulfilled.connect(_purchase_confirmed)
+	platform.billing.restored.connect(completed.emit.bind("restored", ""))
+	platform.frenzy_check = _frenzy_active
+	platform.setup(_get_save, persist, catalog)
+	_install(save, true)
+	if store.recovered:
+		problem.emit("recovered")
+
+func _purchase_confirmed(id: String) -> void:
+	completed.emit("purchased", id)
+
+func _frenzy_active() -> bool:
+	return economy != null and economy.frenzy_until > now
+
+func _get_save() -> Dictionary:
+	return save
+
+func _install(data: Dictionary, count_session: bool) -> void:
+	_generation += 1
+	save = data
+	if count_session:
+		save.sessionsCount += 1
+	economy = Economy.new(save, catalog)
+	progress = Progression.new(save, catalog, economy)
+	progress.event_resolved.connect(event_resolved.emit)
+	progress.achievement_unlocked.connect(achievement_unlocked.emit)
+	production = economy.production(now)
+	var away: int = OfflineRewards.stage(save, now, production)
+	progress.bootstrap(now, away)
+	TranslationServer.set_locale(save.settings.language)
+	platform.track("session_start", {"sessionsCount": save.sessionsCount})
+	_refresh()
+	persist()
+
+func _platform_changed() -> void:
+	if progress and not paused:
+		progress.sync(now)
+		_refresh()
+
+func _refresh() -> void:
+	production = economy.production(now)
+	changed.emit()
+
+func advance(elapsed_ms: int) -> void:
+	if paused or elapsed_ms <= 0:
+		return
+	now += elapsed_ms
+	_unsaved_ms += elapsed_ms
+	economy.tick(now, elapsed_ms)
+	production = economy.production(now)
+	progress.tick(now, elapsed_ms, economy.rolling_cps, production)
+	if _unsaved_ms >= 2000 or progress.urgent_save:
+		persist()
+	changed.emit()
+
+func tap() -> void:
+	if paused or save.offlineReward != null or save.dailyDumpState.activeRuntime != null:
+		return
+	var result: Dictionary = economy.tap(now)
+	progress.tap(now, production)
+	platform.track("first_tap" if save.tapCount == 1 else "tap")
+	tapped.emit(result)
+	_refresh()
+	if progress.urgent_save:
+		persist()
+
+func act(action: String, id: String = "", amount: int = 1) -> bool:
+	if paused:
+		return false
+	if action in ["boost", "reroll", "double_offline"]:
+		var placement: String = {"reroll":"daily_reroll","double_offline":"double_offline"}.get(action, id)
+		if action == "boost" and not platform.can_apply(id, now):
+			return false
+		return platform.request_reward(placement, _authorized.bind(placement, id, _generation))
+	if action in ["import", "export"]:
+		completed.emit(action, id)
+		return true
+	if action == "reset":
+		var fresh: Dictionary = store.reset(save, now)
+		if fresh.is_empty():
+			problem.emit("save_error")
+			return false
+		_install(fresh, true)
+		completed.emit(action, id)
+		return true
+	if action in ["privacy","restore","purchase","sign_in","cloud_upload","cloud_download"]:
+		return _service(action, id)
+	if not _perform(action, id, amount):
+		if action != "dump_tap":
+			problem.emit("unavailable")
+		return false
+	_commit(action, id)
+	return true
+
+func _commit(action: String, id: String) -> void:
+	if action == "dump_tap":
+		trial_tapped.emit()
+	else:
+		progress.sync(now)
+		platform.track(action, {"id": id})
+		persist()
+		completed.emit(action, id)
+	_refresh()
+
+func _authorized(placement: String, id: String, generation: int) -> bool:
+	if generation != _generation:
+		return false
+	var granted: bool
+	match placement:
+		"double_offline": granted = OfflineRewards.claim(save, true)
+		"daily_reroll": granted = progress.reroll(id.to_int(), now)
+		_: granted = platform.apply_boost(placement, now, economy, progress)
+	if granted:
+		_commit(placement, id)
+	return granted
+
+func _service(action: String, id: String) -> bool:
+	match action:
+		"privacy": return platform.show_privacy()
+		"restore": return platform.restore()
+		"purchase": return platform.purchase(id)
+		"sign_in": return platform.auth.sign_in()
+		"cloud_upload": return platform.cloud.upload(store.export_json(save))
+		"cloud_download": return platform.cloud.download()
+	return false
+
+func _perform(action: String, id: String, amount: int) -> bool:
+	match action:
+		"buy": return amount >= 0 and economy.buy(id, amount)
+		"multiplier":
+			if amount < 0 or amount > 3: return false
+			save.buyMultiplierIndex = amount
+		"buy_auto": return economy.buy_auto()
+		"strategy": return economy.set_auto_strategy(id)
+		"auto":
+			if not save.autoBuyUnlocked: return false
+			if id == "enabled": save.autoBuyEnabled = bool(amount)
+			elif id in ["generators", "upgrades"]: save.autoBuyPreferences[id] = bool(amount)
+			else: return false
+		"flush":
+			var frenzy: bool = economy.frenzy_until > now
+			if not economy.flush(now): return false
+			platform.after_flush(frenzy)
+		"offline": return OfflineRewards.claim(save)
+		"language":
+			if id not in ["en","pl"]: return false
+			save.settings.language = id
+			TranslationServer.set_locale(id)
+		"setting":
+			match id:
+				"fps": save.settings.fps = 30 if amount == 30 else 60
+				"uiScale": save.settings.uiScale = clampi(amount,85,125) / 100.0
+				"reducedMotion","sfx","music","notifications","haptics","fullscreen","analytics":
+					save.settings[id] = bool(amount)
+					if id == "notifications": platform.update_notifications(bool(amount))
+					if id == "analytics": platform.update_analytics()
+				_: return false
+		"tutorial":
+			for flag: String in ["core","generators","flush","daily","collection","events"]:
+				if flag == id or id == "skip": save.tutorialFlags[flag] = true
+		"spawn", "reroll": return false
+		_:
+			if not progress.act(action, id, now, production): return false
+			if action == "bathroom": platform.update_notifications(true)
+	return true
+
+func import_text(value: String) -> bool:
+	var imported: Dictionary = store.import_json(value, now)
+	if imported.is_empty():
+		problem.emit("invalid")
+		return false
+	_install(imported, false)
+	completed.emit("imported", "")
+	return true
+
+func persist() -> bool:
+	if paused or save.is_empty(): return false
+	if not store.write(save, now):
+		problem.emit("save_error")
+		return false
+	_unsaved_ms = 0
+	if progress:
+		progress.urgent_save = false
+	platform.sync()
+	return true
+
+func suspend() -> void:
+	if paused: return
+	platform.track("session_end")
+	platform.on_leave()
+	persist()
+	paused = true
+
+func resume(timestamp: int) -> void:
+	if not paused: return
+	paused = false
+	now = maxi(timestamp, now)
+	var away: int = OfflineRewards.stage(save, now, economy.production(now))
+	progress.bootstrap(now, away)
+	platform.on_resume()
+	_refresh()
+	persist()

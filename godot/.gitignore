@@ -1,0 +1,6 @@
+.godot/
+android/build/
+android/.build_version
+*.translation
+export_credentials.cfg
+*.tmp

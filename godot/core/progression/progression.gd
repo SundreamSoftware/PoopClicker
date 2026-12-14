@@ -1,0 +1,129 @@
+class_name Progression
+extends RefCounted
+## Per-save progression. All producers of a given metric use one signal
+## handler so manual and automatic purchases advance identical challenges.
+
+signal event_resolved(id: String, success: bool, gtp: int, pp: Big)
+signal achievement_unlocked(id: String)
+
+const RULES: JSON = preload("res://data/progression.json")
+
+var urgent_save := false
+var last_chest: Dictionary:
+	get:
+		return inventory.last_reward
+var events: LiveEvents
+var inventory: ChestInventory
+var _calendar: ChallengeCalendar
+var _trial: DailyTrial
+var _collection: CollectionProgress
+var _goals: NextGoals
+var _economy: Economy
+var _catalog: Dictionary
+var _collection_changed := true
+
+func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
+	_economy = economy
+	_catalog = catalog
+	_calendar = ChallengeCalendar.new(state, catalog, RULES.data, economy)
+	_trial = DailyTrial.new(state, catalog.DAILY_DUMP, RULES.data)
+	_collection = CollectionProgress.new(state, catalog)
+	_goals = NextGoals.new(state, catalog, economy)
+	events = LiveEvents.new(state, catalog, economy, _calendar)
+	inventory = ChestInventory.new(state, catalog, economy, events, RULES.data.chestIdle)
+	economy.progress.connect(progress)
+	events.resolved.connect(_resolved)
+	_collection.unlocked.connect(achievement_unlocked.emit)
+
+func _resolved(id: String, success: bool, gtp: int, pp: Big) -> void:
+	urgent_save = true
+	_collection_changed = true
+	event_resolved.emit(id, success, gtp, pp)
+
+func bootstrap(now: int, away_ms: int = 0) -> void:
+	_collection.absence_ms = maxi(_collection.absence_ms, away_ms)
+	_calendar.refresh(now, _economy.production(now), true)
+	_trial.restore(now)
+	events.restore(now)
+	sync(now)
+
+func tick(now: int, dt_ms: int, cps: float, prod: Dictionary) -> void:
+	if _calendar.refresh(now, prod):
+		urgent_save = true
+		_collection_changed = true
+	if _trial.tick(now, dt_ms):
+		urgent_save = true
+	events.tick(now, dt_ms, cps, prod)
+	if _collection_changed or _collection.idle(now):
+		sync(now)
+
+func tap(now: int, prod: Dictionary) -> void:
+	events.boss_tap(now, prod)
+	if _collection_changed or _collection.tap(now):
+		sync(now)
+
+func progress(metric: String, amount: float) -> void:
+	if metric == "generator_levels" or metric == "flush":
+		_collection_changed = true
+	if _calendar.progress(metric, amount):
+		urgent_save = true
+
+func sync(now: int) -> void:
+	_collection_changed = _collection.sync(now, events.golden_in_session, _economy.flush_with_corny)
+
+func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
+	var changed := false
+	match action:
+		"streak": changed = _calendar.claim_streak(now)
+		"daily": changed = id.is_valid_int() and _calendar.claim(id.to_int(), now)
+		"daily_chest": changed = _calendar.claim_chest()
+		"bathroom": changed = _calendar.bathroom(id, now, prod)
+		"mission": changed = _calendar.claim_mission(id)
+		"achievement": changed = _collection.claim(id)
+		"buy_skin": changed = _collection.buy(id)
+		"equip": changed = _collection.equip(id)
+		"world": changed = _collection.enter(id)
+		"dump_start": return _trial.start(now)
+		"dump_tap": return _trial.tap(now)
+		"dump_claim": return _trial.claim(now)
+		"dump_abandon": return _trial.abandon()
+		"catch": changed = events.catch_target(id, now, prod)
+		"chest_buy": changed = id.is_valid_int() and inventory.buy(id.to_int())
+		"chest_open": changed = inventory.open(id, now, prod)
+	if changed:
+		sync(now)
+	return changed
+
+# Called only by the platform grant path, outside regular UI actions.
+func spawn_event(id: String, now: int) -> bool:
+	return events.spawn(id, now)
+
+func reroll(index: int, now: int) -> bool:
+	return _calendar.reroll(index, now, _economy.production(now))
+
+func weekly(now: int) -> Dictionary:
+	return _trial.weekly(now)
+
+func next_goals(now: int) -> Array[Dictionary]:
+	return _goals.list(now)
+
+func skin_status(id: String) -> String:
+	return _collection.skin_status(id)
+
+func collection_percent() -> int:
+	return _collection.percent()
+
+func can_start_dump(now: int) -> bool:
+	return _trial.can_start(now)
+
+func dump_tier(score: int) -> Dictionary:
+	return _trial.tier(score)
+
+func chest_odds(tier: String) -> Array[Dictionary]:
+	return inventory.odds(tier)
+
+func mission_cap() -> int:
+	return _catalog.SESSION_MISSION_DAILY_GTP_CAP
+
+func streak_day(now: int) -> int:
+	return _calendar.streak_day(now)
