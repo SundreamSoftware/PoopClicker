@@ -58,6 +58,8 @@ func build() -> void:
 		toggle(key, conf[key], "setting")
 	if game.platform.has_notifications():
 		toggle("notifications", conf.notifications, "setting")
+	if game.platform.has_analytics():
+		toggle("analytics", conf.analytics, "setting")
 	if game.platform.has_privacy():
 		button(body, tr("P_privacy"), dispatch.bind("privacy"))
 	if game.platform.billing_available():

@@ -13,6 +13,7 @@ var badge_map: Dictionary = {}
 var auto_id: String
 var quick := false
 var offers: Array = []
+var pp_icon := GameCatalog.texture("P1_ui/currency/icon_pp.svg")
 
 
 func build() -> void:
@@ -82,13 +83,14 @@ func _choose_group(id: String) -> void:
 	clear(true)
 	build()
 	refresh()
-	scroller.ensure_control_visible.call_deferred(groups[id])
+	reveal.call_deferred(groups[id])
 
 
 func _add_item(item: Dictionary) -> void:
 	stock.append(item)
 	var row := entry(item.id, tr(item.name))
-	row.button(dispatch.bind("buy", item.id, 0 if area == "production" else 1))
+	var purchase := row.button(dispatch.bind("buy", item.id, 0 if area == "production" else 1))
+	purchase.add_theme_constant_override("icon_max_width", 21)
 
 
 func _add_upgrades() -> void:
@@ -280,11 +282,12 @@ func _update_item(item: Dictionary) -> void:
 	var allowed := eco.unlocked(id)
 	var maxed: bool = item.has("maxLevel") and level >= item.maxLevel
 	var affordable := Big.of(save.currentPP).gte(cost)
-	row.action.text = tr("P_max") if maxed else (cost.fmt() if allowed else tr("P_locked"))
 	row.action.disabled = not allowed or not affordable or maxed
 	if counts.get(id) == amount:
 		return
 	counts[id] = amount
+	row.action.text = tr("P_max") if maxed else (cost.fmt() if allowed else tr("P_locked"))
+	row.action.icon = pp_icon if allowed and not maxed else null
 	var tag := eco.badge(id, badge_map)
 	row.heading.text = tr(item.name) + " · " + tr("P_level") % level
 	var highlights := PackedStringArray()
@@ -296,7 +299,7 @@ func _update_item(item: Dictionary) -> void:
 			var delta := eco.generator_pps(id, level + amount, game.now).sub(base)
 			row.describe("%s PP/s  ·  +%s PP/s" % [base.fmt(), delta.fmt()])
 			if area == "production" and save.buyMultiplierIndex == data.ECONOMY.buyMultipliers.size():
-				row.action.text += " ×%d" % amount
+				row.action.text += "\n×%d" % amount
 		else:
 			row.describe(_lock(item))
 		var next := eco.milestone(id)

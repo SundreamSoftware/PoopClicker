@@ -1,10 +1,10 @@
 class_name PanelEntry extends PanelContainer
 ## A flexible list row. Only the text column expands, so buttons stay reachable on phones.
 
-const MINT := Color("#65efd2")
-const HONEY := Color("#ffcf69")
-const MUTED := Color("#b6cddd")
-const INK := Color("#fff8df")
+const MINT := GameStyle.MINT
+const HONEY := GameStyle.HONEY
+const MUTED := GameStyle.MUTED
+const INK := GameStyle.INK
 
 var heading := Label.new()
 var detail := Label.new()
@@ -58,6 +58,7 @@ func button(callback: Callable, caption: String = "", variant: StringName = &"Pr
 	action.custom_minimum_size = Vector2(92, 45)
 	action.size_flags_vertical = SIZE_SHRINK_CENTER
 	action.add_theme_font_size_override("font_size", 14)
+	action.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	action.pressed.connect(callback)
 	action.text = caption
 	line.add_child(action)

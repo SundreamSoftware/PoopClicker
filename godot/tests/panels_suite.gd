@@ -1,0 +1,139 @@
+class_name PanelsSuite
+extends RefCounted
+## Exercise native button bindings against a real session and isolated disk store.
+## Window geometry and real touch input require the separate display tests.
+
+var _game := GameSession.new()
+var _panels := GamePanels.new()
+var _errors: Array[String] = []
+var _checks := 0
+
+
+static func run() -> Array[String]:
+	var suite := PanelsSuite.new()
+	var old_locale := TranslationServer.get_locale()
+	var path := "user://panels-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var platform := PlatformService.new()
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(platform)
+	suite._game.start(SaveStore.new(path), platform, 1784000123012)
+	tree.root.add_child(suite._panels)
+	suite._panels.theme = GameStyle.build()
+	suite._panels.setup(suite._game)
+	suite._shop_and_prestige()
+	suite._rewards_and_collection()
+	suite._navigation_and_settings()
+	suite._panels.free()
+	platform.free()
+	for suffix: String in ["", ".bak"]:
+		var file := ProjectSettings.globalize_path(path + suffix)
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
+	TranslationServer.set_locale(old_locale)
+	print("Panel UI: %d checks, %d failures" % [suite._checks, suite._errors.size()])
+	return suite._errors
+
+
+func _expect(condition: bool, label: String) -> void:
+	_checks += 1
+	if not condition:
+		_errors.append("Panels: " + label)
+
+
+func _press(id: String) -> void:
+	var row: PanelEntry = _panels.page.entries.get(id)
+	var can_press := row != null and row.action != null and not row.action.disabled
+	_expect(can_press, "enabled action for " + id)
+	if can_press:
+		row.action.pressed.emit()
+
+
+func _shop_and_prestige() -> void:
+	_panels.open("shop")
+	var shop := _panels.page as ShopPage
+	_expect(shop.entries.plunger_intern.action.disabled, "cannot buy with no PP")
+	_game.economy.credit(Big.of(100000))
+	_game.save.gtp = 5000
+	_panels.refresh()
+	shop.tab_buttons[1].pressed.emit()
+	_press("plunger_intern")
+	_expect(_game.save.generators.get("plunger_intern") == 10, "bulk purchase")
+	shop._change_area("upgrades")
+	shop.groups.tap.pressed.emit()
+	_press("more_fiber")
+	_expect(_game.economy.level("more_fiber") == 1, "expand and buy run upgrade")
+	shop.auto_button.pressed.emit()
+	_press("speed")
+	_expect(_game.save.autoBuyUnlocked and _game.save.autoBuyEnabled, "auto-buy unlock")
+	_press("enabled")
+	_expect(not _game.save.autoBuyEnabled, "auto-buy toggle")
+	_panels.open("flush")
+	_press("reward")
+	_expect(_game.save.flushCount == 0, "flush requires confirmation")
+	_press("reward")
+	_expect(_game.save.flushCount == 1 and _game.economy.level("more_fiber") == 0, "confirmed flush")
+	var flush := _panels.page as PrestigePage
+	flush._select("permanent")
+	_press("rf_tap_1")
+	_expect(_game.economy.level("rf_tap_1") == 1, "Royal Flush purchase")
+
+
+func _rewards_and_collection() -> void:
+	_game.economy.rng.seed = 440
+	for index: int in 100:
+		_game.tap()
+	_game.advance(1000)
+	_panels.open("achieve")
+	_press("taps_100")
+	_expect(_game.save.achievements.taps_100.claimed, "achievement claim")
+	_expect(_panels.page.entries.taps_100.action.disabled, "cannot claim twice")
+	var awards := _panels.page as CollectionPage
+	for index: int in CollectionPage.FILTERS.size():
+		awards._filter(index)
+		_expect(not awards.entries.is_empty(), "achievement filter %d" % index)
+	_expect(awards.entries.session_taps_1k.heading.text == "???", "secret award")
+	_panels.open("daily")
+	_press("taps_50")
+	_press("streak")
+	_expect(_game.save.dailyStreak == 1, "streak day one")
+	_expect(_panels.page.entries.streak.action.disabled, "no double claim")
+	_panels.open("collection")
+	var collection := _panels.page as CollectionPage
+	collection._select("skins")
+	_press("wood")
+	_press("wood")
+	_expect(_game.save.equippedSkinId == "wood", "skin purchase and equip")
+	collection._toggle_legacy()
+	_expect(collection.entries.size() == _game.catalog.SKINS.size(), "legacy skin access")
+	collection._select("worlds")
+	_press("office_toilet")
+	_expect(_game.save.currentWorldId == "office_toilet", "world switch")
+	_panels.open("boosts")
+	_press("0")
+	_press("3")
+	_game.progress.inventory.rng.seed = 106
+	_press("regular")
+	_expect(_game.save.inventoryChests.regular == 0 and _game.save.inventoryKeys.regular == 0, "chest and key consumed")
+
+
+func _navigation_and_settings() -> void:
+	for language: String in ["pl", "en"]:
+		_game.act("language", language)
+		for key: String in ["shop", "quick", "daily", "achieve", "collection", "flush", "boosts", "settings", "stats"]:
+			_panels.open(key)
+			_panels.refresh()
+			_expect(_panels.get_child_count() == 1 and _panels.page.tab == key, "one active page " + key)
+			var missing := PackedStringArray()
+			for child: Node in _panels.page.find_children("*", "Control", true, false):
+				if child is Button or child is Label:
+					if child.text.begins_with("P_"):
+						missing.append(child.text)
+			_expect(missing.is_empty(), language + " " + key + " missing " + ", ".join(missing))
+	_panels.open("settings")
+	var options := _panels.page as OptionsPage
+	_press("reducedMotion")
+	_expect(_game.save.settings.reducedMotion, "reduced motion preference")
+	options._show("reset")
+	_expect(_game.save.flushCount == 1, "reset requires confirmation")
+	options._confirm()
+	_expect(_game.save.flushCount == 0 and _game.save.settings.reducedMotion, "reset retains preferences")

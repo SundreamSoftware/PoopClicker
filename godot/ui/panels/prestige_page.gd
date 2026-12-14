@@ -71,7 +71,7 @@ func _confirm() -> void:
 	clear(true)
 	build()
 	refresh()
-	scroller.ensure_control_visible.call_deferred(entries.reward.action)
+	reveal.call_deferred(entries.reward.action)
 
 
 func refresh() -> void:

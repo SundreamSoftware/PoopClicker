@@ -51,6 +51,12 @@ func clear(keep_position: bool = false) -> void:
 		scroller.scroll_vertical = 0
 
 
+# A second input may switch the page before the deferred layout pass.
+func reveal(item: Control) -> void:
+	if is_inside_tree() and is_instance_valid(item) and scroller.is_ancestor_of(item):
+		scroller.ensure_control_visible(item)
+
+
 func switch_to(route: String) -> void:
 	navigate.emit(route)
 
@@ -90,6 +96,7 @@ func button(parent: Control, caption: String, callback: Callable, variant: Strin
 	var result := Button.new()
 	result.theme_type_variation = variant
 	result.text = caption
+	result.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	result.custom_minimum_size.y = 44
 	result.pressed.connect(callback)
 	parent.add_child(result)
@@ -102,7 +109,7 @@ func segments(options: Array, current: String, selected: Callable, parent: Contr
 	parent.add_child(line)
 	for opt: String in options:
 		var btn := button(line, tr("P_" + opt), selected.bind(opt), &"Accent" if current == opt else &"")
-		btn.add_theme_font_size_override("font_size", 14)
+		btn.add_theme_font_size_override("font_size", 13 if options.size() >= 4 else 14)
 		btn.size_flags_horizontal = SIZE_EXPAND_FILL
 
 
@@ -139,7 +146,9 @@ func percent(ratio: float) -> String:
 
 
 func number(value: float) -> String:
-	var s := String.num(value, 3)
+	if absf(value) >= 1e6:
+		return Big.of(value).fmt()
+	var s := String.num(value, 3).trim_suffix(".0")
 	return s.replace(".", ",") if TranslationServer.get_locale().begins_with("pl") else s
 
 

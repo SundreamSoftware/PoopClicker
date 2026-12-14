@@ -16,6 +16,7 @@ func build() -> void:
 		headline("awards")
 		var selector := OptionButton.new()
 		selector.custom_minimum_size.y = 44
+		selector.get_popup().add_theme_constant_override("v_separation", 20)
 		for option: String in FILTERS:
 			selector.add_item(tr("P_cat_" + option))
 		selector.select(FILTERS.find(category))
