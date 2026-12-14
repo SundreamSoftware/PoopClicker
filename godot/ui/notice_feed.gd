@@ -1,6 +1,6 @@
 class_name NoticeFeed
 extends Label
-## Status row outside the play field. A result stays readable while achievements
+## An input-transparent overlay independent of layout. A result stays readable while achievements
 ## accumulate, including unlocks emitted in the same frame as the grant.
 
 var _results: Array[String] = []
@@ -11,12 +11,47 @@ var _blocked := false
 var _showing := false
 var _transition: Tween
 var reduced := false
+var _field: Control
+var _panel: Control
+
+func attach(field: Control, panel: Control) -> void:
+	_field = field
+	_panel = panel
+	for surface: Control in [field,panel]:
+		surface.item_rect_changed.connect(_place)
+		surface.visibility_changed.connect(_place)
+	resized.connect(_center)
+
+func _place() -> void:
+	if not visible or not is_instance_valid(_field): return
+	var target := _field if _field.is_visible_in_tree() else _panel
+	var available := maxf(120.0,target.size.x - 24.0)
+	var font := get_theme_font("font")
+	var width := font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,get_theme_font_size("font_size")).x
+	size = Vector2(minf(minf(available,490.0),ceilf(width)+38.0),0)
+	_center()
+
+func _center() -> void:
+	if not visible or not is_instance_valid(_field): return
+	var playing := _field.is_visible_in_tree()
+	var rect := _field.get_global_rect() if playing else _panel.get_global_rect()
+	# The top of the field already reserves a lane for events. The two
+	# never run at once. On phone panels, float above the bottom toolbar.
+	var offset_y := 52.0 if playing else rect.size.y - size.y - 6.0
+	global_position = (rect.position + Vector2((rect.size.x-size.x)*.5,offset_y)).round()
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_font_size_override("font_size", 15)
 	add_theme_color_override("font_color", GameStyle.INK)
-	add_theme_stylebox_override("normal", GameStyle.box(Color("#06111af5"), 12, 6, GameStyle.MINT))
+	var bubble := GameStyle.box(Color("#081b2bf5"), 18, 8, Color("#42746e"))
+	bubble.content_margin_left = 16
+	bubble.content_margin_right = 16
+	bubble.shadow_color = Color("#03111d80")
+	bubble.shadow_size = 4
+	bubble.shadow_offset = Vector2(0,2)
+	add_theme_stylebox_override("normal",bubble)
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hide()
@@ -46,6 +81,7 @@ func block(value: bool) -> void:
 			hide()
 	elif _showing:
 		show()
+		_place()
 		_transition.play()
 	else:
 		_next.call_deferred()
@@ -76,6 +112,7 @@ func _next() -> void:
 		return
 	_showing = true
 	show()
+	_place()
 	modulate.a = 1.0
 	scale = Vector2.ONE
 	add_theme_color_override("font_color",GameStyle.HONEY if achievement else GameStyle.INK)

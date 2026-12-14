@@ -51,7 +51,9 @@ func _ready() -> void:
 	panels.navigate.connect(navigate)
 	return_event = GameStyle.button(column,"U_READY_EVENT",navigate.bind("play"),&"Accent")
 	return_event.hide()
-	column.add_child(notice)
+	# Receipts must never participate in the container's minimum size.
+	add_child(notice)
+	notice.attach(dashboard.field,sidebar)
 	column.add_child(nav)
 	nav.add_theme_constant_override("separation",3)
 	for name_key: String in TABS:
