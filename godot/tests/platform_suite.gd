@@ -1,0 +1,228 @@
+class_name PlatformSuite
+extends RefCounted
+
+const NOW := 1767225600000
+
+# Deliberately only test doubles. No SDK or free test purchase is included in
+# the production service. IDs and prices are taken from the actual catalog.
+class TestAd:
+	extends RefCounted
+	@warning_ignore("unused_signal")
+	signal on_rewarded_ad_loaded(id: int)
+	@warning_ignore("unused_signal")
+	signal on_rewarded_ad_failed_to_load(id: int, failure: Dictionary)
+	@warning_ignore("unused_signal")
+	signal on_rewarded_ad_failed_to_show_full_screen_content(id: int, failure: Dictionary)
+	@warning_ignore("unused_signal")
+	signal on_rewarded_ad_dismissed_full_screen_content(id: int)
+	@warning_ignore("unused_signal")
+	signal on_rewarded_ad_impression(id: int)
+	@warning_ignore("unused_signal")
+	signal on_rewarded_ad_user_earned_reward(id: int, item: Dictionary)
+	var counter := 0
+	var requested := 0
+	var displayed := 0
+	var discarded := 0
+	func create() -> int:
+		counter += 1
+		return counter
+	func load(_unit: String, _request: Dictionary, _keywords: PackedStringArray, id: int) -> void:
+		requested = id
+	func show(id: int) -> void:
+		displayed = id
+	func destroy(id: int) -> void:
+		discarded = id
+
+class TestCloud:
+	extends RefCounted
+	var content: PackedByteArray
+	func isCloudEnabledForAccount() -> bool:
+		return true
+	func isCloudEnabledForApp() -> bool:
+		return true
+	func getFileSize(_slot: String) -> int:
+		return content.size()
+	func fileWrite(_slot: String, data: PackedByteArray) -> bool:
+		content = data
+		return true
+	func fileRead(_slot: String, count: int) -> Dictionary:
+		return {"buffer": content.slice(0, count)}
+
+var failures: Array[String] = []
+var state := SaveSchema.fresh(NOW)
+var catalog := GameCatalog.load_data()
+var writable := true
+var delivered := 0
+var received := ""
+
+static func run() -> Array[String]:
+	var suite := PlatformSuite.new()
+	suite._billing()
+	suite._ads()
+	suite._reminders()
+	suite._cloud()
+	suite._desktop()
+	return suite.failures
+
+func _check(condition: bool, label: String) -> void:
+	if not condition:
+		failures.append(label)
+
+func _get_save() -> Dictionary:
+	return state
+
+func _persist() -> bool:
+	return writable
+
+func _authorize() -> bool:
+	delivered += 1
+	return true
+
+func _receipt(id: String) -> Dictionary:
+	return {
+		"package_name": PurchaseService.PACKAGE, "purchase_state": 1,
+		"purchase_token": "fixture-" + id, "product_ids": [PurchaseService.PACKAGE + "." + id],
+		"quantity": 1,
+	}
+
+func _billing() -> void:
+	var service := PurchaseService.new()
+	service.setup(_get_save, _persist, catalog.IAP_PRODUCTS, null)
+	_check(not service.restore() and not service.purchase("remove_ads"), "missing Play plugin")
+	var receipt := _receipt("gtp_small")
+	receipt.purchase_state = 2
+	_check(service.deliver(receipt, false) == "pending" and state.gtp == 0, "pending purchase")
+	receipt.purchase_state = 1
+	_check(service.deliver(receipt, true) == "invalid" and state.gtp == 0, "no consumable restore")
+	_check(service.deliver(_receipt("unknown"), false) == "invalid", "unknown SKU")
+	writable = false
+	_check(service.deliver(receipt, false) == "save_error" and state.gtp == 0, "rollback on write failure")
+	_check(state.redeemedPurchaseHashes.is_empty(), "failed write cannot consume")
+	writable = true
+	var amounts := {"gtp_small": 50, "gtp_medium": 180, "gtp_large": 350, "gtp_huge": 800, "gtp_mega": 2000}
+	for id: String in amounts:
+		var before := int(state.gtp)
+		_check(service.deliver(_receipt(id), false) == "consume", "consume " + id)
+		_check(service.deliver(_receipt(id), false) == "consume", "retry " + id)
+		_check(state.gtp == before + amounts[id], "one grant " + id)
+	_check(state.redeemedPurchaseHashes.size() == 5 and state.ownedIapProducts.is_empty(), "durable token hashes")
+	_check(not str(state.redeemedPurchaseHashes).contains("fixture-"), "no plaintext tokens")
+	_check(service.deliver(_receipt("remove_ads"), true) == "acknowledge" and state.removeAds, "restore ad removal")
+	var gtp := int(state.gtp)
+	service.deliver(_receipt("toilet_tycoon_pack"), true)
+	service.deliver(_receipt("toilet_tycoon_pack"), false)
+	_check(state.gtp == gtp + 250 and "toilet_tycoon" in state.ownedSkins, "idempotent bundle")
+	service.deliver(_receipt("convenience_pack"), false)
+	_check(state.paidProductionMultiplier == 1 and state.autoBuyUnlocked, "new convenience has no production bonus")
+	_check(state.paidOfflineCapHours == 4 and state.paidBathroomChargeBonus == 1, "convenience capacity")
+	state.paidProductionMultiplier = 2
+	state.ownedIapProducts.clear()
+	service.deliver(_receipt("convenience_pack"), true)
+	service.deliver(_receipt("toilet_tycoon_pack"), true)
+	_check(state.paidProductionMultiplier == 2 and state.gtp == gtp + 250, "legacy entitlement and reset")
+
+func _ads() -> void:
+	var ad := AdvertisementService.new()
+	state = SaveSchema.fresh(NOW)
+	ad.setup(preload("res://platform/policy.tres"))
+	ad.session_start = 0
+	_check(not ad.eligible(state, false, 89999) and ad.eligible(state, false, 90000), "90s session minimum")
+	ad.last_reward_ms = 90000
+	_check(not ad.eligible(state, false, 209999) and ad.eligible(state, false, 210000), "120s after reward")
+	ad.last_interstitial_ms = 210000
+	_check(not ad.eligible(state, false, 389999) and ad.eligible(state, false, 390000), "180s gap")
+	state.removeAds = true
+	_check(not ad.eligible(state, false, 390000), "ad removal")
+	state.removeAds = false
+	state.activeEvent = {"defId": "golden_poop"}
+	_check(not ad.eligible(state, false, 390000), "event suppresses interstitial")
+	state.activeEvent = null
+	_check(not ad.eligible(state, true, 390000), "frenzy suppresses interstitial")
+	ad.session_count = 2
+	_check(not ad.eligible(state, false, 390000), "two per session")
+	var slot := AdSlot.new()
+	var sdk := TestAd.new()
+	slot.bind(sdk, "unit", true)
+	_check(not slot.show(_authorize) and not slot.ready(), "no consent")
+	slot.allow(true)
+	slot._on_loaded(1)
+	_check(slot.show(_authorize) and sdk.displayed == 1, "show only after load")
+	slot._on_closed(1)
+	slot._on_earned(1, {})
+	_check(delivered == 0 and sdk.discarded == 1, "dismissal is not authorization")
+	slot._on_loaded(2)
+	slot.show(_authorize)
+	slot._on_earned(1, {})
+	slot._on_earned(2, {})
+	slot._on_earned(2, {})
+	slot._on_closed(2)
+	_check(delivered == 1, "matching earned callback only once")
+	slot._on_failure(3, {})
+	_check(not slot.ready(), "failed load unavailable")
+
+func _reminders() -> void:
+	state = SaveSchema.fresh(NOW)
+	var service := ReminderService.new()
+	service.setup(catalog.ECONOMY)
+	_check(not service.should_prompt(state), "no notification prompt on first launch")
+	state.sessionsCount = 3
+	state.bathroomBreakClaimsTotal = 1
+	_check(service.should_prompt(state), "deferred reminder prompt")
+	state.highestPPS.m = 1
+	state.dailyChallenges = [{"completed": false}]
+	var plan := service.planned(state, NOW)
+	_check(plan.size() == 4 and plan[1001] == NOW + 14400000 and plan[1003] == NOW + 28800000, "reminder times")
+	_check(plan[1002] == NOW + 79200000 and plan[1004] == plan[1002], "22:00 UTC")
+	state.settings.notifications = false
+	_check(service.planned(state, NOW).is_empty(), "opt out")
+
+func _cloud() -> void:
+	var auth := AuthenticationService.new()
+	var service := CloudSaveService.new()
+	var settings := PlatformPolicy.new()
+	settings.steam_cloud = true
+	auth.steam = TestCloud.new()
+	service.setup(auth, settings)
+	service.downloaded.connect(func(text: String) -> void: received = text)
+	_check(not service.upload("invalid") and not service.download(), "signed out")
+	auth.signed_in = true
+	var encoded := SaveStore.new().export_json(state)
+	_check(service.upload(encoded) and service.download() and encoded == received, "manual envelope roundtrip")
+	_check(not service.upload("") and not service.upload("z".repeat(512001)), "cloud size guard")
+
+func _desktop() -> void:
+	state = SaveSchema.fresh(NOW)
+	var platform := PlatformService.new()
+	platform.setup(_get_save, _persist, catalog)
+	var economy := Economy.new(state, catalog)
+	var progress := Progression.new(state, catalog, economy)
+	_check(platform.premium() and not platform.billing_available() and not platform.has_privacy(), "desktop policy")
+	_check(not platform.auth.sign_in_available() and not platform.cloud.available(), "offline operation")
+	_check(not platform.request_reward("invalid", _authorize), "invalid placement")
+	_check(platform.request_reward("daily_reroll", _authorize) and delivered == 2, "premium authorization")
+	state.generators.plunger_intern = 1
+	var before: Big = economy.production(NOW).pps
+	_check(platform.apply_boost("income_boost", NOW, economy, progress), "income boost")
+	_check(economy.production(NOW).pps.cmp(before.mul(2)) == 0, "income doubles")
+	_check(platform.cooldown("income_boost", NOW) == 600000, "10 min gate")
+	_check(not platform.can_apply("income_boost", NOW + 599999) and platform.can_apply("income_boost", NOW + 600000), "boost boundary")
+	_check(state.activeBoosts[0].expiresAt == NOW + 300000, "5 min boost duration")
+	_check(platform.apply_boost("instant_pps", NOW, economy, progress), "instant PPS grant")
+	_check(Big.of(state.currentPP).cmp(before.mul(120)) == 0, "60s boosted income")
+	_check(platform.apply_boost("event_retry", NOW, economy, progress) and state.nextRandomEventAt == NOW + 60000, "event floor")
+	_check(platform.apply_boost("golden_spawn", NOW, economy, progress) and state.activeEvent.defId == "golden_rain", "golden spawn")
+	_check(not platform.can_apply("event_retry", NOW + 600000), "active event blocks force")
+	var batches: Array[int] = []
+	platform.analytics.recorded.connect(func(event: String, data: Dictionary) -> void:
+		if event == "taps_aggregated": batches.append(data.count)
+	)
+	for i: int in 101:
+		platform.track("tap")
+	_check(batches == [50, 100], "aggregate taps")
+	platform.on_leave()
+	platform._earned("daily_reroll", _authorize)
+	_check(delivered == 2, "reward waits for resume")
+	platform.on_resume()
+	platform.on_resume()
+	_check(delivered == 3, "deferred reward consumed once")
+	platform.free()
