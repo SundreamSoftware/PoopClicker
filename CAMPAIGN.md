@@ -1,0 +1,80 @@
+# Room campaign and rewards
+
+The main route connects 12 rooms. Each of the first 11 grants one throne part when any two local objectives are complete. To enter the next room the player also needs its lifetime Flush count. Unlocks persist. Switching to an earlier room keeps the highest unlocked production bonus for taps and passive income.
+
+## Room objectives
+
+The first two columns of goals provide a route without random events, paid items or timed challenges. Progress records the best observed value in the selected room. Generator and upgrade goals sample the current run. Reaching a milestone survives a reset, but buying the same first level in multiple runs does not accumulate levels. Placement is free and parts can be reused. A perfect room has all three goals and grants a trophy.
+
+| Room | Flushes to enter | Bonus | Goal 1 | Goal 2 | Goal 3 |
+| --- | ---: | ---: | --- | --- | --- |
+| Grimy Bathroom | 0 | 0% | Plunger Intern level 10 | 3 generators | Catch a single golden target |
+| Castle Keep | 1 | 5% | 2 generators at level 10 | 3 upgrade levels | Pass an inspection |
+| Haunted Stall | 2 | 8% | 3 generators at level 10 | Reach 100 PP/s | Catch 5 rain targets across events |
+| Brassworks | 3 | 10% | 4 generators | 2 generators at level 25 | Clear a Mega Clog |
+| Neon Sprawl | 5 | 15% | 5 generators | 5 idle upgrade levels | Reach maximum combo |
+| Ice Chamber | 6 | 20% | Earn 500,000 idle PP including claimed offline PP | 3 generators at level 25 | Win 2 event types |
+| Renovated Bathroom | 7 | 25% | Own the first 3 generators | Place 2 decorations | Perfect Grimy Bathroom |
+| Bamboo Spa | 8 | 30% | 6 generators | 1 generator at level 50 | Pass 2 inspections |
+| Marble Suite | 9 | 35% | 1 generator at level 50 | 10 upgrade levels | Earn 3 earlier trophies |
+| Royal Chamber | 10 | 40% | 5 generators at level 25 | Place 2 banners | Win 3 event types |
+| Palace Vault | 15 | 50% | 2 generators at level 50 | Display 4 parts | Clear 3 Mega Clogs |
+| Royal Throne | 25 | 75% | Place all 11 parts | Flush in this room | Earn all 11 earlier trophies |
+
+The last room requires assembly and at least one other goal for repair. Coronation requires a repaired throne and 100 lifetime Flushes. The old Flush 100 catalog entry no longer grants a second copy of this room. Earlier saves keep eligible rooms, receive the two route goals in rooms before their furthest unlock and can still pursue optional trophies. The [Flush curve](ECONOMY.md#flush-requirement) preserves the imported run.
+
+Source data lives in [rooms.json](godot/data/rooms.json) and [catalog.json](godot/data/catalog.json). The campaign uses stable save IDs even where the artwork and English names changed.
+
+## Vault
+
+New chests come from play. Golden Toilet Paper (GTP) buys a matching key when a chest is waiting and the player has no matching key. The game also accepts previously purchased keys. Only keys above the outstanding chest count can be exchanged for their full GTP price.
+
+| Tier | Chest condition | Free key | Key cost | Previously declined item | Pool |
+| --- | --- | --- | ---: | ---: | --- |
+| Regular | Each newly repaired room | First chest and every third | 35 GTP | 65 GTP | 16 decorations |
+| Silver | Every two different perfect rooms | Every second silver chest | 90 GTP | 160 GTP | 9 animated decorations |
+| Golden | Perfect all 3 rooms in a fixed chapter | Every second golden chest | 220 GTP | 380 GTP | 6 themes |
+
+Chapters cover rooms 1–3, 4–6, 7–9 and 10–12. A preview offers up to three unowned items, preferring unseen options. Closing the preview preserves it until inventory changes. Selecting one item spends one key and one chest, equips the item and makes the skipped options available for direct purchase. Each tier has one equipment slot. Empty pools stop offering chests. Persisted room scores prevent repeated grants on Flush or reload.
+
+Legacy chests use their original weighted rolls. A timed production award or idle boost at zero PP/s is banked for a later claim. The old chest prices in the catalog are retained for reference and cannot be purchased. See [vault.json](godot/data/vault.json) and [ChestInventory](godot/core/progression/chest_inventory.gd).
+
+## Events
+
+A single golden target falls continuously for four seconds. Its 180-second cooldown starts on completion, expiry or cancellation by Flush. Its base reward remains three minutes of production and 5 GTP. Rain catches pay 40 taps each. The final rain bonus scales to 25%, 50%, 75% or 100% at 1, 5, 12 or 20 catches respectively. A perfect payout starts from two minutes of production and 15 GTP before event bonuses. See [gold.json](godot/data/balance/gold.json).
+
+## Reproducible simulations
+
+Run from the repository root after importing the project using Godot 4.7.2. The optional [runner](godot/tests/campaign_pacing.gd) uses in-memory saves and the production economy, events, progression and offline reward classes. The first argument offsets both random seeds. The second sets seconds away per active half hour. The optional third argument stops after choosing the first golden reward.
+
+```sh
+for offset in 0 1 2
+do
+    godot --headless --path godot --script tests/campaign_pacing.gd -- "$offset" 0
+    godot --headless --path godot --script tests/campaign_pacing.gd -- "$offset" 0 chapter
+done
+godot --headless --path godot --script tests/campaign_pacing.gd -- 0 3600
+```
+
+All runs start on 14 December 2026 at 12:00 UTC. Seeds start at 1234 for taps and 3456 for events. The script advances 100 ms at a time with four taps per second, replacing at most one tap per second with a visible pickup. Every five seconds it attempts one purchase, favoring the first two goals and then the highest affordable advisor score. It claims available tasks and achievements every 15 seconds. The route places free items and waits for both primary goals before leaving. Flush checks run every five seconds outside events. The main route spends no GTP and uses no ads, automation or Daily Drop. The chapter route waits for all three goals and buys a golden key if needed.
+
+| Active run | First regular | First silver | First Flush | Fifth Flush | Enter throne | Repair throne |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Offset 0 | 3:14 | 8:24 | 5:35 | 24:55 | 7:02:41 | 7:42:46 |
+| Offset 1 | 1:25 | 6:53 | 4:15 | 24:55 | 6:58:06 | 7:37:31 |
+| Offset 2 | 3:00 | 11:50 | 5:50 | 23:55 | 7:00:11 | 7:39:36 |
+
+Short times are minutes and seconds. Throne times include hours. All three active runs reached 9 Flushes by one hour, entered room 12 after Flush 25 and repaired the throne after Flush 26. None earned gold on this route. Alternating 30 minutes active and 60 minutes away at offset 0 reached the throne at 19:45:41 elapsed and repaired it at 21:24:51, including 7:24:51 active. There were 13 nonzero offline claims. Each run checked that its final save decoded successfully.
+
+| Perfect first chapter | Gold earned | GTP at award | Golden reward equipped |
+| --- | ---: | ---: | ---: |
+| Offset 0 | 13:27 | 434 | 13:39 |
+| Offset 1 | 44:35 | 718 | 44:47 |
+| Offset 2 | 17:06 | 439 | 17:18 |
+
+## Tuning limits
+
+- The December proposal measured the old game at 39:35 median to the last room. Its growing-threshold trial predicted 9–10 Flushes after one hour. The implemented route reached a median 7:00:11 to the last room. The old script used different shopping priorities and no repair gates. This comparison cannot isolate the effect of the curve.
+- In all three perfect-chapter runs the player could already afford a golden key. The event schedule dominated the wait. Measure achievement income, key spending and optional revisits in a larger sample before changing payouts. The second experimental reduction to FP and golden rewards was excluded.
+- Bamboo Spa uses two existing inspections for its rhythm goal. Golden choices are themes. Alternate music and Flush animations are not separate reward pools.
+- These simulations test reachability with scripted choices. They do not measure human engagement, visual clarity, tap accuracy, controller input or battery use. Test the first three rooms with real players and compare active and idle routes. Natural play to coronation, full trophy completion and post-100 pacing remain unmeasured.

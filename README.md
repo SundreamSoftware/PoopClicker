@@ -9,7 +9,9 @@ godot --path godot
 
 **Before replacing a previous installation**, export a JSON backup in the old Settings screen. In the native game use Settings → Import, check the wallet and collection, and keep the original file. The Android package name is shared. A locally signed debug APK cannot replace a differently signed installation. See [save compatibility](SAVE_SYSTEM.md).
 
-The [UX and sound ledger](docs/godot/UX_FIXES.md) covers the latest playtest changes. Settings contains the music selector, independent volume controls and reduced motion. The first score is Tiles at Dusk. Still Water is the quieter alternative.
+The [renovation campaign](CAMPAIGN.md) adds 36 room objectives, 11 throne parts and 31 cosmetic choices. Open Renovation with R or the task counter next to the playfield. Complete two objectives and meet the Flush requirement to advance. The third objective earns a trophy. A chest is optional.
+
+The [UX and sound ledger](docs/godot/UX_FIXES.md) covers the preceding playtest. Settings contains the music selector, independent volume controls and reduced motion. The first score is Tiles at Dusk. Still Water is the quieter alternative. The golden Aurora theme unlocks Northern Lights.
 
 The desktop layout keeps the playfield and active panel side by side with navigation on the left. Narrow windows and phones use a bottom bar. During a visit to Quick Shop the existing recommendations retain their positions. Reopen the panel to start with a fresh ranking.
 
@@ -19,7 +21,7 @@ The desktop layout keeps the playfield and active panel side by side with naviga
 | --- | --- |
 | Tap or left click on the playfield, Space | Earn PP. During Daily Dump, use its tap button or Space |
 | 1 through 6 | Play, Shop, Missions, Awards, Collection, Settings |
-| F, Q, B, S | Flush, quick shop, boosts, statistics |
+| F, Q, B, S, R | Flush, quick shop, boosts, statistics, room objectives |
 | Tab, Shift+Tab, Enter | Move focus and activate the focused control within the current dialog |
 | Escape or Android Back | Dismiss, confirm abandoning an attempt or return to Play. Choose the offline payout explicitly when a double reward is available |
 | F11 | Switch desktop fullscreen |

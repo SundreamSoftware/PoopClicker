@@ -1,5 +1,14 @@
 # Change log
 
+## 1.2.0 development build · 2026-12-14
+
+- Added 12 room renovations, 36 objectives, 11 throne parts and an optional coronation. The strongest room bonus follows the player.
+- Switched new chests to earned decoration choices, retained legacy stock, deferred zero-income rewards and added key exchange.
+- Added a progressive Flush curve and stopped starting funds from paying for the next Flush. Native v3 saves keep their current threshold and a separate local checkpoint.
+- Animated facial features and gaze. Single gold exits continuously after four seconds. Rain now shows catch milestones.
+- Added themed Flush effects, Northern Lights, water ambience and a completion cue. Resuming the game restores paused music.
+- Added campaign, vault, art, timing, audio and input regressions. See [measurements and remaining questions](CAMPAIGN.md).
+
 ## Unreleased · gameplay feedback and input safety
 
 - Removed white sprite edges and replaced rigid arms with animated energy trails at high tap rates.

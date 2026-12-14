@@ -4,6 +4,10 @@
 
 GameRoot moves a single navigation control between the desktop rail and the bottom bar. Dashboard shares the same controls and wallet across sizes. NoticeFeed is a sibling of the layout, anchored to the field or panel and transparent to input. New receipts cannot change the allocated height of the shop or playfield. Quick Shop pins existing recommendations for one visit. A purchase updates bindings without replacing the focused button.
 
+## Campaign
+
+RoomCampaign owns monotonic local task counters. Progression passes gameplay outcomes to it and reconciles unlocks before notifying the views. ChestInventory uses room scores to grant each milestone once and separates new choices from existing random rolls. The production model reads the strongest unlocked bonus. RoomPage and Dashboard use the same task projection and purchase suggestions. A native drawing layer renders room upgrades and equipped decorations. A shader animates facial features independently of click frequency.
+
 ## Reward presentation
 
 GameSession owns settlement. The modal stack isolates keyboard focus and the playfield reports accessibility to the event clock. A receipt can safely outlive its animation. Skipping and reduced motion reveal the existing result without another game action. The reward view uses prebuilt 3D meshes, a transient rendering viewport and a shader for Flush. Gain labels group ordinary and critical amounts independently. The wallet reads full precision state before formatting.
@@ -20,7 +24,7 @@ GameSession owns settlement. The modal stack isolates keyboard focus and the pla
 | core/progression | UTC calendar, missions, Daily Dump, events, chest outcomes, collection and goals |
 | core/persistence | Default schema, import validation, version transitions, checksum, recovery and offline claims |
 | ui, ui/panels | Native theme, responsive layout, pooled floating values, event targets, dialogs and scrollable pages |
-| services/game_audio.gd | Four offset-corrected MP3 variants, bounded voices, priority cues, two selectable Ogg scores and a limited output bus |
+| services/game_audio.gd | Four offset-corrected MP3 variants, bounded voices, priority cues, two initial Ogg scores, an unlockable third score, room ambience and a limited output bus |
 | platform | Capability detection, purchase, rewards, consent, cloud, achievements, reminders and analytics |
 | tests | GUT-compatible suites, deterministic oracles, scene checks and profilers, excluded from game exports |
 

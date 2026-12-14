@@ -1,5 +1,7 @@
 # Poop Clicker migration
 
+The [1.2 campaign](CAMPAIGN.md) is a separately approved post-migration change. Its verification covers the room route, new chest economy, save upgrade, event timing and rendering. Physical-device checks, human pacing tests and commercial integrations remain open.
+
 The [post-migration playtest ledger](docs/godot/UX_FIXES.md) tracks 34 UX and audio items separately. The [desktop follow-up](docs/godot/UX_FIXES.md#desktop-follow-up-after-build-11015) adds rendered edge and pointer regression checks. This pass leaves the original 55 acceptance criteria and seven open distribution checks unchanged.
 
 Baseline is main at bdfac90c1b0c4616f3f38dd66c76a6ce944e957e. Preserve the web/Capacitor tree, including its original release jobs. All native runtime paths are relative to godot/. Compare behavior to the executable TypeScript, especially where historical reports describe earlier builds. Each box has equal weight. Only mark an item after checking it. Outstanding work and evidence belong in MIGRATION_REPORT.md.

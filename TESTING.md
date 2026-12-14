@@ -27,6 +27,12 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | [Panel UX](godot/tests/panel_ux.gd) | Guided purchase, achievement filtering, Royal navigation, time and odds displays |
 | [Wallet layout](godot/tests/wallet_layout.gd) | Narrow windows, large values, text sizes and reachable controls |
 | [Wardrobe](godot/tests/wardrobe.gd) | Appearance IDs, preview and distinct rendered backdrops and characters |
+| [Campaign](godot/tests/room_campaign.gd) and [curve](godot/tests/flush_curve.gd) | Gates, staged rewards, 11 parts, throne, coronation, veteran migration and extreme values |
+| [Vault](godot/tests/vault.gd) | Choice preview, duplicate prevention, old stock, key exchange, deferred claims and ownership |
+| [Room art](godot/tests/room_decor.gd) and [motion](godot/tests/facial_motion.gd) | Distinct room states, themes, gaze, blink, frenzy, reduced motion and animation timing |
+| [Campaign UI](godot/tests/campaign_ui.gd) | Real main scene with isolated saves, PL/EN phone and desktop layouts, navigation, purchases, equipment, room variants and throne assembly |
+
+For timed active and offline scenarios run the optional [campaign simulations](CAMPAIGN.md#reproducible-simulations). These longer scripts are separate from CI. To record the campaign interface in a graphical session, run `godot --path godot --fixed-fps 60 --script tests/campaign_ui.gd -- --capture "$PWD/artifacts/godot/rooms"`. The visual tests use seeded progression states. They do not measure natural play time.
 
 ### Desktop regression checks
 
