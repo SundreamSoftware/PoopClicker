@@ -1,22 +1,59 @@
 # Poop Clicker
 
+The native game lives in [godot/](godot/). Open [project.godot](godot/project.godot) in **Godot 4.7.2** and press F5. The same project runs in portrait and desktop layouts. The base game runs offline without Node.js, a store account or an advertising SDK.
+
+```sh
+godot --headless --path godot --import
+godot --path godot
+```
+
+**Before replacing a previous installation**, export a JSON backup in the old Settings screen. In the native game use Settings → Import, check the wallet and collection, and keep the original file. The Android package name is shared. A locally signed debug APK cannot replace a differently signed installation. See [save compatibility](SAVE_SYSTEM.md).
+
+### Controls
+
+| Input | Action |
+| --- | --- |
+| Tap or left click on the playfield, Space | Earn PP. During Daily Dump, use its tap button or Space |
+| 1 through 6 | Play, Shop, Missions, Awards, Collection, Settings |
+| F, Q, B, S | Flush, quick shop, boosts, statistics |
+| Escape or Android Back | Dismiss, confirm abandoning an attempt or return to Play |
+| F11 | Switch desktop fullscreen |
+
+Desktop builds use a premium policy with direct access to optional reward actions. The Android build exposes store controls only when providers are available. The [migration report](MIGRATION_REPORT.md) lists runtime evidence and outstanding release gates. These are development builds.
+
+[![Desktop game with the production shop](docs/godot/desktop.webp)](docs/godot/desktop.webp)
+
+### Development
+
+| Subject | Reference |
+| --- | --- |
+| Architecture and code conventions | [Architecture](ARCHITECTURE.md) · [Contributor guidance](AGENTS.md) |
+| Rules and data | [Game design](GAME_DESIGN.md) · [Economy](ECONOMY.md) |
+| Storage and online services | [Save format](SAVE_SYSTEM.md) · [Platform integrations](PLATFORM_INTEGRATIONS.md) |
+| Verification and exports | [Testing](TESTING.md) · [Builds](BUILD.md) |
+| Port status | [Checklist](MIGRATION_PLAN.md) · [Report](MIGRATION_REPORT.md) · [Changes](CHANGELOG.md) |
+
+The remainder of this page describes the retained web reference. Its npm commands and historical documents apply to that implementation only.
+
+## Original TypeScript project
+
 Absurd casual / clicker / idle game focused on retention, Flush prestige, collection, and daily engagement.
 
-## Stack
+### Stack
 
 - TypeScript + React 19 + Vite
 - Pure TS game engine (`src/core`) + data-driven content (`src/content`)
 - Capacitor Android shell (`pl.sundreamsoftware.poopclicker`)
 - Vitest, oxlint, Prettier, GitHub Actions CI
 
-## Quick start
+### Quick start
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Android APK
+### Android APK
 
 Debug APKs are produced by CI (`PoopClicker-debug` artifact on PR validation) or locally:
 
@@ -27,7 +64,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 See [docs/ANDROID.md](docs/ANDROID.md) and [docs/RELEASE.md](docs/RELEASE.md). Binaries are not committed to git.
 
-## Validate
+### Validate
 
 ```bash
 npm run ci
@@ -40,7 +77,7 @@ npm run validate:content
 npm run simulate:economy
 ```
 
-## Docs
+### Docs
 
 | Doc | Topic |
 | --- | ----- |
@@ -53,7 +90,7 @@ npm run simulate:economy
 | [ANALYTICS.md](docs/ANALYTICS.md) | Event tracking |
 | [RELEASE.md](docs/RELEASE.md) | Ship checklist |
 
-## Assets
+### Assets
 
 Play uses P4 PNG materials + shared face expressions and full-bleed environments
 (`public/assets/P4_README.md`). Details: [docs/ASSETS.md](docs/ASSETS.md).
