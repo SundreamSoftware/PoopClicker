@@ -68,8 +68,12 @@ func _rain() -> void:
 	var survivor := field.catch_ids[1]
 	_tick(100)
 	_check(field.catch_ids[1] == survivor, "a catch does not move the other targets")
+	_reload(0)
 	_tick(17_000)
-	_check(game.save.activeEvent == null and game.save.gtp == 15, "single rain reward")
+	_check(game.save.activeEvent == null and game.save.gtp == 15 and Big.of(game.save.currentPP).num() == 40,
+		"single rain reward")
+	_check("+40 PP" in field.event_result("golden_rain", true, 15, Big.new()),
+		"rain receipt includes pickups after restore")
 
 func _geometry() -> void:
 	for extent: Vector2 in [Vector2(340,288),Vector2(384,568),Vector2(700,544)]:

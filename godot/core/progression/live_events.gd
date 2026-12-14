@@ -197,7 +197,10 @@ func catch_target(id: String, now: int, prod: Dictionary) -> bool:
 		_save.lastGoldenPoopAt = now
 		_economy.extend_frenzy(now)
 		if run.type == "golden_rain":
-			_economy.credit(prod.tapPower.mul(_shower.catchTapMultiplier))
+			var payout: Big = prod.tapPower.mul(_shower.catchTapMultiplier)
+			_economy.credit(payout)
+			# Receipt only. Already paid pickups are never credited on resolution.
+			run.caughtPP = Big.of(run.get("caughtPP", 0)).add(payout).data()
 		else:
 			_finish(run, true, now, prod)
 		return true
@@ -262,7 +265,8 @@ func _finish(run: Dictionary, success: bool, now: int, prod: Dictionary) -> void
 		_save.clogsFailed += 1
 	last_result = {
 		"id": id, "taps": run.taps, "target": run.tapTarget,
-		"caught": run.caughtCount, "bandScore": run.bandScore,
+		"caught": run.caughtCount, "caughtPP": Big.of(run.get("caughtPP", 0)),
+		"bandScore": run.bandScore,
 	}
 	_save.activeEvent = null
 	_save.nextGoldenPoopAt = _next(now)

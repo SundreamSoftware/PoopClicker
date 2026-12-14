@@ -28,6 +28,7 @@ var expressions: Array[Texture2D] = []
 var targets: Array[TextureButton] = []
 var catch_ids: Array[String] = []
 var movement: Array[Tween] = []
+var destinations: Array[Vector2] = []
 var target_layout := Vector2.ZERO
 var pointer: int = 0
 var tip: Label
@@ -71,11 +72,13 @@ func setup(session: GameSession) -> void:
 		target.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		target.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		target.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+		target.hide()
 		target.pressed.connect(_catch.bind(i))
 		add_child(target)
 		targets.append(target)
 		catch_ids.append("")
 		movement.append(null)
+		destinations.append(Vector2.ZERO)
 	for i: int in 2:
 		var item := GameStyle.label(self,25,GameStyle.INK if i == 0 else GameStyle.HONEY,true)
 		item.add_theme_constant_override("outline_size",5)
@@ -153,7 +156,9 @@ func _show_gain(gain: Big, critical: bool) -> void:
 	else:
 		burst_pp[lane] = burst_pp[lane].add(gain)
 	item.text = "+" + burst_pp[lane].fmt() + ("!" if critical else "")
-	var max_width := size.x * 0.45
+	var sides := _track_margin() if game.save.activeEvent and game.save.activeEvent.type in ["golden_rain","golden_poop"] else 0.0
+	var width := size.x - 2.0 * sides
+	var max_width := width * 0.5 - 8.0
 	var top := 83.0 if game.save.activeEvent else 44.0
 	var bottom := character.position.y + character.size.y * 0.25 - 6.0
 	var px := clampi(floori((bottom - top) / 1.5), 14, 25)
@@ -163,7 +168,8 @@ func _show_gain(gain: Big, critical: bool) -> void:
 	item.add_theme_font_size_override("font_size",px)
 	item.show()
 	item.reset_size()
-	item.position.x = size.x * (0.25 + 0.50 * lane) - item.size.x * 0.5
+	item.scale = Vector2.ONE * minf(1.0, maxf(1.0, max_width) / maxf(1.0, item.size.x))
+	item.position.x = sides + width * (0.25 + 0.50 * lane) - item.size.x * item.scale.x * 0.5
 	if not fresh:
 		return
 	if tweens[lane]: tweens[lane].kill()
@@ -242,6 +248,9 @@ func refresh() -> void:
 func event_result(id: String, success: bool, gtp: int, pp: Big) -> String:
 	return event_label.result(id, game.progress.events.last_result, success, gtp, pp)
 
+func _track_margin() -> float:
+	return minf(size.x * 0.32, character.position.x + character.size.x * 0.09)
+
 func _target_rect(i: int, point: Dictionary, rain: bool) -> Rect2:
 	# One full-height track on the right, two half-height tracks on the left.
 	# Map the same simulated fall into each track without altering its lifetime.
@@ -251,19 +260,24 @@ func _target_rect(i: int, point: Dictionary, rain: bool) -> Rect2:
 	if rain and not right:
 		height = maxf(0.0, (height - 6.0) * 0.5)
 		if i == 2: top += height + 6.0
-	var margin := minf(size.x * 0.32, character.position.x + character.size.x * 0.09)
+	var margin := _track_margin()
 	var diameter := minf(minf(margin - 6.0, height), game.catalog.GOLDEN_SHOWER.targetSizePx)
 	diameter = maxf(0, diameter)
 	var x := 3.0 + maxf(0, margin - diameter - 6.0) * clampf(point.x * 0.01, 0, 1)
-	var descent := clampf(inverse_lerp(point.originY,game.catalog.GOLDEN_SHOWER.despawnY,point.y),0,1)
+	var travel := maxf(1.0, game.catalog.GOLDEN_SHOWER.despawnY - point.originY)
+	var descent := clampf((point.y - point.originY) / travel, 0, 1)
 	var y := top + descent * (height - diameter)
 	return Rect2(size.x - x - diameter if right else x, y, diameter, diameter)
 
 func _show_event(run: Dictionary) -> void:
 	var previous := event_label.text
+	if previous.is_empty() and run.is_empty(): return
 	event_label.update_event(run, game.now, game.economy.rolling_cps)
 	if previous != event_label.text:
 		_fit_text(event_label, 17)
+		if previous.is_empty():
+			for item: Label in floaters:
+				item.hide()
 	var live: Array = run.get("targets", [])
 	# Keep survivors in their assigned slots even when the first target is
 	# caught and the simulation compacts the array.
@@ -289,8 +303,11 @@ func _show_event(run: Dictionary) -> void:
 			target.show()
 		var rect := _target_rect(i,point,run.type == "golden_rain")
 		target.size = rect.size
+		var snap: bool = fresh or game.save.settings.reducedMotion or target_layout != size
+		if not snap and destinations[i] == rect.position: continue
+		destinations[i] = rect.position
 		if movement[i]: movement[i].kill()
-		if fresh or game.save.settings.reducedMotion or target_layout != size:
+		if snap:
 			target.position = rect.position
 		else:
 			movement[i] = create_tween()

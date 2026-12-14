@@ -38,13 +38,16 @@ func result(id: String, run: Dictionary, success: bool, gtp: int, pp: Big) -> St
 			description = tr("U_GOLD_CAUGHT" if success else "U_GOLD_MISSED")
 		"golden_rain":
 			description = (tr("U_RAIN_CAUGHT") % [run.caught,run.target]) if success else tr("U_RAIN_MISSED")
+			pp = pp.add(run.caughtPP)
 		"mega_clog":
 			description = tr("U_CLOG_CLEARED" if success else "U_CLOG_TIMEOUT") % [run.taps,run.target]
 		"plumber_inspection":
 			description = tr("U_INSPECTION_PASSED" if success else "U_INSPECTION_FAILED") % [
 				_band.minCps, _band.maxCps, floori(run.bandScore * 100), roundi(_band.ratio * 100)]
-	if success:
-		description += "  ·  +%s PP  ·  +%d GTP" % [pp.fmt(), gtp]
+	if success and pp.gt(0):
+		description += "  ·  +%s PP" % pp.fmt()
+	if success and gtp > 0:
+		description += "  ·  +%d GTP" % gtp
 	return description
 
 func _draw() -> void:

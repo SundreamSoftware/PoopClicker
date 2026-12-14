@@ -107,7 +107,7 @@ func act(action: String, id: String = "", amount: int = 1) -> bool:
 		var placement: String = {"reroll":"daily_reroll","double_offline":"double_offline"}.get(action, id)
 		if action == "boost" and not platform.can_apply(id, now):
 			return false
-		return platform.request_reward(placement, _authorized.bind(placement, id, _generation))
+		return platform.request_reward(placement, _authorized.bind(placement, id, _generation, ChallengeCalendar.date_key(now)))
 	if action in ["import", "export"]:
 		completed.emit(action, id)
 		return true
@@ -139,13 +139,15 @@ func _commit(action: String, id: String) -> void:
 		completed.emit(action, id)
 	_refresh()
 
-func _authorized(placement: String, id: String, generation: int) -> bool:
+func _authorized(placement: String, id: String, generation: int, request_day: String) -> bool:
 	if generation != _generation:
 		return false
 	var granted: bool
 	match placement:
 		"double_offline": granted = OfflineRewards.claim(save, true)
-		"daily_reroll": granted = progress.reroll(id.to_int(), now)
+		"daily_reroll":
+			if request_day != ChallengeCalendar.date_key(now): return false
+			granted = progress.reroll(id.to_int(), now)
 		_: granted = platform.apply_boost(placement, now, economy, progress)
 	if granted:
 		_commit(placement, id)

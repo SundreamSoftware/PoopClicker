@@ -316,6 +316,10 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		if row.defId != row.type:
 			return false
 		event.merge(row, true)
+		if event.has("caughtPP"):
+			event.caughtPP = _amount(event.caughtPP)
+			if event.caughtPP.is_empty():
+				return false
 		if event.has("fieldCoveredAt"):
 			if not _number(event.fieldCoveredAt) or event.fieldCoveredAt < row.startedAt or event.fieldCoveredAt > MAX_COUNTER:
 				return false
