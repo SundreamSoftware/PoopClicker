@@ -44,11 +44,50 @@ func _stage(world: String, counts: Array) -> void:
 	for item: Control in field.decor.get_children():
 		_expect(item.mouse_filter == Control.MOUSE_FILTER_IGNORE,"input passes through "+item.kind)
 
+func _verify_home() -> void:
+	var home := "home_bathroom"
+	var equipped: Dictionary = game.save.vault.equipped
+	equipped.regular = "lamp_rose"
+	equipped.silver = "fountain_jade"
+	equipped.golden = "starlight"
+	for goals: Array in [[0,0,0], [1,0,0], [10,0,0], [0,3,0], [0,0,1], [10,3,0], [0,3,1], [10,0,1], [10,3,1]]:
+		_stage(home, goals)
+		var count := int(goals[0] == 10) + int(goals[1] == 3) + int(goals[2] == 1)
+		var path: String = game.catalog.BACKDROPS[home]
+		if count == 2: path = "res://assets/P4_environments/L1_clean.png"
+		if count == 3: path = "res://assets/P4_environments/L1_emerald.png"
+		_expect(field.scene.texture.resource_path == path, "painting %s" % [goals])
+		_expect(not field.decor.visible and not field.decor.get_child_count(), "no extra home objects")
+		_expect(field.decor.third == (count == 3), "optional objective alone cannot award a trophy")
+		_expect(not field.palace.visible and not field.regalia.visible, "plain foreground")
+		_expect(field.location.text != field.location_key or count < 2, "translated finish")
+		var original := field.scene
+		field.refresh()
+		_expect(field.scene == original, "refresh preserves background")
+	for extent: Vector2 in [Vector2(628,534), Vector2(384,546), Vector2(360,432)]:
+		field.size = extent
+		_expect(not field.decor.get_child_count(), "resize does not add fixtures")
+		var bottom := field.character.position.y + field.character.size.y * 0.93
+		var seat := extent.y * 0.5 + 0.07 * maxf(extent.y, extent.x * 1672.0 / 941.0)
+		_expect(absf(bottom - seat) <= 16.0, "aligned with the seat")
+	_expect(equipped.regular == "lamp_rose" and equipped.silver == "fountain_jade"
+		and equipped.golden == "starlight", "hidden items stay equipped")
+	for key: String in equipped: equipped[key] = ""
+	var nodes := field.get_child_count()
+	game.save.settings.reducedMotion = false
+	for state: Array in [[0,0,0],[10,3,0],[10,3,1]]:
+		game.save.campaign.progress[home] = state
+		game.progress.rooms = RoomCampaign.new(game.save, game.catalog, game.economy)
+		field.refresh()
+		_expect(field.fade != null and field.fade.is_running(), "renovation fades")
+	game.save.settings.reducedMotion = true
+	field.refresh()
+	await process_frame
+	await process_frame
+	_expect(field.get_child_count() == nodes and is_equal_approx(field.scene.modulate.a, 1.0), "release old paintings")
+
+
 func _verify_rooms() -> void:
-	_stage("home_bathroom", [0,0,1])
-	_expect(field.decor._early_goal and not field.decor.third, "optional objective alone cannot award a trophy")
-	_stage("home_bathroom", [1,0,0])
-	_expect(field.decor.first == 1, "first purchase displays lever")
 	for row: Dictionary in game.catalog.WORLDS:
 		var id: String = row.id
 		var goal: Array = RoomCampaign.RULES.data[id]
@@ -58,7 +97,8 @@ func _verify_rooms() -> void:
 			_stage(id,values.duplicate())
 			_expect(field.decor.third == (step == 3), "trophy "+id)
 			_expect(field.regalia.visible == (id == "cloud_restroom" and step == 3), "robe "+id)
-			await _unique(id+"-"+str(step))
+			if id != "home_bathroom" or step != 1:
+				await _unique(id+"-"+str(step))
 		if RoomVariants.OPTIONS.has(id) and id!="neon_arcade_stall":
 			game.save.roomVariants[id] = 1
 			field.refresh()
@@ -73,7 +113,7 @@ func _verify_rooms() -> void:
 	images.clear()
 
 func _verify_prizes() -> void:
-	game.save.currentWorldId = "home_bathroom"
+	_stage("office_toilet", [0,0,0])
 	var equipped: Dictionary = game.save.vault.equipped
 	for tier: String in VAULT.data.items:
 		for id: String in VAULT.data.items[tier]:
@@ -133,6 +173,7 @@ func _run() -> void:
 	field.size = root.size
 	root.add_child(field)
 	field.setup(game)
+	await _verify_home()
 	await _verify_rooms()
 	await _verify_prizes()
 	await _verify_whirls()

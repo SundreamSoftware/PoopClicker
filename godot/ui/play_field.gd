@@ -2,6 +2,13 @@ class_name PlayField
 extends Control
 ## Layers mirror the P4 authored character. Input is on the stage behind catchable targets.
 var game: GameSession
+# The first room uses complete paintings. Its ID stays stable in saves and menus.
+const HOME := "home_bathroom"
+const HOME_PAINTINGS := {
+	2: "res://assets/P4_environments/L1_clean.png",
+	3: "res://assets/P4_environments/L1_emerald.png",
+}
+const HOME_TITLES := {2: "U_HOME_CLEAN", 3: "U_HOME_EMERALD"}
 const Portrait := preload("res://ui/skin_portrait.gd")
 const Palace := preload("res://ui/palace.gd")
 const Decor := preload("res://ui/room_decor.gd")
@@ -23,6 +30,7 @@ const EventReadout := preload("res://ui/event_readout.gd")
 const BURST_MS := 150
 var event_label := EventReadout.new()
 var current_location := ""
+var _painting_stage := 0
 var location_key := ""
 var current_expression := 0
 var _last_press := 0
@@ -131,12 +139,7 @@ func desktop(enabled: bool) -> void:
 
 func _layout() -> void:
 	trim.set_shader_parameter("extent",size)
-	var diameter := minf(size.x*0.68, size.y*0.63)
-	var base := Vector2.ONE*diameter
-	character.size = base
-	character.position = (size-base)*0.5
-	character.pivot_offset = base*0.5
-	portrait.size = base
+	_place_character()
 	_place_status()
 	event_label.position = Vector2(4,44)
 	event_label.size = Vector2(maxf(0,size.x-8),40)
@@ -149,6 +152,23 @@ func _layout() -> void:
 		item.hide()
 	if game and game.save.activeEvent:
 		_show_event(game.save.activeEvent)
+
+func _place_character() -> void:
+	var diameter := minf(size.x*0.68, size.y*0.63)
+	var middle := size.y * 0.5
+	if current_location == HOME:
+		# The lid sits at 57% in all three portraits. Account for the cover
+		# crop and the transparent rim below the body in its 512px canvas.
+		var height := maxf(size.y, size.x * 1672.0 / 941.0)
+		diameter *= 0.89 if size.x > size.y else 0.92
+		var seat := size.y * 0.5 + 0.07 * height
+		var minimum := size.y * (0.42 if size.x > size.y else 0.395)
+		middle = clampf(seat - diameter * 0.43, minimum, size.y * 0.505)
+	var base := Vector2.ONE*diameter
+	character.size = base
+	character.position = Vector2(size.x * 0.5, middle) - base * 0.5
+	character.pivot_offset = Vector2(diameter * 0.5, diameter * (0.93 if current_location == HOME else 0.5))
+	portrait.size = base
 
 func _place_status() -> void:
 	location.position = Vector2(14,11)
@@ -260,7 +280,7 @@ func _new_room() -> void:
 	scene.add_child(decor)
 	GameStyle.full(decor)
 
-func _room(world: String, reduced: bool) -> void:
+func _room(world: String, stage: int, reduced: bool) -> void:
 	if fade and fade.is_valid():
 		fade.custom_step(1.0)
 	if scene.texture and not reduced:
@@ -269,9 +289,10 @@ func _room(world: String, reduced: bool) -> void:
 		move_child(scene,previous.get_index()+1)
 		scene.modulate.a = 0.
 		fade = create_tween().set_trans(Tween.TRANS_SINE)
-		fade.tween_property(scene,"modulate:a",1.,.34)
+		fade.tween_property(scene, "modulate:a", 1.0, 0.62 if stage > 0 else 0.34)
 		fade.tween_callback(previous.queue_free)
-	scene.texture = GameCatalog.texture(game.catalog.BACKDROPS[world])
+	var path: String = HOME_PAINTINGS.get(stage, game.catalog.BACKDROPS[world])
+	scene.texture = GameCatalog.texture(path)
 	palace.dress(scene,world)
 
 func refresh() -> void:
@@ -279,12 +300,19 @@ func refresh() -> void:
 	if save.settings.reducedMotion:
 		if fade and fade.is_valid(): fade.custom_step(1.0)
 		if squish and squish.is_valid(): squish.custom_step(1.0)
-	if current_location != save.currentWorldId:
+	var stage := 0
+	if save.currentWorldId == HOME:
+		var tasks := game.progress.rooms.objective_count(HOME)
+		if tasks >= RoomCampaign.BASIC:
+			stage = tasks
+	if current_location != save.currentWorldId or stage != _painting_stage:
 		current_location = save.currentWorldId
-		_room(current_location,save.settings.reducedMotion)
+		_place_character()
+		_painting_stage = stage
+		_room(current_location, stage, save.settings.reducedMotion)
 		for world: Dictionary in game.catalog.WORLDS:
 			if world.id == current_location:
-				location_key = world.name
+				location_key = HOME_TITLES.get(stage, world.name)
 				break
 	decor.refresh(game)
 	regalia.visible = current_location=="cloud_restroom" and decor.third
@@ -309,7 +337,7 @@ func refresh() -> void:
 	if save.activeEvent and save.activeEvent.type == "golden_poop" and not save.activeEvent.targets.is_empty():
 		var track := catch_ids.find(save.activeEvent.targets[0].id)
 		if track >= 0:
-			var delta_target := targets[track].get_rect().get_center() - size*.5
+			var delta_target := targets[track].get_rect().get_center() - character.get_rect().get_center()
 			gaze = (delta_target/maxf(1.,size.y*.4)).limit_length()*16.
 	portrait.face.drive(level,save.settings.reducedMotion,gaze,expressions)
 	portrait.animate(level,save.settings.reducedMotion,game.economy.frenzy_until-game.now)

@@ -143,3 +143,5 @@ GEV_MAX,Gold · %d/%d · 100%%  ·  %s,Złoto · %d/%d · 100%%  ·  %s
 GEV_TAIL,Last drops,Ostatnie
 GEV_TIME,%d s,%d s
 GEV_RESULT,Golden rain · %d/%d caught · %d%% bonus,Deszcz złota · Złapano %d/%d · premia %d%%
+U_HOME_CLEAN,Fresh Bathroom,Czysta łazienka
+U_HOME_EMERALD,Emerald Bathroom,Szmaragdowa łazienka

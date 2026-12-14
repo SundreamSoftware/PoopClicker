@@ -101,6 +101,10 @@ func _count(id: String) -> int:
 	return count
 
 
+func objective_count(id: String) -> int:
+	return _stars.get(id, 0)
+
+
 func parts() -> int:
 	var total := 0
 	for i: int in _worlds.size() - 1:

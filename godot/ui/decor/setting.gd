@@ -16,9 +16,6 @@ func _draw() -> void:
 	if THEMES.has(theme_id):
 		_sky(unit)
 	match world:
-		"home_bathroom":
-			if second > 0:
-				glow(size*Vector2(.8,.3),unit*.73,Color("ffc04946"))
 		"gas_station_restroom":
 			if third:
 				glow(size*Vector2(.15,.43),unit*.42,Color("58ffad6c"))

@@ -43,7 +43,6 @@ func refresh(game: GameSession) -> void:
 	var stage_a := int(a.done)
 	var stage_b := int(b.done)
 	match next:
-		"home_bathroom": stage_a = 2 if a.done else int(a.current>0)
 		"gas_station_restroom","omni_throne": stage_a = a.current
 		"quantum_bathroom": stage_a = floori(8.0*a.current/a.target)
 	if b.action=="room_place": stage_b=b.current
@@ -73,7 +72,6 @@ func refresh(game: GameSession) -> void:
 	if world==before and not reduced:
 		_reveal = create_tween()
 		_reveal.tween_property(self,"modulate:a",1.,.27).from(.5)
-		if world=="home_bathroom": respond()
 
 func _pause() -> void:
 	for loop: Tween in _motion:
@@ -141,13 +139,11 @@ func _build(entering: bool = false, newly_crowned: bool = false) -> void:
 		remove_child(child)
 		child.queue_free()
 	queue_redraw()
+	# The home renovation and furnishings are painted into the scene. The
+	# collection can still preview and equip items for the other locations.
+	visible = world != "home_bathroom"
+	if not visible: return
 	match world:
-		"home_bathroom":
-			if first:
-				_place("cistern",.19,.47,.21)
-				_reaction = _place("lever",.19,.47,.16,int(first==2))
-			if second: _place("bulb",.80,.31,.18)
-			if third: _mounted("duck",.82,.58,.178)
 		"office_toilet":
 			if first: _place("torch",.18,.44,.21)
 			if second: _place("torch",.82,.44,.21)
