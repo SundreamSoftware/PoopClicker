@@ -1,212 +1,127 @@
-name: Google Play Internal Release
-
+name: Godot Play Internal
 on:
   workflow_dispatch:
     inputs:
-      version_name:
-        description: 'Android version name'
+      approve_internal:
+        description: 'Release ONLY to internal testers after reviewing license accounts, test devices and save migration'
         required: true
-        default: '1.0.0'
-        type: string
-  push:
-    branches: [master]
-    paths:
-      - '.github/release/internal-trigger.txt'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
-  group: google-play-internal
+  group: godot-play-internal
   cancel-in-progress: false
 
 jobs:
-  publish:
-    runs-on: ubuntu-latest
+  checks:
+    if: github.repository == 'SundreamSoftware/PoopClicker' && github.ref == 'refs/heads/master' && inputs.approve_internal
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
-    env:
-      PACKAGE_NAME: pl.sundreamsoftware.poopclicker
-      VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
-      VERSION_CODE: ${{ github.run_number }}
-
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: '22'
-          cache: npm
+          persist-credentials: false
+      - run: python3 tools/play/publish.py protections
+      - run: tools/godot/ci_install.sh editor
+      - run: tools/godot/test.sh
+      - run: python3 -m unittest discover -s tools/play
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/verify"
+          "$RUNNER_TEMP/verify/bin/pip" install -q -r server/play/requirements.txt
+          "$RUNNER_TEMP/verify/bin/python" -m unittest discover -s server/play
 
-      - uses: actions/setup-java@v4
+  internal:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    environment: play-internal
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PLAY_VERSION_FLOOR: ${{ vars.PLAY_VERSION_FLOOR }}
+      UPLOAD_CERT_SHA256: ${{ vars.UPLOAD_CERT_SHA256 }}
+      PLAY_CONFIG_SHA256: ${{ vars.PLAY_CONFIG_SHA256 }}
+      PRIVACY_SHA256: ${{ vars.PRIVACY_SHA256 }}
+      PRIVACY_URL: ${{ vars.PRIVACY_URL }}
+      BILLING_URL: ${{ vars.BILLING_URL }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      ADMOB_PUBLISHER_ID: ${{ vars.ADMOB_PUBLISHER_ID }}
+      WIF_PROVIDER: ${{ vars.WIF_PROVIDER }}
+      PLAY_ACCOUNT: ${{ vars.PLAY_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Confirm approval, privacy page and matching receipt service
+        env:
+          ADMOB_APP_ID: ${{ secrets.PLAY_ADMOB_APP_ID }}
+          ADMOB_REWARDED_ID: ${{ secrets.PLAY_ADMOB_REWARDED_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.PLAY_ADMOB_INTERSTITIAL_ID }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.PLAY_FIREBASE_ANDROID_B64 }}
+        run: |
+          python3 tools/play/publish.py protections
+          python3 tools/play/publish.py services
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
-          java-version: '21'
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Validate release secrets
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
-          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
-          test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
-          test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
-
-      - name: Authenticate to Google Play
-        id: google-auth
-        uses: google-github-actions/auth@v3
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
-          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.SERVICE_ACCOUNT }}
+          packages: 'platform-tools platforms;android-36 build-tools;36.1.0'
+      - run: |
+          tools/godot/ci_install.sh editor
+          tools/godot/ci_install.sh templates
+          tools/play/bundletool.sh
+      - name: Short-lived Play identity
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.PLAY_ACCOUNT }}
+          create_credentials_file: false
+          export_environment_variables: false
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
-
-      - name: Verify Google Play API access and create edit
-        id: play-edit
+      - name: Compute next version across tracks, APKs and bundles
         env:
-          ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 tools/play/publish.py version
+      - name: Stage validated configuration
+        env:
+          ADMOB_APP_ID: ${{ secrets.PLAY_ADMOB_APP_ID }}
+          ADMOB_REWARDED_ID: ${{ secrets.PLAY_ADMOB_REWARDED_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.PLAY_ADMOB_INTERSTITIAL_ID }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.PLAY_FIREBASE_ANDROID_B64 }}
+        run: python3 tools/play/prepare.py release
+      - name: Export unsigned Godot bundle
         run: |
-          set -euo pipefail
-          RESPONSE="$(mktemp)"
-          HTTP_CODE="$(curl --silent --show-error \
-            -o "$RESPONSE" \
-            -w '%{http_code}' \
-            -X POST \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -H 'Content-Type: application/json' \
-            -d '{}' \
-            "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE_NAME/edits")"
-
-          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
-            echo "::error::Google Play edits.insert failed with HTTP $HTTP_CODE"
-            cat "$RESPONSE"
-            exit 1
-          fi
-
-          EDIT_ID="$(jq -r '.id' "$RESPONSE")"
-          test -n "$EDIT_ID" && test "$EDIT_ID" != "null" || { echo "::error::Google Play returned no edit id"; cat "$RESPONSE"; exit 1; }
-          echo "edit_id=$EDIT_ID" >> "$GITHUB_OUTPUT"
-          echo "Google Play API access verified."
-
-      - name: Install dependencies
-        run: npm ci --prefer-offline --no-audit
-
-      - name: Build web bundle
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
+          tools/godot/export.sh aab > "$RUNNER_TEMP/export.log" 2>&1 || { echo "Android export failed"; exit 1; }
+          (cd godot/android/build && ./gradlew --stop)
+      - name: Validate manifest and packaged configuration
         env:
-          VITE_ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
-          VITE_ADMOB_BANNER_ID: ${{ secrets.VITE_ADMOB_BANNER_ID }}
-          VITE_ADMOB_INTERSTITIAL_ID: ${{ secrets.VITE_ADMOB_INTERSTITIAL_ID }}
-          VITE_ADMOB_REWARDED_ID: ${{ secrets.VITE_ADMOB_REWARDED_ID }}
-        run: npm run build
-
-      - name: Sync Capacitor Android
-        run: npx cap sync android
-
-      - name: Restore Firebase configuration if present
+          ADMOB_APP_ID: ${{ secrets.PLAY_ADMOB_APP_ID }}
+          ADMOB_REWARDED_ID: ${{ secrets.PLAY_ADMOB_REWARDED_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.PLAY_ADMOB_INTERSTITIAL_ID }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.PLAY_FIREBASE_ANDROID_B64 }}
+        run: python3 tools/play/verify.py release
+      - name: Sign and pin every payload entry to the upload certificate
         env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          UPLOAD_STORE_B64: ${{ secrets.PLAY_UPLOAD_STORE_B64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
+          UPLOAD_ALIAS: ${{ secrets.PLAY_UPLOAD_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+        run: tools/play/sign.sh
+      - name: Verify version again and commit only internal
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 tools/play/publish.py internal
+      - name: Remove generated files from the ephemeral runner
+        if: always()
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
-          else
-            echo "GOOGLE_SERVICES_JSON_BASE64 not set; skipping Firebase configuration."
-          fi
-
-      - name: Restore upload keystore
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/release.keystore
-
-      - name: Build signed AAB
-        working-directory: android
-        env:
-          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          ./gradlew bundleRelease --no-daemon \
-            -PVERSION_CODE="$VERSION_CODE" \
-            -PVERSION_NAME="$VERSION_NAME" \
-            -PADMOB_APP_ID="${ADMOB_APP_ID:-ca-app-pub-3940256099942544~3347511713}" \
-            -Pandroid.injected.signing.store.file="$(pwd)/release.keystore" \
-            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
-
-      - name: Upload AAB to Internal testing
-        env:
-          ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
-          EDIT_ID: ${{ steps.play-edit.outputs.edit_id }}
-        run: |
-          set -euo pipefail
-          AAB="$(find android/app/build/outputs/bundle/release -name '*.aab' -print -quit)"
-          test -n "$AAB" || { echo "::error::Release AAB not found"; exit 1; }
-
-          RESPONSE="$(mktemp)"
-          HTTP_CODE="$(curl --silent --show-error \
-            -o "$RESPONSE" \
-            -w '%{http_code}' \
-            -X POST \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -H 'Content-Type: application/octet-stream' \
-            --data-binary "@$AAB" \
-            "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE_NAME/edits/$EDIT_ID/bundles?uploadType=media")"
-
-          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
-            echo "::error::Google Play bundle upload failed with HTTP $HTTP_CODE"
-            cat "$RESPONSE"
-            exit 1
-          fi
-
-          VERSION_CODE_UPLOADED="$(jq -r '.versionCode' "$RESPONSE")"
-          test -n "$VERSION_CODE_UPLOADED" && test "$VERSION_CODE_UPLOADED" != "null" || { echo "::error::Google Play returned no versionCode"; cat "$RESPONSE"; exit 1; }
-
-          jq -n \
-            --arg track internal \
-            --arg name "PoopClicker $VERSION_NAME" \
-            --arg vc "$VERSION_CODE_UPLOADED" \
-            '{track:$track,releases:[{name:$name,versionCodes:[$vc],status:"completed"}]}' \
-            > /tmp/internal-track.json
-
-          curl --fail-with-body --silent --show-error \
-            -X PUT \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -H 'Content-Type: application/json' \
-            --data-binary @/tmp/internal-track.json \
-            "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE_NAME/edits/$EDIT_ID/tracks/internal" >/dev/null
-
-          curl --fail-with-body --silent --show-error \
-            -X POST \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -H 'Content-Type: application/json' \
-            "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE_NAME/edits/$EDIT_ID:commit" >/dev/null
-
-          echo "Published versionCode=$VERSION_CODE_UPLOADED to Google Play internal track"
-
-      - name: Delete uncommitted Google Play edit on failure
-        if: failure()
-        env:
-          ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
-          EDIT_ID: ${{ steps.play-edit.outputs.edit_id }}
-        run: |
-          if [ -n "${EDIT_ID:-}" ] && [ -n "${ACCESS_TOKEN:-}" ]; then
-            curl --silent --show-error \
-              -X DELETE \
-              -H "Authorization: Bearer $ACCESS_TOKEN" \
-              "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE_NAME/edits/$EDIT_ID" >/dev/null || true
-          fi
-
-      - name: Upload AAB only on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: PoopClicker-internal-failed-${{ github.run_number }}
-          path: android/app/build/outputs/bundle/release/*.aab
-          if-no-files-found: ignore
-          retention-days: 3
+          rm -rf godot/android/build godot/.godot artifacts/godot/aab "$RUNNER_TEMP/export.log"
+          git restore -- godot/platform/policy.tres godot/export_presets.cfg godot/assets/P4_environments

@@ -23,12 +23,12 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 	var save := SaveSchema.fresh(now_ms)
 	if version >= 3:
 		for key: String in save:
-			if key in SaveSchema.PERK_FIELDS:
+			if key in SaveSchema.PERK_FIELDS or key in SaveSchema.STORE_FIELDS:
 				continue # Optional extension of native v4.
 			if not raw.has(key) and (version >= 4 or key not in SaveSchema.V4_FIELDS):
 				return {}
 	if version < 4:
-		for key: String in SaveSchema.V4_FIELDS + SaveSchema.PERK_FIELDS:
+		for key: String in SaveSchema.V4_FIELDS + SaveSchema.PERK_FIELDS + SaveSchema.STORE_FIELDS:
 			data.erase(key)
 	else:
 		if not raw.vault is Dictionary or not ChestInventory.valid(raw.vault):
@@ -250,6 +250,12 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 				return false
 			ids[id] = true
 		save[key] = ids.keys()
+	for digest: Variant in save.purchaseLedger:
+		var id: Variant = save.purchaseLedger[digest]
+		if digest not in save.redeemedPurchaseHashes or not id is String or (id != "revoked" and not products.has(id)):
+			return false
+	if save.autoBuyUnlocked and "convenience_pack" not in save.ownedIapProducts:
+		save.autoBuyEarned = true
 	if not save.ownedSkins.has("classic_poop"):
 		save.ownedSkins.push_front("classic_poop")
 	if not save.unlockedWorlds.has("home_bathroom"):

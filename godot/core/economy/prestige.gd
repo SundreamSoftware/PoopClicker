@@ -91,6 +91,7 @@ func perform(now: int) -> bool:
 		if milestone.flushCount > _save.flushCount:
 			continue
 		if milestone.get("unlockAutoBuy", false):
+			_save.autoBuyEarned = true
 			_save.autoBuyUnlocked = true
 		_save.permanentProductionBonus = maxf(_save.permanentProductionBonus, milestone.get("permanentProductionBonus", 0.0))
 		if milestone.has("unlockSkinId") and milestone.unlockSkinId not in _save.ownedSkins:

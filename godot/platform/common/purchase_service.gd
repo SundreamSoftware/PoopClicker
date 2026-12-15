@@ -1,7 +1,6 @@
 class_name PurchaseService
 extends RefCounted
-## Mutate the existing shared save in place and require a durable write before
-## acknowledging a purchase. Unconsumed deliveries can be retried after a crash.
+## Only verified server deliveries reach the save writer. Play tokens stay in Java.
 
 signal changed
 signal fulfilled(product_id: String)
@@ -9,81 +8,28 @@ signal restored
 signal failed(reason: String)
 
 const PACKAGE := "pl.sundreamsoftware.poopclicker"
-const PURCHASED := 1
-const PENDING := 2
-
 var _save: Callable
 var _persist: Callable
 var _by_sku: Dictionary[String, Dictionary] = {}
 var _offers: Dictionary[String, Dictionary] = {}
 var _client: Object
+var _connected := false
 var _busy := false
-var _restoring := false
-var _query_in_flight := false
 
 func setup(get_save: Callable, persist: Callable, catalog: Array, plugin: Object) -> void:
 	_save = get_save
 	_persist = persist
+	_client = plugin
 	for item: Dictionary in catalog:
 		_by_sku[item.storeId] = item
-	if not plugin:
-		return
-	var callbacks := {
-		"connected": _connected, "disconnected": _disconnected, "connect_error": _connection_error,
-		"query_product_details_response": _details, "on_purchase_updated": _purchases,
-		"query_purchases_response": _restored, "consume_purchase_response": _settled,
-		"acknowledge_purchase_response": _settled,
-	}
-	for key: String in callbacks:
-		if not plugin.has_signal(key):
-			return
-	_client = plugin
-	for key: String in callbacks:
-		_client.connect(key, callbacks[key], CONNECT_DEFERRED)
-	_client.call("initPlugin")
-	_client.call("startConnection")
 
-func shutdown() -> void:
+func start() -> void:
 	if _client:
-		_client.call("endConnection")
+		_client.call("request", "start", JSON.stringify({"skus": _by_sku.keys()}))
+		reconcile()
 
 func available() -> bool:
-	return _client != null and _client.call("isReady")
-
-func _connected() -> void:
-	_client.call("queryProductDetails", PackedStringArray(_by_sku.keys()), "inapp")
-	resume()
-
-func _connection_error(_code: int, _message: String) -> void:
-	_disconnected()
-	failed.emit("unavailable")
-
-func _disconnected() -> void:
-	_busy = false
-	_restoring = false
-	_query_in_flight = false
-	_offers.clear()
-	changed.emit()
-
-func _details(response: Dictionary) -> void:
-	_offers.clear()
-	if response.get("response_code", -1) != 0:
-		failed.emit("unavailable")
-		return
-	for entry: Dictionary in response.get("product_details", []):
-		var sku := str(entry.get("product_id", ""))
-		if not _by_sku.has(sku) or not entry.get("one_time_purchase_offer_details_list"):
-			continue
-		var offer: Dictionary = entry.one_time_purchase_offer_details_list[0]
-		if not offer.get("formatted_price"):
-			continue
-		var id := str(_by_sku[sku].id)
-		_offers[id] = {
-			"id": id, "sku": sku, "title": entry.title, "description": entry.description,
-			"price": offer.formatted_price, "option": offer.get("purchase_option_id") if offer.get("purchase_option_id") else "",
-			"offer": offer.get("offer_id") if offer.get("offer_id") else "",
-		}
-	changed.emit()
+	return _client != null and _connected
 
 func products() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
@@ -99,105 +45,134 @@ func products() -> Array[Dictionary]:
 	return list
 
 func purchase(id: String) -> bool:
-	if _busy or _restoring:
-		return false
-	for offer: Dictionary in products():
-		if offer.id == id:
-			var response: Dictionary = _client.call("purchase", offer.sku, offer.option, offer.offer, false)
-			_busy = response.get("response_code", -1) == 0
-			return _busy
+	if not _busy:
+		for offer: Dictionary in products():
+			if offer.id == id:
+				_busy = true
+				_client.call("request", "buy", JSON.stringify({"sku": offer.sku}))
+				return true
 	return false
 
 func restore() -> bool:
-	if not available() or _busy or _query_in_flight:
+	if not available() or _busy:
 		return false
-	_restoring = true
-	_query_in_flight = true
-	_client.call("queryPurchases", "inapp", false)
+	_busy = true
+	_client.call("request", "restore", "{}")
+	reconcile()
 	return true
 
 func resume() -> void:
-	if not _client or _query_in_flight:
-		return
-	if available():
-		# A resumed pending purchase might have completed while the app was away.
-		_query_in_flight = true
-		_client.call("queryPurchases", "inapp", false)
-	elif _client.call("getConnectionState") == 0:
-		_client.call("startConnection")
+	if _client:
+		_client.call("request", "resume", "{}")
+		reconcile()
 
-func _restored(response: Dictionary) -> void:
-	var manual := _restoring
-	_restoring = false
-	_query_in_flight = false
-	if _process(response, manual) and manual:
-		restored.emit()
-	changed.emit()
+func reconcile() -> void:
+	if _client:
+		var state: Dictionary = _save.call()
+		if not state.redeemedPurchaseHashes.is_empty():
+			_client.call("request", "sync", JSON.stringify({"hashes": state.redeemedPurchaseHashes}))
 
-func _purchases(response: Dictionary) -> void:
-	_busy = false
-	_process(response, false)
+func handle(event: String, data: Dictionary) -> void:
+	match event:
+		"catalog":
+			_connected = true
+			_offers.clear()
+			for row: Dictionary in data.get("products", []):
+				if _by_sku.has(row.get("sku")) and row.get("price") and row.has_all(["title", "description"]):
+					var id := str(_by_sku[row.sku].id)
+					row.id = id
+					_offers[id] = row
+			changed.emit()
+		"verified":
+			_busy = false
+			var result := _apply_verified(data)
+			if result != "saved":
+				failed.emit(result)
+				return
+			_client.call("request", "settle", JSON.stringify({"digest": data.digest}))
+			if data.get("manual", false):
+				restored.emit()
+		"refunds":
+			for record: Dictionary in data.get("revoked", []):
+				_revoke(record)
+		"restored":
+			_busy = false
+			restored.emit()
+		"offline", "failure":
+			_busy = false
+			if event == "offline":
+				_connected = false
+				_offers.clear()
+			failed.emit(data.get("reason", "unavailable"))
+			changed.emit()
 
-func _process(response: Dictionary, restore_only: bool) -> bool:
-	if response.get("response_code", -1) != 0:
-		failed.emit("cancelled" if response.get("response_code") == 1 else "unavailable")
+func _write(state: Dictionary, before: Dictionary) -> bool:
+	if not _persist.call():
+		state.clear()
+		state.merge(before)
 		return false
-	var success := true
-	for receipt: Dictionary in response.get("purchases", []):
-		var action := deliver(receipt, restore_only)
-		match action:
-			"consume":
-				_client.call("consumePurchase", receipt.purchase_token)
-			"acknowledge":
-				_client.call("acknowledgePurchase", receipt.purchase_token)
-			"save_error", "pending":
-				failed.emit(action)
-				success = false
-	return success
+	changed.emit()
+	return true
 
-func _settled(response: Dictionary) -> void:
-	if response.get("response_code", -1) != 0:
-		failed.emit("unavailable")
-
-func deliver(receipt: Dictionary, restore_only: bool) -> String:
-	# A native callback alone is not server-side receipt verification.
-	if receipt.get("package_name") != PACKAGE or receipt.get("is_suspended", false):
+func _apply_verified(record: Dictionary) -> String:
+	var digest := str(record.get("digest", ""))
+	if not _by_sku.has(record.get("sku")) or not record.get("credit") is bool:
 		return "invalid"
-	if receipt.get("purchase_state") == PENDING:
-		return "pending"
-	if receipt.get("purchase_state") != PURCHASED or not receipt.get("purchase_token") is String:
+	if digest.length() != 64 or not digest.is_valid_hex_number(false) or digest.left(1) in ["+", "-"]:
 		return "invalid"
-	var token: String = receipt.purchase_token
-	var skus: Variant = receipt.get("product_ids")
-	if not (skus is Array or skus is PackedStringArray) or skus.size() != 1 or token.is_empty():
-		return "invalid"
-	if not _by_sku.has(skus[0]):
-		return "invalid"
-	var item: Dictionary = _by_sku[skus[0]]
-	var consumable: bool = item.kind == "consumable"
-	var quantity := int(receipt.get("quantity", 1))
-	if quantity != 1 or (consumable and restore_only):
-		return "invalid"
+	var item: Dictionary = _by_sku[record.sku]
 	var state: Dictionary = _save.call()
-	var digest := token.sha256_text()
 	var known: bool = digest in state.redeemedPurchaseHashes
+	var previous: String = state.purchaseLedger.get(digest, item.id)
+	if previous != item.id:
+		return "invalid"
+	var durable: bool = item.kind != "consumable"
 	var owned: bool = item.id in state.ownedIapProducts
-	if not known or (not consumable and not owned):
-		var before := state.duplicate(true)
-		if not owned or consumable:
-			_grant(state, item, known)
-		if not known:
-			state.redeemedPurchaseHashes.append(digest)
-		if not _persist.call():
-			state.clear()
-			state.merge(before)
-			return "save_error"
-		changed.emit()
-		if not restore_only and not known and not owned:
-			fulfilled.emit(item.id)
-	if consumable:
-		return "consume"
-	return "owned" if receipt.get("is_acknowledged", false) else "acknowledge"
+	if not durable and not record.credit and not known:
+		return "invalid"
+	if known and (not durable or owned) and digest in state.purchaseLedger:
+		return "saved"
+	var before := state.duplicate(true)
+	if not known:
+		state.redeemedPurchaseHashes.append(digest)
+	state.purchaseLedger[digest] = item.id
+	if not owned:
+		_grant(state, item, known or not record.credit)
+	if not _write(state, before):
+		return "save_error"
+	if not known and not owned and not record.get("manual", false):
+		fulfilled.emit(item.id)
+	return "saved"
+
+func _revoke(record: Dictionary) -> void:
+	var state: Dictionary = _save.call()
+	var digest := str(record.get("digest", ""))
+	if digest not in state.redeemedPurchaseHashes or not _by_sku.has(record.get("sku")):
+		return
+	var item: Dictionary = _by_sku[record.sku]
+	if state.purchaseLedger.get(digest, item.id) != item.id:
+		return
+	var before := state.duplicate(true)
+	state.purchaseLedger[digest] = "revoked"
+	state.gtp = maxi(0, state.gtp - int(item.grants.get("gtp", 0)))
+	if item.id not in state.purchaseLedger.values():
+		state.ownedIapProducts.erase(item.id)
+		if item.id == "convenience_pack":
+			state.paidOfflineCapHours = 0
+			state.paidBathroomChargeBonus = 0
+			state.paidProductionMultiplier = 1.0
+			state.autoBuyUnlocked = state.autoBuyEarned
+			if not state.autoBuyUnlocked:
+				state.autoBuyEnabled = false
+		if item.id == "toilet_tycoon_pack":
+			state.ownedSkins.erase("toilet_tycoon")
+			if state.equippedSkinId == "toilet_tycoon":
+				state.equippedSkinId = "classic_poop"
+			SkinPerks.restore(state, false)
+		if item.grants.get("removeAds", false):
+			state.removeAds = not state.ownedIapProducts.is_empty()
+	if not _write(state, before):
+		failed.emit("save_error")
 
 static func _grant(state: Dictionary, item: Dictionary, known: bool) -> void:
 	var grants: Dictionary = item.grants

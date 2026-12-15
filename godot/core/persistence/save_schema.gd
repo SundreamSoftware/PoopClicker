@@ -4,6 +4,7 @@ extends RefCounted
 ## schemas at the boundary, so gameplay only handles the current representation.
 
 const VERSION := 4
+const STORE_FIELDS := ["purchaseLedger", "autoBuyEarned"]
 const PERK_FIELDS := ["skinPerk", "skinMaterialPurchases"]
 const V4_FIELDS := ["legacyFlushCount", "campaign", "vault", "roomVariants"]
 
@@ -37,6 +38,8 @@ static func fresh(now_ms: int) -> Dictionary:
 		"removeAds": false,
 		"ownedIapProducts": [],
 		"redeemedPurchaseHashes": [],
+		"purchaseLedger": {},
+		"autoBuyEarned": false,
 		"ownedSkins": ["classic_poop"],
 		"equippedSkinId": "classic_poop",
 		"skinPerk": "",
