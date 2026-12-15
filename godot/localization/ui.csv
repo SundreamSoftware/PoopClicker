@@ -13,7 +13,9 @@ U_PARTS,Production multiplier,Mnożnik produkcji
 U_MULT_flush,Flush Power,Moc spłukania
 U_MULT_world,Best unlocked room,Najlepsza odblokowana lokacja
 U_MULT_permanent,Milestones,Kamienie milowe
-U_MULT_paid,Legacy pack,Poprzedni pakiet
+U_MULT_paid,Paid production bonus,Płatna premia do produkcji
+U_MULT_journey,Other progression bonuses,Pozostałe premie za postęp
+U_MULT_pace,Run pace,Tempo serii
 U_MULT_royal,Royal and permanent perks,Królewskie i stałe premie
 U_MULT_boost,Active bonuses,Aktywne premie
 U_TOTAL,Total,Łącznie

@@ -81,8 +81,7 @@ func _jobs() -> void:
 		row.button(dispatch.bind("goal",key),tr("P_claim"))
 		row.highlight(tr("EX_reward_"+key))
 	section("roadmap")
-	var checkpoints := [1,2,3,5,7,10,15,20,25,100,125,150,175,200,225,250]
-	for f: int in checkpoints:
+	for f: int in Journey.CHECKPOINTS:
 		var row := entry("at"+str(f),tr("P_flush_n")%f,tr("EX_m%d"%f))
 		if book.reached(f): row.highlight(tr("P_complete"),GameStyle.MINT)
 		elif f>save.flushCount+10: break
@@ -154,11 +153,10 @@ func _team() -> void:
 
 func _season() -> void:
 	if _locked(10,"EX_pass_info"): return
-	var day := floori(game.now/float(Expansion.DAY))
 	var tier := mini(30,floori(j.xp/100.0))
 	var intro := _heading("Plumber Pass   %02d / 30"%tier,tr("EX_pass_info"),8)
 	intro.progress(j.xp/3000.0)
-	intro.highlight("%d XP   ·   "%j.xp+tr("EX_left")%(j.season*30-day))
+	intro.highlight("%d XP   ·   "%j.xp+tr("P_pass_until")%ContextOffers.end_date(j.season))
 	for key: String in ["free","paid"]:
 		var number_claimed: int = j.freeTier if key=="free" else j.paidTier
 		var row := entry(key,tr("EX_"+key),tr("EX_pass_"+key))
@@ -170,6 +168,7 @@ func _season() -> void:
 				if product.id=="plumber_pass": row.button(dispatch.bind("purchase",product.id),product.price)
 		else:
 			row.button(dispatch.bind("pass",key),tr("P_claim")).disabled=number_claimed>=tier
+	var day := floori(game.now/float(Expansion.DAY))
 	var event := _heading(tr("EX_fest%d"%(j.event%4)),tr("EX_fest_info"),5)
 	event.highlight(tr("EX_left")%(j.event*14-day)+"    ·    %d ◉"%j.tokens)
 	event.progress(j.eventScore/35.0)

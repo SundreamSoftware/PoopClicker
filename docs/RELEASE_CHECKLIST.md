@@ -2,6 +2,13 @@
 
 Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or profile. This checklist covers the existing Play package. Never paste receipts, raw device identifiers, player saves or payment details into public issues.
 
+## Retention audit
+
+- [x] Verify saved rolling limits, terminal dismissals, trigger counts, quiet states, import rejection and backup recovery. Render the offer and pace panels in Polish and English.
+- [x] Exercise the opt-in boundary and the [offline metric report](RETENTION_PL.md) with synthetic data. Report insufficient follow-up separately.
+- [ ] Verify on the signed test build that only the correct Play catalog is used. Check purchase and ad callbacks, season changes, Analytics opt-in and withdrawal on hardware. Review the updated privacy text against the published page, age settings and Data safety.
+- [ ] Measure a cohort with real participants and complete observation windows. Compare 0, 1 and 2+ first-session interstitials while accounting for session duration and room progress.
+
 ## Economy 1.4 review
 
 - [x] Compare the same offline and active reference players on the base commit and the proposed branch. Check early gates, critical hit share, the passive restart, the daily cap and new achievements.

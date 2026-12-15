@@ -6,6 +6,7 @@ extends RefCounted
 signal changed
 signal closed(rewarded: bool, success: bool)
 signal impression
+signal watched
 
 var _sdk: Object
 var _unit: String
@@ -17,6 +18,7 @@ var _allowed := false
 var _grant := Callable()
 var _started := false
 var _earned := false
+var _impressed := false
 
 func bind(plugin: Object, unit: String, rewarded: bool) -> void:
 	if not plugin or unit.is_empty():
@@ -68,13 +70,15 @@ func _on_loaded(id: int) -> void:
 		changed.emit()
 
 func _on_impression(id: int) -> void:
-	if id == _uid and _started:
+	if id == _uid and _started and not _impressed:
+		_impressed = true
 		impression.emit()
 
 func _on_earned(id: int, _item: Dictionary) -> void:
 	if id != _uid or not _started or _earned or not _grant.is_valid():
 		return
 	_earned = true
+	watched.emit()
 	var apply := _grant
 	_grant = Callable()
 	apply.call()
@@ -91,6 +95,7 @@ func _on_failure(id: int, _error: Dictionary) -> void:
 func _on_closed(id: int) -> void:
 	if id != _uid or not _started:
 		return
+	if not _rewarded and _impressed: watched.emit()
 	var success := not _rewarded or _earned
 	_discard()
 	closed.emit(_rewarded, success)
@@ -100,5 +105,6 @@ func _discard() -> void:
 	_uid = -1
 	_loaded = false
 	_started = false
+	_impressed = false
 	_earned = false
 	_grant = Callable()

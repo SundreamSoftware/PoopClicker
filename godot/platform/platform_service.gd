@@ -32,6 +32,7 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 	billing.restored.connect(track.bind("iap_restore"))
 	ads.rewarded.impression.connect(track.bind("ad_impression", {"type": "rewarded"}))
 	ads.interstitial.impression.connect(track.bind("ad_impression", {"type": "interstitial"}))
+	ads.rewarded.watched.connect(track.bind("rewarded_view"))
 	ads.interstitial.impression.connect(_record_interstitial)
 	ads.interstitial.closed.connect(_record_close)
 	ads.changed.connect(changed.emit)
@@ -136,14 +137,15 @@ func update_notifications(prompt: bool) -> void:
 func billing_available() -> bool:
 	return billing.available()
 
-func products() -> Array[Dictionary]:
-	return billing.products()
+func products(at_ms: int = 0) -> Array[Dictionary]:
+	return billing.products(at_ms)
 
 func _purchased(id: String) -> void:
-	track("iap_success", {"product": id,"flush":_save.call().flushCount})
+	var state: Dictionary = _save.call()
+	track("iap_success", {"product":id,"flush":state.flushCount,"playSeconds":state.totalPlayTimeMs/1000})
 
-func purchase(id: String) -> bool:
-	var started := billing.purchase(id)
+func purchase(id: String, at_ms: int = 0) -> bool:
+	var started := billing.purchase(id,at_ms)
 	track("iap_start" if started else "iap_unavailable", {"product": id})
 	return started
 

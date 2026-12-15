@@ -3,6 +3,13 @@ extends VBoxContainer
 
 signal navigate(tab: String)
 signal breakdown
+signal offer_selected(open_shop: bool)
+var horizons := HBoxContainer.new()
+var offer := HBoxContainer.new()
+var offer_button: Button
+var dismiss: Button
+var offer_title: Label
+var offer_note: Label
 
 var game: GameSession
 var field := PlayField.new()
@@ -48,13 +55,13 @@ func setup(session: GameSession) -> void:
 	GameStyle.expand(self)
 	add_child(field)
 	field.setup(game)
-	var horizons := HBoxContainer.new()
+	_build_offer()
 	horizons.add_theme_constant_override("separation",4)
 	add_child(horizons)
 	for i: int in 3:
 		var chip := GameStyle.button(horizons,"",navigate.emit.bind("journey"))
 		chip.size_flags_horizontal = SIZE_EXPAND_FILL
-		chip.custom_minimum_size = Vector2(0,39)
+		chip.custom_minimum_size = Vector2(0,44)
 		chip.add_theme_font_size_override("font_size",13)
 		chip.clip_text = true
 		chip.add_theme_stylebox_override("normal",GameStyle.box(GameStyle.RAIL,10,3,GameStyle.SKY))
@@ -125,6 +132,44 @@ func setup(session: GameSession) -> void:
 	progress.custom_minimum_size.y = 7
 	add_child(progress)
 	game.tapped.connect(_animate_total)
+
+func _build_offer() -> void:
+	# Share the goals slot so a change cannot move the tap target.
+	add_child(offer)
+	offer.hide()
+	offer_button = GameStyle.button(offer,"",offer_selected.emit.bind(true))
+	offer_button.size_flags_horizontal = SIZE_EXPAND_FILL
+	offer_button.add_theme_stylebox_override("normal",GameStyle.box(GameStyle.RAIL,10,3,GameStyle.HONEY))
+	offer_title = GameStyle.label(offer_button,14,GameStyle.HONEY)
+	offer_note = GameStyle.label(offer_button,13)
+	for label: Label in [offer_title,offer_note]:
+		label.clip_text = true
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.set_anchors_preset(PRESET_TOP_WIDE)
+		label.offset_left = 10
+		label.offset_right = -8
+	offer_title.offset_top = 2
+	offer_note.offset_top = 21
+	dismiss = GameStyle.button(offer,"P_dismiss_offer",offer_selected.emit.bind(false))
+	dismiss.add_theme_font_size_override("font_size",13)
+
+func show_offer(view: Dictionary) -> void:
+	var id: String = view.id
+	offer.visible = not id.is_empty()
+	horizons.visible = not offer.visible
+	if id.is_empty(): return
+	var title := tr("P_offer_"+id)
+	if id=="plumber_premium": title = title%view.hours
+	offer_title.text = title+"  ·  "+str(view.price)
+	offer_note.text = tr("P_shop_offer")
+	if id=="remove_ads":
+		offer_note.text = tr("P_after_flush")
+	elif id=="plumber_pass":
+		offer_note.text = tr("P_pass_until")%ContextOffers.end_date(game.save.journey.season)
+	elif id=="starter_pack":
+		offer_note.text = tr("P_offer_time")%GameStyle.offer_clock(ContextOffers.starter_end(game.save)-game.now)
+	offer_button.accessibility_name = offer_title.text+" · "+offer_note.text+" · "+tr("P_shop_offer")
+	offer_button.tooltip_text = offer_button.accessibility_name
 
 func header(parent: VBoxContainer) -> void:
 	var line := HBoxContainer.new()

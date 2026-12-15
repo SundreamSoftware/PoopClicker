@@ -21,9 +21,29 @@ The 37 Royal nodes cost 41,926 GTP in total. The largest costs 3,966. Prices use
 
 Contract slots rotate in eight-hour UTC blocks. Events use 14-day blocks and seasons 30-day blocks from the Unix epoch. Unspent event tokens expire at rollover. The 30-tier pass covers the current season only. Product configuration, first-pack doubling, license tests and disclosure requirements are in [the Play guide](PLAY_INTERNAL_PL.md). Paid boosts cannot stack with each other. The 3 daily skips, 6 timed boosts, 6 ad boosts, 3 ad currency grants and 3 offline doublings have separate counters. Interstitials require a post-Flush trigger, at least four Flushes, 20 minutes in the session, 10 minutes since the last impression and no more than two impressions per session.
 
+### Retention audit of c8b3ca0
+
+The Flush panel displays current and next pace separately from FP. The wallet splits the total journey factor into pace and remaining bonuses for display. Production still multiplies the original journey factor once. The run index is completed Flushes plus one. Run 40 has pace ×1.42, run 100 ×34 and run 1000 ×2200. The journal and Flush preview share checkpoints, including existing goals at 8, 30, 35, 40, 45, 50, 60 and 75. These add no grants.
+
+Godot 4.7.2, 10-second steps, full combo, expected critical and splash values, no ads, GTP or random events. Times are cumulative active h:mm:ss. The first nine CSV columns matched the base for all 100 active runs.
+
+| Mode | Manual taps/s | F1 | F10 | F25 | F50 | F100 |
+|---|---:|---:|---:|---:|---:|---:|
+| active | 4 | 0:06:00 | 1:15:20 | 5:04:30 | 16:48:30 | 39:32:00 |
+| active | 2 | 0:07:30 | 1:25:20 | 5:29:10 | 18:24:50 | 43:53:50 |
+| advisor | 4 | 0:06:10 | 1:15:50 | 5:07:30 | 16:59:00 | 40:20:10 |
+| campaign | 4 | 0:06:00 | 1:06:50 | 4:12:10 | 11:23:30 | 24:03:10 |
+| advisor_rooms | 4 | 0:06:10 | 1:08:00 | 4:14:40 | 11:28:50 | 24:31:40 |
+
+The advisor modes spend the same upgrade budget and prioritize the best affordable generator from ShopAdvisor.auto_pick before the usual bulk purchases. This isolates one choice without simulating the entire Auto-Buy scheduler. Campaign modes grant each base room as soon as its Flush threshold is met, omitting repair delays. The combined profile is close to the audit’s 24.4 h estimate. The isolated generator choice alone does not reproduce that speedup. The audit’s random critical sequence and purchasing code were unavailable.
+
+At four taps/s, runs 51–100 took 20:20 to 36:00, median 26:30. Sixteen exceeded 30 minutes. Given the room sensitivity, the curve is unchanged pending human playtests. Three six-minute sessions eight hours apart reached F10/F25/F100 after 2.33/8.33/56.00 elapsed days. The zero-input profile reached F9 during a 2,000 h horizon.
+
+The late plateau follows from the intended cap. Four manual plus three automatic taps at a 5% PPS dividend produce 0.35 PPS on top of passive production. The dividend fraction approaches 0.35/1.35 = 25.926%. At two manual taps/s this falls to 20%. The added direct tap column falls from 0.002972% at F50 to under 0.000001% at F100 in the base profile. Critical and splash bonuses still apply to that direct component. Both new CSV columns are percentages of all PP earned during the run, including offline income.
+
 ### Reproducing the comparison
 
-Use Godot 4.7.2 and initialize the project with `godot --headless --path godot --import`. Run `godot --headless --path godot --script tests/econ_sim2.gd -- active 250 10`. Arguments are mode, target Flush, shopping interval in seconds, session length in seconds and wall-time horizon in hours. For the base revision, copy the same simulator into an independent checkout and use active, checkin or zero.
+Use Godot 4.7.2 and initialize the project with `godot --headless --path godot --import`. Run `godot --headless --path godot --script tests/econ_sim2.gd -- active 250 10`. Arguments are mode, target Flush, shopping interval in seconds, session length in seconds wall-time horizon in hours and optional manual taps per second (1–4, default 4). For example, use "active 100 10 360 2000 2" or "advisor_rooms 100 10". Use the historical simulator from the corresponding checkout for pre-1.4 comparisons.
 
 | Profile | Result |
 |---|---|

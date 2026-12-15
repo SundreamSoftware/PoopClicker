@@ -27,7 +27,7 @@ P_royal,Royal Flush,Królewskie spłukanie
 P_royal_hint,Unlock at Flush 10.,Odblokujesz po 10 spłukaniach.
 P_fp,+%s FP,+%s FP
 P_first,First Flush today · +%s,Pierwsze spłukanie dzisiaj · +%s
-P_future,×%s global · +%s tap · +%s idle,Łącznie ×%s · Kliknięcia +%s · Produkcja pasywna +%s
+P_future,FP ×%s · +%s tap · +%s idle,FP ×%s · Kliknięcia +%s · Produkcja pasywna +%s
 P_group_pressure,Pressure,Ciśnienie
 P_group_plumbing,Plumbing,Hydraulika
 P_group_luck,Luck,Szczęście
@@ -395,10 +395,18 @@ EX_m2,Daily Dump and the 72 h starter offer,Daily Dump i oferta startowa na 72 h
 EX_m3,Second room and automatic golden pickup,Drugi pokój i automatyczny zbiór złota
 EX_m5,Two contracts per shift,Dwa kontrakty na zmianę
 EX_m7,First helper,Pierwszy pomocnik
+EX_m8,Black Hole Plumber and combo protection,Hydraulik czarnej dziury i ochrona combo
 EX_m10,"Album, Royal Flush and the season","Album, Royal Flush i sezon"
 EX_m15,Clog boss every 10 Flushes,Boss co 10 spłukań
 EX_m20,Four contracts and two helpers,Cztery kontrakty i dwóch pomocników
 EX_m25,Throne room and the road to the sewers,Sala tronowa i droga do Kanałów
+EX_m30,New tap power and critical damage upgrades,Nowe ulepszenia siły kliknięć i premii za trafienia krytyczne
+EX_m35,Clog boss and a new generator,Boss Zatkana Rura i nowy generator
+EX_m40,Boost production during a combo,Zwiększ produkcję w trakcie combo
+EX_m45,Clog boss · win fragments and a key,Boss Zatkana Rura · zdobądź fragmenty i klucz
+EX_m50,New generator and critical chance upgrade,Nowy generator i ulepszenie szansy na trafienie krytyczne
+EX_m60,New tap multiplier upgrade,Nowe ulepszenie mnożnika kliknięć
+EX_m75,Clog boss and a new generator,Boss Zatkana Rura i nowy generator
 EX_m100,Breakthrough and +50% production,Przebicie i +50% produkcji
 EX_m125,Third helper and +10 pp offline,Trzeci pomocnik i +10 pkt proc. offline
 EX_m150,"Title, extra contract and 100 GTP","Tytuł, dodatkowy kontrakt i 100 GTP"
@@ -488,7 +496,7 @@ EX_used,Used today · %d / %d,Użyto dziś · %d / %d
 EX_skip,%d h production,%d godz. produkcji
 EX_timed,×2 for %d min,×2 przez %d min
 EX_first_buy,First purchase · double GTP,Pierwszy zakup · podwójne GTP
-EX_starter_pack,"150 GTP, king skin, 2 h ×2, 24 h ad-free","150 GTP, król, 2 h ×2, 24 h bez reklam"
+EX_starter_pack,"150 GTP, king skin, 2 h ×2, 24 h without interstitials","150 GTP, król, 2 h ×2, 24 h bez reklam po spłukaniu"
 EX_auto2,Upgrade queue and automatic upgrades,Kolejka zakupów i automatyczne ulepszenia
 EX_add,Add to queue,Dodaj do kolejki
 EX_next_bulk,Buy to next milestone,Kup do kolejnego progu
@@ -504,3 +512,15 @@ P_metric_bosses,Defeat bosses,Pokonuj bossów
 P_metric_cards,Collect cards,Zbieraj karty
 P_metric_pipeRanks,Upgrade pipes,Ulepszaj rury
 EX_auto_reward,Premium · 5 GTP automatically every 30 min,Premium · 5 GTP automatycznie co 30 min
+P_hideOffers,Hide offers,Nie pokazuj ofert
+P_offer_starter_pack,Starter Pack,Starter Pack
+P_offer_remove_ads,Remove Ads,Usuń reklamy
+P_after_flush,Only ads after Flush  ›,Tylko reklamy po spłukaniu  ›
+P_offer_plumber_premium,Offline limit +%d h,Limit offline +%d h
+P_offer_auto_buy_1,Auto-Buy I,Auto-Buy I
+P_offer_plumber_pass,Plumber Pass,Plumber Pass
+P_dismiss_offer,Dismiss,Zamknij
+P_shop_offer,View in shop  ›,Zobacz w sklepie  ›
+P_offer_time,View offer  ·  %s  ›,Zobacz ofertę  ·  %s  ›
+P_pass_until,Ends %s,Koniec %s
+P_pace,Run pace · #%d ×%s → #%d ×%s,Tempo serii · #%d ×%s → #%d ×%s

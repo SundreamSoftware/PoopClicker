@@ -31,19 +31,19 @@ func start() -> void:
 func available() -> bool:
 	return _client != null and _connected
 
-func products() -> Array[Dictionary]:
+func products(at_ms: int = 0) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	if not available():
 		return list
 	var state: Dictionary = _save.call()
+	var j: Dictionary = state.journey
+	var now := maxi(at_ms,maxi(state.lastActiveTimestamp,j.lastTime))
 	for item: Dictionary in _by_sku.values():
-		var j: Dictionary = state.journey
-		var now := maxi(state.lastActiveTimestamp,j.lastTime)
 		if item.id=="convenience_pack": continue # Legacy restoration only.
-		if item.id=="starter_pack" and (j.starter==0 or now>=j.starter+Expansion.RULES.data.starterHours*3600000): continue
+		if item.id=="starter_pack" and (j.starter==0 or now>=ContextOffers.starter_end(state)): continue
 		if item.id=="auto_buy_1" and Expansion.auto_level(state)>0: continue
 		if item.id=="auto_buy_2" and Expansion.auto_level(state)!=1: continue
-		if item.id=="plumber_pass" and (not j.season or j.paidPass==j.season): continue
+		if item.id=="plumber_pass" and (not j.season or j.paidPass==j.season or now>=ContextOffers.season_end(j.season)): continue
 		if item.id=="plumber_premium" and Expansion.premium(state): continue
 		if item.id=="remove_ads" and state.removeAds: continue
 		if not _offers.has(item.id) or int(item.get("unlockFlushCount", 0)) > maxi(state.flushCount,j.bestFlush):
@@ -53,9 +53,9 @@ func products() -> Array[Dictionary]:
 		list.append(_offers[item.id].duplicate())
 	return list
 
-func purchase(id: String) -> bool:
+func purchase(id: String, at_ms: int = 0) -> bool:
 	if not _busy:
-		for offer: Dictionary in products():
+		for offer: Dictionary in products(at_ms):
 			if offer.id == id:
 				_busy = true
 				_client.call("request", "buy", JSON.stringify({"sku": offer.sku}))
@@ -151,7 +151,7 @@ func _apply_verified(record: Dictionary) -> String:
 		_grant(state, item, known or not record.credit,digest)
 	if not _write(state, before):
 		return "save_error"
-	if not known and not owned and not record.get("manual", false):
+	if credited and not record.get("manual", false):
 		fulfilled.emit(item.id)
 	return "saved"
 

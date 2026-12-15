@@ -2,6 +2,7 @@ class_name AnalyticsService
 extends RefCounted
 ## No persistent log, identifiers or replay of pre-consent events.
 
+signal collection_changed(enabled: bool)
 signal recorded(event: String, data: Dictionary)
 
 var _taps := 0
@@ -16,6 +17,7 @@ func enable(allowed: bool) -> void:
 	_allowed = allowed
 	_taps = 0
 	bridge.call("request", "collect", JSON.stringify({"enabled": allowed}))
+	collection_changed.emit(allowed)
 
 func track(event: String, data: Dictionary = {}) -> void:
 	if event == "tap":

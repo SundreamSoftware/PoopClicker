@@ -73,6 +73,7 @@ func build() -> void:
 	AudioControls.build(self)
 	if game.platform.has_notifications():
 		toggle("notifications", conf.notifications, "setting")
+	toggle("hideOffers", conf.hideOffers, "setting")
 	if game.platform.has_analytics():
 		toggle("analytics", conf.analytics, "setting")
 	if game.platform.policy.privacy_url.begins_with("https://"):

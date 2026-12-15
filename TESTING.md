@@ -1,5 +1,16 @@
 # Native game verification
 
+## Offer and retention checks
+
+The main test command includes the retention regression. To capture the same fixtures, run the following from the repository root with a display. The store bridge is local to the test. Prices in the images are fixtures.
+
+~~~bash
+godot --path godot --audio-driver Dummy --fixed-fps 60 --script tests/retention.gd -- "$PWD/artifacts/godot/retention"
+python3 -m unittest discover -s tools/play
+~~~
+
+Check card size and dismissal, the badge, current and next pace, expiry, date, and premium shop navigation on 320×568, 360×800 and 1280×800 in both languages. The [closed test procedure](docs/RETENTION_PL.md) covers real observations.
+
 ## 1.4 economy and display
 
 The default suite includes `tests/expansion.gd` and `tests/journey_display.gd`. On a graphical desktop, run the following from the repository root. The tour uses a private save and staged checkpoints. Portrait and desktop recordings should use matching window override and capture dimensions.

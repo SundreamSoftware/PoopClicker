@@ -95,6 +95,10 @@ static func build() -> Theme:
 		theme.set_constant("separation",kind,8)
 	return theme
 
+static func offer_clock(remaining_ms: int) -> String:
+	var seconds := maxi(0,ceili(remaining_ms/1000.0))
+	return "%02d:%02d:%02d"%[seconds/3600,(seconds/60)%60,seconds%60]
+
 static func label(parent: Node, size_px: int = 16, color: Color = INK, center: bool = false) -> Label:
 	var item := Label.new()
 	item.add_theme_font_size_override("font_size",size_px)

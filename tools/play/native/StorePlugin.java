@@ -100,7 +100,7 @@ public final class StorePlugin extends GodotPlugin {
         JSONObject data = input.getJSONObject("data");
         Bundle params = new Bundle();
         // Only catalog fields or counters. No receipt, save, email or free-form user input.
-        for (String key : new String[]{"id", "product", "placement", "type", "count", "sessionsCount", "flush", "seconds", "fp", "day", "balance", "slots", "metric", "doubled", "gp", "cycle", "ppOrder", "ppUnits"}) {
+        for (String key : new String[]{"id", "product", "placement", "type", "count", "sessionsCount", "flush", "seconds", "playSeconds", "fp", "day", "balance", "slots", "metric", "doubled", "gp", "cycle", "ppOrder", "ppUnits"}) {
             Object value = data.opt(key);
             if (value instanceof Number) params.putLong(key, ((Number)value).longValue());
             if (value instanceof String && ((String)value).matches("[a-zA-Z0-9_]{1,60}"))

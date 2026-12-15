@@ -20,7 +20,7 @@ func build() -> void:
 		entry("reward", tr("P_reward"))
 		entry("bonus", tr("P_next_bonus"))
 		var next := entry("road",tr("P_journey"))
-		for f: int in [1,2,3,5,7,10,15,20,25,100,125,150,175,200,225,250]:
+		for f: int in Journey.CHECKPOINTS:
 			if f>count:
 				next.describe(tr("P_flush_n")%f+" · "+tr("EX_m%d"%f))
 				break
@@ -130,4 +130,6 @@ func refresh() -> void:
 	entries.reward.describe(tr("P_fp") % Big.of(preview.flushPowerGain).fmt())
 	entries.reward.highlight(tr("P_first") % percent(data.ECONOMY.firstFlushOfDayBonus) if preview.firstFlushBonusApplied else "")
 	entries.bonus.describe(tr("P_future") % [number(preview.newGlobalMultiplier), percent(preview.nextTapBonusPercent), percent(preview.nextIdleBonusPercent)])
+	var run := count+1
+	entries.bonus.highlight(tr("P_pace")%[run, number(Expansion.pace(run)),run+1,number(Expansion.pace(run+1))])
 	entries.reward.action.disabled = not preview.canFlush

@@ -88,12 +88,23 @@ func preview_import(text: String, now_ms: int) -> Dictionary:
 	return _decode(text, now_ms)
 
 
-func import_json(text: String, now_ms: int, paid_source: Dictionary = {}) -> Dictionary:
+func import_json(text: String, now_ms: int, paid_source: Dictionary = {}, local: Dictionary = {}) -> Dictionary:
 	var state := _decode(text, now_ms)
 	if state.is_empty():
 		return {}
 	# A file from another installation cannot opt this player into analytics.
 	state.settings.analytics = false
+	# Loading an older file must not re-enable or replay dismissed cards.
+	var previous := local if not local.is_empty() else paid_source
+	if not previous.is_empty():
+		state.settings.hideOffers = state.settings.hideOffers or previous.settings.hideOffers
+		var start: int = previous.journey.starter
+		if start>0 and (state.journey.starter==0 or start<state.journey.starter):
+			state.journey.starter = start
+		for key: String in ["latest","previous","oldest","passSeason","quietUntil"]:
+			state.offers[key] = maxi(state.offers[key],previous.offers[key])
+		for id: String in ContextOffers.PRODUCTS:
+			if id!="plumber_pass": state.offers[id] = state.offers[id] or previous.offers[id]
 	# Android restores store ownership through Play, never from user-supplied JSON.
 	if not paid_source.is_empty():
 		for key: String in ["ownedIapProducts", "paidProductionMultiplier", "paidOfflineCapHours",
@@ -127,6 +138,7 @@ func import_json(text: String, now_ms: int, paid_source: Dictionary = {}) -> Dic
 func reset(state: Dictionary, now_ms: int) -> Dictionary:
 	var fresh := SaveSchema.fresh(now_ms)
 	fresh.settings = state.settings.duplicate(true)
+	fresh.offers = state.offers.duplicate()
 	for key: String in ["first","extras","paidPass","starter","created"]:
 		fresh.journey[key] = state.journey[key]
 	if fresh.settings.musicTrack == 2:

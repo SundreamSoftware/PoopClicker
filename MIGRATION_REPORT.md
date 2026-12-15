@@ -1,5 +1,13 @@
 # Poop Clicker migration report
 
+## Retention audit on c8b3ca0
+
+The new offer rules and [telemetry report](docs/RETENTION_PL.md) extend version 1.4.0. [Economy measurements](ECONOMY.md#retention-audit-of-c8b3ca0) isolate the room unlock and generator ordering effects.
+
+- Godot 4.7.2 passed all 6 GUT suites and 24 standalone scripts. The new isolated regression passed 167 checks headless and 187 with 20 image captures in Polish and English, 320×568, 360×800 and 1280×800. The X11 software renderer had no disk shader cache.
+- All 9 Play tooling and 8 verifier tests passed locally. Fake store responses and synthetic telemetry stay in the tests.
+- Open checks include signed Android builds, real ad and payment callbacks, Play Console settings, privacy publication, physical performance and human retention. The closed test has no observed player cohort in this report.
+
 ## Economy branch 1.4.0 • 2026-12-15
 
 The reference is master 34b2d726. [Economy and measurements](ECONOMY.md#economy-140), [save migration](SAVE_SYSTEM.md), [Play catalog](PLAY_INTERNAL_PL.md) and [acceptance checklist](docs/RELEASE_CHECKLIST.md) describe this branch.

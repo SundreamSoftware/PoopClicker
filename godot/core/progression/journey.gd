@@ -1,5 +1,7 @@
 class_name Journey
 extends RefCounted
+
+const CHECKPOINTS := [1,2,3,5,7,8,10,15,20,25,30,35,40,45,50,60,75,100,125,150,175,200,225,250]
 ## UTC calendar with an independent, permanent collection and a resettable run.
 signal tracked(event: String, data: Dictionary)
 const COUNTERS := ["taps","crit_taps","generator_levels","flush","upgrades","combo","tap_pp","idle_pp"]

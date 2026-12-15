@@ -23,7 +23,7 @@ static func stage(state: Dictionary, now_ms: int, production: Dictionary) -> int
 	if factor != 1.0:
 		earned = earned.mul(factor)
 	if earned.gt(0):
-		state.offlineReward = {"awayMs": capped, "earned": earned.data()}
+		state.offlineReward = {"awayMs": capped, "earned": earned.data(), "atCap": capped == int(cap * 3_600_000)}
 		if Big.of(production.pps).gt(state.highestPPS):
 			state.highestPPS = Big.of(production.pps).data()
 	return away

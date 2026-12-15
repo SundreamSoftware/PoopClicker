@@ -234,7 +234,12 @@ func _ack(step: String) -> void:
 func factors() -> void:
 	var rows := PackedStringArray()
 	for key: String in game.production.parts:
-		rows.append(tr("U_MULT_"+key)+"   ×"+Big.of(game.production.parts[key]).fmt())
+		var factor: float = game.production.parts[key]
+		if key=="journey":
+			var pace := Expansion.pace(game.save.flushCount+1)
+			rows.append(tr("U_MULT_pace")+"   ×"+Big.of(pace).fmt())
+			factor /= pace
+		rows.append(tr("U_MULT_"+key)+"   ×"+Big.of(factor).fmt())
 	rows.append(tr("U_TOTAL")+"   ×"+Big.of(game.production.globalMultiplier).fmt())
 	rows.append("")
 	for key: String in ["PP", "GTP", "FP", "CPS"]:

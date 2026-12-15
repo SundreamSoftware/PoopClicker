@@ -86,15 +86,14 @@ func build() -> void:
 		"powerups": _add_inventory()
 		"premium":
 			entry("remove", tr("P_remove"), tr("P_active" if save.removeAds else "P_unowned"))
-			offers = game.platform.products()
+			offers = game.platform.products(game.now)
 			if offers.is_empty():
 				text_line(body, tr("P_no_products"))
 			for product: Dictionary in offers:
 				var row := entry(product.id, product.title, product.description)
 				row.button(dispatch.bind("purchase", product.id), product.price)
 				if product.id.begins_with("gtp_") and not save.journey.first.has(product.id): row.highlight(tr("EX_first_buy"))
-				if product.id=="starter_pack": row.highlight(tr("EX_starter_pack")+" · "+_clock(save.journey.starter+72*3600000-game.now))
-				if product.id=="plumber_pass": row.highlight(tr("EX_left")%(save.journey.season*30-game.now/Expansion.DAY))
+				if product.id=="plumber_pass": row.highlight(tr("P_pass_until")%ContextOffers.end_date(save.journey.season))
 			button(body, tr("P_restore"), dispatch.bind("restore"))
 	versions = _fingerprint()
 	_update_badges()
@@ -393,7 +392,7 @@ func _fingerprint() -> int:
 			return hash([save.journey.boostUntil>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.rewards_available(), save.activeBoosts, save.inventoryChests,
 				save.inventoryKeys, save.vault.stars, save.vault.owned, save.vault.declined,
 				save.vault.bankMinutes, save.vault.bankBoost])
-		"premium": return hash([game.platform.products(), save.removeAds])
+		"premium": return hash([game.platform.products(game.now), save.removeAds,save.journey.season])
 		"production", "upgrades", "quick":
 			var unlocked := 0
 			for gen: Dictionary in data.GENERATORS:
@@ -426,6 +425,9 @@ func refresh() -> void:
 		else:
 			clear(true)
 			build()
+	if area=="premium" and entries.has("starter_pack"):
+		var remaining := ContextOffers.starter_end(save)-game.now
+		entries.starter_pack.highlight(tr("EX_starter_pack")+" · "+GameStyle.offer_clock(remaining))
 	if auto_button:
 		auto_button.text = tr("P_auto") + (" · " + tr("P_on" if save.autoBuyEnabled else "P_off") if save.autoBuyUnlocked else "")
 	if area == "auto":

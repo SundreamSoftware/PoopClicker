@@ -26,6 +26,12 @@ var last_flush_gain := 0.0
 var last_buy_increase := Big.new()
 var _unsaved_ms: int = 0
 var _generation: int = 0
+var _collecting := false
+var _sample_ms := 0
+var _manual_taps := 0
+var _card := ""
+var _card_season := 0
+var _card_seen := false
 
 func start(storage: SaveStore, services: PlatformService, timestamp: int) -> void:
 	store = storage
@@ -40,6 +46,9 @@ func start(storage: SaveStore, services: PlatformService, timestamp: int) -> voi
 	platform.billing.fulfilled.connect(_purchase_confirmed)
 	platform.billing.restored.connect(completed.emit.bind("restored", ""))
 	platform.frenzy_check = _frenzy_active
+	platform.analytics.collection_changed.connect(_collection_changed)
+	platform.ads.rewarded.watched.connect(_ad_watched)
+	platform.ads.interstitial.watched.connect(_ad_watched)
 	platform.setup(_get_save, persist, catalog)
 	_install(save, true)
 	if store.recovered:
@@ -56,6 +65,9 @@ func _get_save() -> Dictionary:
 
 func _install(data: Dictionary, count_session: bool) -> void:
 	_generation += 1
+	_card = ""
+	_sample_ms = 0
+	_manual_taps = 0
 	save = data
 	if count_session:
 		save.sessionsCount += 1
@@ -63,7 +75,7 @@ func _install(data: Dictionary, count_session: bool) -> void:
 	progress = Progression.new(save, catalog, economy)
 	progress.journey.tracked.connect(platform.track)
 	economy.bought.connect(_track_purchase)
-	progress.event_resolved.connect(event_resolved.emit)
+	progress.event_resolved.connect(_resolved)
 	progress.rooms.repaired.connect(room_repaired.emit)
 	progress.rooms.unlocked.connect(room_unlocked.emit)
 	progress.achievement_unlocked.connect(achievement_unlocked.emit)
@@ -74,6 +86,88 @@ func _install(data: Dictionary, count_session: bool) -> void:
 	platform.track("session_start", {"sessionsCount": save.sessionsCount})
 	_refresh()
 	persist()
+
+func _resolved(id: String, success: bool, gtp: int, pp: Big) -> void:
+	if not success:
+		save.offers.quietUntil = maxi(save.offers.quietUntil,now+ContextOffers.QUIET_MS)
+	event_resolved.emit(id,success,gtp,pp)
+
+func _ad_watched() -> void:
+	ContextOffers.watched(save.offers,now)
+	if not paused: persist()
+
+func _collection_changed(enabled: bool) -> void:
+	_collecting = enabled
+	_sample_ms = 0
+	_manual_taps = 0
+	if enabled: _activity("start")
+
+func _activity(kind: String) -> void:
+	if not _collecting: return
+	platform.track("activity",{"type":kind,"seconds":_sample_ms/1000,"count":_manual_taps,
+		"playSeconds":save.totalPlayTimeMs/1000,"balance":save.gtp,"flush":save.flushCount,
+		"cycle":save.journey.cycles,"sessionsCount":save.sessionsCount})
+	_sample_ms = 0
+	_manual_taps = 0
+
+func offers_allowed() -> bool:
+	return not (paused or modal_active or save.settings.hideOffers or save.totalPlayTimeMs<600_000
+		or save.activeEvent!=null or save.journey.bossDue or save.dailyDumpState.activeRuntime!=null
+		or save.offlineReward!=null or economy.combo>0 or _frenzy_active() or now<save.offers.quietUntil
+		or platform.ads.rewarded.showing() or platform.ads.interstitial.showing() or not platform.billing_available())
+
+func _offline_extension() -> int:
+	# Quote only the hours a player can actually use under the global limit.
+	var current: float = catalog.ECONOMY.offlineCapHoursBase + production.offlineCapHoursBonus
+	var room := floori(catalog.OFFLINE_POLICY.maximumCapHours-current)
+	for item: Dictionary in catalog.IAP_PRODUCTS:
+		if item.id=="plumber_premium":
+			return clampi(room,0,int(item.grants.offlineCapHours))
+	return 0
+
+func offer_view(on_play: bool) -> Dictionary:
+	var view := {"badge":false,"id":"","price":""}
+	if not offers_allowed():
+		_card = ""
+		return view
+	var available := {}
+	for item: Dictionary in platform.products(now): available[item.id] = item.price
+	if available.has("plumber_premium") and save.offers.capped>=3:
+		view.hours = _offline_extension()
+		if not view.hours: available.erase("plumber_premium")
+	view.badge = available.has("starter_pack") and ContextOffers.eligible(save,"starter_pack",now)
+	if not on_play:
+		_card = ""
+		return view
+	if not _card.is_empty() and (not available.has(_card) or not ContextOffers.eligible(save,_card,now)
+			or (_card=="plumber_pass" and save.journey.season!=_card_season)):
+		_card = ""
+	if _card.is_empty():
+		_card = ContextOffers.select(save,now,available)
+		if _card.is_empty(): return view
+		_card_season = save.journey.season
+		_card_seen = false
+		view.confirm = true
+	view.id = _card
+	view.price = available[_card]
+	return view
+
+func confirm_offer(id: String) -> void:
+	if id.is_empty() or _card!=id or _card_seen or not offers_allowed(): return
+	_card_seen = true
+	ContextOffers.shown(save,id,now)
+	if not persist():
+		_card = ""
+		return
+	platform.track("offer_shown",{"product":id,"flush":save.flushCount})
+
+func close_offer(open_shop: bool) -> String:
+	confirm_offer(_card)
+	var id := _card
+	_card = ""
+	if id.is_empty() or not offers_allowed(): return ""
+	platform.track("offer_open" if open_shop else "offer_dismiss",{"product":id})
+	return id
 
 func _track_purchase(id: String, count: int) -> void:
 	platform.track("generator_buy",{"id":id,"count":count,"flush":save.flushCount})
@@ -93,6 +187,9 @@ func advance(elapsed_ms: int) -> void:
 	now += elapsed_ms
 	_unsaved_ms += elapsed_ms
 	economy.tick(now, elapsed_ms)
+	if _collecting:
+		_sample_ms += elapsed_ms
+		if _sample_ms>=60_000: _activity("pulse")
 	production = economy.production(now)
 	progress.tick(now, elapsed_ms, economy.rolling_cps, production)
 	if _unsaved_ms >= 2000 or progress.urgent_save:
@@ -103,6 +200,7 @@ func tap() -> void:
 	if paused or save.offlineReward != null or save.dailyDumpState.activeRuntime != null:
 		return
 	var result: Dictionary = economy.tap(now)
+	if _collecting: _manual_taps += 1
 	progress.tap(now, production)
 	platform.track("first_tap" if save.tapCount == 1 else "tap")
 	tapped.emit(result)
@@ -160,8 +258,10 @@ func _offline(doubled: bool = false) -> bool:
 	var amount := Big.of(save.offlineReward.earned)
 	if doubled and progress.journey.capped("double_offline"): return false
 	var away: int = save.offlineReward.awayMs
+	var capped: bool = save.offlineReward.get("atCap",false)
 	if not OfflineRewards.claim(save, doubled):
 		return false
+	if capped: save.offers.capped = mini(3,save.offers.capped+1)
 	if doubled: progress.journey.use("double_offline")
 	platform.track("offline_return",{"seconds":away/1000,"ppOrder":amount.mul(2 if doubled else 1).e,"ppUnits":roundi(amount.mul(2 if doubled else 1).m*1000),"doubled":int(doubled)})
 	progress.rooms.offline(amount.mul(2) if doubled else amount)
@@ -201,7 +301,7 @@ func _service(action: String, id: String) -> bool:
 	match action:
 		"privacy": return platform.show_privacy()
 		"restore": return platform.restore()
-		"purchase": return platform.purchase(id)
+		"purchase": return platform.purchase(id,now)
 		"sign_in": return platform.auth.sign_in()
 		"cloud_upload": return platform.cloud.upload(store.export_json(save))
 		"cloud_download": return platform.cloud.download()
@@ -212,6 +312,7 @@ func _perform(action: String, id: String, amount: int) -> bool:
 		"buy":
 			var previous: Big = production.pps
 			if amount < 0 or not economy.buy(id, amount): return false
+			if economy.income.generators.has(id): save.offers.manual = mini(100,save.offers.manual+1)
 			last_buy_increase = economy.production(now).pps.sub(previous)
 		"multiplier":
 			if amount < 0 or amount > 4 or (amount==4 and economy.level("run_bulk")==0): return false
@@ -230,7 +331,8 @@ func _perform(action: String, id: String, amount: int) -> bool:
 			if not economy.flush(now): return false
 			last_flush_gain = float(save.flushPower) - previous_fp
 			progress.journey.rotate(now)
-			platform.track("flush_result",{"flush":save.flushCount,"seconds":duration/1000,"fp":last_flush_gain})
+			platform.track("flush_result",{"flush":save.flushCount,"seconds":duration/1000,"fp":last_flush_gain,
+				"playSeconds":save.totalPlayTimeMs/1000,"cycle":save.journey.cycles,"balance":save.gtp})
 			platform.after_flush(frenzy)
 		"offline": return _offline()
 		"language":
@@ -243,7 +345,7 @@ func _perform(action: String, id: String, amount: int) -> bool:
 				"musicTrack": save.settings.musicTrack = clampi(amount, 0, 2 if "aurora" in save.vault.owned else 1)
 				"fps": save.settings.fps = 30 if amount == 30 else 60
 				"uiScale": save.settings.uiScale = clampi(amount,85,125) / 100.0
-				"reducedMotion","sfx","music","notifications","haptics","fullscreen","analytics":
+				"reducedMotion","sfx","music","notifications","haptics","fullscreen","analytics","hideOffers":
 					save.settings[id] = bool(amount)
 					if id == "notifications": platform.update_notifications(bool(amount))
 					if id == "analytics":
@@ -274,12 +376,13 @@ func _clear_consent() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://analytics.optin"))
 
 func import_text(value: String) -> bool:
-	var imported: Dictionary = store.import_json(value, now, save if OS.has_feature("android") else {})
+	var imported: Dictionary = store.import_json(value, now, save if OS.has_feature("android") else {},save)
 	if imported.is_empty():
 		problem.emit("invalid")
 		return false
 	if OS.has_feature("android"):
 		_clear_consent()
+	platform.analytics.enable(false)
 	_install(imported, false)
 	platform.billing.resume()
 	completed.emit("imported", "")
@@ -303,6 +406,7 @@ func persist() -> bool:
 
 func suspend() -> void:
 	if paused: return
+	_activity("leave")
 	platform.track("session_end")
 	platform.on_leave()
 	persist()
@@ -315,5 +419,6 @@ func resume(timestamp: int) -> void:
 	var away: int = OfflineRewards.stage(save, now, economy.production(now))
 	progress.bootstrap(now, away)
 	platform.on_resume()
+	_activity("resume")
 	_refresh()
 	persist()

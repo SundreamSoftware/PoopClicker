@@ -18,6 +18,7 @@ var sidebar := PanelContainer.new()
 var notice := NoticeFeed.new()
 var return_event: Button
 var daily_marker := Label.new()
+var shop_marker := PanelContainer.new()
 var buttons: Dictionary[String, Button] = {}
 var small_icons: Array[Texture2D] = []
 var large_icons: Array[Texture2D] = []
@@ -47,6 +48,7 @@ func _ready() -> void:
 	dashboard.setup(game)
 	dashboard.navigate.connect(navigate)
 	dashboard.breakdown.connect(dialogs.factors)
+	dashboard.offer_selected.connect(_offer_selected)
 	sidebar.add_theme_stylebox_override("panel",GameStyle.box(Color("#11293b"),16,10))
 	row.add_child(sidebar)
 	sidebar.add_child(panels)
@@ -69,6 +71,16 @@ func _ready() -> void:
 		btn.expand_icon = true
 		btn.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		btn.add_theme_constant_override("h_separation",0)
+	buttons.shop.add_child(shop_marker)
+	shop_marker.mouse_filter = MOUSE_FILTER_IGNORE
+	shop_marker.add_theme_stylebox_override("panel",GameStyle.box(GameStyle.RAIL,10,2,GameStyle.HONEY))
+	shop_marker.set_anchors_preset(PRESET_TOP_RIGHT)
+	shop_marker.offset_left = -22
+	shop_marker.offset_right = -2
+	shop_marker.offset_top = 1
+	shop_marker.offset_bottom = 21
+	GameStyle.picture(shop_marker,"P4_misc/golden_toilet_paper.png")
+	shop_marker.hide()
 	buttons.daily.add_child(daily_marker)
 	daily_marker.mouse_filter = MOUSE_FILTER_IGNORE
 	daily_marker.add_theme_stylebox_override("normal", GameStyle.box(GameStyle.HONEY, 9, 0))
@@ -231,9 +243,33 @@ func navigate(route: String) -> void:
 	next_panel = 0
 	if ready_to_play: _refresh()
 
+func _offer_selected(open_shop: bool) -> void:
+	var id := game.close_offer(open_shop)
+	dashboard.show_offer({"id":""})
+	if open_shop and not id.is_empty():
+		navigate("premium")
+		var shop := panels.page as ShopPage
+		if shop.entries.has(id): shop.reveal_after_layout(shop.entries[id])
+
+func _update_offers() -> void:
+	var playing := tab=="play" and dashboard.is_visible_in_tree()
+	var view := game.offer_view(playing)
+	if tab=="daily": view.badge = false
+	dashboard.show_offer(view)
+	if view.get("confirm",false):
+		# Navigation and dialogs may still supersede this refresh in the same frame.
+		get_tree().process_frame.connect(_confirm_visible.bind(view.id),CONNECT_ONE_SHOT)
+	shop_marker.visible = view.badge
+	buttons.shop.accessibility_name = tr("U_shop")+(" · Starter Pack" if view.badge else "")
+
+func _confirm_visible(id: String) -> void:
+	if is_inside_tree() and dashboard.offer.is_visible_in_tree() and tab=="play":
+		game.confirm_offer(id)
+
 func _modal_changed() -> void:
 	if not is_inside_tree(): return
 	game.modal_active = dialogs.visible
+	if dialogs.visible and ready_to_play: _update_offers()
 	safe.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if dialogs.visible else Control.FOCUS_BEHAVIOR_INHERITED
 	_sync_event_visibility()
 
@@ -262,6 +298,7 @@ func _refresh() -> void:
 	_sync_event_visibility()
 	dashboard.refresh(detail)
 	if detail and dashboard.visible and (wide or tab == "play"): dialogs.tutorial()
+	if detail or dashboard.offer.visible or shop_marker.visible: _update_offers()
 
 func _action(action: String, id: String) -> void:
 	next_panel = 0

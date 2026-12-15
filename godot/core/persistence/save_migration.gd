@@ -27,8 +27,10 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 			data.vault.stars.append_array([0,0,0])
 	elif not Expansion.valid(data.get("journey")):
 		return {}
+	if data.has("offers") and not ContextOffers.valid(data.offers): return {}
 	if version >= 3:
 		for key: String in save:
+			if key == "offers": continue # Optional extension for existing v5 saves.
 			if key == "journey" and version < 5: continue
 			if key in SaveSchema.PERK_FIELDS or key in SaveSchema.STORE_FIELDS:
 				continue # Optional extension of native v4.
@@ -350,7 +352,9 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		var amount := _amount(pending.get("earned"))
 		if amount.is_empty() or not _number(pending.get("awayMs")) or pending.awayMs <= 0:
 			return false
+		if not pending.get("atCap",false) is bool: return false
 		save.offlineReward = {"awayMs": int(pending.awayMs), "earned": amount}
+		if pending.has("atCap"): save.offlineReward.atCap = pending.atCap
 	var dump: Dictionary = save.dailyDumpState
 	if dump.lastTier not in DUMP_TIERS:
 		dump.lastTier = "none"
