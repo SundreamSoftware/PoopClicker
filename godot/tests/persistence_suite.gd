@@ -13,6 +13,7 @@ static func run() -> Array[String]:
 	_local_files(path, errors)
 	_settings_export(path, errors)
 	_offline(path, errors)
+	_store_import(path + ".play", errors)
 	var dir := DirAccess.open("user://")
 	for file: String in dir.get_files():
 		if file.begins_with(path.get_file()):
@@ -263,3 +264,25 @@ static func _offline(path: String, errors: Array[String]) -> void:
 	OfflineRewards.stage(state, later + HOUR, prod)
 	_expect(state.offlineReward == null and not OfflineRewards.claim(state),
 		errors, "clock rollback and restoration do not pay twice")
+
+static func _store_import(path: String, errors: Array[String]) -> void:
+	var store := SaveStore.new(path)
+	var state := store.restore(NOW)
+	var forged := SaveSchema.fresh(NOW)
+	forged.ownedIapProducts = ["toilet_tycoon_pack", "remove_ads"]
+	forged.removeAds = true
+	forged.ownedSkins.append("toilet_tycoon")
+	forged.equippedSkinId = "toilet_tycoon"
+	forged.settings.analytics = true
+	forged.tapCount = 42
+	var imported := store.import_json(store.export_json(forged), NOW + 1, state)
+	_expect(imported.tapCount == 42 and not imported.removeAds and imported.ownedIapProducts.is_empty()
+		and not imported.settings.analytics and imported.equippedSkinId == "classic_poop",
+		errors, "Android import separates progression, receipts and consent")
+	var digest := "purchase".sha256_text()
+	imported.redeemedPurchaseHashes.append(digest)
+	imported.purchaseLedger[digest] = "toilet_tycoon_pack:restored"
+	_expect(store.write(imported, NOW + 2) and store.restore(NOW + 3).purchaseLedger == imported.purchaseLedger,
+		errors, "restored bonus survives disk roundtrip")
+	imported.purchaseLedger[digest] = "unlisted_sku"
+	_expect(not store.write(imported, NOW + 4), errors, "unknown ledger identifiers rejected")

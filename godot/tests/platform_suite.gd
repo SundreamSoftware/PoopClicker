@@ -118,6 +118,10 @@ func _billing() -> void:
 	service.handle("verified", _verified("toilet_tycoon_pack", false))
 	_check(state.gtp == 0 and state.removeAds, "cross-device restore excludes bonus")
 
+	state.gtp = 80
+	service.handle("refunds", {"revoked": [_verified("toilet_tycoon_pack")]})
+	_check(state.gtp == 80 and not state.removeAds, "restore-only device keeps earned currency")
+
 func _ads() -> void:
 	var ad := AdvertisementService.new()
 	state = SaveSchema.fresh(NOW)

@@ -238,9 +238,9 @@ jobs:
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.1.0'
+      - run: tools/godot/ci_install.sh editor
       - name: Compile SDKs without any publisher, store identifiers or upload
         run: |
-          tools/godot/ci_install.sh editor
           tools/godot/ci_install.sh templates
           tools/play/bundletool.sh
           python3 tools/play/prepare.py build-check

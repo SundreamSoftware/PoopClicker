@@ -88,12 +88,26 @@ func preview_import(text: String, now_ms: int) -> Dictionary:
 	return _decode(text, now_ms)
 
 
-func import_json(text: String, now_ms: int) -> Dictionary:
+func import_json(text: String, now_ms: int, paid_source: Dictionary = {}) -> Dictionary:
 	var state := _decode(text, now_ms)
 	if state.is_empty():
 		return {}
 	# A file from another installation cannot opt this player into analytics.
 	state.settings.analytics = false
+	# Android restores store ownership through Play, never from user-supplied JSON.
+	if not paid_source.is_empty():
+		for key: String in ["ownedIapProducts", "paidProductionMultiplier", "paidOfflineCapHours",
+				"paidBathroomChargeBonus", "removeAds", "redeemedPurchaseHashes", "purchaseLedger"]:
+			state[key] = paid_source[key].duplicate(true) if paid_source[key] is Array or paid_source[key] is Dictionary else paid_source[key]
+		state.autoBuyUnlocked = state.autoBuyEarned or "convenience_pack" in state.ownedIapProducts
+		if not state.autoBuyUnlocked:
+			state.autoBuyEnabled = false
+		state.ownedSkins.erase("toilet_tycoon")
+		if "toilet_tycoon_pack" in state.ownedIapProducts:
+			state.ownedSkins.append("toilet_tycoon")
+		elif state.equippedSkinId == "toilet_tycoon":
+			state.equippedSkinId = "classic_poop"
+		SkinPerks.restore(state, false)
 	# Do not replay a previously redeemed consumable by importing an old file.
 	for digest: String in _redeemed:
 		if digest not in state.redeemedPurchaseHashes:
@@ -113,6 +127,9 @@ func reset(state: Dictionary, now_ms: int) -> Dictionary:
 	if fresh.settings.musicTrack == 2:
 		fresh.settings.musicTrack = 0
 	fresh.redeemedPurchaseHashes = state.redeemedPurchaseHashes.duplicate()
+	for digest: String in state.purchaseLedger:
+		var old: String = state.purchaseLedger[digest]
+		fresh.purchaseLedger[digest] = "revoked" if old == "revoked" else old.trim_suffix(":restored") + ":restored"
 	return fresh if _commit(fresh, now_ms, true, true) else {}
 
 

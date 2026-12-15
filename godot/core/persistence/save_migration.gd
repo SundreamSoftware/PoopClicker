@@ -252,7 +252,7 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 		save[key] = ids.keys()
 	for digest: Variant in save.purchaseLedger:
 		var id: Variant = save.purchaseLedger[digest]
-		if digest not in save.redeemedPurchaseHashes or not id is String or (id != "revoked" and not products.has(id)):
+		if digest not in save.redeemedPurchaseHashes or not id is String or (id != "revoked" and not products.has(id.trim_suffix(":restored"))):
 			return false
 	if save.autoBuyUnlocked and "convenience_pack" not in save.ownedIapProducts:
 		save.autoBuyEarned = true

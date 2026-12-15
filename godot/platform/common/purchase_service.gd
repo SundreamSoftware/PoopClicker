@@ -124,7 +124,7 @@ func _apply_verified(record: Dictionary) -> String:
 	var state: Dictionary = _save.call()
 	var known: bool = digest in state.redeemedPurchaseHashes
 	var previous: String = state.purchaseLedger.get(digest, item.id)
-	if previous != item.id:
+	if previous.trim_suffix(":restored") != item.id:
 		return "invalid"
 	var durable: bool = item.kind != "consumable"
 	var owned: bool = item.id in state.ownedIapProducts
@@ -135,7 +135,9 @@ func _apply_verified(record: Dictionary) -> String:
 	var before := state.duplicate(true)
 	if not known:
 		state.redeemedPurchaseHashes.append(digest)
-	state.purchaseLedger[digest] = item.id
+	# A second device restores the durable perks, never the consumable bonus.
+	var credited: bool = not known and record.credit and not owned
+	state.purchaseLedger[digest] = item.id if credited else str(item.id) + ":restored"
 	if not owned:
 		_grant(state, item, known or not record.credit)
 	if not _write(state, before):
@@ -150,12 +152,15 @@ func _revoke(record: Dictionary) -> void:
 	if digest not in state.redeemedPurchaseHashes or not _by_sku.has(record.get("sku")):
 		return
 	var item: Dictionary = _by_sku[record.sku]
-	if state.purchaseLedger.get(digest, item.id) != item.id:
+	var previous: String = state.purchaseLedger.get(digest, item.id)
+	if previous.trim_suffix(":restored") != item.id:
 		return
 	var before := state.duplicate(true)
 	state.purchaseLedger[digest] = "revoked"
-	state.gtp = maxi(0, state.gtp - int(item.grants.get("gtp", 0)))
-	if item.id not in state.purchaseLedger.values():
+	if previous == item.id:
+		state.gtp = maxi(0, state.gtp - int(item.grants.get("gtp", 0)))
+	var active: Array = state.purchaseLedger.values()
+	if item.id not in active and str(item.id) + ":restored" not in active:
 		state.ownedIapProducts.erase(item.id)
 		if item.id == "convenience_pack":
 			state.paidOfflineCapHours = 0
