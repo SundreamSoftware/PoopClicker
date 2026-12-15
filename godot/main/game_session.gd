@@ -32,6 +32,9 @@ func start(storage: SaveStore, services: PlatformService, timestamp: int) -> voi
 	platform = services
 	now = timestamp
 	save = store.restore(now)
+	# Selective Auto Backup excludes this local consent marker.
+	if OS.has_feature("android") and not FileAccess.file_exists("user://analytics.optin"):
+		save.settings.analytics = false
 	platform.changed.connect(_platform_changed)
 	platform.failed.connect(problem.emit)
 	platform.billing.fulfilled.connect(_purchase_confirmed)
@@ -122,6 +125,7 @@ func act(action: String, id: String = "", amount: int = 1) -> bool:
 			problem.emit("save_error")
 			return false
 		_install(fresh, true)
+		platform.billing.resume()
 		completed.emit(action, id)
 		return true
 	if action in ["privacy","restore","purchase","sign_in","cloud_upload","cloud_download"]:
@@ -212,7 +216,17 @@ func _perform(action: String, id: String, amount: int) -> bool:
 				"reducedMotion","sfx","music","notifications","haptics","fullscreen","analytics":
 					save.settings[id] = bool(amount)
 					if id == "notifications": platform.update_notifications(bool(amount))
-					if id == "analytics": platform.update_analytics()
+					if id == "analytics":
+						if OS.has_feature("android"):
+							if save.settings.analytics:
+								var marker := FileAccess.open("user://analytics.optin", FileAccess.WRITE)
+								if marker:
+									marker.close()
+								else:
+									save.settings.analytics = false
+							else:
+								_clear_consent()
+						platform.update_analytics()
 				_: return false
 		"tutorial":
 			for flag: String in ["core","generators","flush","daily","collection","events"]:
@@ -223,12 +237,19 @@ func _perform(action: String, id: String, amount: int) -> bool:
 			if action == "bathroom": platform.update_notifications(true)
 	return true
 
+func _clear_consent() -> void:
+	if FileAccess.file_exists("user://analytics.optin"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://analytics.optin"))
+
 func import_text(value: String) -> bool:
-	var imported: Dictionary = store.import_json(value, now)
+	var imported: Dictionary = store.import_json(value, now, save if OS.has_feature("android") else {})
 	if imported.is_empty():
 		problem.emit("invalid")
 		return false
+	if OS.has_feature("android"):
+		_clear_consent()
 	_install(imported, false)
+	platform.billing.resume()
 	completed.emit("imported", "")
 	return true
 

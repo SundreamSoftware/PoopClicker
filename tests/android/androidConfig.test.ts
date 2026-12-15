@@ -44,11 +44,14 @@ describe('Android startup configuration', () => {
     expect(manifest).toContain('${ADMOB_APP_ID}')
   })
 
-  it('provides a safe test app id when no release id is configured', () => {
+  it('limits the reference Google sample app ID to Capacitor debug', () => {
     const gradle = readFileSync(gradlePath, 'utf8')
 
     expect(gradle).toContain('manifestPlaceholders')
-    expect(gradle).toContain('ca-app-pub-3940256099942544~3347511713')
+    expect(gradle.split('debug {')[1].split('release {')[0]).toContain(
+      'ca-app-pub-3940256099942544~3347511713',
+    )
+    expect(gradle.split('release {')[1]).not.toContain('ca-app-pub-3940256099942544~3347511713')
   })
 
   it('uses transient immersive navigation so system buttons do not cover the dock', () => {
@@ -67,10 +70,19 @@ describe('Android startup configuration', () => {
     expect(proguard).toContain('JavascriptInterface')
   })
 
-  it('rejects Google sample AdMob IDs in the production release workflow', () => {
-    const workflow = readFileSync('.github/workflows/android-release.yml', 'utf8')
-    expect(workflow).toContain('3940256099942544')
-    expect(workflow).toContain('Production builds cannot use Google sample AdMob IDs')
+  it('releases only the validated Godot bundle on manual internal dispatch', () => {
+    const workflow = readFileSync('.github/workflows/google-play-internal.yml', 'utf8')
+    const guard = readFileSync('tools/play/prepare.py', 'utf8')
+    expect(existsSync('.github/workflows/android-release.yml')).toBe(false)
+    expect(workflow).toContain('workflow_dispatch:')
+    expect(workflow).not.toContain('push:')
+    expect(workflow).not.toContain('3940256099942544')
+    expect(workflow).not.toContain('cap sync')
+    expect(workflow).toContain('environment: play-internal')
+    expect(workflow).toContain('tools/play/prepare.py release')
+    expect(workflow).toContain('tools/play/verify.py release')
+    expect(workflow).toContain('tools/play/publish.py internal')
+    expect(guard).toContain("publisher != 'pub-3940256099942544'")
   })
 
   it('ships the authored adaptive icon and splash resources', () => {

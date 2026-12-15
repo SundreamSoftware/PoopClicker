@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!app.py
+!ledger.py
+!Dockerfile
+!.dockerignore

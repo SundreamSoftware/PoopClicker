@@ -1,0 +1,116 @@
+package pl.sundreamsoftware.store;
+
+import android.app.Activity;
+import android.os.Bundle;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.analytics.FirebaseAnalytics;
+import com.google.firebase.analytics.FirebaseAnalytics.ConsentStatus;
+import com.google.firebase.analytics.FirebaseAnalytics.ConsentType;
+import com.google.firebase.appcheck.FirebaseAppCheck;
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Set;
+import org.godotengine.godot.Godot;
+import org.godotengine.godot.plugin.GodotPlugin;
+import org.godotengine.godot.plugin.SignalInfo;
+import org.godotengine.godot.plugin.UsedByGodot;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Single Godot v2 entry point. All Android SDK operations begin on the UI thread. */
+public final class StorePlugin extends GodotPlugin {
+    private Ads ads;
+    private Billing billing;
+    private FirebaseAnalytics analytics;
+    private boolean collecting;
+    private volatile boolean closed;
+
+    public StorePlugin(Godot godot) { super(godot); }
+    @Override public String getPluginName() { return "SundreamStore"; }
+    @Override public Set<SignalInfo> getPluginSignals() {
+        return Collections.singleton(new SignalInfo("store_event", String.class, String.class));
+    }
+
+    void send(String event, JSONObject body) {
+        if (!closed) emitSignal("store_event", event, body.toString());
+    }
+
+    static JSONObject object(Object... fields) {
+        JSONObject out = new JSONObject();
+        try {
+            for (int i = 0; i < fields.length; i += 2) out.put((String) fields[i], fields[i+1]);
+        } catch (JSONException e) {
+            throw new IllegalArgumentException("Invalid SDK event");
+        }
+        return out;
+    }
+
+    @UsedByGodot public void request(String op, String payload) {
+        runOnUiThread(() -> {
+            if (closed) return;
+            try {
+                JSONObject input = new JSONObject(payload);
+                switch (op) {
+                    case "start":
+                        if (ads != null) return;
+                        Activity activity = getActivity();
+                        ads = new Ads(activity, this);
+                        ads.consent(false);
+                        if (FirebaseApp.initializeApp(activity) == null) throw new IllegalStateException();
+                        analytics = FirebaseAnalytics.getInstance(activity);
+                        collect(false);
+                        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+                                PlayIntegrityAppCheckProviderFactory.getInstance());
+                        billing = new Billing(activity, this, input.getJSONArray("skus"));
+                        billing.connect();
+                        break;
+                    case "resume": billing.connect(); break;
+                    case "restore": billing.refresh(true); break;
+                    case "buy": billing.buy(input.getString("sku")); break;
+                    case "settle": billing.settle(input.getString("digest")); break;
+                    case "sync": billing.sync(input.getJSONArray("hashes")); break;
+                    case "privacy": ads.consent(true); break;
+                    case "load": ads.load(input.getBoolean("rewarded"), input.getInt("id"), input.getString("unit")); break;
+                    case "show": ads.show(input.getBoolean("rewarded"), input.getInt("id")); break;
+                    case "collect": collect(input.getBoolean("enabled") && ads.allowed); break;
+                    case "track": if (collecting) track(input); break;
+                }
+            } catch (JSONException | RuntimeException e) {
+                // Never send SDK exceptions, tokens or configuration to logcat.
+                send("failure", object());
+            }
+        });
+    }
+
+    void collect(boolean enabled) {
+        if (analytics == null) return;
+        EnumMap<ConsentType, ConsentStatus> consent = new EnumMap<>(ConsentType.class);
+        for (ConsentType type : ConsentType.values()) consent.put(type, ConsentStatus.DENIED);
+        if (enabled) consent.put(ConsentType.ANALYTICS_STORAGE, ConsentStatus.GRANTED);
+        analytics.setConsent(consent);
+        analytics.setAnalyticsCollectionEnabled(enabled);
+        if (collecting && !enabled) analytics.resetAnalyticsData();
+        collecting = enabled;
+    }
+
+    private void track(JSONObject input) throws JSONException {
+        String name = input.getString("name");
+        if (!name.matches("[a-z][a-z0-9_]{0,35}")) return;
+        JSONObject data = input.getJSONObject("data");
+        Bundle params = new Bundle();
+        // Only catalog fields or counters. No receipt, save, email or free-form user input.
+        for (String key : new String[]{"id", "product", "placement", "type", "count", "sessionsCount"}) {
+            Object value = data.opt(key);
+            if (value instanceof Number) params.putLong(key, ((Number)value).longValue());
+            if (value instanceof String && ((String)value).matches("[a-zA-Z0-9_]{1,60}"))
+                params.putString(key, (String)value);
+        }
+        analytics.logEvent("pc_" + name, params);
+    }
+
+    @Override public void onMainDestroy() {
+        closed = true;
+        if (billing != null) billing.close();
+    }
+}

@@ -236,6 +236,7 @@ func buy_auto() -> bool:
 	if _save.autoBuyUnlocked or _save.gtp < income.config.autoBuyGtpCost:
 		return false
 	_save.gtp -= int(income.config.autoBuyGtpCost)
+	_save.autoBuyEarned = true
 	_save.autoBuyUnlocked = true
 	_save.autoBuyEnabled = true
 	return true

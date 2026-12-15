@@ -10,6 +10,7 @@ signal impression
 var _sdk: Object
 var _unit: String
 var _uid := -1
+var _sequence := 0
 var _rewarded: bool
 var _loaded := false
 var _allowed := false
@@ -22,22 +23,15 @@ func bind(plugin: Object, unit: String, rewarded: bool) -> void:
 		return
 	_rewarded = rewarded
 	_unit = unit
-	var prefix := "on_rewarded_ad_" if rewarded else "on_interstitial_ad_"
-	var callbacks := {
-		"loaded": _on_loaded,
-		"failed_to_load": _on_failure,
-		"failed_to_show_full_screen_content": _on_failure,
-		"dismissed_full_screen_content": _on_closed,
-		"impression": _on_impression,
-	}
-	if rewarded:
-		callbacks.user_earned_reward = _on_earned
-	for key: String in callbacks:
-		if not plugin.has_signal(prefix + key):
-			return
 	_sdk = plugin
-	for key: String in callbacks:
-		_sdk.connect(prefix + key, callbacks[key], CONNECT_DEFERRED)
+
+func receive(event: String, id: int) -> void:
+	match event:
+		"loaded": _on_loaded(id)
+		"impression": _on_impression(id)
+		"earned": _on_earned(id, {})
+		"closed": _on_closed(id)
+		"failed": _on_failure(id, {})
 
 func allow(enabled: bool) -> void:
 	_allowed = enabled
@@ -49,9 +43,9 @@ func allow(enabled: bool) -> void:
 func warm() -> void:
 	if not _sdk or not _allowed or _uid >= 0:
 		return
-	_uid = _sdk.call("create")
-	var request := {"mediation_extras": {}, "extras": {}, "google_request_agent": "Godot-PoingStudios-5.1.0"}
-	_sdk.call("load", _unit, request, PackedStringArray(), _uid)
+	_sequence += 1
+	_uid = _sequence
+	_sdk.call("request", "load", JSON.stringify({"rewarded": _rewarded, "unit": _unit, "id": _uid}))
 
 func ready() -> bool:
 	return _allowed and _loaded and not _started
@@ -65,7 +59,7 @@ func show(grant := Callable()) -> bool:
 	_started = true
 	_loaded = false
 	_grant = grant
-	_sdk.call("show", _uid)
+	_sdk.call("request", "show", JSON.stringify({"rewarded": _rewarded, "id": _uid}))
 	return true
 
 func _on_loaded(id: int) -> void:
@@ -103,8 +97,6 @@ func _on_closed(id: int) -> void:
 	warm()
 
 func _discard() -> void:
-	if _sdk and _uid >= 0:
-		_sdk.call("destroy", _uid)
 	_uid = -1
 	_loaded = false
 	_started = false

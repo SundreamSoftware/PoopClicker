@@ -41,14 +41,24 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 	achievements.setup(auth, policy)
 	leaderboard.setup(auth, policy)
 	reminders.setup(catalog.ECONOMY)
-	var play: Object
-	if OS.has_feature("android") and policy.android_iap and Engine.has_singleton("GodotGooglePlayBilling"):
-		play = Engine.get_singleton("GodotGooglePlayBilling")
-	billing.setup(_save, persist, catalog.IAP_PRODUCTS, play)
-	if has_analytics():
-		ads.consent_updated.connect(_on_consent)
-		analytics.enable(false)
-	ads.setup(policy)
+	var bridge: Object
+	if OS.has_feature("android") and Engine.has_singleton("SundreamStore"):
+		bridge = Engine.get_singleton("SundreamStore")
+		bridge.connect("store_event", _event, CONNECT_DEFERRED)
+	billing.setup(_save, persist, catalog.IAP_PRODUCTS, bridge if policy.android_iap else null)
+	analytics.bridge = bridge if policy.android_analytics else null
+	ads.consent_updated.connect(_on_consent)
+	ads.setup(policy, bridge)
+	billing.start()
+
+func _event(event: String, payload: String) -> void:
+	var data: Variant = JSON.parse_string(payload)
+	if not data is Dictionary:
+		return
+	match event:
+		"consent": ads.consent(data)
+		"ad": ads.on_ad(data)
+		_: billing.handle(event, data)
 
 func premium() -> bool:
 	return policy.desktop_premium and OS.get_name() in ["Windows", "Linux", "macOS", "BSD"]
@@ -91,9 +101,7 @@ func _after_delay() -> void:
 		ads.interstitial.show()
 
 func has_analytics() -> bool:
-	return (policy.android_analytics and OS.has_feature("android") and policy.android_ads
-		and Engine.has_singleton("PoingGodotAdMobConsentInformation")
-		and Engine.has_singleton("GodotxFirebaseCore") and Engine.has_singleton("GodotxFirebaseAnalytics"))
+	return analytics.bridge != null
 
 func _on_consent(allowed: bool) -> void:
 	_ump_allowed = allowed
@@ -163,6 +171,5 @@ func on_resume() -> void:
 		apply.call()
 
 func _exit_tree() -> void:
-	billing.shutdown()
 	ads.shutdown()
 	auth.shutdown()

@@ -1,5 +1,11 @@
 # Local saves and offline income
 
+## Play delivery and migration
+
+The optional version 4 extension adds a SHA-256 keyed purchase ledger and a flag for independently earned Auto-Buy. Old v4 files without those fields still load. The local checksum detects corruption, not fraud. The Android import boundary preserves the current installation’s store fields. It imports gameplay from the original Settings JSON and queries Play separately for durable purchases. A migrated file cannot opt in to Analytics. An Android update alone cannot move WebView storage.
+
+Only the protected Android export enables selective backup of the primary file and .bak. Both live under the Android files directory. Preferences holding the installation binding, the analytics consent marker, caches, exports, quarantine and pre-import checkpoints are outside the allowlist. Restoring to a new device requires Analytics opt-in again. Verify backup transport on hardware. Maintain a manual export for recovery.
+
 ## Compatible UX additions
 
 Native saves use version 4. A validated older save keeps its PP, FP, inventory, unlocked rooms, active run and preferences. The previous Flush count becomes the offset for the growing threshold, so the current target stays at 25,000 PP. Older unlocks credit two objectives in each preceding room. Optional trophies remain available. A rain event in progress retains its previous final payout rule.

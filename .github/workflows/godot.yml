@@ -217,3 +217,32 @@ jobs:
         with:
           name: android-smoke-${{ github.run_number }}
           path: artifacts/android-smoke
+
+  store-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check release guards and server without any credentials
+        run: |
+          python3 -m unittest discover -s tools/play
+          python3 -m venv "$RUNNER_TEMP/verify"
+          "$RUNNER_TEMP/verify/bin/pip" install -q -r server/play/requirements.txt
+          "$RUNNER_TEMP/verify/bin/python" -m unittest discover -s server/play
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.1.0'
+      - run: tools/godot/ci_install.sh editor
+      - name: Compile SDKs without any publisher, store identifiers or upload
+        run: |
+          tools/godot/ci_install.sh templates
+          tools/play/bundletool.sh
+          python3 tools/play/prepare.py build-check
+          tools/godot/export.sh aab
+          python3 tools/play/verify.py build-check

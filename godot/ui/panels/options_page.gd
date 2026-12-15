@@ -75,6 +75,8 @@ func build() -> void:
 		toggle("notifications", conf.notifications, "setting")
 	if game.platform.has_analytics():
 		toggle("analytics", conf.analytics, "setting")
+	if game.platform.policy.privacy_url.begins_with("https://"):
+		button(body, tr("P_privacy_policy"), OS.shell_open.bind(game.platform.policy.privacy_url))
 	if game.platform.has_privacy():
 		button(body, tr("P_privacy"), dispatch.bind("privacy"))
 	if game.platform.billing_available():

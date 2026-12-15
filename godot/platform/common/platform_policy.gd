@@ -2,6 +2,7 @@ class_name PlatformPolicy
 extends Resource
 ## Runtime feature flags and public publishing identifiers. Never put secrets here.
 
+@export var privacy_url := ""
 @export var android_ads := true
 @export var android_iap := true
 @export var android_analytics := false

@@ -20,7 +20,11 @@ The application owns one `PlatformService` node for its lifetime. `GameSession` 
 
 Edit `godot/platform/policy.tres` in the Inspector for platform flags, public identifiers, achievement/stat mappings, ad timing and boost parameters. Defaults are declared in `common/platform_policy.gd`. Supply production configuration to an isolated build workspace. Keep keystores, service files and private keys outside git. The SHA-256 save checksum protects against corruption. It cannot establish purchase legitimacy.
 
-## Plugin audit
+## Internal Android build
+
+The protected export compiles the [Java bridge](tools/play/native) directly against the installed 4.7.2 Godot template. It uses Play Billing 9.2.1, Google Mobile Ads 25.6.0, UMP 4.0.0 and Firebase BoM 35.3.0. The entry point is SundreamStore. A single event signal passes only public product metadata, verification decisions, token digests and SDK state to GDScript. The normal QA export remains independent. Use [the current instructions](PLAY_INTERNAL_PL.md).
+
+## Historical plugin audit
 
 Reviewed on 2026-12-14. These versions informed the adapters. Each listed wrapper has an MIT license. The linked upstream projects and their release histories distinguish maintained sources from archived mirrors. Google SDKs and Valve's SDK have their own terms. Retain the applicable notices and check redistribution requirements before adding binaries to a product.
 
@@ -37,11 +41,11 @@ An isolated 4.7.2 scene loaded nine upstream scripts, including BillingClient, t
 
 ## Android free-to-play
 
-Use the original application ID `pl.sundreamsoftware.poopclicker`. Install the versioned Android add-ons and their corresponding native binaries under the Godot project. Enable the required editor plugins, install the matching Android build template and enable Gradle export. Check the merged manifest for Internet access, Play Billing and requested notification permissions. Compare Play signing identity and version code to the deployed app. Test the upgrade and legacy JSON import on a separate device before distributing it.
+The staged manifest registers the application-specific bridge. Missing credentials block a release build. Do not add a second Billing, UMP, Firebase or AdMob plugin.
 
 ### Billing
 
-`android_iap` enables discovery when the `GodotGooglePlayBilling` singleton is available. Register one-time, single-quantity products by appending the IDs below to `pl.sundreamsoftware.poopclicker.`. Shop prices and descriptions come from Play. No store response means no purchasable entry. Local catalog descriptions and USD fallbacks are reference data.
+Register one-time single-quantity products by appending the IDs below to pl.sundreamsoftware.poopclicker with a period. Only one eligible option is supported per product. The price and text come from Play.
 
 | Local ID | Type | Grant |
 | --- | --- | --- |
@@ -50,16 +54,18 @@ Use the original application ID `pl.sundreamsoftware.poopclicker`. Install the v
 | `toilet_tycoon_pack` | Durable bundle | Remove interstitials, 250 GTP and the `toilet_tycoon` skin |
 | `convenience_pack` | Durable bundle | Available after one Flush. Auto-Buy, remove interstitials, four extra offline hours within the existing cap and one extra Bathroom Break slot. A previous 2× multiplier survives. New grants leave production unchanged |
 
-The native purchase state must be PURCHASED. The adapter checks package name, SKU, quantity and token, records a SHA-256 token digest and saves the entitlement before acknowledgement or consumption. Failed saves roll back the mutation. Startup and foreground queries retry outstanding deliveries. Manual Restore excludes consumables. A restored durable bundle cannot re-credit a token already known to the save. Reset preserves recorded hashes. Clearing storage or switching devices without the corresponding hashes loses local replay protection. **Server receipt verification, shared transaction history, refunds and revocations remain release work.** Test cancellation, pending approval, process termination during delivery, restore, repeat purchase, offline failures and account changes on a Play test track.
+The app checks the Play response, package, SKU and quantity. The [server](server/play) checks App Check, the application and the purchase through productsv2. It binds a first delivery to an obfuscated installation identifier. Firestore atomically reserves the token digest. A local save must succeed before the server may consume or acknowledge. Outstanding Play purchases are queried at startup and resume. A confirmed durable order may be restored on a new installation without repeating the currency grant. If storage is lost before settlement, a pending grant can require support or a refund. Keep that case in hardware tests.
+
+A scheduled Cloud Run job reconciles Voided Purchases. The app checks recorded digests on startup, restore and resume. Revocation removes paid perks, preserves independent Auto-Buy and subtracts the delivered currency up to the available balance. Spent currency is not converted into debt. It does not roll back downstream purchases or provide a server-authoritative game economy. Manual saves, clocks and existing offline balances remain locally editable. No purchase token is stored in the ledger.
 
 ### Advertising and analytics
 
-Configure the AdMob application ID in the plugin's Android settings before building. Verify the merged application metadata on cold start. A missing ID previously crashed the Capacitor build before gameplay. Use separate rewarded and interstitial unit IDs in `policy.tres`, test units for test builds and production units only for an authorized release. Never ship a sample ID. Without loaded ads Android hides optional reward actions.
+Use the approved AdMob publisher, two real units and registered test devices. The app ID is in the manifest and the unit IDs in the packaged policy. The privacy policy is accessible independently of UMP.
 
-- UMP must complete with NOT_REQUIRED or OBTAINED. Errors leave advertising disabled. A required privacy options form is reachable from Settings.
+- UMP must complete and allow ad requests through canRequestAds(). Errors leave advertising disabled. A required privacy options form is reachable from Settings.
 - Only a matching earned callback authorizes a reward. Dismissal, failed load, stale IDs and duplicate callbacks cannot grant progress. Earned callbacks received during suspension resume after the game state is active.
 - Interstitials occur only after a successful Flush, with a 1.2 second delay. The original code requires 90 seconds of session age, a 180 second gap, 120 seconds after a reward, and at most two per session. Active events, Frenzy and Remove Ads suppress them. The historical 30 second note in the web documentation is stale.
-- Firebase is optional and disabled by default. Keep the Firebase plugin's privacy-safe export settings enabled, add the app's private build configuration, then enable `android_analytics`. In addition to UMP gating, the player explicitly opts in through Settings. Importing another save resets that choice. Analytics storage is separately controlled and ad-personalization permissions remain denied. Confirm automatic SDK startup behavior, revocation on relaunch and DebugView before deployment. Gameplay taps are batched in groups of 50. The original detailed analytics event inventory still needs a provider-side comparison.
+- Firebase App Check protects the purchase API. Analytics collection defaults to disabled and requires a separate user opt-in and the UMP gate. Ad-related analytics permissions remain denied. A manual import resets opt-in. Verify cold starts, revocation and DebugView on device.
 
 ### Play Games and reminders
 

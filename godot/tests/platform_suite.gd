@@ -5,33 +5,17 @@ const NOW := 1767225600000
 
 # Deliberately only test doubles. No SDK or free test purchase is included in
 # the production service. IDs and prices are taken from the actual catalog.
-class TestAd:
+class TestBridge:
 	extends RefCounted
-	@warning_ignore("unused_signal")
-	signal on_rewarded_ad_loaded(id: int)
-	@warning_ignore("unused_signal")
-	signal on_rewarded_ad_failed_to_load(id: int, failure: Dictionary)
-	@warning_ignore("unused_signal")
-	signal on_rewarded_ad_failed_to_show_full_screen_content(id: int, failure: Dictionary)
-	@warning_ignore("unused_signal")
-	signal on_rewarded_ad_dismissed_full_screen_content(id: int)
-	@warning_ignore("unused_signal")
-	signal on_rewarded_ad_impression(id: int)
-	@warning_ignore("unused_signal")
-	signal on_rewarded_ad_user_earned_reward(id: int, item: Dictionary)
-	var counter := 0
-	var requested := 0
 	var displayed := 0
-	var discarded := 0
-	func create() -> int:
-		counter += 1
-		return counter
-	func load(_unit: String, _request: Dictionary, _keywords: PackedStringArray, id: int) -> void:
-		requested = id
-	func show(id: int) -> void:
-		displayed = id
-	func destroy(id: int) -> void:
-		discarded = id
+	var settled := 0
+	var last := ""
+	func request(op: String, payload: String) -> void:
+		last = op
+		if op == "show":
+			displayed = int(JSON.parse_string(payload).id)
+		if op == "settle":
+			settled += 1
 
 class TestCloud:
 	extends RefCounted
@@ -78,48 +62,65 @@ func _authorize() -> bool:
 	delivered += 1
 	return true
 
-func _receipt(id: String) -> Dictionary:
-	return {
-		"package_name": PurchaseService.PACKAGE, "purchase_state": 1,
-		"purchase_token": "fixture-" + id, "product_ids": [PurchaseService.PACKAGE + "." + id],
-		"quantity": 1,
-	}
+func _verified(id: String, credit := true) -> Dictionary:
+	return {"digest": ("fixture-" + id).sha256_text(), "sku": PurchaseService.PACKAGE + "." + id, "credit": credit}
 
 func _billing() -> void:
 	var service := PurchaseService.new()
 	service.setup(_get_save, _persist, catalog.IAP_PRODUCTS, null)
 	_check(not service.restore() and not service.purchase("remove_ads"), "missing Play plugin")
-	var receipt := _receipt("gtp_small")
-	receipt.purchase_state = 2
-	_check(service.deliver(receipt, false) == "pending" and state.gtp == 0, "pending purchase")
-	receipt.purchase_state = 1
-	_check(service.deliver(receipt, true) == "invalid" and state.gtp == 0, "no consumable restore")
-	_check(service.deliver(_receipt("unknown"), false) == "invalid", "unknown SKU")
+	var bridge := TestBridge.new()
+	service.setup(_get_save, _persist, catalog.IAP_PRODUCTS, bridge)
+	service.start()
+	service.handle("catalog", {"products": [{"sku": PurchaseService.PACKAGE + ".gtp_small",
+		"price": "4,99 zł", "title": "GTP", "description": "50"}]})
+	_check(service.products().size() == 1 and service.products()[0].price == "4,99 zł", "live price only")
+	_check(service.purchase("gtp_small") and not service.purchase("gtp_small"), "one concurrent flow")
+	service.handle("failure", {"reason": "pending"})
+	service.handle("verified", _verified("unknown"))
+	service.handle("verified", _verified("gtp_small", false))
+	_check(state.gtp == 0 and bridge.settled == 0, "pending or invalid must never grant")
 	writable = false
-	_check(service.deliver(receipt, false) == "save_error" and state.gtp == 0, "rollback on write failure")
-	_check(state.redeemedPurchaseHashes.is_empty(), "failed write cannot consume")
+	service.handle("verified", _verified("gtp_small"))
+	_check(state.gtp == 0 and state.purchaseLedger.is_empty() and bridge.settled == 0, "write before settlement")
 	writable = true
 	var amounts := {"gtp_small": 50, "gtp_medium": 180, "gtp_large": 350, "gtp_huge": 800, "gtp_mega": 2000}
 	for id: String in amounts:
 		var before := int(state.gtp)
-		_check(service.deliver(_receipt(id), false) == "consume", "consume " + id)
-		_check(service.deliver(_receipt(id), false) == "consume", "retry " + id)
+		service.handle("verified", _verified(id))
+		service.handle("verified", _verified(id))
 		_check(state.gtp == before + amounts[id], "one grant " + id)
-	_check(state.redeemedPurchaseHashes.size() == 5 and state.ownedIapProducts.is_empty(), "durable token hashes")
-	_check(not str(state.redeemedPurchaseHashes).contains("fixture-"), "no plaintext tokens")
-	_check(service.deliver(_receipt("remove_ads"), true) == "acknowledge" and state.removeAds, "restore ad removal")
+	_check(bridge.settled == 10 and state.ownedIapProducts.is_empty(), "settlement retry")
+	_check(not str(state).contains("fixture-"), "no plaintext tokens")
+	service.handle("verified", _verified("remove_ads"))
 	var gtp := int(state.gtp)
-	service.deliver(_receipt("toilet_tycoon_pack"), true)
-	service.deliver(_receipt("toilet_tycoon_pack"), false)
+	service.handle("verified", _verified("toilet_tycoon_pack"))
+	service.handle("verified", _verified("toilet_tycoon_pack"))
 	_check(state.gtp == gtp + 250 and "toilet_tycoon" in state.ownedSkins, "idempotent bundle")
-	service.deliver(_receipt("convenience_pack"), false)
+	service.handle("verified", _verified("convenience_pack"))
 	_check(state.paidProductionMultiplier == 1 and state.autoBuyUnlocked, "new convenience has no production bonus")
 	_check(state.paidOfflineCapHours == 4 and state.paidBathroomChargeBonus == 1, "convenience capacity")
-	state.paidProductionMultiplier = 2
-	state.ownedIapProducts.clear()
-	service.deliver(_receipt("convenience_pack"), true)
-	service.deliver(_receipt("toilet_tycoon_pack"), true)
-	_check(state.paidProductionMultiplier == 2 and state.gtp == gtp + 250, "legacy entitlement and reset")
+	var refunds := {"revoked": [_verified("toilet_tycoon_pack"), _verified("gtp_small")]}
+	writable = false
+	service.handle("refunds", refunds)
+	_check(state.gtp == gtp + 250, "refund write rollback")
+	writable = true
+	service.handle("refunds", refunds)
+	service.handle("refunds", refunds)
+	service.handle("verified", _verified("gtp_small"))
+	_check(state.gtp == gtp - 50 and "toilet_tycoon" not in state.ownedSkins, "revoke once")
+	state.autoBuyEarned = true
+	service.handle("refunds", {"revoked": [_verified("convenience_pack")]})
+	_check(state.autoBuyUnlocked and state.removeAds and state.paidOfflineCapHours == 0, "keep independent grant")
+	service.handle("refunds", {"revoked": [_verified("remove_ads")]})
+	_check(not state.removeAds, "last removal refunded")
+	state = SaveSchema.fresh(NOW)
+	service.handle("verified", _verified("toilet_tycoon_pack", false))
+	_check(state.gtp == 0 and state.removeAds, "cross-device restore excludes bonus")
+
+	state.gtp = 80
+	service.handle("refunds", {"revoked": [_verified("toilet_tycoon_pack")]})
+	_check(state.gtp == 80 and not state.removeAds, "restore-only device keeps earned currency")
 
 func _ads() -> void:
 	var ad := AdvertisementService.new()
@@ -141,7 +142,7 @@ func _ads() -> void:
 	ad.session_count = 2
 	_check(not ad.eligible(state, false, 390000), "two per session")
 	var slot := AdSlot.new()
-	var sdk := TestAd.new()
+	var sdk := TestBridge.new()
 	slot.bind(sdk, "unit", true)
 	_check(not slot.show(_authorize) and not slot.ready(), "no consent")
 	slot.allow(true)
@@ -149,7 +150,7 @@ func _ads() -> void:
 	_check(slot.show(_authorize) and sdk.displayed == 1, "show only after load")
 	slot._on_closed(1)
 	slot._on_earned(1, {})
-	_check(delivered == 0 and sdk.discarded == 1, "dismissal is not authorization")
+	_check(delivered == 0 and not slot.showing(), "dismissal is not authorization")
 	slot._on_loaded(2)
 	slot.show(_authorize)
 	slot._on_earned(1, {})

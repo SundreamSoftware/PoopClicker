@@ -44,3 +44,19 @@ artifacts/
 *.njsproj
 *.sln
 *.sw?
+
+# Local release material, generated Firebase resources and ADC/WIF credentials
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+**/google-services*.json
+**/service-account*.json
+**/service_account*.json
+**/application_default_credentials.json
+gha-creds-*.json
+.env
+.env.*
+__pycache__/
+.venv/

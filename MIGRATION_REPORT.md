@@ -1,5 +1,20 @@
 # Poop Clicker migration report
 
+## Android release engineering • 2026-12-15
+
+The release work starts from master 108ee8c. The following evidence supersedes the older store readiness description. No live release was sent.
+
+| Check | Evidence |
+| --- | --- |
+| Native tests | Godot 4.7.2, GUT 9.7.1, all 6 suites and all standalone scripts in tools/godot/test.sh passed. The economy comparison passed 3,332 assertions. |
+| Store compilation | SDK build-check AAB 96,914,091 bytes before signing. API 36, arm64, Billing 9.2.1, selective backup and ETC2 verified with bundletool 1.18.3 and archive inspection. Source animation sets were absent. This measures the bundle, not per-device download or runtime GPU memory. |
+| Release rehearsal | Local throwaway key signed a non-publishable test archive. Per-entry certificate verification accepted the matching fingerprint and rejected a different one. A separate offline probe verified manifest, plugin registration and packaged resources with deliberately invalid, non-account strings. No credential was retained. |
+| Billing and workflow | 7 backend and 6 tooling tests passed with offline doubles. The reference npm suite passed 264 tests and 10 asset checks. |
+| Campaign | Three deterministic 4 taps/s routes, offsets 0–2, no absences or spending. At 1 h the runs had 607, 594 and 646 GTP and 9 Flushes each. Median arrival at room 12 was 7:00:11. Room 11 took 4:53:40, 4:49:10 and 4:52:35 before reaching room 12. Median arrival balance was 1,869 GTP. No balance change. |
+| Outstanding | No attached physical device. Local X11 rendering was unavailable. [CI run 49597696496](https://github.com/SundreamSoftware/PoopClicker/actions/runs/49597696496) passed seven jobs including the Windows and Android emulator smoke tests and credential-free SDK build. Server deployment, App Check, real config, signing identity, Play install and upgrade, billing, ads, privacy form, human D1/D7 and hardware performance remain unverified. |
+
+See the [acceptance checklist](docs/RELEASE_CHECKLIST.md) and [configuration guide](PLAY_INTERNAL_PL.md).
+
 ## Release 1.3.0
 
 Compared with 1.2.1 at `7ce885b`, new free GTP credits use 65% after source bonuses and caps, FP growth tapers on extreme runs and each player can activate one independently unlocked [skin perk](ECONOMY.md#skin-perks). Prices, owned currency, verified store grants and key refunds keep their original units. The [v4 additions](SAVE_SYSTEM.md#compatible-13-additions) are optional.
