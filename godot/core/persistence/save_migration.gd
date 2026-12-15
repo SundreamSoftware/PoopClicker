@@ -21,8 +21,15 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		return {}
 	var data := raw.duplicate(true)
 	var save := SaveSchema.fresh(now_ms)
+	if version < 5:
+		data.erase("journey")
+		if version == 4 and data.get("vault") is Dictionary and data.vault.get("stars") is Array and data.vault.stars.size() == 12:
+			data.vault.stars.append_array([0,0,0])
+	elif not Expansion.valid(data.get("journey")):
+		return {}
 	if version >= 3:
 		for key: String in save:
+			if key == "journey" and version < 5: continue
 			if key in SaveSchema.PERK_FIELDS or key in SaveSchema.STORE_FIELDS:
 				continue # Optional extension of native v4.
 			if not raw.has(key) and (version >= 4 or key not in SaveSchema.V4_FIELDS):
@@ -31,7 +38,7 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		for key: String in SaveSchema.V4_FIELDS + SaveSchema.PERK_FIELDS + SaveSchema.STORE_FIELDS:
 			data.erase(key)
 	else:
-		if not raw.vault is Dictionary or not ChestInventory.valid(raw.vault):
+		if not raw.vault is Dictionary or not ChestInventory.valid(data.vault):
 			return {}
 		if not raw.campaign is Dictionary or not RoomCampaign.valid(raw.campaign):
 			return {}
@@ -70,9 +77,12 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		if not save.unlockedWorlds is Array:
 			return {}
 		# Pre-campaign builds granted every eligible room on the next sync.
-		for room: Dictionary in catalog.WORLDS:
+		for room: Dictionary in preload("res://data/catalog.json").data.WORLDS:
 			if save.flushCount >= room.unlockFlushCount and room.id not in save.unlockedWorlds:
 				save.unlockedWorlds.append(room.id)
+	if save.journey.previewTier != "":
+		var table: Array = catalog.CHEST_ROLLS.get(save.journey.previewTier,[])
+		if save.journey.previewRoll >= table.size(): return {}
 	if not _validate_inventories(save, catalog) or not _validate_progress(save, catalog):
 		return {}
 	if not SkinPerks.restore(save, not data.has("skinMaterialPurchases")):
@@ -104,9 +114,20 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		settings.language = "en"
 	if settings.fps not in [30, 60]:
 		settings.fps = 60
-	save.buyMultiplierIndex = mini(save.buyMultiplierIndex, catalog.ECONOMY.buyMultipliers.size())
+	save.buyMultiplierIndex = mini(save.buyMultiplierIndex, 4 if save.purchasedRunUpgrades.has("run_bulk") else catalog.ECONOMY.buyMultipliers.size())
 	save.dailyStreakCycle = maxi(1, save.dailyStreakCycle)
 	save.flushPower = floorf(save.flushPower)
+	if version < 5:
+		save.journey.bestFlush = save.flushCount
+		save.journey.created = maxi(0, now_ms - 8 * Expansion.DAY)
+		save.journey.auto = 2 if save.autoBuyEarned else 0
+		save.journey.oldGoal = save.flushCount - save.legacyFlushCount >= 100
+		save.journey.starter = now_ms if save.flushCount in [2,3] else 0
+		save.journey.runStart = save.totalPlayTimeMs
+		for product: String in save.purchaseLedger.values():
+			if product.begins_with("gtp_"): save.journey.first[product.trim_suffix(":restored")] = true
+		if save.flushCount > 0 and save.generators.is_empty():
+			save.generators = {"plunger_intern":1,"fiber_farmer":1}
 	return save
 
 
@@ -254,7 +275,7 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 		var id: Variant = save.purchaseLedger[digest]
 		if digest not in save.redeemedPurchaseHashes or not id is String or (id != "revoked" and not products.has(id.trim_suffix(":restored"))):
 			return false
-	if save.autoBuyUnlocked and "convenience_pack" not in save.ownedIapProducts:
+	if save.autoBuyUnlocked and Expansion.paid_auto(save) == 0:
 		save.autoBuyEarned = true
 	if not save.ownedSkins.has("classic_poop"):
 		save.ownedSkins.push_front("classic_poop")

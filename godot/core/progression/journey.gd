@@ -1,0 +1,288 @@
+class_name Journey
+extends RefCounted
+## UTC calendar with an independent, permanent collection and a resettable run.
+signal tracked(event: String, data: Dictionary)
+const COUNTERS := ["taps","crit_taps","generator_levels","flush","upgrades","combo","tap_pp","idle_pp"]
+const COUNTS := [240,30,75,1,12,25,10000,50000]
+const LIMITS := {"skip":3,"boost":6,"ad_gtp":3,"income_boost":6,"double_offline":3,"chest_repeat":1}
+var s: Dictionary
+var j: Dictionary:
+	get: return s.journey
+var eco: Economy
+var rules: Dictionary = Expansion.RULES.data
+
+func _init(state: Dictionary, economy: Economy) -> void:
+	s = state
+	eco = economy
+	eco.progress.connect(advance)
+
+func reached(n: int) -> bool:
+	return maxi(s.flushCount,j.bestFlush) >= n
+
+func slots() -> int:
+	if not reached(5): return 0
+	return mini(8,(4 if reached(20) else 2) + int(j.extraSlot) + int(Expansion.premium(s)) + int(s.royalFlushLevels.get("rf_slots",0)))
+
+func team_size() -> int:
+	return int(reached(7)) + int(reached(20)) + int(j.third)
+
+func rotate(now: int) -> void:
+	GtpBalance.roll(s,now)
+	var block := floori(j.lastTime/float(Expansion.BLOCK))+1
+	var season := floori(j.lastTime/(Expansion.DAY*rules.seasonDays))+1
+	var event := floori(j.lastTime/(Expansion.DAY*rules.eventDays))+1
+	if j.block < block or j.tasks.size() != COUNTERS.size():
+		j.block = block
+		j.tasks = [0,0,0,0,0,0,0,0]
+		j.claimed = []
+		if slots(): tracked.emit("contract_start",{"slots":slots(),"flush":s.flushCount})
+	if j.season < season:
+		j.season = season
+		j.freeTier = 0
+		j.paidTier = 0
+		j.xp = 0
+	if j.event < event:
+		j.event = event
+		j.tokens = 0
+		j.eventSpent = 0
+		j.eventClaims = 0
+		j.eventScore = 0
+		j.eventSkin = false
+	if j.short == 0 or j.lastTime >= j.short+900000:
+		j.short = j.lastTime
+		j.shortTaps = 0
+		j.shortWon = false
+	if reached(7) and j.helpers.is_empty():
+		j.helpers["finger"] = 1
+		j.team.append("finger")
+	if reached(10) and j.xp == 0: j.xp = 20
+
+func slot(i: int) -> int:
+	return posmod(i + j.block,COUNTERS.size())
+
+func target(k: int) -> int:
+	return maxi(1,ceili(COUNTS[k]*(1.0-.05*Expansion.helper(s,"bot"))))
+
+func advance(metric: String, value: float) -> void:
+	if metric == "taps": j.shortTaps = mini(180,j.shortTaps+1)
+	if metric == "flush":
+		if s.flushCount == 5: tracked.emit("contract_start",{"slots":2,"flush":5})
+		if reached(10):
+			j.xp = mini(3000,j.xp+50)
+			j.eventScore += 2
+			tokens(4)
+	if not reached(5) or j.tasks.size() != COUNTERS.size(): return
+	var k := COUNTERS.find(metric)
+	if k < 0: return
+	if metric == "combo": j.tasks[k] = maxf(j.tasks[k],value)
+	else: j.tasks[k] = minf(COUNTS[k],j.tasks[k]+value)
+
+func tokens(n: int) -> void:
+	if reached(10):
+		j.tokens += roundi(n*(1+.1*s.royalFlushLevels.get("rf_tokens",0)))
+
+func fragments(n: int) -> void:
+	j.fragments += roundi(n*(1+.1*s.royalFlushLevels.get("rf_pieces",0)))
+
+func card() -> void:
+	if not reached(10): return
+	# Guaranteed new cards in page order. Duplicate cards become fragments.
+	if j.cards.size() >= 36:
+		fragments(10)
+		return
+	for i: int in 36:
+		if str(i) not in j.cards:
+			j.cards.append(str(i))
+			if j.cards.size()%3 == 0:
+				var skin: String = ["corny","coffee","gamer","chef","cowboy","disco","ghost","alien","viking","wizard","cyber","toilet"][j.cards.size()/3-1]
+				unlock_skin("toilet_tycoon" if skin == "toilet" else skin+"_poop")
+			return
+
+func unlock_skin(id: String) -> void:
+	if id not in s.ownedSkins: s.ownedSkins.append(id)
+	SkinPerks.purchased(s,id)
+
+static func stats(j: Dictionary) -> Dictionary:
+	var result := {"cycles":j.cycles,"gpTotal":j.gpTotal,"contracts":j.contracts,
+			"cards":j.cards.size(),"pages":Expansion.pages(j),"bosses":j.bosses,"crew":0,"pipeRanks":0}
+	for level: Variant in j.helpers.values(): result.crew += int(level)
+	for level: Variant in j.pipes.values(): result.pipeRanks += int(level)
+	return result
+
+func gp_gain() -> int:
+	if s.flushCount < 100: return 0
+	return floori(5*pow(s.flushCount/100.0,1.5)*(1+.1*j.pipes.get("harvest",0)))
+
+func breakthrough() -> bool:
+	var earned := gp_gain()
+	if not earned or s.activeEvent != null or s.offlineReward != null or s.dailyDumpState.activeRuntime != null: return false
+	j.gp += earned
+	j.gpTotal += earned
+	j.bestFlush = maxi(s.flushCount,j.bestFlush)
+	j.cycles += 1
+	j.respec = false
+	j.bossDue = false
+	j.oldGoal = false
+	j.runStart = s.totalPlayTimeMs
+	s.flushCount = 0
+	s.legacyFlushCount = 0
+	s.flushPower = float(j.pipes.get("start",0)*30)
+	s.currentPP = Big.new().data()
+	s.runPPEarned = Big.new().data()
+	s.generators = {"plunger_intern":1,"fiber_farmer":1}
+	s.purchasedRunUpgrades = {}
+	if s.buyMultiplierIndex==4: s.buyMultiplierIndex=0
+	s.claimedGeneratorMilestones = {}
+	s.activeBoosts.clear()
+	s.sessionTapCount = 0
+	eco.combo = 0
+	eco.frenzy_until = 0
+	tracked.emit("breakthrough",{"gp":earned,"cycle":j.cycles})
+	return true
+
+func respec_amount() -> int:
+	var total := 0
+	for key: String in s.royalFlushLevels:
+		var n: Dictionary = eco.income.royal[key]
+		for level: int in mini(s.royalFlushLevels[key],n.maxLevel):
+			total += floori(n.baseCost*pow(n.costGrowth,level))
+	return total
+
+func long_target() -> int:
+	return [5,10,25,50,100][mini(4,j.longWon)] if j.longWon < 5 else 100+25*(j.longWon-4)
+
+func capped(key: String) -> bool:
+	return j.limits.get(key,0) >= LIMITS.get(key,1)
+
+func use(key: String) -> void:
+	j.limits[key] = j.limits.get(key,0)+1
+
+func active_boost(now: int) -> bool:
+	if maxi(j.boostUntil,j.starterBoost) > now: return true
+	for item: Dictionary in s.activeBoosts:
+		if item.label == "income_boost" and item.expiresAt > now: return true
+	return false
+
+func act(action: String, id: String, n: int, now: int) -> bool:
+	rotate(now)
+	match action:
+		"goal":
+			match id:
+				"short":
+					if j.shortWon or j.shortTaps < 180: return false
+					j.shortWon = true
+					GtpBalance.add(s,3,"short")
+				"daily":
+					if j.dailyWon or (j.dailyContracts < 3 if reached(5) else s.dailyChallenges.filter(func(d: Dictionary)->bool: return d.claimed).size()<1): return false
+					j.dailyWon = true
+					GtpBalance.add(s,10,"daily_goal")
+					fragments(5)
+				"long":
+					if not reached(long_target()): return false
+					j.longWon += 1
+					fragments(20)
+				_: return false
+		"contract":
+			if n < 0 or n >= slots(): return false
+			var k := slot(n)
+			if str(k) in j.claimed or j.tasks[k] < target(k): return false
+			j.claimed.append(str(k))
+			j.contracts += 1
+			j.dailyContracts += 1
+			GtpBalance.add(s,6,"contract")
+			fragments(8)
+			tokens(6)
+			card()
+			if reached(10):
+				j.xp = mini(3000,j.xp+30)
+				j.eventScore += 1
+			tracked.emit("contract_finish",{"metric":COUNTERS[k],"flush":s.flushCount})
+		"join":
+			if id not in Expansion.HELPERS or not reached(7) or not j.helpers.has(id): return false
+			if id in j.team: j.team.erase(id)
+			elif j.team.size()<team_size(): j.team.append(id)
+			else: return false
+		"helper","perk":
+			if action == "helper":
+				if not reached(7) or id not in Expansion.HELPERS: return false
+			elif not SkinPerks.can_use(s,id) or id.is_empty(): return false
+			var levels: Dictionary = j.helpers if action=="helper" else j.perks
+			var level := int(levels.get(id,0))
+			var cost := 10*(level+1)
+			if level >= 5 or j.fragments<cost: return false
+			levels[id] = level+1
+			j.fragments -= cost
+		"pipe":
+			if not j.cycles or id not in Expansion.BRANCHES: return false
+			var level := int(j.pipes.get(id,0))
+			if level>=5 or j.gp < rules.pipes[id][level]: return false
+			j.gp -= int(rules.pipes[id][level])
+			j.pipes[id] = level+1
+		"breakthrough": return breakthrough()
+		"respec":
+			var fee := 50 if j.respec else 0
+			var refund := respec_amount()
+			if not refund or s.gtp<fee: return false
+			GtpBalance.spend(s,fee,"respec")
+			GtpBalance.add(s,refund,"royal_refund",false)
+			j.respec = true
+			s.royalFlushLevels.clear()
+			s.autoBuySpeedLevel = 0
+			j.queue = j.queue.slice(0,2)
+		"queue":
+			if Expansion.auto_level(s)<2 or not (eco.income.generators.has(id) or eco.income.upgrades.has(id)): return false
+			if id in j.queue: j.queue.erase(id)
+			elif eco.unlocked(id) and j.queue.size()<2+s.royalFlushLevels.get("rf_queue",0): j.queue.append(id)
+			else: return false
+		"pass":
+			if not reached(10) or id not in ["free","paid"]: return false
+			var paid := id=="paid"
+			if paid and j.paidPass!=j.season: return false
+			var key := "paidTier" if paid else "freeTier"
+			if j[key] >= 30 or j.xp < (j[key]+1)*100: return false
+			j[key] += 1
+			GtpBalance.add(s,9 if paid else 6,"pass_"+id,false)
+			fragments(8 if paid else 4)
+			tokens(8 if paid else 4)
+			if paid and j[key]%5==0: j.passBoosts += 1
+			if j[key]==30: unlock_skin("holographic_poop" if paid else "pixel_poop")
+		"event_trade":
+			if not reached(10): return false
+			var price: int = 80 if id=="skin" else 15+5*j.eventSpent
+			if j.tokens<price or (id=="gtp" and j.freeGtp+12 > rules.dailyLimit): return false
+			match id:
+				"skin":
+					if j.eventSkin or event_skin() in s.ownedSkins: return false
+					unlock_skin(event_skin())
+					j.eventSkin = true
+				"fragments": fragments(20)
+				"gtp": GtpBalance.add(s,12,"event_shop")
+				_: return false
+			j.tokens -= price
+			j.eventSpent += 1
+		"festival":
+			if not reached(10) or j.eventClaims>=7 or j.eventScore < (1+j.eventClaims)*5: return false
+			j.eventClaims += 1
+			tokens(15)
+		"skip","timed","coupon":
+			var boost := action!="skip"
+			var key := "boost" if boost else "skip"
+			if n<0 or n>2 or capped(key) or s.offlineReward != null: return false
+			var price := int(rules.boostPrices[n] if boost else rules.skipPrices[n])
+			if boost and active_boost(now): return false
+			if eco.production(now).pps.m <= 0: return false
+			if action=="coupon":
+				if j.passBoosts<=0: return false
+				j.passBoosts -= 1
+				n = 0
+				price = 0
+			if s.gtp<price: return false
+			if boost: j.boostUntil = now+int(rules.boostMinutes[n]*60000)
+			else: eco.credit(IncomeModel.reward_rate(eco.production(now)).mul(3600*rules.skipHours[n]))
+			use(key)
+			GtpBalance.spend(s,price,key)
+		_: return false
+	return true
+
+func event_skin() -> String:
+	return ["santa_poop","pumpkin_poop","unicorn_poop","rainbow_poop"][j.event%4]

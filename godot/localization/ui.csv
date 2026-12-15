@@ -125,7 +125,7 @@ U_REVEAL_SKIP,Skip animation,Pomiń animację
 P_ready,Ready · %d,Do odbioru · %d
 P_no_pending,All earned awards have been claimed.,Wszystkie zdobyte nagrody odebrano.
 P_destinations,Worlds & goals,Światy i progi
-P_royal_rules,%s FP · %s GTP. FP unlocks upgrades. Only GTP is spent.,%s FP · %s GTP. FP odblokowuje ulepszenia. Płacisz tylko GTP.
+P_royal_rules,%s FP · %s GTP. Upgrades cost GTP.,%s FP · %s GTP. Ulepszenia kosztują GTP.
 P_first_generator,First purchase · Start earning PP/s,Pierwszy zakup · Zacznij zarabiać PP/s
 P_ends_in,Ends in %s,Działa jeszcze %s
 P_available_in,Available again in %s,Ponownie dostępne za %s

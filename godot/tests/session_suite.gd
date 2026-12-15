@@ -22,7 +22,7 @@ func _exercise(errors: Array[String]) -> void:
 		game.advance(85)
 		game.tap()
 	if not game.act("buy",gen): errors.append("first generator")
-	if not game.act("buy",game.catalog.UPGRADES.front().id): errors.append("first upgrade")
+	if game.act("buy",game.catalog.UPGRADES.front().id): errors.append("premature upgrade")
 	game.advance(2010)
 	var stored := SaveStore.new(path).restore(game.now)
 	if stored.tapCount != 60 or stored.generators.get(gen) != 1: errors.append("timed checkpoint")
@@ -54,7 +54,7 @@ func _exercise(errors: Array[String]) -> void:
 		game.advance(1000)
 		for i: int in 6: game.tap()
 		if step%5 == 0: game.act("buy",gen)
-	if not game.act("flush") or game.save.flushCount != 1 or game.economy.level(gen) != 0:
+	if not game.act("flush") or game.save.flushCount != 1 or game.economy.level(gen) != 1:
 		errors.append("could not finish and reset a normal run")
 	var fp: float = game.save.flushPower
 	var exported := game.store.export_json(game.save)

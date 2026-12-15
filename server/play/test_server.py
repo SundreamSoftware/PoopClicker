@@ -45,8 +45,25 @@ class Verification(unittest.TestCase):
     def test_catalog(self):
         catalog = Path(__file__).parents[2] / 'godot/data/catalog.json'
         items = json.loads(catalog.read_text())['IAP_PRODUCTS']
+        items += json.loads((catalog.parent / "balance/expansion.json").read_text())["offers"]
         self.assertEqual(CONSUMABLES, {x['storeId'] for x in items if x['kind'] == 'consumable'})
         self.assertEqual(DURABLES, {x['storeId'] for x in items if x['kind'] != 'consumable'})
+
+    def test_expansion_product_delivery(self):
+        for suffix in ('plumber_pass', 'mega_bundle', 'plumber_premium',
+                       'auto_buy_1', 'auto_buy_2', 'starter_pack'):
+            with self.subTest(sku=suffix):
+                self.calls.clear()
+                self.data['sku'] = self.item['productId'] = PREFIX + suffix
+                self.data['token'] = 'offline-order-' + suffix
+                self.assertTrue(self.call()['credit'])
+                self.call('settle')
+                method = ':consume' if suffix == 'plumber_pass' else ':acknowledge'
+                self.assertTrue(self.calls[-1][1].endswith(method))
+                self.call('settle')
+                self.assertEqual(sum(m == 'POST' for m, _ in self.calls), 1)
+                self.db.mark(token_hash(self.data['token']), 'revoked')
+                self.assertRaises(Rejected, self.call)
 
     def test_verify_then_settle_only_once(self):
         self.assertRaises(Rejected, self.call, 'settle')

@@ -152,7 +152,7 @@ func _late() -> void:
 	save.currentWorldId = "office_toilet"
 	save.settings = game.save.settings.duplicate()
 	save.tutorialFlags = game.save.tutorialFlags.duplicate()
-	for w: Dictionary in game.catalog.WORLDS:
+	for w: Dictionary in game.catalog.WORLDS.slice(0,12):
 		if w.id not in save.unlockedWorlds:
 			save.unlockedWorlds.append(w.id)
 	save.campaign = RoomCampaign.legacy(save)

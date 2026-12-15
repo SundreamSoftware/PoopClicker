@@ -1,5 +1,47 @@
 # Native economy
 
+## Economy 1.4.0
+
+This section supersedes the reference balance below. Base comparison commit `34b2d726` includes the Android store bridge. [Expansion](godot/core/economy/expansion.gd) applies [versioned tuning](godot/data/balance/expansion.json) to a private copy of the generated catalog. Regeneration remains deterministic. Existing store IDs, room IDs and generator IDs are stable.
+
+### Income and gates
+
+- Critical chance caps at 25%, chain probability at 35% and additional critical hits at two. For critical multiplier M and k extra hits, use `1 + (1 + k) × (M − 1)`. The cap for M increases from 6 to 17 between Flush 25 and 100. Force a first critical by manual tap 20. The PPS dividend is 1–5% per tap, added after splash and critical effects. Soften the combined tap bonus above +500% with exponent 0.8.
+- Tune the run using piecewise linear interpolation between the production anchors. The first run gets ×1.45. This additional adjustment controls duration independently of the visible FP reward. The FP multiplier alone increases less than the proposed 4–6% per run in the late game.
+- For run number n, start at 25,000 PP, double through 25, multiply by 1.35 through 100, by 1.06 through 250, then by 1.03. Cap the final exponent input at 60 billion to stay in the decimal domain. Preserve one ongoing v4 late round, then apply the new curve. FP retains the logarithmic taper above 100×. The first-ever reset adds ×1.5 before flooring, alongside the first UTC daily ×1.25. FP production grows by 0.05 per point to 500, then 0.035 to 2,000, then by `3.13 × (sqrt(FP) − sqrt(2000))` above that threshold.
+- Every reset restores a Plunger Intern and Fiber Farmer. Starting funds never count toward the next gate. Upgrades start at 1, Daily Dump at 2, second room and slow pickup at 3, contracts at 5, team at 7, Royal and album at 10. The scheduled boss begins at 15 and repeats every ten resets. Four base contracts and the second helper slot unlock at 20.
+- A breakthrough at F ≥ 100 grants `floor(5 × (F/100)^1.5 × (1 + 0.1 × harvest rank))` GP. Lifetime GP contributes +2% each even after spending. Four branches have five ranks each. A branch unlocks a generator. The first new room becomes available at the start of cycle two. The next two require repairs and progress. See [save rules](SAVE_SYSTEM.md) for what persists.
+- Base offline efficiency is 50%. Royal adds 5 points per rank through 75%. Late milestones and the active collector add to this, capped at 100%. Premium or an active paid season gives 100%. Time cap stays 8–24 hours. An existing quote survives a rules change.
+
+### Currency and offers
+
+Converted free awards use 80% in the first seven days of a new save, then 65%, rounded per grant with positive minimum one. Fixed journey payouts use their listed amounts. Recurring free grants share a 150 GTP UTC-day budget. Achievements, season tiers, milestones, paid credits and legacy inventory or exchange use separate accounting. The 40 new achievements total 640 GTP at the mature rate or 800 at the introductory rate.
+
+The 37 Royal nodes cost 41,926 GTP in total. The largest costs 3,966. Prices use `floor(base × 1.35^rank)`. A respec refunds current catalog prices and costs 0 once per cycle, then 50 GTP. Auto-Buy costs 800 GTP for generators and a further 1,500 for upgrades and a queue. Old earned automation and restored Convenience Pack receive tier II. No product grants GP.
+
+Contract slots rotate in eight-hour UTC blocks. Events use 14-day blocks and seasons 30-day blocks from the Unix epoch. Unspent event tokens expire at rollover. The 30-tier pass covers the current season only. Product configuration, first-pack doubling, license tests and disclosure requirements are in [the Play guide](PLAY_INTERNAL_PL.md). Paid boosts cannot stack with each other. The 3 daily skips, 6 timed boosts, 6 ad boosts, 3 ad currency grants and 3 offline doublings have separate counters. Interstitials require a post-Flush trigger, at least four Flushes, 20 minutes in the session, 10 minutes since the last impression and no more than two impressions per session.
+
+### Reproducing the comparison
+
+Use Godot 4.7.2 and initialize the project with `godot --headless --path godot --import`. Run `godot --headless --path godot --script tests/econ_sim2.gd -- active 250 10`. Arguments are mode, target Flush, shopping interval in seconds, session length in seconds and wall-time horizon in hours. For the base revision, copy the same simulator into an independent checkout and use active, checkin or zero.
+
+| Profile | Result |
+|---|---|
+| Active, base → branch | F1 8m40s → 6m, F10 1h14m10s → 1h15m20s, F25 4h11m10s → 5h04m30s, F50 9h14m20s → 16h48m30s, F100 18h26m30s → 39h32m |
+| Active after 100 | F250 101h06m30s. Median run 23m30s, 122 of 150 runs in the 20–30 minute band. |
+| Tap share | F100 99.999% → 25.926%. Maximum through F50 25.966%. Peak expected critical factor through F25 2.482 and from F100 6.890. |
+| `checkin 100 10 120 4000`, 360 or 600 s | Three sessions daily. F100 after approximately 109, 56 or 42 days respectively. |
+| `zero 100` | After F1 collect offline every eight hours and reset when eligible. Over 2,000 hours the base stopped at F1, this branch reached F9. |
+| `campaign 100` | F100 in 24h03m10s with all possible standard room bonuses given immediately at the gate. This is a sensitivity test without repair time. |
+| `premium 100` | 30h44m50s, 22.2% faster than the active control. The proposal targeted 15–20%. |
+| `cycle2 100`, `cycle3 100` | 19h23m and 18h17m40s with copper, 50% permanent production, 5 or 10 lifetime GP and preset pipe choices. About 49% and 46% of the active control. |
+
+The deterministic player uses four taps per second, full combo, expected critical and splash returns, shopping every ten seconds and no GTP, events, ad grants, contracts or manual room advances. It estimates the effect of selected shop and progression inputs. Actual use of rooms, helpers and events can change time materially. These times are single runs and cannot measure player retention. The base measurements differ from the planning document because the shopping strategy and base revision are explicit here.
+
+## Historical reference through 1.3
+
+The rules and hardware measurements below describe the earlier build. Use the section above for the active balance.
+
 The executable TypeScript at `bdfac90` remains the reference for generator prices, tap math, boosts and legacy rewards. The [campaign](CAMPAIGN.md) changes the Flush requirement, room progression, event payouts and chest acquisition. These changes supersede the corresponding legacy catalog entries. [The catalog](godot/data/catalog.json) keeps original identifiers for imported saves. Regenerating it overwrites direct edits. Input thresholds and advisor constants live in [interaction.json](godot/data/balance/interaction.json).
 
 The formatter checks the integer round trip before flooring so normalized mantissas preserve exact integer labels. The 150 ms gain display window only groups labels.

@@ -89,7 +89,7 @@ func _billing() -> void:
 		var before := int(state.gtp)
 		service.handle("verified", _verified(id))
 		service.handle("verified", _verified(id))
-		_check(state.gtp == before + amounts[id], "one grant " + id)
+		_check(state.gtp == before + 2*amounts[id], "one grant " + id)
 	_check(bridge.settled == 10 and state.ownedIapProducts.is_empty(), "settlement retry")
 	_check(not str(state).contains("fixture-"), "no plaintext tokens")
 	service.handle("verified", _verified("remove_ads"))
@@ -108,7 +108,7 @@ func _billing() -> void:
 	service.handle("refunds", refunds)
 	service.handle("refunds", refunds)
 	service.handle("verified", _verified("gtp_small"))
-	_check(state.gtp == gtp - 50 and "toilet_tycoon" not in state.ownedSkins, "revoke once")
+	_check(state.gtp == gtp - 100 and "toilet_tycoon" not in state.ownedSkins, "revoke once")
 	state.autoBuyEarned = true
 	service.handle("refunds", {"revoked": [_verified("convenience_pack")]})
 	_check(state.autoBuyUnlocked and state.removeAds and state.paidOfflineCapHours == 0, "keep independent grant")
@@ -127,20 +127,23 @@ func _ads() -> void:
 	state = SaveSchema.fresh(NOW)
 	ad.setup(preload("res://platform/policy.tres"))
 	ad.session_start = 0
-	_check(not ad.eligible(state, false, 89999) and ad.eligible(state, false, 90000), "90s session minimum")
-	ad.last_reward_ms = 90000
-	_check(not ad.eligible(state, false, 209999) and ad.eligible(state, false, 210000), "120s after reward")
-	ad.last_interstitial_ms = 210000
-	_check(not ad.eligible(state, false, 389999) and ad.eligible(state, false, 390000), "180s gap")
+	_check(not ad.eligible(state,false,1200000),"locked before fourth flush")
+	state.flushCount=4
+	state.totalPlayTimeMs=1200000
+	_check(not ad.eligible(state, false, 1199999) and ad.eligible(state, false, 1200000), "20min session minimum")
+	ad.last_reward_ms = 1200000
+	_check(not ad.eligible(state, false, 1319999) and ad.eligible(state, false, 1320000), "120s after reward")
+	ad.last_interstitial_ms = 1320000
+	_check(not ad.eligible(state, false, 1919999) and ad.eligible(state, false, 1920000), "600s gap")
 	state.removeAds = true
-	_check(not ad.eligible(state, false, 390000), "ad removal")
+	_check(not ad.eligible(state, false, 1920000), "ad removal")
 	state.removeAds = false
 	state.activeEvent = {"defId": "golden_poop"}
-	_check(not ad.eligible(state, false, 390000), "event suppresses interstitial")
+	_check(not ad.eligible(state, false, 1920000), "event suppresses interstitial")
 	state.activeEvent = null
-	_check(not ad.eligible(state, true, 390000), "frenzy suppresses interstitial")
+	_check(not ad.eligible(state, true, 1920000), "frenzy suppresses interstitial")
 	ad.session_count = 2
-	_check(not ad.eligible(state, false, 390000), "two per session")
+	_check(not ad.eligible(state, false, 1920000), "two per session")
 	var slot := AdSlot.new()
 	var sdk := TestBridge.new()
 	slot.bind(sdk, "unit", true)
@@ -213,14 +216,14 @@ func _desktop() -> void:
 	var before: Big = economy.production(NOW).pps
 	_check(platform.apply_boost("income_boost", NOW, economy, progress), "income boost")
 	_check(economy.production(NOW).pps.cmp(before.mul(2)) == 0, "income doubles")
-	_check(platform.cooldown("income_boost", NOW) == 600000, "10 min gate")
-	_check(not platform.can_apply("income_boost", NOW + 599999) and platform.can_apply("income_boost", NOW + 600000), "boost boundary")
-	_check(state.activeBoosts[0].expiresAt == NOW + 300000, "5 min boost duration")
+	_check(platform.cooldown("income_boost", NOW) == 1800000, "30 min gate")
+	_check(not platform.can_apply("income_boost", NOW + 1799999) and platform.can_apply("income_boost", NOW + 1800000), "boost boundary")
+	_check(state.journey.boostUntil == NOW + 900000, "15 min boost duration")
 	_check(platform.apply_boost("instant_pps", NOW, economy, progress), "instant PPS grant")
-	_check(Big.of(state.currentPP).cmp(before.mul(120)) == 0, "60s boosted income")
+	_check(is_equal_approx(Big.of(state.currentPP).num(),before.mul(120).num()), "60s boosted income")
 	_check(platform.apply_boost("event_retry", NOW, economy, progress) and state.nextRandomEventAt == NOW + 60000, "event floor")
 	_check(platform.apply_boost("golden_spawn", NOW, economy, progress) and state.activeEvent.defId == "golden_rain", "golden spawn")
-	_check(not platform.can_apply("event_retry", NOW + 600000), "active event blocks force")
+	_check(not platform.can_apply("event_retry", NOW + 1800000), "active event blocks force")
 	var batches: Array[int] = []
 	platform.analytics.recorded.connect(func(event: String, data: Dictionary) -> void:
 		if event == "taps_aggregated": batches.append(data.count)

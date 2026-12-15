@@ -22,7 +22,17 @@ Włącz płatności w profilu sprzedawcy, uzupełnij wymagane dane rozliczeniowe
 | `pl.sundreamsoftware.poopclicker.gtp_mega` | 2000 GTP | zużywalny |
 | `pl.sundreamsoftware.poopclicker.remove_ads` | Wyłączenie reklam pełnoekranowych po Flush | trwały |
 | `pl.sundreamsoftware.poopclicker.toilet_tycoon_pack` | Wyłączenie reklam po Flush, skórka i jednorazowo 250 GTP | trwały |
-| `pl.sundreamsoftware.poopclicker.convenience_pack` | Auto-Buy, wyłączenie reklam po Flush, 4 h offline i dodatkowa przerwa, po pierwszym Flush | trwały |
+| `pl.sundreamsoftware.poopclicker.convenience_pack` | Przywracanie dotychczasowych uprawnień, w tym Auto-Buy II. Pozycja ukryta w nowym sklepie | trwały |
+| `pl.sundreamsoftware.poopclicker.starter_pack` | 150 GTP, King Poop, ×2 przez 2 h, 24 h bez interstitial. Okno zakupu 72 h od drugiego Flush | trwały |
+| `pl.sundreamsoftware.poopclicker.auto_buy_1` | Auto-Buy I, generatory. Alternatywnie 800 GTP | trwały |
+| `pl.sundreamsoftware.poopclicker.auto_buy_2` | Auto-Buy II, ulepszenia i kolejka. Wymaga poziomu I. Alternatywnie dodatkowe 1500 GTP | trwały |
+| `pl.sundreamsoftware.poopclicker.plumber_premium` | +25% produkcji, 100% offline, +4 h limitu, dodatkowy kontrakt, brak interstitial, automatyczny bonus 5 GTP co 30 minut gry do trzech razy dziennie | trwały |
+| `pl.sundreamsoftware.poopclicker.mega_bundle` | Premium, obydwa poziomy Auto-Buy i jednorazowo 500 GTP | trwały |
+| `pl.sundreamsoftware.poopclicker.plumber_pass` | Płatna ścieżka bieżącego sezonu. Sprawdź datę końca przed zakupem. Bez automatycznego odnowienia | zużywalny |
+
+Wersja 1.4 dodaje ostatnie sześć identyfikatorów. Ceny z dokumentu służą planowaniu. Cenę wyświetlaną w grze musi zwrócić Play. Najpierw wdróż aktualny katalog weryfikatora. Sprawdź ponowne dostarczenie po awarii przed rozliczeniem i cofnięcie uprawnień po zwrocie.
+
+Pierwszy zakup każdego pakietu GTP ma mnożnik ×2 w obrębie zapisu. Serwer weryfikuje zamówienia i ponowne użycie tokenu. Znacznik pierwszego zakupu i dostęp do wykorzystanego sezonu pozostają lokalne. Przed sprzedażą sprawdź zachowanie po reinstalacji, przy zmianie urządzenia i przejściu między sezonami. Uwzględnij ograniczenia w opisie produktu. Przywracanie stałych zakupów nie odtwarza już wypłaconej waluty.
 
 **Oddzielnie** dodaj konta do listy testów wewnętrznych aplikacji i do **Ustawienia konta → Testowanie licencji**. Sprawdź konto w oknie płatności i obecność testowej formy płatności. Sam udział w Internal Testing może oznaczać rzeczywiste obciążenia. Przerwij, jeżeli widać prawdziwą kartę. [Testy Billing](https://developer.android.com/google/play/billing/test)
 
@@ -124,6 +134,12 @@ Po przeglądzie kodu, w zaufanej lokalnej kopii repo, uruchom `python tools/play
 Do zapisania danych można użyć panelu GitHub albo `python tools/play/configure.py --apply` z Pythonem 3.11+, JDK 17 i zalogowanym GitHub CLI. Ten wariant sprawdza certyfikat, pyta o potwierdzenie nazwy środowiska i nadpisuje wskazane ustawienia przez `gh`. Sekrety trafiają na standardowe wejście procesu. Narzędzie koduje pliki do Base64 lokalnie. Błąd w trakcie zapisu może zostawić niepełny zestaw, więc sprawdź wszystkie nazwy. Nie wklejaj wartości do czatu, PR, Issues, argumentów poleceń, logów ani pól workflow_dispatch.
 
 ## 7. Polityka i formularze Play
+
+Przed dopuszczeniem tej wersji do sprzedaży sprawdź również następujące punkty.
+
+- [Płatności i losowe przedmioty](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en). W nowym skarbcu gracz widzi konkretne przedmioty. Dla odziedziczonych skrzyń sprawdź widoczność szans także na drodze prowadzącej do zakupu klucza. Zachowaj informację przed transakcją, przy samej ofercie.
+- [Zasady programu dla rodzin](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en). Ustal faktyczną grupę odbiorców. Gdy obejmuje dzieci, zweryfikuj dobór SDK i ich konfigurację, formaty reklam oraz zasady przetwarzania danych przed włączeniem emisji.
+- [Bezpieczeństwo danych](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en). Zweryfikuj zdarzenia Analytics po zgodzie oraz po jej wycofaniu. Wersja 1.4 dodaje czas rundy i FP, kontrakty, zakupy generatorów, przepływy GTP, Przebicie, powrót offline i wynik reklamy. W panelu analitycznym monitoruj medianę salda aktywnych graczy. Próg do oceny wynosi 2000 GTP. Sam klient nie tworzy alarmu w chmurze.
 
 Uruchom `python tools/play/privacy.py`. Uzupełnij potwierdzone dane administratora, publiczny kontakt, odbiorców, okresy przechowywania danych i logów oraz zasady ewentualnych transferów poza EOG w obu językach. Sprawdź [szablon](tools/play/privacy.html) pod kątem faktycznej konfiguracji i podstaw prawnych. Opublikuj wygenerowany `artifacts/privacy/index.html` jako statyczny HTML bez logowania, np. pod własną ścieżką w sundreamsoftware.pl. Nie publikuj surowego szablonu. Skontroluj końcową treść i SHA-256 po ewentualnej minifikacji. Kod porównuje pobraną stronę z zatwierdzonym skrótem. Ten sam URL wstaw do Play Console i UMP. Gra pokazuje go w ustawieniach wydania sklepowego.
 

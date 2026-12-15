@@ -15,19 +15,20 @@ func _init(state: Dictionary, catalog: Dictionary, income: IncomeModel) -> void:
 
 
 ## The migration offset keeps the ongoing legacy round at its original goal.
-## Every stage has a bounded exponent. Past the last authored milestone each
-## additional goal adds a fixed fraction of that milestone's requirement.
+## The exponential tail uses decimal arithmetic even beyond binary64.
 func requirement() -> Big:
 	var index: int = maxi(0, _save.flushCount - _save.get("legacyFlushCount", 0))
 	var base: float = _income.config.firstFlushRequirement
 	var applied := 0
 	for stage: Dictionary in CURVE.data.steps:
 		var end := mini(index, int(stage.throughFlush) - 1)
-		base *= pow(stage.multiplier, end - applied)
+		var rate: float = 1.02 if _save.journey.oldGoal and applied == 99 else stage.multiplier
+		base *= pow(rate, end - applied)
 		applied = end
 		if applied == index:
 			return Big.of(base)
-	return Big.of(base).mul(1.0 + (index - applied) * CURVE.data.linearTailPerFlush)
+	if _save.journey.oldGoal: return Big.of(base).mul(1.0+(index-applied)*.02)
+	return Big.of(base).mul(Big.of(CURVE.data.tailMultiplier).power(mini(index-applied,60_000_000_000)))
 
 
 ## Keep the original power law through the configured surplus, then follow
@@ -54,7 +55,8 @@ func preview(now: int) -> Dictionary:
 		# Two floors, including the first one before the daily multiplier.
 		var scaled := _gain_factor(ratio, config.flushPowerExponent)
 		var raw := floorf(config.flushPowerBase * minf(scaled, IncomeModel.FP_LIMIT))
-		gain = maxf(1, floorf(raw * (1.0 + config.firstFlushOfDayBonus if first else 1.0)))
+		var kickoff: float = Expansion.RULES.data.starterFp if _save.flushCount == 0 and _save.journey.cycles == 0 else 1.0
+		gain = maxf(1,floorf(raw*kickoff*(1.0+config.firstFlushOfDayBonus if first else 1.0)*(1.0+0.05*_save.journey.fpRanks)))
 		gain = minf(gain, IncomeModel.FP_LIMIT)
 	var total := minf(IncomeModel.FP_LIMIT, _save.flushPower + gain)
 	var multiplier := _income.flush_multiplier(total)
@@ -72,12 +74,37 @@ func perform(now: int) -> bool:
 		return false
 	_save.flushPower = offer.newFlushPower
 	_save.flushCount += 1
+	var j: Dictionary = _save.journey
+	j.oldGoal = false
+	j.bestFlush = maxi(j.bestFlush,_save.flushCount)
+	j.runStart = _save.totalPlayTimeMs
+	if _save.flushCount == 2 and j.starter == 0: j.starter = now
+	if _save.flushCount >= 15 and int(_save.flushCount) % 10 == 5: j.bossDue = true
+	if _save.flushCount >= 100 and int(_save.flushCount) % 25 == 0:
+		j.titles += 1
+		match _save.flushCount:
+			125:
+				j.third = true
+				if j.cycles < 2: j.offlineRanks += 1
+			150:
+				j.extraSlot = true
+				if not j.cycles: GtpBalance.add(_save,100,"milestone",false)
+			175:
+				j.tapStyle = true
+				if j.cycles < 2: j.fpRanks += 1
+			200:
+				if not j.cycles: GtpBalance.add(_save,150,"milestone",false)
+				if "void_poop" not in _save.ownedSkins: _save.ownedSkins.append("void_poop")
+			250:
+				j.frame = true
+				if not j.cycles: GtpBalance.add(_save,250,"milestone",false)
 	if offer.firstFlushBonusApplied:
 		_save.firstFlushOfDayClaimedDate = Time.get_date_string_from_unix_time(floori(now / 1000.0))
 	_save.currentPP = Big.new().data()
 	_save.runPPEarned = Big.new().data()
-	_save.generators = {}
+	_save.generators = {"plunger_intern":1,"fiber_farmer":1}
 	_save.purchasedRunUpgrades = {}
+	if _save.buyMultiplierIndex==4: _save.buyMultiplierIndex=0
 	_save.claimedGeneratorMilestones = {}
 	_save.activeBoosts = []
 	if _save.activeEvent != null and _save.activeEvent.type == "golden_poop":

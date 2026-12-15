@@ -99,11 +99,14 @@ func import_json(text: String, now_ms: int, paid_source: Dictionary = {}) -> Dic
 		for key: String in ["ownedIapProducts", "paidProductionMultiplier", "paidOfflineCapHours",
 				"paidBathroomChargeBonus", "removeAds", "redeemedPurchaseHashes", "purchaseLedger"]:
 			state[key] = paid_source[key].duplicate(true) if paid_source[key] is Array or paid_source[key] is Dictionary else paid_source[key]
-		state.autoBuyUnlocked = state.autoBuyEarned or "convenience_pack" in state.ownedIapProducts
+		for key: String in ["paidPass","first","extras","noAdsUntil","starterBoost"]:
+			var v: Variant = paid_source.journey[key]
+			state.journey[key] = v.duplicate(true) if v is Dictionary else v
+		state.autoBuyUnlocked = state.autoBuyEarned or Expansion.paid_auto(state) > 0
 		if not state.autoBuyUnlocked:
 			state.autoBuyEnabled = false
 		state.ownedSkins.erase("toilet_tycoon")
-		if "toilet_tycoon_pack" in state.ownedIapProducts:
+		if "toilet_tycoon_pack" in state.ownedIapProducts or Expansion.pages(state.journey)==12:
 			state.ownedSkins.append("toilet_tycoon")
 		elif state.equippedSkinId == "toilet_tycoon":
 			state.equippedSkinId = "classic_poop"
@@ -124,6 +127,8 @@ func import_json(text: String, now_ms: int, paid_source: Dictionary = {}) -> Dic
 func reset(state: Dictionary, now_ms: int) -> Dictionary:
 	var fresh := SaveSchema.fresh(now_ms)
 	fresh.settings = state.settings.duplicate(true)
+	for key: String in ["first","extras","paidPass","starter","created"]:
+		fresh.journey[key] = state.journey[key]
 	if fresh.settings.musicTrack == 2:
 		fresh.settings.musicTrack = 0
 	fresh.redeemedPurchaseHashes = state.redeemedPurchaseHashes.duplicate()
@@ -191,7 +196,7 @@ static func _decode(text: String, now_ms: int) -> Dictionary:
 		if json.parse(payload) != OK or not json.data is Dictionary:
 			return {}
 		raw = json.data
-	elif raw.get("schemaVersion") == 3 or raw.get("schemaVersion") == SaveSchema.VERSION:
+	elif raw.get("schemaVersion") == 3 or raw.get("schemaVersion") == 4 or raw.get("schemaVersion") == SaveSchema.VERSION:
 		return {} # Native saves always carry the digest.
 	return SaveMigration.decode(raw, now_ms)
 

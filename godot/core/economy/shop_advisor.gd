@@ -29,7 +29,7 @@ func _prepare(now: int) -> void:
 	var stock := [_state.generators, _state.claimedGeneratorMilestones,
 		_state.purchasedRunUpgrades, _state.royalFlushLevels, _state.unlockedWorlds,
 		_state.flushPower, _state.paidProductionMultiplier, _state.permanentProductionBonus,
-		_state.achievements, _state.get("skinPerk", ""), active]
+		Expansion.rate(_state,now),_state.journey.team,_state.journey.helpers,_state.journey.perks,_state.achievements, _state.get("skinPerk", ""), active]
 	if _stock == stock:
 		return
 	_stock = stock.duplicate(true)
@@ -114,7 +114,7 @@ func _candidates(now: int, count: int, auto: bool) -> Array[Dictionary]:
 			var current := rules.level(id)
 			var delta := _at_level(id, current + count).sub(_at_level(id, current))
 			list.append({"id": id, "lane": "idle", "score": _metric(delta) / maxf(1e-9, cost.num())})
-	if not auto or _state.autoBuyPreferences.upgrades:
+	if not auto or (_state.autoBuyPreferences.upgrades and Expansion.auto_level(_state) != 1):
 		for id: String in _model.upgrades:
 			if not rules.lock_reason(id).is_empty():
 				continue

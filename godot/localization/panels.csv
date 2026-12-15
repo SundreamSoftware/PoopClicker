@@ -24,7 +24,7 @@ P_milestones,Flush milestones,Progi spłukań
 P_next,Next,Dalej
 P_flush_n,Flush %d,Spłukanie %d
 P_royal,Royal Flush,Królewskie spłukanie
-P_royal_hint,Unlock after your first Flush.,Odblokujesz po pierwszym spłukaniu.
+P_royal_hint,Unlock at Flush 10.,Odblokujesz po 10 spłukaniach.
 P_fp,+%s FP,+%s FP
 P_first,First Flush today · +%s,Pierwsze spłukanie dzisiaj · +%s
 P_future,×%s global · +%s tap · +%s idle,Łącznie ×%s · Kliknięcia +%s · Produkcja pasywna +%s
@@ -349,3 +349,158 @@ VAULT_sunset,Golden hour,Złota godzina
 VAULT_starlight,Starlight,Blask gwiazd
 VAULT_blossom,Spring blossom,Wiosenny rozkwit
 P_audio_aurora,Northern Lights,Zorza polarna
+P_journey,Journal,Dziennik
+P_jobs,Contracts,Kontrakty
+P_album,Album,Album
+P_crew,Helpers,Pomocnicy
+P_season,Season,Sezon
+P_pipes,Pipes,Kanały
+P_supply,Boosts,Dopalacze
+P_goals3,Three goals,Trzy cele
+P_roadmap,Next unlocks,Odblokowania
+P_perk_levels,Skin perks,Perki skórek
+P_skip,Time skip,Przeskok czasu
+P_timed,Double production,Podwójna produkcja
+P_eff_auto_tap,+1 automatic tap per second,+1 automatyczny tap na sekundę
+P_eff_next_milestone,Buy to the next milestone,Zakup do kolejnego progu
+P_eff_room_yield,+0.5% production per room,"+0,5% produkcji za pokój"
+P_eff_offline_efficiency,+5 percentage points offline,+5 pkt proc. wydajności offline
+P_eff_extra_slots,+1 contract,+1 kontrakt
+P_eff_fragment_yield,+10% fragments,+10% fragmentów
+P_eff_token_yield,+10% event tokens,+10% żetonów
+P_eff_queue,+1 queue slot,+1 miejsce w kolejce
+P_eff_magnet,Collect gold 0.3 s earlier,"Zbiór złota o 0,3 s wcześniej"
+EX_yield,Night shift,Nocna zmiana
+EX_slots,Extra orders,Dodatkowe zlecenia
+EX_pieces,Recycler,Recykler
+EX_tokens,Token press,Mennica żetonów
+EX_queue,Shopping queue,Kolejka zakupów
+EX_queue_info,Auto-Buy II prioritizes these purchases in order.,Auto-Buy II realizuje te zakupy po kolei.
+EX_magnet,Golden magnet,Złoty magnes
+EX_pump,Tap pump,Pompa tapów
+EX_bulk,Bulk orders,Zakupy hurtowe
+EX_tiles,Tiles,Kafelki
+EX_siphon,Steam siphon,Syfon parowy
+EX_turbine,Brass turbine,Mosiężna turbina
+EX_conduit,Flux chamber,Komora przepływu
+EX_aqueduct,Sky aqueduct,Podniebny akwedukt
+EX_siphon_info,+1% per generator type,+1% za rodzaj generatora
+EX_turbine_info,+2% per room,+2% za pokój
+EX_conduit_info,+1% per upgrade type,+1% za rodzaj ulepszenia
+EX_aqueduct_info,+5% per breakthrough,+5% za przebicie
+EX_warm,Warm Seat Start,Ciepły start
+EX_warm_info,Start with two generators.,Zaczynasz z dwoma generatorami.
+EX_m1,Upgrades and two starting generators,Ulepszenia i dwa generatory na start
+EX_m2,Daily Dump and the 72 h starter offer,Daily Dump i oferta startowa na 72 h
+EX_m3,Second room and automatic golden pickup,Drugi pokój i automatyczny zbiór złota
+EX_m5,Two contracts per shift,Dwa kontrakty na zmianę
+EX_m7,First helper,Pierwszy pomocnik
+EX_m10,"Album, Royal Flush and the season","Album, Royal Flush i sezon"
+EX_m15,Clog boss every 10 Flushes,Boss co 10 spłukań
+EX_m20,Four contracts and two helpers,Cztery kontrakty i dwóch pomocników
+EX_m25,Throne room and the road to the sewers,Sala tronowa i droga do Kanałów
+EX_m100,Breakthrough and +50% production,Przebicie i +50% produkcji
+EX_m125,Third helper and +10 pp offline,Trzeci pomocnik i +10 pkt proc. offline
+EX_m150,"Title, extra contract and 100 GTP","Tytuł, dodatkowy kontrakt i 100 GTP"
+EX_m175,Tap effect and +5% FP,Efekt tapnięcia i +5% FP
+EX_m200,Void skin and 150 GTP,Skórka Otchłani i 150 GTP
+EX_m225,Sewer engineer title,Tytuł inżyniera Kanałów
+EX_m250,"Frame, title and 250 GTP","Ramka, tytuł i 250 GTP"
+EX_quick,Taps,Tapy
+EX_day,Today,Dziś
+EX_jobs,Contracts  ·  %d slots,Kontrakty  ·  %d miejsca
+EX_jobs_info,New orders every 8 hours. Collect rewards before the shift ends.,Nowe zlecenia co 8 godzin. Odbierz nagrody przed końcem zmiany.
+EX_contract_reward,8 fragments · 6 GTP · 6 tokens · card,8 fragmentów · 6 GTP · 6 żetonów · karta
+EX_contract_early,8 fragments · 6 GTP,8 fragmentów · 6 GTP
+EX_job_taps,Tap the character,Klikaj w postać
+EX_job_crit_taps,Land critical taps,Traf krytycznie
+EX_job_generator_levels,Buy generator levels,Kup poziomy generatorów
+EX_job_flush,Flush once,Spłucz raz
+EX_job_upgrades,Buy upgrades,Kup ulepszenia
+EX_job_combo,Build a combo,Zbuduj serię
+EX_job_tap_pp,Earn PP from taps,Zdobądź PP z tapów
+EX_job_idle_pp,Produce PP,Wyprodukuj PP
+EX_goal_short,Tap in 15 minutes,Klikaj przez 15 minut
+EX_goal_daily,Complete contracts today,Ukończ dziś kontrakty
+EX_early_daily,Claim a daily challenge,Odbierz dzienne wyzwanie
+EX_goal_long,Reach the Flush milestone,Osiągnij próg spłukań
+EX_reward_short,+3 GTP,+3 GTP
+EX_reward_daily,+10 GTP · 5 fragments,+10 GTP · 5 fragmentów
+EX_reward_long,+20 fragments,+20 fragmentów
+EX_album_info,Contracts and chests give cards. Complete a page for a skin and +2% PP.,Karty wpadają z kontraktów i skrzyń. Każda strona daje skórkę i +2% PP.
+EX_team_info,Spend fragments to train helpers. Only active helpers grant bonuses.,Wydawaj fragmenty na szkolenie. Premie dają tylko aktywni pomocnicy.
+EX_h_finger,Auto-Tapper,Automat
+EX_a_finger,"Automatic taps, up to 3/s","Automatyczne tapy, do 3/s"
+EX_h_magnet,Gold Magnet,Magnes
+EX_a_magnet,Collect gold earlier,Wcześniejszy zbiór złota
+EX_h_collector,Collector,Zbieracz
+EX_a_collector,+1 pp offline per level,+1 pkt proc. offline za poziom
+EX_h_engineer,Engineer,Optymalizator
+EX_a_engineer,Generators cost 2% less per level,Generatory tańsze o 2% za poziom
+EX_h_bot,Contract Bot,Kontrakt-Bot
+EX_a_bot,Targets 5% lower per level,Cele niższe o 5% za poziom
+EX_h_luck,Lucky,Szczęściarz
+EX_a_luck,+0.5 pp crit chance per level,"+0,5 pkt proc. szansy na krytyk za poziom"
+EX_rest,Rest,Odłącz
+EX_join,Activate,Aktywuj
+EX_perk_info,Level 5 grants +10%. Unlock the skin first.,Na poziomie 5 premia wynosi 10%. Wymaga skórki.
+EX_pass_info,"30 days. Earn XP from contracts, events and Flushes. Each 100 XP unlocks a tier.","30 dni. Zdobywaj XP za kontrakty, wydarzenia i spłukania. Poziom co 100 XP."
+EX_left,Days left · %d,Pozostało dni · %d
+EX_free,Free,Bezpłatna
+EX_paid,Premium,Premium
+EX_pass_free,6 GTP · 4 fragments · 4 tokens per tier,6 GTP · 4 fragmenty · 4 żetony za poziom
+EX_pass_paid,9 GTP · 8 fragments · 8 tokens. Boost every 5 tiers.,9 GTP · 8 fragmentów · 8 żetonów. Dopalacz co 5 poziomów.
+EX_fest0,Winter pipes,Zimowe kanały
+EX_fest1,Mega Clog,Zatkana rura
+EX_fest2,Plunger festival,Festiwal przepychaczy
+EX_fest3,Rainbow week,Tęczowy tydzień
+EX_fest_info,"Flush +2, contract or event +1. Unspent tokens expire after the 14-day event.","Spłukanie +2, kontrakt lub wydarzenie +1. Żetony wygasają po 14 dniach wydarzenia."
+EX_festival,Festival points,Punkty wydarzenia
+EX_trade_skin,Festival skin,Skórka wydarzenia
+EX_trade_fragments,20 fragments,20 fragmentów
+EX_trade_gtp,12 GTP,12 GTP
+EX_exit,Sewer breakthrough,Przebicie Kanału
+EX_exit_info,Reach Flush 100 in one cycle. Each earned golden pipe adds 2% production even after spending it.,Osiągnij 100 spłukań w cyklu. Każda zdobyta Złota Rura daje +2% produkcji nawet po wydaniu.
+EX_cycle,Cycle %d  ·  %d GP  ·  +%d%% PP,Cykl %d  ·  %d GP  ·  +%d%% PP
+EX_reset_info,"Resets PP, FP, Flush count, generators and run upgrades. Keep rooms, collection, GTP and permanent upgrades.","Tracisz PP, FP, licznik spłukań, generatory i ulepszenia rundy. Zostają pokoje, kolekcje, GTP i stałe ulepszenia."
+EX_reset,Break through   +%d GP,Przebij kanał   +%d GP
+EX_pipe_pressure,Pressure,Ciśnienie
+EX_pipe_discount,Recycling,Odzysk
+EX_pipe_harvest,Extraction,Wydobycie
+EX_pipe_start,Reserve,Rezerwa
+EX_pipe_pressure_info,+10% production,+10% produkcji
+EX_pipe_discount_info,−3% generator costs,−3% kosztu generatorów
+EX_pipe_harvest_info,+10% GP on breakthrough,+10% GP po przebiciu
+EX_pipe_start_info,Start the next cycle with +30 FP,Kolejny cykl zaczynasz z +30 FP
+EX_gen_unlock,First level unlocks %s,Pierwszy poziom odblokuje %s
+EX_title,Pipe master · cycle %d · rank %d,Mistrz rur · cykl %d · ranga %d
+EX_respec,Reset Royal Flush,Reset Royal Flush
+EX_respec_info,Refund %d GTP. Fee %d GTP.,Zwrot %d GTP. Opłata %d GTP.
+EX_accept,Confirm,Potwierdź
+EX_change,Reset,Reset
+EX_supplies,Supply depot,Magazyn
+EX_supplies_info,Production boosts do not stack. Time skips pay PP only.,Dopalacze nie łączą się. Przeskok czasu daje wyłącznie PP.
+EX_budget,Daily GTP · %d / %d,Dzienne GTP · %d / %d
+EX_ad_gtp,5 GTP · up to 3 per day,5 GTP · do 3 razy dziennie
+EX_double_chest,Double the daily chest,Podwój skrzynię dnia
+EX_coupon,15 min ×2 · tickets %d,15 min ×2 · kupony %d
+EX_used,Used today · %d / %d,Użyto dziś · %d / %d
+EX_skip,%d h production,%d godz. produkcji
+EX_timed,×2 for %d min,×2 przez %d min
+EX_first_buy,First purchase · double GTP,Pierwszy zakup · podwójne GTP
+EX_starter_pack,"150 GTP, king skin, 2 h ×2, 24 h ad-free","150 GTP, król, 2 h ×2, 24 h bez reklam"
+EX_auto2,Upgrade queue and automatic upgrades,Kolejka zakupów i automatyczne ulepszenia
+EX_add,Add to queue,Dodaj do kolejki
+EX_next_bulk,Buy to next milestone,Kup do kolejnego progu
+EX_reroll,Roll and reveal next result,Losuj i odkryj następny wynik
+EX_reroll_ad,Ad · roll and reveal next result,Reklama · losuj i odkryj wynik
+EX_sewer_gate,After a breakthrough · Flush %d,Po przebiciu · spłukania %d
+P_metric_cycles,Complete breakthroughs,Dokonuj przebić
+P_metric_gpTotal,Earn golden pipes,Zdobywaj Złote Rury
+P_metric_contracts,Complete contracts,Realizuj kontrakty
+P_metric_pages,Complete album pages,Ukończ strony albumu
+P_metric_crew,Train helpers,Szkól pomocników
+P_metric_bosses,Defeat bosses,Pokonuj bossów
+P_metric_cards,Collect cards,Zbieraj karty
+P_metric_pipeRanks,Upgrade pipes,Ulepszaj rury
+EX_auto_reward,Premium · 5 GTP automatically every 30 min,Premium · 5 GTP automatycznie co 30 min

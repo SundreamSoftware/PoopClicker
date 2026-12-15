@@ -19,6 +19,7 @@ func _check(ok: bool, label: String) -> void:
 
 func _load(state: Dictionary, now: int) -> void:
 	game.now = now
+	state.journey.created=START-8*Expansion.DAY
 	game.save = state
 	game.economy = Economy.new(state, game.catalog)
 	game.progress = Progression.new(state, game.catalog, game.economy)
@@ -36,6 +37,7 @@ func _reload(away: int) -> void:
 	_load(SaveMigration.decode(raw, game.now + away), game.now + away)
 
 func _rain() -> void:
+	game.save.journey.created=START-8*Expansion.DAY
 	game.save.inventoryChests.regular = 1
 	game.save.inventoryKeys.regular = 1
 	game.progress.inventory.rng.seed = 14
@@ -70,10 +72,10 @@ func _rain() -> void:
 	_check(field.catch_ids[1] == survivor, "a catch does not move the other targets")
 	_reload(0)
 	_tick(17_000)
-	_check(game.save.activeEvent == null and game.save.gtp == 2 and Big.of(game.save.currentPP).num() == 40,
+	_check(game.save.activeEvent == null and game.save.gtp == 2 and Big.of(game.save.currentPP).num() == 58,
 		"single rain reward")
 	var receipt := field.event_result("golden_rain", true, game.save.gtp, Big.new())
-	_check("+40 PP" in receipt and "+2 GTP" in receipt, "rain receipt includes both rewards after restore")
+	_check("+58 PP" in receipt and "+2 GTP" in receipt, "rain receipt includes both rewards after restore")
 
 func _single() -> void:
 	for fps: int in [30, 60]:

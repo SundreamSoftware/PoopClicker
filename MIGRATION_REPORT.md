@@ -1,5 +1,19 @@
 # Poop Clicker migration report
 
+## Economy branch 1.4.0 • 2026-12-15
+
+The reference is master 34b2d726. [Economy and measurements](ECONOMY.md#economy-140), [save migration](SAVE_SYSTEM.md), [Play catalog](PLAY_INTERNAL_PL.md) and [acceptance checklist](docs/RELEASE_CHECKLIST.md) describe this branch.
+
+| Check | Local result |
+|---|---|
+| Engine and TypeScript | Godot 4.7.2, GUT 9.7.1, all 6 suites and 24 standalone scripts passed. 323 TS vectors with 3,336 assertions, native deltas in production_140.json and 95 additional expansion checks. All three Node reference checks passed and regenerated catalog was identical. |
+| Store logic | 8 server tests, 6 release-tool tests, test doubles for grants, replay, rollback, restore and revocation. No account IDs, live ads, credentials or purchases were used. |
+| Rendered UI | 320×568, 404×840 and 1280×800 journal checks in both languages plus a portrait tour at 540×960. 102 purchases in six layouts. 715 room art assertions, 64 distinct room states, 31 equipped rewards and 8 Flush results. |
+| Software rendering | Mesa llvmpipe under Xvfb, 120 frames per scenario. Portrait tapping 60.00 FPS, frame p95 16.88 ms. Desktop tapping 47.15 FPS, p95 25.43 ms, maximum 109.78 ms. Static engine memory peaked at 47.88 MiB among scenario-end samples. The shader disk cache was unavailable. |
+| CPU and storage | Late production p50/p95 523/912 µs. Late refreshed shop advice 11,537/13,258 µs. Save 16,319 bytes, write p50/p95 2,856/4,209 µs for 100 samples. |
+
+The 40-hour reference is sensitive to early room acquisition. Three short sessions daily can miss the six-week target. Prioritize a device test of shop frame times and a real-player distribution of time to F1, F10 and F25. Android compilation, Play license transactions, consent, backup, publishing, remote experiments, monetization KPIs and retention still require external verification. The conditional phase-three features are outside this build.
+
 ## Android release engineering • 2026-12-15
 
 The release work starts from master 108ee8c. The following evidence supersedes the older store readiness description. No live release was sent.

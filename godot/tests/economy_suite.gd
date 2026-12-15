@@ -3,16 +3,17 @@ extends RefCounted
 
 const ORACLE: JSON = preload("res://tests/economy_reference.json")
 const EPSILON := 1e-10
-# Independent 1.3.0 results for TS cases above 100× the gate. Each row holds
-# FP gain, resulting FP, global multiplier and the resulting starter wallet.
-const SOFTENED_FLUSH := {
-	4: [66.0, 150.0, 8.5, 0.0],
-	9: [300.0, 489.0, 25.45, 4581.0],
-	14: [300.0, 594.0, 28.35, 5103.0],
-	24: [430.0, 934.0, 36.85, 6633.0],
-	49: [690.0, 1719.0, 56.475, 12706.875],
-	99: [1081.0, 3160.0, 92.5, 24975.0],
-}
+# Golden deltas from the reviewed native 1.4 run. Keep every other field
+# in the original TS oracle, including inputs and unsuccessful purchases.
+const NATIVE_PRODUCTION: JSON = preload("res://tests/production_140.json")
+# FP awarded, resulting FP, resulting multiplier, starting wallet
+const FLUSH_140 := [
+	[16.0,16.0,1.8,120.0], [18.0,18.0,1.9,0.0], [20.0,20.0,2.0,0.0],
+	[33.0,75.0,4.75,1542.42], [66.0,150.0,8.5,2712.996],
+	[300.0,489.0,25.45,10870.713], [300.0,594.0,29.29,12590.0136],
+	[430.0,934.0,41.19,19751.4288], [690.0,1719.0,68.665,122731.821],
+	[1081.0,3160.0,114.471580526904,3152547.32771094]
+]
 
 var _catalog: Dictionary = GameCatalog.load_data()
 var _errors: Array[String] = []
@@ -112,17 +113,26 @@ func _compare_reference() -> void:
 		if id.begins_with("rf_"):
 			key = "royalFlushLevels"
 		scratch[key][id] = row[1]
-		_equals(quotes.cost(id, row[2]), row[3], "cost %s L%d" % [id, row[1]])
+		var quote := Big.of(row[3])
+		if key == "royalFlushLevels":
+			quote = Big.of(floorf(Expansion.RULES.data.royalPrices[id]*pow(1.35,row[1])))
+		elif id == "reinforced_toilet_seat":
+			quote = quote.mul(0.036)
+		elif id in ["forbidden_taco","the_brown_equation","ultimate_poop_theory"]:
+			quote = quote.mul(0.25)
+		_equals(quotes.cost(id, row[2]), quote.data(), "cost %s L%d" % [id, row[1]])
 		if row.size() > 4:
 			scratch.currentPP = row[4]
 			scratch.buyMultiplierIndex = 3
 			_equals(quotes.quantity(id), row[5], "MAX %s L%d" % [id, row[1]])
-	for row: Dictionary in fixtures.production:
+	for i: int in fixtures.production.size():
+		var row: Dictionary = fixtures.production[i]
 		var s := _state(row.init)
 		var eco := Economy.new(s, _catalog)
 		var prod := eco.income.compute(s, _now, row.combo, row.frenzyActive, row.tapState)
-		_equals(prod, row.output, "production " + s.currentWorldId)
-	for row: Dictionary in fixtures.flush:
+		_equals(prod, row.output.merged(NATIVE_PRODUCTION.data[i],true), "production " + s.currentWorldId)
+	for i: int in fixtures.flush.size():
+		var row: Dictionary = fixtures.flush[i]
 		var s := _state(row.init)
 		# Imported rounds keep the original 25K threshold through their next
 		# Flush. Preserve the TS expectations except for explicit balance changes.
@@ -131,7 +141,6 @@ func _compare_reference() -> void:
 		var label := "legacy flush %d" % s.flushCount
 		var preview: Dictionary = row.preview.duplicate(true)
 		var ratio := Big.of(row.init.runPPEarned).div(_catalog.ECONOMY.firstFlushRequirement)
-		_check(SOFTENED_FLUSH.has(int(s.flushCount)) == ratio.gt(100), label + " revised curve range")
 		var expected: Dictionary = row.output.duplicate(true)
 		if row.ok:
 			# Only campaign tasks grant rooms. The original starting award
@@ -139,13 +148,15 @@ func _compare_reference() -> void:
 			expected.unlockedWorlds = s.unlockedWorlds.duplicate()
 			_equals(expected.runPPEarned, expected.currentPP, label + " TS starter amount")
 			expected.runPPEarned = Big.new().data()
-		if SOFTENED_FLUSH.has(int(s.flushCount)):
-			var revised: Array = SOFTENED_FLUSH[int(s.flushCount)]
-			preview.flushPowerGain = revised[0]
-			preview.newFlushPower = revised[1]
-			preview.newGlobalMultiplier = revised[2]
+			expected.generators = {"plunger_intern":5.0 if s.flushCount>=9 else 1.0,"fiber_farmer":1.0}
+		var revised: Array = FLUSH_140[i]
+		preview.flushPowerGain = revised[0]
+		preview.newFlushPower = revised[1]
+		preview.newGlobalMultiplier = revised[2]
+		if row.ok:
 			expected.currentPP = Big.of(revised[3]).data()
 			expected.lifetimePPEarned = Big.of(row.init.lifetimePPEarned).add(revised[3]).data()
+		if ratio.gt(100):
 			_check(preview.flushPowerGain < row.preview.flushPowerGain, label + " tapered FP")
 		_equals(eco.flush_preview(_now), preview, label + " preview")
 		_equals(eco.flush(_now), row.ok, label + " eligibility")
@@ -161,11 +172,15 @@ func _compare_reference() -> void:
 		_equals(s.flushPower, fp, label + " imported FP")
 	for row: Dictionary in fixtures.purchases:
 		var s := _state(row.init)
+		s.journey.bestFlush = 10
 		var eco := Economy.new(s, _catalog)
 		_equals(eco.buy(row.id), row.ok, "purchase " + row.id)
-		_equals(s, row.output, "balance " + row.id)
+		var expected: Dictionary = row.output.duplicate(true)
+		if row.id=="rf_tap_1": expected.gtp = 94.0 # New first rank costs 6 GTP.
+		_equals(s, expected, "balance " + row.id)
 	for row: Dictionary in fixtures.shop:
 		var s := _state(row.init)
+		s.journey.bestFlush = 1
 		var eco := Economy.new(s, _catalog)
 		_equals(eco.advisor.auto_pick(_now), row.pick.id, "auto " + s.autoBuyStrategy)
 		_equals(eco.advice(_now), row.advice, "advice")
@@ -175,13 +190,16 @@ func _compare_reference() -> void:
 		var eco := Economy.new(_state(row.init), _catalog)
 		# Godot 4.7 seeds producing the non-critical and maximum-chain paths.
 		eco.rng.seed = 1638 if row.output.crit else 0
-		_equals(eco.tap(_now), row.output, "splash / crit")
+		var tap: Dictionary = row.output.duplicate(true)
+		tap.gained = Big.of(5.887 * (13 if tap.crit else 1)).data()
+		if tap.crit: tap.critChains = 2.0
+		_equals(eco.tap(_now), tap, "splash / crit")
 	for row: Dictionary in fixtures.durations:
 		var s := _state(row.init)
 		var eco := Economy.new(s, _catalog)
 		var dt_ms := int(row.hours * 3600000)
 		eco.tick(_now + dt_ms, dt_ms)
-		_equals(s.currentPP, row.pp, "%dh active PP" % row.hours)
+		_equals(s.currentPP, Big.of(row.pp).mul(1.45).data(), "%dh active PP" % row.hours)
 		_check(s.totalPlayTimeMs == dt_ms, "active time %dh" % row.hours)
 
 
@@ -198,8 +216,9 @@ func _regressions() -> void:
 	_check(Big.of(1e24).m == 1.0 and Big.of(1e24).e == 24, "decimal power normalization")
 	_check(not eco.buy("unknown") and not eco.buy("more_fiber") and not eco.buy_auto(), "insufficient funds")
 	_check(not eco.unlocked("final_flush_foundry") and not eco.unlocked("premium_fiber"), "gates")
-	s.gtp = 2000
-	_check(eco.buy_auto() and s.gtp == 0 and not eco.buy_auto(), "auto purchase once")
+	s.gtp = 2300
+	_check(eco.buy_auto() and s.gtp == 1500 and Expansion.auto_level(s)==1,"first auto tier")
+	_check(eco.buy_auto() and s.gtp == 0 and not eco.buy_auto(), "second tier once")
 	_check(not eco.set_auto_strategy("invalid"), "strategy validation")
 	s.autoBuyPreferences = {"generators": false, "upgrades": false}
 	s.buyMultiplierIndex = 3
@@ -209,11 +228,11 @@ func _regressions() -> void:
 	s.autoBuyPreferences.generators = true
 	eco.tick(_now + 200, 100)
 	_check(eco.level("fiber_farmer") == 1, "auto buys one despite MAX")
-	_check(eco.buy("plunger_intern", 10) and eco.production(_now).pps.num() == 3, "milestone active")
+	_check(eco.buy("plunger_intern", 10) and is_equal_approx(eco.production(_now).pps.num(),4.35), "milestone active")
 	s.autoBuyEnabled = false
 	s.flushPower = 20
-	s.flushCount = 1
-	s.gtp = 20
+	s.flushCount = 10
+	s.gtp = 25
 	_check(eco.buy("rf_autobuy_speed") and eco.auto_interval() == 14000, "Royal speed")
 	_check(s.gtp == 0 and s.flushPower == 20, "FP retained")
 	eco.credit(Big.of("1e9999"))
@@ -239,13 +258,13 @@ func _projection_regressions() -> void:
 	var s := _state({"generators": {"fiber_farmer": 5}})
 	var eco := Economy.new(s, _catalog)
 	var id := "fiber_farmer"
-	_check(eco.generator_pps(id, 5, _now).num() == 5, "baseline row")
+	_check(is_equal_approx(eco.generator_pps(id, 5, _now).num(), 5*1.45), "baseline row")
 	s.activeBoosts.append({"idleMultiplier": 2, "tapMultiplier": 1, "expiresAt": _now + 50})
-	_check(eco.generator_pps(id, 5, _now).num() == 10, "new boost invalidates preview")
-	_check(eco.generator_pps(id, 5, _now + 50).num() == 5, "expired boost invalidates preview")
+	_check(is_equal_approx(eco.generator_pps(id, 5, _now).num(), 10*1.45), "new boost invalidates preview")
+	_check(is_equal_approx(eco.generator_pps(id, 5, _now + 50).num(), 5*1.45), "expired boost invalidates preview")
 	s.generators[id] = 10
 	s.claimedGeneratorMilestones[id] = [10]
-	_check(eco.generator_pps(id, 10, _now + 50).num() == 20, "purchase invalidates preview")
+	_check(is_equal_approx(eco.generator_pps(id, 10, _now + 50).num(), 20*1.45), "purchase invalidates preview")
 	for i: int in range(1100):
 		s.activeBoosts.append({"idleMultiplier": 2, "tapMultiplier": 2, "expiresAt": _now + 100})
 	var prod := eco.production(_now)

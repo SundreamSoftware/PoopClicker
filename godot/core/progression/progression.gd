@@ -13,6 +13,7 @@ var last_chest: Dictionary:
 	get:
 		return inventory.last_reward
 var rooms: RoomCampaign
+var journey: Journey
 var _state: Dictionary
 var events: LiveEvents
 var inventory: ChestInventory
@@ -29,6 +30,7 @@ func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
 	_economy = economy
 	_catalog = catalog
 	_calendar = ChallengeCalendar.new(state, catalog, RULES.data, economy)
+	journey = _calendar.journey
 	_trial = DailyTrial.new(state, catalog.DAILY_DUMP, RULES.data)
 	_collection = CollectionProgress.new(state, catalog)
 	events = LiveEvents.new(state, catalog, economy, _calendar)
@@ -43,9 +45,17 @@ func _resolved(id: String, success: bool, gtp: int, pp: Big) -> void:
 	urgent_save = true
 	_collection_changed = true
 	rooms.resolved(id, success)
+	if success and journey.reached(10):
+		_state.journey.eventScore += 1
+		_state.journey.xp = mini(3000,_state.journey.xp+10)
+	if success and id == "mega_clog" and journey.reached(15):
+		_state.journey.bosses += 1
+		journey.fragments(15)
+		_state.inventoryKeys.regular += 1
 	event_resolved.emit(id, success, gtp, pp)
 
 func bootstrap(now: int, away_ms: int = 0) -> void:
+	_state.journey.bestFlush = maxi(_state.journey.bestFlush,_state.flushCount)
 	_collection.absence_ms = maxi(_collection.absence_ms, away_ms)
 	_calendar.refresh(now, _economy.production(now), true)
 	_trial.restore(now)
@@ -56,6 +66,12 @@ func tick(now: int, dt_ms: int, cps: float, prod: Dictionary) -> void:
 	if _calendar.refresh(now, prod):
 		urgent_save = true
 		_collection_changed = true
+	# Plumber Premium replaces the optional 5 GTP ad. No backfill on resume.
+	if Expansion.premium(_state) and now >= _state.journey.adAt and not journey.capped("ad_gtp") and _state.journey.freeGtp+5<=journey.rules.dailyLimit:
+		GtpBalance.add(_state,5,"premium_ad_bonus")
+		_state.journey.adAt=now+1800000
+		journey.use("ad_gtp")
+		urgent_save = true
 	if _trial.tick(now, dt_ms):
 		urgent_save = true
 	events.tick(now, dt_ms, cps, prod)
@@ -79,6 +95,7 @@ func sync(now: int) -> void:
 	_collection_changed = _collection.sync(now, events.golden_in_session, _economy.flush_with_corny)
 
 func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
+	journey.rotate(now)
 	var changed := false
 	match action:
 		"streak": changed = _calendar.claim_streak(now)
@@ -107,6 +124,7 @@ func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 		"vault_claim": changed = inventory.claim(prod, now)
 		"chest_buy": changed = id.is_valid_int() and inventory.buy(id.to_int())
 		"chest_open": changed = inventory.open(id, now, prod)
+	if changed and action in ["chest_open","vault_choose"]: journey.card()
 	if changed:
 		sync(now)
 	return changed

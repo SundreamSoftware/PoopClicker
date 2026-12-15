@@ -62,6 +62,9 @@ func _gate() -> void:
 	_check(game.progress.spawn_event("golden_poop", game.now), "single target")
 	game.advance(500)
 	_check(game.act("catch", game.save.activeEvent.targets[0].id), "single catch")
+	_check(not rooms.status().nextUnlocked,"room two requires three flushes")
+	_flush()
+	_flush()
 	_check(rooms.parts() == 1 and rooms.status().nextUnlocked, "alternate two out of three")
 	_check(game.save.inventoryKeys.regular == 1 and game.progress.inventory.stock("regular") == 1, "free pair")
 	for i: int in 10:
@@ -146,7 +149,7 @@ func _optional(index: int) -> void:
 func _route(perfect: bool) -> void:
 	_start()
 	var rooms := game.progress.rooms
-	for i: int in game.catalog.WORLDS.size():
+	for i: int in 12:
 		var world: Dictionary = game.catalog.WORLDS[i]
 		for n: int in range(game.save.flushCount, int(world.unlockFlushCount)):
 			_check(world.id not in game.save.unlockedWorlds, "still flush locked " + world.id)

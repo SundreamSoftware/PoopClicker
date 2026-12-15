@@ -133,6 +133,7 @@ func _modal_and_import() -> void:
 	app.notice.clear()
 
 func _trial() -> void:
+	game.save.journey.bestFlush=2
 	_check(game.act("dump_start"),"daily trial")
 	game.advance(3100)
 	await _settle()

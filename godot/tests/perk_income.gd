@@ -51,14 +51,14 @@ func _online(profile: String, tap: float, idle: float) -> void:
 	var s := _state("")
 	var eco := Economy.new(s, catalog)
 	eco.rng.seed = 1234
-	_expect(eco.generator_pps("plunger_intern", 5, NOW), 0.5, "baseline shop")
+	_expect(eco.generator_pps("plunger_intern", 5, NOW), 0.725, "baseline shop")
 	s.skinPerk = profile
-	_expect(eco.generator_pps("plunger_intern", 5, NOW), 0.5 * idle, profile + " cached shop")
-	_expect(IncomeModel.reward_rate(eco.production(NOW)), 0.5, profile + " PP per reward second")
+	_expect(eco.generator_pps("plunger_intern", 5, NOW), 0.725 * idle, profile + " cached shop")
+	_expect(IncomeModel.reward_rate(eco.production(NOW)), 0.725, profile + " PP per reward second")
 	eco.tick(NOW + 10000, 10000)
-	_expect(s.currentPP, 5.0 * idle, profile + " active")
-	_expect(eco.tap(NOW + 10000).gained, tap, profile + " manual tap")
-	_expect(s.currentPP, 5.0 * idle + tap, profile + " wallet")
+	_expect(s.currentPP, 7.25 * idle, profile + " active")
+	_expect(eco.tap(NOW + 10000).gained, tap*1.45, profile + " manual tap")
+	_expect(s.currentPP, 7.25 * idle + tap*1.45, profile + " wallet")
 	s.purchasedRunUpgrades.reinforced_toilet_seat = 5
 	s.skinPerk = ""
 	var base: Big = eco.production(NOW + 10000).tapPower
@@ -71,11 +71,11 @@ func _away(profile: String, offline: float) -> void:
 	var eco := Economy.new(s, catalog)
 	var back := NOW + 10 * 3600000
 	OfflineRewards.stage(s, back, eco.production(back))
-	_expect(s.offlineReward.earned, 14400.0 * offline, profile + " eight hour cap")
+	_expect(s.offlineReward.earned, 10440.0 * offline, profile + " eight hour cap")
 	s.skinPerk = "offline" if profile != "offline" else ""
 	OfflineRewards.stage(s, back + 100000, eco.production(back + 100000))
 	_check(OfflineRewards.claim(s) and not OfflineRewards.claim(s), profile + " claim once")
-	_expect(s.currentPP, 14400.0 * offline, profile + " frozen offline offer")
+	_expect(s.currentPP, 10440.0 * offline, profile + " frozen offline offer")
 
 
 func _award(profile: String, event: float) -> void:
@@ -88,8 +88,8 @@ func _award(profile: String, event: float) -> void:
 	s.skinPerk = "idle" if profile == "event" else "event"
 	var id: String = s.activeEvent.targets[0].id
 	_check(progress.act("catch", id, NOW + 1000, eco.production(NOW + 1000)), profile + " catch")
-	_expect(s.currentPP, 90.0 * event, profile + " frozen prize")
-	_check(s.gtp == 3, profile + " GTP independent of profile")
+	_expect(s.currentPP, 130.5 * event, profile + " frozen prize")
+	_check(s.gtp == 4, profile + " GTP independent of profile")
 
 
 func _shower(profile: String) -> void:
@@ -101,4 +101,4 @@ func _shower(profile: String) -> void:
 	_check(progress.spawn_event("golden_rain", NOW), profile + " shower spawn")
 	var id: String = s.activeEvent.targets[0].id
 	_check(progress.act("catch", id, NOW + 300, eco.production(NOW + 300)), profile + " pickup")
-	_expect(s.currentPP, 40.0, profile + " pickup excludes tap and event bonuses")
+	_expect(s.currentPP, 40.0*Expansion.pace(11), profile + " pickup excludes tap and event bonuses")

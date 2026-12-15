@@ -42,7 +42,9 @@ func flush_multiplier(fp: float) -> float:
 		return 1.0
 	if fp <= threshold:
 		return 1.0 + fp * per_point
-	return 1.0 + (threshold * per_point + (fp - threshold) * per_point * config.flushPowerSoftCapFactor)
+	var linear := minf(2000.0,fp) - threshold
+	var tail := maxf(0,fp-2000)
+	return 1.0 + threshold * per_point + linear * Expansion.RULES.data.postCap + Expansion.RULES.data.sqrtScale * (sqrt(2000+tail) - sqrt(2000))
 
 
 ## Ownership determines the multiplier. Replaying a room never downgrades it.
@@ -155,7 +157,8 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 		"royal": 1.0 + fx.get("global_production", 0.0),
 		"boost": idle_boost
 	}
-	var global: float = parts.flush * parts.world * parts.permanent * parts.paid * parts.royal * idle_boost
+	parts.journey = Expansion.rate(state,now) * (1.0 + fx.get("room_yield",0.0)*state.unlockedWorlds.size())
+	var global: float = parts.journey * parts.flush * parts.world * parts.permanent * parts.paid * parts.royal * idle_boost
 	var pps := unchanged_pps
 	if pps == null:
 		var global_rate := Big.new(global)
@@ -166,22 +169,30 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 	for levels: Array in state.claimedGeneratorMilestones.values():
 		milestone_count += levels.size()
 	var tap_mult: float = 1.0 + fx.get("tap_multiplier", 0.0) + fx.get("tap_power", 0.0)
-	tap_mult = tap_mult * tap_boost * parts.flush * parts.world * parts.permanent * parts.paid * parts.royal
+	var soft: float = Expansion.RULES.data.softTap
+	if tap_mult > 1+soft: tap_mult = 1+soft*pow((tap_mult-1)/soft,0.8)
+	tap_mult = parts.journey * tap_mult * tap_boost * parts.flush * parts.world * parts.permanent * parts.paid * parts.royal
 	tap_mult *= 1.0 + milestone_count * fx.get("milestone_tap", 0.0)
 	var tap := Big.of(config.tapBase).mul(tap_mult).mul(1.0 + combo * tuning.comboTapStep)
 	if excess_tap:
 		tap = tap.mul(excess_tap)
-	if fx.has("tap_from_pps"):
-		tap = tap.add(pps.mul(fx.tap_from_pps))
+	var share := minf(0.05,fx.get("tap_from_pps",0.0))
+	# Generator dividends do not re-trigger splash or critical multipliers.
+	var dividend := pps.mul(share)
+	tap = tap.add(dividend)
 
 	var chance: float = config.critBaseChance + fx.get("crit_chance", 0.0)
 	chance += minf(quality.comboCritChanceCap, combo * fx.get("combo_crit", 0.0))
 	var critical: float = config.critBaseMultiplier + fx.get("crit_multiplier", 0.0)
 	if tap_state == "overdrive":
 		critical += fx.get("overdrive_crit", 0.0)
+	var ceiling := lerpf(Expansion.RULES.data.critCeiling,Expansion.RULES.data.lateCritCeiling,clampf((state.flushCount-25)/75.0,0,1))
+	critical = minf(critical,ceiling)
+	chance += .005*Expansion.helper(state,"luck")
 	var splash: float = fx.get("splash_power", 0.0)
 	var result := {
-		"tapPower": tap, "pps": pps, "parts": parts,
+		"tapPower": tap, "pps": pps, "dividend": dividend,
+		"autoTaps":minf(3.0, float(fx.get("auto_tap",0)) + .6*Expansion.helper(state,"finger")), "parts": parts,
 		"critChance": minf(tuning.maxCritChance, chance), "critMultiplier": critical,
 		"comboMax": maxf(tuning.minComboCap, config.comboMaxBase + fx.get("combo_max", 0.0)),
 		"comboDecay": maxf(tuning.minComboDecay, config.comboDecayPerSecond + fx.get("combo_decay", 0.0)),
@@ -195,7 +206,7 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 		"splashEveryN": int(quality.splashEveryN) if splash > 0 else null,
 		"splashMultiplier": 1.0 + splash if splash > 0 else 0.0,
 		"critChainChance": minf(quality.critChainChanceCap, fx.get("crit_chain", 0.0)),
-		"comboCritPerCombo": fx.get("combo_crit", 0.0), "tapFromPps": fx.get("tap_from_pps", 0.0),
+		"comboCritPerCombo": fx.get("combo_crit", 0.0), "tapFromPps": share,
 		"milestoneTapPer": fx.get("milestone_tap", 0.0), "frenzyIdleBonus": fx.get("frenzy_idle", 0.0),
 		"bestGenAmp": fx.get("best_gen_amp", 0.0), "goldenFrenzySec": fx.get("golden_frenzy", 0.0),
 		"overdriveCritBonus": fx.get("overdrive_crit", 0.0), "comboGenBonus": fx.get("combo_gen", 0.0)
@@ -203,11 +214,12 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 	# Finish all cross-source derivations first (notably tap_from_pps).
 	var profile: String = state.get("skinPerk", "")
 	if not profile.is_empty():
-		var tap_factor := SkinPerks.multiplier(profile, "tap")
-		var idle_factor := SkinPerks.multiplier(profile, "idle")
+		var tap_factor := SkinPerks.factor(state,profile, "tap")
+		var idle_factor := SkinPerks.factor(state,profile, "idle")
 		if tap_factor != 1.0:
 			result.baseTapPower = tap
 			result.tapPower = tap.mul(tap_factor)
+			result.dividend = dividend.mul(tap_factor)
 		if idle_factor != 1.0:
 			result.basePps = pps
 			result.pps = pps.mul(idle_factor)

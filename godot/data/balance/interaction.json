@@ -3,7 +3,7 @@
   "minComboCap": 5,
   "minComboDecay": 0.2,
   "minFrenzyThreshold": 4,
-  "maxCritChance": 0.75,
+  "maxCritChance": 0.25,
   "frenzyMs": 8000,
   "completeFrenzyMs": 3000,
   "tapWindowMs": 1000,

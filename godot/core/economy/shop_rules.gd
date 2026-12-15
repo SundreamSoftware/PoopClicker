@@ -50,7 +50,7 @@ func cost(id: String, count: int = 1) -> Big:
 	var current := level(id)
 	if income.generators.has(id):
 		var def: Dictionary = income.generators[id]
-		return series(Big.of(def.baseCost), def.costGrowth, current, count)
+		return series(Big.of(def.baseCost).mul(Expansion.discount(save)), def.costGrowth, current, count)
 	if income.upgrades.has(id):
 		var def: Dictionary = income.upgrades[id]
 		return Big.of(def.baseCost).mul(Big.of(def.costGrowth).power(current))
@@ -62,7 +62,7 @@ func cost(id: String, count: int = 1) -> Big:
 
 func affordable_quantity(id: String, limit: int) -> int:
 	var def: Dictionary = income.generators[id]
-	return affordable(Big.of(save.currentPP), Big.of(def.baseCost), def.costGrowth,
+	return affordable(Big.of(save.currentPP), Big.of(def.baseCost).mul(Expansion.discount(save)), def.costGrowth,
 		level(id), mini(limit, income.tuning.maxBulk))
 
 
@@ -70,6 +70,9 @@ func quantity(id: String) -> int:
 	if not income.generators.has(id):
 		return 1
 	var index: int = save.buyMultiplierIndex
+	if index==4 and level("run_bulk")>0:
+		var next := milestone(id)
+		return maxi(1,int(next.level)-level(id)) if next else 1
 	if index >= 0 and index < income.config.buyMultipliers.size():
 		return int(income.config.buyMultipliers[index])
 	return maxi(1, affordable_quantity(id, income.tuning.maxBulk))
@@ -78,6 +81,7 @@ func quantity(id: String) -> int:
 func lock_reason(id: String) -> String:
 	if income.generators.has(id):
 		var def: Dictionary = income.generators[id]
+		if def.has("pipeBranch") and (save.journey.cycles == 0 or save.journey.pipes.get(Expansion.BRANCHES[int(def.pipeBranch)],0) == 0): return "pipe_locked"
 		if save.flushCount < def.get("unlockFlushCount", 0):
 			return "flush_locked"
 		if def.has("unlockPP") and level(id) == 0:
@@ -85,6 +89,7 @@ func lock_reason(id: String) -> String:
 				return "pp_locked"
 	elif income.upgrades.has(id):
 		var def: Dictionary = income.upgrades[id]
+		if maxi(save.journey.bestFlush,save.flushCount)<1: return "first_flush"
 		if level(id) >= def.maxLevel:
 			return "maxed"
 		if save.flushCount < def.get("requiresFlushCount", 0):
@@ -99,10 +104,8 @@ func lock_reason(id: String) -> String:
 		var def: Dictionary = income.royal[id]
 		if level(id) >= def.maxLevel:
 			return "maxed"
-		if save.flushCount < maxi(1, def.unlockFlushCount):
+		if maxi(save.journey.bestFlush,save.flushCount) < maxi(10,def.unlockFlushCount):
 			return "flush_locked"
-		if save.flushPower < def.baseCost:
-			return "insufficient_flush_power"
 		for required: String in def.requires:
 			if level(required) <= 0:
 				return "requires"
@@ -123,6 +126,7 @@ func milestone(id: String) -> Dictionary:
 func visible_generators() -> Array:
 	var result := []
 	for def: Dictionary in income.generators.values():
+		if def.has("pipeBranch") and not save.journey.cycles: continue
 		if def.get("unlockFlushCount", 0) <= save.flushCount + income.tuning.flushLookahead:
 			result.append(def)
 	return result

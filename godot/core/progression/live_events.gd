@@ -73,6 +73,7 @@ func _schedule_event(now: int) -> void:
 		return
 	var choices: Array[String] = []
 	for row: Dictionary in _catalog.EVENTS:
+		if row.type == "mega_clog" and _save.journey.bestFlush>=15: continue
 		if row.type == "golden_poop" or _save.flushCount < row.minFlushCount:
 			continue
 		if now - _save.lastEventEndedAt.get(row.id, 0) >= row.cooldownMs:
@@ -264,6 +265,9 @@ func catch_target(id: String, now: int, prod: Dictionary) -> bool:
 
 func tick(now: int, elapsed: int, cps: float, prod: Dictionary) -> void:
 	if _save.activeEvent == null:
+		if _save.journey.bossDue and spawn("mega_clog",now):
+			_save.journey.bossDue = false
+			return
 		_schedule_event(now)
 		return
 	var run: Dictionary = _save.activeEvent
@@ -275,7 +279,11 @@ func tick(now: int, elapsed: int, cps: float, prod: Dictionary) -> void:
 			if now >= run.endsAt and run.targets.is_empty():
 				_finish(run, run.caughtCount > 0, now, prod)
 		"golden_poop":
-			if now >= run.endsAt:
+			var magnet := Expansion.helper(_save,"magnet")+int(_save.royalFlushLevels.get("rf_magnet",0))
+			var auto_at := int(run.endsAt)-350-300*magnet
+			if maxi(_save.flushCount,_save.journey.bestFlush)>=3 and now>=auto_at and now<run.endsAt and not run.targets.is_empty():
+				catch_target(run.targets[0].id,now,prod)
+			elif now >= run.endsAt:
 				_finish(run, false, now, prod)
 			else:
 				for target: Dictionary in run.targets:
@@ -312,12 +320,12 @@ func _finish(run: Dictionary, success: bool, now: int, prod: Dictionary) -> void
 			multiplier *= percent * 0.01
 		pp = IncomeModel.reward_rate(prod).mul(row.rewardPpMinutes * 60).mul(multiplier)
 		# A change of appearance or perk mid-event must not reprice its prize.
-		var factor := SkinPerks.multiplier(run.get("skinPerk", ""), "event")
+		var factor := SkinPerks.factor(_save,run.get("skinPerk", ""), "event")
 		if factor != 1.0:
 			pp = pp.mul(factor)
-		gtp = GtpBalance.reward(floori(row.rewardGtp * multiplier))
+		gtp = GtpBalance.quote(_save,floori(row.rewardGtp * multiplier))
 		_economy.credit(pp)
-		_save.gtp += gtp
+		gtp = GtpBalance.add(_save,gtp,"event")
 		_save.eventsCompleted += 1
 		_save.eventCompletions[id] = _save.eventCompletions.get(id, 0) + 1
 		_calendar.progress("events", 1)

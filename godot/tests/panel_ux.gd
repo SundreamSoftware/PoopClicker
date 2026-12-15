@@ -110,6 +110,11 @@ func _run() -> void:
 	game.save.inventoryChests.regular = 1
 	shop.refresh()
 	await _settle()
+	_check(shop.odds_labels.regular.visible,"legacy odds visible before opening")
+	var key := shop.entries[str(game.progress.inventory.key_offer("regular"))]
+	_check(key.visible and key.get_index()==shop.odds_labels.regular.get_index()+1,"odds immediately before purchase")
+	shop._toggle_odds("regular")
+	_check(not shop.odds_labels.regular.visible and not key.visible,"collapse odds and key purchase")
 	shop._toggle_odds("regular")
 	await _settle()
 	_check(shop.odds_labels.regular.visible and shop.scroller.get_global_rect().encloses(shop.odds_labels.regular.get_global_rect()), "odds visible after expansion")

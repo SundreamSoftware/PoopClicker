@@ -14,7 +14,7 @@ func build() -> void:
 	rerolls.clear()
 	goals.clear()
 	bathroom_buttons.clear()
-	headline("daily")
+	button(headline("daily"),tr("P_journey"),switch_to.bind("journey"),&"Accent")
 	entry("streak", tr("P_streak")).button(dispatch.bind("streak"))
 	entry("dump", tr("P_dump")).button(dispatch.bind("dump_start"))
 	section("challenges")
@@ -72,7 +72,7 @@ func refresh() -> void:
 		var row := entries[str(index)]
 		row.heading.text = tr(task.name)
 		row.describe(tr(task.description))
-		_task(row, task, GtpBalance.reward(task.rewardGtp))
+		_task(row, task, GtpBalance.quote(save,task.rewardGtp))
 		if index < rerolls.size():
 			rerolls[index].disabled = not game.progress.can_reroll(index, game.now)
 			rerolls[index].visible = not task.completed and not task.claimed
@@ -84,7 +84,7 @@ func refresh() -> void:
 	var remaining := maxi(0, cap - save.sessionMissions.dailyClaimedGtp)
 	entries.session.describe(tr("P_mission_cap") % [remaining, cap])
 	for mission: Dictionary in save.sessionMissions.missions:
-		_task(entries[String(mission.id)], mission, GtpBalance.reward(mini(remaining, mission.reward)))
+		_task(entries[String(mission.id)], mission, GtpBalance.quote(save,mini(remaining, mission.reward)))
 	var plan := game.progress.next_goals(game.now)
 	for index: int in goals.size():
 		var row := goals[index]
@@ -112,6 +112,7 @@ func _trial() -> void:
 	entries.dump.highlight(tr("P_last") % [dump.lastScore, tr("P_grade_" + String(dump.lastTier).capitalize())])
 	entries.dump.action.text = tr("P_start" if ready else "P_played")
 	entries.dump.action.disabled = not ready
+	if not game.progress.journey.reached(2): entries.dump.action.text = tr("P_flush_n")%2
 	var league := game.progress.weekly(game.now)
 	var row := entries.weekly
 	row.describe(tr("P_week") % league.weekKey)

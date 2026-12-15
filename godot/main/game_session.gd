@@ -61,6 +61,8 @@ func _install(data: Dictionary, count_session: bool) -> void:
 		save.sessionsCount += 1
 	economy = Economy.new(save, catalog)
 	progress = Progression.new(save, catalog, economy)
+	progress.journey.tracked.connect(platform.track)
+	economy.bought.connect(_track_purchase)
 	progress.event_resolved.connect(event_resolved.emit)
 	progress.rooms.repaired.connect(room_repaired.emit)
 	progress.rooms.unlocked.connect(room_unlocked.emit)
@@ -72,6 +74,9 @@ func _install(data: Dictionary, count_session: bool) -> void:
 	platform.track("session_start", {"sessionsCount": save.sessionsCount})
 	_refresh()
 	persist()
+
+func _track_purchase(id: String, count: int) -> void:
+	platform.track("generator_buy",{"id":id,"count":count,"flush":save.flushCount})
 
 func _platform_changed() -> void:
 	if progress and not paused:
@@ -110,8 +115,10 @@ func act(action: String, id: String = "", amount: int = 1) -> bool:
 		return false
 	if action == "reroll" and (not id.is_valid_int() or not progress.can_reroll(id.to_int(), now)):
 		return false
-	if action in ["boost", "reroll", "double_offline"]:
-		var placement: String = {"reroll":"daily_reroll","double_offline":"double_offline"}.get(action, id)
+	if action in ["boost", "reroll", "double_offline","double_chest","ad_gtp","chest_repeat"]:
+		if action == "double_offline" and (save.offlineReward == null or progress.journey.capped(action)): return false
+		if action in ["double_chest","ad_gtp","chest_repeat"] and not can_reward(action,id): return false
+		var placement: String = {"reroll":"daily_reroll","double_offline":"double_offline"}.get(action, id if action=="boost" else action)
 		if action == "boost" and not platform.can_apply(id, now):
 			return false
 		return platform.request_reward(placement, _authorized.bind(placement, id, _generation, ChallengeCalendar.date_key(now)))
@@ -151,10 +158,22 @@ func _offline(doubled: bool = false) -> bool:
 	if save.offlineReward == null:
 		return false
 	var amount := Big.of(save.offlineReward.earned)
+	if doubled and progress.journey.capped("double_offline"): return false
+	var away: int = save.offlineReward.awayMs
 	if not OfflineRewards.claim(save, doubled):
 		return false
+	if doubled: progress.journey.use("double_offline")
+	platform.track("offline_return",{"seconds":away/1000,"ppOrder":amount.mul(2 if doubled else 1).e,"ppUnits":roundi(amount.mul(2 if doubled else 1).m*1000),"doubled":int(doubled)})
 	progress.rooms.offline(amount.mul(2) if doubled else amount)
 	return true
+
+func can_reward(action: String, id: String="") -> bool:
+	if progress.journey.capped(action): return false
+	match action:
+		"ad_gtp": return not Expansion.premium(save) and save.journey.freeGtp <= Expansion.RULES.data.dailyLimit-5
+		"double_chest": return save.journey.dailyChest > 0 and save.journey.freeGtp+save.journey.dailyChest<=Expansion.RULES.data.dailyLimit
+		"chest_repeat": return id in ChestInventory.TIERS and save.inventoryChests[id]>0 and save.inventoryKeys[id]>0 and save.activeEvent==null
+	return false
 
 func _authorized(placement: String, id: String, generation: int, request_day: String) -> bool:
 	if generation != _generation:
@@ -162,6 +181,14 @@ func _authorized(placement: String, id: String, generation: int, request_day: St
 	var granted: bool
 	match placement:
 		"double_offline": granted = _offline(true)
+		"double_chest","ad_gtp","chest_repeat":
+			if request_day != ChallengeCalendar.date_key(now) or not can_reward(placement,id): return false
+			if placement=="chest_repeat":
+				progress.inventory.reroll(id)
+			else:
+				GtpBalance.add(save,5 if placement=="ad_gtp" else save.journey.dailyChest,placement)
+			progress.journey.use(placement)
+			granted = true
 		"daily_reroll":
 			if request_day != ChallengeCalendar.date_key(now): return false
 			granted = progress.reroll(id.to_int(), now)
@@ -187,20 +214,23 @@ func _perform(action: String, id: String, amount: int) -> bool:
 			if amount < 0 or not economy.buy(id, amount): return false
 			last_buy_increase = economy.production(now).pps.sub(previous)
 		"multiplier":
-			if amount < 0 or amount > 3: return false
+			if amount < 0 or amount > 4 or (amount==4 and economy.level("run_bulk")==0): return false
 			save.buyMultiplierIndex = amount
 		"buy_auto": return economy.buy_auto()
 		"strategy": return economy.set_auto_strategy(id)
 		"auto":
 			if not save.autoBuyUnlocked: return false
 			if id == "enabled": save.autoBuyEnabled = bool(amount)
-			elif id in ["generators", "upgrades"]: save.autoBuyPreferences[id] = bool(amount)
+			elif id=="generators" or (id=="upgrades" and Expansion.auto_level(save)==2): save.autoBuyPreferences[id] = bool(amount)
 			else: return false
 		"flush":
 			var frenzy: bool = economy.frenzy_until > now
 			var previous_fp: float = save.flushPower
+			var duration: int = save.totalPlayTimeMs-save.journey.runStart
 			if not economy.flush(now): return false
 			last_flush_gain = float(save.flushPower) - previous_fp
+			progress.journey.rotate(now)
+			platform.track("flush_result",{"flush":save.flushCount,"seconds":duration/1000,"fp":last_flush_gain})
 			platform.after_flush(frenzy)
 		"offline": return _offline()
 		"language":
@@ -233,6 +263,8 @@ func _perform(action: String, id: String, amount: int) -> bool:
 				if flag == id or id == "skip": save.tutorialFlags[flag] = true
 		"spawn", "reroll": return false
 		_:
+			if action in ["goal","contract","join","helper","perk","pipe","breakthrough","respec","queue","pass","event_trade","festival","skip","timed","coupon"]:
+				return progress.journey.act(action,id,amount,now)
 			if not progress.act(action, id, now, production): return false
 			if action == "bathroom": platform.update_notifications(true)
 	return true
@@ -255,9 +287,14 @@ func import_text(value: String) -> bool:
 
 func persist() -> bool:
 	if paused or save.is_empty(): return false
+	var flows: Dictionary = save.journey.flows
+	save.journey.flows = {}
 	if not store.write(save, now):
+		save.journey.flows = flows
 		problem.emit("save_error")
 		return false
+	for key: String in flows:
+		if flows[key]>0: platform.track("gtp_flow",{"type":key,"count":flows[key],"balance":save.gtp,"day":save.journey.day})
 	_unsaved_ms = 0
 	if progress:
 		progress.urgent_save = false

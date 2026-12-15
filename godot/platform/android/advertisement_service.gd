@@ -72,6 +72,8 @@ func _record_impression() -> void:
 	session_count += 1
 
 func eligible(save: Dictionary, frenzy: bool, now: int) -> bool:
+	if save.get("flushCount",0)<4 or save.get("totalPlayTimeMs",0)<1200000: return false
+	if save.lastActiveTimestamp < save.journey.noAdsUntil or save.lastActiveTimestamp-save.journey.lastAd<600000: return false
 	if not _policy.interstitial_enabled or save.removeAds or frenzy or save.activeEvent:
 		return false
 	if now - session_start < _policy.interstitial_session_age_ms or session_count >= _policy.interstitial_session_limit:

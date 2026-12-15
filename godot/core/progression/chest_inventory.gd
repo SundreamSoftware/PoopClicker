@@ -164,7 +164,7 @@ func buy(index: int) -> bool:
 	var offer: Dictionary = _catalog.CHEST_SHOP_OFFERS[index]
 	if offer.kind != "key" or not needs_key(offer.tier) or _save.gtp < offer.gtpCost:
 		return false
-	_save.gtp -= int(offer.gtpCost)
+	GtpBalance.spend(_save,int(offer.gtpCost),"key")
 	_save.inventoryKeys[offer.tier] += 1
 	return true
 
@@ -180,7 +180,7 @@ func exchange(tier: String) -> bool:
 	if _save.gtp > MAX_COUNTER - refund:
 		return false
 	_save.inventoryKeys[tier] -= 1
-	_save.gtp += refund
+	GtpBalance.add(_save,refund,"key_exchange",false)
 	return true
 
 
@@ -226,7 +226,7 @@ func purchase(id: String) -> bool:
 	var tier := tier_of(id)
 	if tier.is_empty() or id not in _vault.declined or id in _vault.owned or _save.gtp < price(id):
 		return false
-	_save.gtp -= price(id)
+	GtpBalance.spend(_save,price(id),"decor")
 	_unlock(id, tier)
 	return true
 
@@ -247,11 +247,29 @@ func odds(tier: String) -> Array[Dictionary]:
 		total += row.weight
 	for row: Dictionary in rows:
 		row.percent = snappedf(100.0 * row.weight / total, 0.1)
-		row.gtp = GtpBalance.reward(row.gtp)
+		row.gtp = GtpBalance.quote(_save,row.gtp)
 	return rows
 
 static func production_reward(pps: Big, minutes: int) -> Big:
 	return pps.mul(minutes * 60)
+
+func reroll(tier: String) -> void:
+	var result := _draw(odds(tier))
+	_save.journey.previewTier = tier
+	_save.journey.previewRoll = result
+
+
+func _draw(rows: Array[Dictionary]) -> int:
+	# Keep the draw on the original integer-weight distribution. Display
+	# rounding must not move any probability mass to the final entry.
+	var total := 0.0
+	for row: Dictionary in rows: total += float(row.weight)
+	var pick := rng.randf()*total
+	for i: int in rows.size():
+		pick -= rows[i].weight
+		if pick <= 0: return i
+	return rows.size()-1
+
 
 func open(tier: String, now: int, prod: Dictionary) -> bool:
 	if _save.activeEvent != null or not _catalog.CHEST_ROLLS.has(tier):
@@ -259,13 +277,9 @@ func open(tier: String, now: int, prod: Dictionary) -> bool:
 	if _save.inventoryChests.get(tier, 0) < 1 or _save.inventoryKeys.get(tier, 0) < 1:
 		return false
 	var rows := odds(tier)
-	var pick := rng.randf() * 100.0
-	var reward: Dictionary = rows.back()
-	for row: Dictionary in rows:
-		pick -= row.percent
-		if pick <= 0:
-			reward = row
-			break
+	var idx: int = _save.journey.previewRoll if _save.journey.previewTier==tier else _draw(rows)
+	if idx < 0 or idx >= rows.size(): return false
+	var reward: Dictionary = rows[idx]
 	if _save.gtp > MAX_COUNTER - reward.gtp:
 		return false
 	var rate := IncomeModel.reward_rate(prod)
@@ -275,9 +289,10 @@ func open(tier: String, now: int, prod: Dictionary) -> bool:
 	# Save the reserved event together with the consumed pair, before the reveal.
 	if reward.goldenShower and not _events.spawn("golden_rain", now, true):
 		return false
+	if _save.journey.previewTier==tier: _save.journey.previewTier = ""
 	_save.inventoryChests[tier] -= 1
 	_save.inventoryKeys[tier] -= 1
-	_save.gtp += reward.gtp
+	GtpBalance.add(_save,reward.gtp,"legacy_chest",false)
 	reward.pp = production_reward(rate, reward.ppMinutes)
 	reward.idleMultiplier = _idle_multiplier if reward.idleBoostMinutes > 0 else 1.0
 	if rate.m == 0 and (reward.ppMinutes > 0 or reward.idleBoostMinutes > 0):

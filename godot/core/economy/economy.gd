@@ -2,6 +2,7 @@ class_name Economy
 extends RefCounted
 ## Owns active play. No UI, storage or external service calls.
 
+signal bought(id: String, count: int)
 signal progress(kind: String, amount: float)
 
 var combo := 0.0
@@ -64,19 +65,19 @@ func tap(now: int) -> Dictionary:
 	var prod := production(now)
 	combo = minf(prod.comboMax, combo + 1.0)
 	_save.tutorialFlags.core = true
-	var gained: Big = prod.tapPower
+	var gained: Big = prod.tapPower.sub(prod.dividend)
 	var splash: bool = prod.splashEveryN != null and (int(_save.tapCount) + 1) % prod.splashEveryN == 0
 	if splash:
 		gained = gained.add(gained.mul(prod.splashMultiplier))
-	var crit := rng.randf() < float(prod.critChance)
+	var crit: bool = rng.randf() < float(prod.critChance) or (_save.critCount == 0 and _save.tapCount >= 19)
 	var chains := 0
 	if crit:
-		gained = gained.mul(prod.critMultiplier)
 		while chains < income.quality.critChainCap and prod.critChainChance > 0 and rng.randf() < prod.critChainChance:
-			gained = gained.mul(prod.critMultiplier)
 			chains += 1
+		gained = gained.mul(1+(1+chains)*(prod.critMultiplier-1))
 		_save.critCount += 1 + chains
 		progress.emit("crit_taps", 1.0)
+	gained = gained.add(prod.dividend)
 	credit(gained)
 	_save.tapCount += 1
 	_save.sessionTapCount += 1
@@ -142,6 +143,8 @@ func tick(now: int, dt_ms: int) -> void:
 		_next_auto_check = cursor + 100
 	while cursor < now:
 		var end := now
+		var expires := maxi(_save.journey.starterBoost,_save.journey.boostUntil)
+		if expires>cursor: end = mini(end,expires)
 		for boost: Dictionary in _save.activeBoosts:
 			if boost.expiresAt > cursor:
 				end = mini(end, int(ceilf(boost.expiresAt)))
@@ -151,8 +154,14 @@ func tick(now: int, dt_ms: int) -> void:
 		end = mini(end, due)
 		_accrue(cursor, end - cursor)
 		if end == due:
-			var pick := advisor.auto_pick(end)
+			var pick := ""
+			var queue: Array = _save.journey.queue
+			if Expansion.auto_level(_save) == 2 and not queue.is_empty():
+				if unlocked(queue[0]): pick = queue[0]
+				else: queue.pop_front()
+			if pick.is_empty(): pick = advisor.auto_pick(end)
 			if not pick.is_empty() and buy(pick, 1):
+				if not queue.is_empty() and queue[0] == pick: queue.pop_front()
 				_last_auto = end
 			elif _last_pps.m == 0.0:
 				# Without production no new item can become affordable in this tick.
@@ -176,6 +185,10 @@ func tick(now: int, dt_ms: int) -> void:
 func _accrue(start: int, duration_ms: int) -> void:
 	var prod := production(start)
 	var seconds := duration_ms / 1000.0
+	if prod.autoTaps > 0:
+		var auto: Big = prod.tapPower.mul(seconds*prod.autoTaps)
+		credit(auto)
+		progress.emit("tap_pp",auto.num())
 	if prod.pps.m > 0.0:
 		var amount: Big = prod.pps.mul(seconds)
 		if prod.comboGenBonus > 0 and combo >= income.quality.comboGenThreshold:
@@ -193,7 +206,7 @@ func buy(id: String, count: int = 0) -> bool:
 		var gtp_cost := roundi(cost(id).num())
 		if _save.gtp < gtp_cost:
 			return false
-		_save.gtp -= gtp_cost
+		GtpBalance.spend(_save,gtp_cost,"royal")
 		_save.royalFlushLevels[id] = level(id) + 1
 		if id == _catalog.AUTO_BUY_SPEED_NODE_ID:
 			_save.autoBuySpeedLevel = level(id)
@@ -214,6 +227,7 @@ func buy(id: String, count: int = 0) -> bool:
 		_save.generators[id] = level(id) + count
 		_save.tutorialFlags.generators = true
 		_claim_milestones(id)
+		bought.emit(id,count)
 		progress.emit("generator_levels", float(count))
 		progress.emit("generator_level", float(level(id)))
 	else:
@@ -233,9 +247,12 @@ func _claim_milestones(id: String) -> void:
 
 
 func buy_auto() -> bool:
-	if _save.autoBuyUnlocked or _save.gtp < income.config.autoBuyGtpCost:
-		return false
-	_save.gtp -= int(income.config.autoBuyGtpCost)
+	var level_now := Expansion.auto_level(_save)
+	if level_now >= 2: return false
+	var price: int = Expansion.RULES.data.autoCosts[level_now]
+	if _save.gtp < price: return false
+	GtpBalance.spend(_save,price,"auto")
+	_save.journey.auto = level_now+1
 	_save.autoBuyEarned = true
 	_save.autoBuyUnlocked = true
 	_save.autoBuyEnabled = true

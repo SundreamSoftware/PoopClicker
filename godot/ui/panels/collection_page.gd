@@ -166,7 +166,7 @@ func _toggle_legacy() -> void:
 func _benefit(profile: String) -> String:
 	var parts := PackedStringArray()
 	for source: String in ["tap", "idle", "offline", "event"]:
-		var gain := SkinPerks.multiplier(profile, source) - 1.0
+		var gain := SkinPerks.factor(save,profile,source) - 1.0
 		if gain > 0.0:
 			parts.append(tr("P_gain_" + source) % percent(gain))
 	return " · ".join(parts)
@@ -360,4 +360,4 @@ func _update_achievement(item: Dictionary) -> void:
 	row.describe(tr(item.description) if item.hidden else tr("P_metric_" + item.metric))
 	var amount := minf(state.get("progress", 0), item.target)
 	row.progress(amount / item.target)
-	row.highlight(tr("P_tier") % item.tier + " · %s / %s · +%d GTP" % [Big.of(amount).fmt(), Big.of(item.target).fmt(), GtpBalance.reward(item.rewardGtp)])
+	row.highlight(tr("P_tier") % item.tier + " · %s / %s · +%d GTP" % [Big.of(amount).fmt(), Big.of(item.target).fmt(), GtpBalance.quote(save,item.rewardGtp)])

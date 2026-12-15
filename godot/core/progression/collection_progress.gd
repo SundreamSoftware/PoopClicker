@@ -118,6 +118,7 @@ func sync(now: int, golden_in_session: int, flush_with_corny: int) -> bool:
 	var owned_before: int = _save.ownedSkins.size()
 	var changed := false
 	var metrics := _tap_values()
+	metrics.merge(Journey.stats(_save.journey))
 	var highest := 0
 	var levels := 0
 	for level: int in _save.generators.values():
@@ -150,7 +151,7 @@ func claim(id: String) -> bool:
 	var row: Dictionary = _achievements[id]
 	state.claimed = true
 	state.discovered = true
-	_save.gtp += GtpBalance.reward(row.rewardGtp)
+	GtpBalance.add(_save,GtpBalance.quote(_save,row.rewardGtp),"achievement",false)
 	if row.has("rewardSkinId"):
 		_grant(row.rewardSkinId)
 	return true
@@ -198,7 +199,7 @@ func buy(id: String) -> bool:
 	var unlock: Dictionary = _skins[id].unlock
 	if unlock.type != "gtp" or _save.gtp < unlock.amount:
 		return false
-	_save.gtp -= unlock.amount
+	GtpBalance.spend(_save,unlock.amount,"skin")
 	_grant(id)
 	SkinPerks.purchased(_save, id)
 	_grant_aliases()

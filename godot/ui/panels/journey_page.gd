@@ -1,0 +1,250 @@
+class_name JourneyPage
+extends PanelPage
+## Small, stable navigation bar. Progress updates never rebuild the scrolling
+## list during a tap streak. Purchases and calendar transitions refresh content.
+const Portrait := preload("res://ui/skin_portrait.gd")
+const PACK := ["coffee_poop","wizard_poop","alien_poop","construction_poop","cyber_poop","rainbow_poop"]
+const BOOK := ["corny","coffee","gamer","chef","cowboy","disco","ghost","alien","viking","wizard","cyber","toilet"]
+var area := "jobs"
+var confirm := ""
+var wallet: Label
+var stamp := 0
+var book: Journey:
+	get: return game.progress.journey
+var j: Dictionary:
+	get: return save.journey
+
+
+func build() -> void:
+	var top := headline("journey")
+	wallet = GameStyle.label(top,14,GameStyle.HONEY)
+	wallet.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	segments(["jobs","album","crew"],area,_select)
+	segments(["season","pipes","supply"],area,_select)
+	match area:
+		"jobs": _jobs()
+		"album": _album()
+		"crew": _team()
+		"season": _season()
+		"pipes": _pipes()
+		"supply": _supply()
+	stamp = _fingerprint()
+
+
+func _select(value: String) -> void:
+	area = value
+	confirm = ""
+	clear()
+	build()
+	refresh()
+
+
+func _fingerprint() -> int:
+	return hash([save.flushCount,save.gtp,j.block,j.day,j.claimed,j.team,j.helpers,j.fragments,
+		j.perks,j.cards.size(),j.shortWon,j.dailyWon,j.longWon,j.short,j.gp,j.tokens,j.eventScore,
+		j.xp,j.season,j.event,j.paidTier,j.freeTier,j.paidPass,book.slots(),j.limits,j.passBoosts,
+		confirm,book.active_boost(game.now),game.platform.rewards_available(),game.platform.products()])
+
+
+func _heading(title: String, subtitle: String, icon: int) -> PanelEntry:
+	var row := PanelEntry.new(title,subtitle,GameStyle.art(icon))
+	body.add_child(row)
+	row.add_theme_stylebox_override("panel",GameStyle.box(Color("#163f46"),16,13,Color("#397878")))
+	row.heading.add_theme_color_override("font_color",GameStyle.MINT)
+	return row
+
+
+func _portrait(row: PanelEntry, id: String) -> void:
+	Portrait.preview(row,id)
+
+
+func _locked(at: int, info: String) -> bool:
+	if book.reached(at): return false
+	var row := _heading(tr("P_flush_req") % at,tr(info),9)
+	row.progress(float(save.flushCount)/at)
+	return true
+
+
+func _jobs() -> void:
+	if not _locked(5,"EX_jobs_info"):
+		_heading(tr("EX_jobs") % book.slots(),tr("EX_jobs_info"),2)
+		for i: int in book.slots():
+			var k := book.slot(i)
+			var row := entry("job"+str(i),tr("EX_job_"+Journey.COUNTERS[k]))
+			row.button(dispatch.bind("contract","",i),tr("P_claim"))
+			row.highlight(tr("EX_contract_reward" if book.reached(10) else "EX_contract_early"))
+	section("goals3")
+	for key: String in ["short","daily","long"]:
+		var title := tr("EX_goal_"+key)
+		if key=="daily" and not book.reached(5): title=tr("EX_early_daily")
+		var row := entry(key,title)
+		row.button(dispatch.bind("goal",key),tr("P_claim"))
+		row.highlight(tr("EX_reward_"+key))
+	section("roadmap")
+	var checkpoints := [1,2,3,5,7,10,15,20,25,100,125,150,175,200,225,250]
+	for f: int in checkpoints:
+		var row := entry("at"+str(f),tr("P_flush_n")%f,tr("EX_m%d"%f))
+		if book.reached(f): row.highlight(tr("P_complete"),GameStyle.MINT)
+		elif f>save.flushCount+10: break
+
+
+func _meter(row: PanelEntry, value: int, target: int, claimed: bool) -> void:
+	row.progress(float(value)/target)
+	row.describe("%d / %d" % [mini(value,target),target])
+	row.action.disabled = claimed or value<target
+	row.action.text = tr("P_claimed" if claimed else "P_claim")
+
+
+func _refresh_jobs() -> void:
+	for i: int in book.slots():
+		var k := book.slot(i)
+		_meter(entries["job"+str(i)],j.tasks[k],book.target(k),str(k) in j.claimed)
+	_meter(entries.short,j.shortTaps,180,j.shortWon)
+	var early: int = save.dailyChallenges.filter(func(d: Dictionary)->bool: return d.claimed).size()
+	_meter(entries.daily,j.dailyContracts if book.reached(5) else early,3 if book.reached(5) else 1,j.dailyWon)
+	_meter(entries.long,maxi(j.bestFlush,save.flushCount),book.long_target(),false)
+
+
+func _album() -> void:
+	if _locked(10,"EX_album_info"): return
+	_heading(tr("P_album")+"   %d / 36"%j.cards.size(),tr("EX_album_info"),4).progress(j.cards.size()/36.0)
+	for i: int in 12:
+		var row := entry("page"+str(i),"%02d   %s"%[i+1,tr(data.WORLDS[i].name)])
+		var count := 0
+		var tiles := HBoxContainer.new()
+		row.column.add_child(tiles)
+		for n: int in 3:
+			var have: bool = str(i*3+n) in j.cards
+			count += int(have)
+			var tile := PanelContainer.new()
+			tile.size_flags_horizontal = SIZE_EXPAND_FILL
+			tile.add_theme_stylebox_override("panel",GameStyle.box(Color("#1b5b59") if have else GameStyle.RAIL,7,3))
+			tiles.add_child(tile)
+			var art := GameStyle.picture(tile)
+			art.custom_minimum_size = Vector2(18,30)
+			art.texture = GameStyle.art((n+i)%9)
+			art.modulate = Color.WHITE if have else Color("#7290aa70")
+		_portrait(row,"toilet_tycoon" if i==11 else BOOK[i]+"_poop")
+		row.highlight("%d / 3   ·   +2%% PP"%count,GameStyle.MINT if count==3 else GameStyle.MUTED)
+
+
+func _team() -> void:
+	if _locked(7,"EX_team_info"): return
+	_heading(tr("P_crew")+"   %d / %d"%[j.team.size(),book.team_size()],tr("EX_team_info"),3)
+	for i: int in Expansion.HELPERS.size():
+		var id: String = Expansion.HELPERS[i]
+		var level := int(j.helpers.get(id,0))
+		var row := entry(id,tr("EX_h_"+id)+"   %d/5"%level,tr("EX_a_"+id))
+		_portrait(row,PACK[i])
+		var cost := (level+1)*10
+		row.button(dispatch.bind("helper",id),("%d ◆"%cost) if level<5 else tr("P_max"))
+		row.action.disabled = level>=5 or j.fragments<cost
+		if level:
+			var active: bool = id in j.team
+			var btn := button(row.column,tr("EX_rest" if active else "EX_join"),dispatch.bind("join",id),&"Accent" if active else &"")
+			btn.disabled = not active and j.team.size()>=book.team_size()
+	section("perk_levels")
+	for id: String in SkinPerks.PROFILES:
+		var level := int(j.perks.get(id,0))
+		var row := entry("perk"+id,tr("P_perk_"+id)+"   %d/5"%level,tr("EX_perk_info"))
+		var cost := (level+1)*10
+		row.button(dispatch.bind("perk",id),("%d ◆"%cost) if level<5 else tr("P_max"))
+		row.action.disabled = not SkinPerks.can_use(save,id) or level>=5 or j.fragments<cost
+
+
+func _season() -> void:
+	if _locked(10,"EX_pass_info"): return
+	var day := floori(game.now/float(Expansion.DAY))
+	var tier := mini(30,floori(j.xp/100.0))
+	var intro := _heading("Plumber Pass   %02d / 30"%tier,tr("EX_pass_info"),8)
+	intro.progress(j.xp/3000.0)
+	intro.highlight("%d XP   ·   "%j.xp+tr("EX_left")%(j.season*30-day))
+	for key: String in ["free","paid"]:
+		var number_claimed: int = j.freeTier if key=="free" else j.paidTier
+		var row := entry(key,tr("EX_"+key),tr("EX_pass_"+key))
+		row.progress(number_claimed/30.0)
+		row.highlight("%d / 30"%number_claimed)
+		if key=="paid" and j.paidPass!=j.season:
+			row.highlight(tr("P_locked"))
+			for product: Dictionary in game.platform.products():
+				if product.id=="plumber_pass": row.button(dispatch.bind("purchase",product.id),product.price)
+		else:
+			row.button(dispatch.bind("pass",key),tr("P_claim")).disabled=number_claimed>=tier
+	var event := _heading(tr("EX_fest%d"%(j.event%4)),tr("EX_fest_info"),5)
+	event.highlight(tr("EX_left")%(j.event*14-day)+"    ·    %d ◉"%j.tokens)
+	event.progress(j.eventScore/35.0)
+	var goal := entry("festival",tr("EX_festival"),"%d / %d"%[j.eventScore,mini(35,(1+j.eventClaims)*5)])
+	goal.button(dispatch.bind("festival"),"+15 ◉").disabled=j.eventClaims>=7 or j.eventScore<(1+j.eventClaims)*5
+	for id: String in ["skin","fragments","gtp"]:
+		var row := entry(id,tr("EX_trade_"+id))
+		if id=="skin": _portrait(row,book.event_skin())
+		var cost: int = 80 if id=="skin" else 15+5*j.eventSpent
+		row.button(dispatch.bind("event_trade",id),"%d ◉"%cost)
+		row.action.disabled = j.tokens<cost or (id=="gtp" and j.freeGtp+12>book.rules.dailyLimit) or (id=="skin" and (j.eventSkin or book.event_skin() in save.ownedSkins))
+
+
+func _ask(action: String) -> void:
+	confirm = action if confirm!=action else ""
+	refresh()
+
+
+func _pipes() -> void:
+	var gain := book.gp_gain()
+	var intro := _heading(tr("EX_exit"),tr("EX_exit_info"),9)
+	intro.highlight(tr("EX_cycle")%[1+j.cycles,j.gp,2*j.gpTotal])
+	intro.progress(save.flushCount/100.0)
+	if gain>0:
+		if confirm=="breakthrough":
+			text_line(body,tr("EX_reset_info"),15,GameStyle.HONEY)
+			button(body,tr("EX_reset")%gain,dispatch.bind("breakthrough"),&"Danger")
+			button(body,tr("P_cancel"),_ask.bind("breakthrough"))
+		else: button(body,tr("EX_reset")%gain,_ask.bind("breakthrough"),&"Accent")
+	else: text_line(body,tr("P_flush_n")%save.flushCount+" / 100",15,GameStyle.MUTED)
+	for k: String in Expansion.BRANCHES:
+		var level := int(j.pipes.get(k,0))
+		var row := entry(k,tr("EX_pipe_"+k)+"  %d/5"%level,tr("EX_pipe_"+k+"_info"))
+		row.progress(level/5.0)
+		row.button(dispatch.bind("pipe",k),"%d GP"%(level+1) if level<5 else tr("P_max"))
+		row.action.disabled = level>=5 or j.gp<level+1
+		row.highlight(tr("EX_gen_unlock")%tr(book.rules.generators[Expansion.BRANCHES.find(k)].name),GameStyle.MUTED)
+	if j.titles: text_line(body,tr("EX_title")%[j.cycles+1,j.titles],17,GameStyle.HONEY)
+	if book.respec_amount():
+		var fee := 50 if j.respec else 0
+		var row := entry("respec",tr("EX_respec"),tr("EX_respec_info")%[book.respec_amount(),fee])
+		if confirm=="respec": row.button(dispatch.bind("respec"),tr("EX_accept"),&"Danger")
+		else: row.button(_ask.bind("respec"),tr("EX_change"))
+
+
+func _supply() -> void:
+	var r := book.rules
+	var intro := _heading(tr("EX_supplies"),tr("EX_supplies_info"),7)
+	intro.highlight(tr("EX_budget")%[j.freeGtp,r.dailyLimit])
+	if game.platform.rewards_available():
+		for key: String in ["ad_gtp","double_chest"]:
+			if key=="ad_gtp" and Expansion.premium(save):
+				entry(key,tr("EX_auto_reward"),tr("EX_used")%[j.limits.get(key,0),Journey.LIMITS[key]])
+				continue
+			var row := entry(key,tr("EX_"+key))
+			row.button(dispatch.bind(key),tr("P_use" if game.platform.premium() else "P_watch"))
+			row.action.disabled = not game.can_reward(key)
+	if j.passBoosts>0:
+		entry("coupon",tr("EX_coupon")%j.passBoosts).button(dispatch.bind("coupon","",0),tr("P_use")).disabled = book.active_boost(game.now) or book.capped("boost") or game.production.pps.m<=0
+	for type: String in ["skip","timed"]:
+		var cap := "skip" if type=="skip" else "boost"
+		section(type)
+		text_line(body,tr("EX_used")%[j.limits.get(cap,0),Journey.LIMITS[cap]],14,GameStyle.MUTED)
+		for i: int in 3:
+			var price: int = r.skipPrices[i] if type=="skip" else r.boostPrices[i]
+			var row := entry(type+str(i),tr("EX_"+type)%[r.skipHours[i] if type=="skip" else r.boostMinutes[i]])
+			row.button(dispatch.bind(type,"",i),"%d GTP"%price)
+			row.action.disabled = save.gtp<price or book.capped(cap) or game.production.pps.m<=0 or (type=="timed" and book.active_boost(game.now))
+	if game.platform.billing_available(): button(body,tr("P_premium"),switch_to.bind("premium"),&"Accent")
+
+
+func refresh() -> void:
+	if stamp != _fingerprint():
+		if confirm and not book.gp_gain() and confirm=="breakthrough": confirm=""
+		clear(true)
+		build()
+	wallet.text = "%d ◆   %d ◉"%[j.fragments,j.tokens]
+	if area=="jobs": _refresh_jobs()

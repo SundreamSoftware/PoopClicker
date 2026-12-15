@@ -128,6 +128,7 @@ func _exercise(locale: String, size: Vector2i) -> void:
 	app.game.act("tutorial", "skip")
 	app.dialogs.close()
 	app.navigate("shop")
+	app.game.save.journey.bestFlush=1
 	app.game.economy.credit(Big.of(10000))
 	app.game.advance(500)
 	await _settle()

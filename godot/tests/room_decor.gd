@@ -104,6 +104,8 @@ func _verify_rooms() -> void:
 			field.refresh()
 			_expect(field.decor.alternate == 1,"variant "+id)
 			await _unique(id+"-alt")
+	game.save.currentWorldId="omni_throne"
+	field.refresh()
 	_expect(not field.decor.coronation, "no early crown")
 	game.save.flushCount = 100
 	field.refresh()

@@ -6,6 +6,7 @@ extends RefCounted
 const DAY_MS := 86_400_000
 const MASK := 0xffffffff
 
+var journey: Journey
 var _economy: Economy
 var _save: Dictionary
 var _catalog: Dictionary
@@ -15,6 +16,7 @@ var _checked_day := -1
 
 func _init(state: Dictionary, catalog: Dictionary, config: Dictionary, economy: Economy) -> void:
 	_economy = economy
+	journey = Journey.new(state,economy)
 	_save = state
 	_catalog = catalog
 	rules = config
@@ -101,6 +103,7 @@ func generate(now: int, prod: Dictionary, exclude: Array = []) -> Array:
 	return result
 
 func refresh(now: int, prod: Dictionary, force: bool = false) -> bool:
+	journey.rotate(now)
 	_charge(now)
 	var day := floori(now / float(DAY_MS))
 	if not force and _checked_day == day:
@@ -193,7 +196,7 @@ func claim_mission(id: String) -> bool:
 			mission.claimed = true
 			# Spend the original quota so old saves and daily eligibility stay consistent.
 			state.dailyClaimedGtp += reward
-			_save.gtp += GtpBalance.reward(reward)
+			GtpBalance.add(_save,GtpBalance.quote(_save,reward),"mission")
 			return true
 	return false
 
@@ -211,7 +214,7 @@ func claim(index: int, now: int) -> bool:
 	if task.claimed or not task.completed:
 		return false
 	task.claimed = true
-	_save.gtp += GtpBalance.reward(task.rewardGtp)
+	GtpBalance.add(_save,GtpBalance.quote(_save,task.rewardGtp),"daily")
 	_save.dailyChallengesCompletedTotal += 1
 	if task.rewardBoostMinutes > 0:
 		_boost("daily_boost", now, task.rewardBoostMinutes, rules.dailyTap, rules.dailyIdle)
@@ -224,7 +227,7 @@ func claim_chest() -> bool:
 		if not task.claimed:
 			return false
 	_save.dailyChestClaimed = true
-	_save.gtp += GtpBalance.reward(rules.dailyChestBase + _save.dailyStreakCycle * rules.dailyChestPerCycle)
+	_save.journey.dailyChest = GtpBalance.add(_save,GtpBalance.quote(_save,rules.dailyChestBase + _save.dailyStreakCycle * rules.dailyChestPerCycle),"daily_chest")
 	return true
 
 func _days_since_claim(now: int) -> int:
@@ -261,7 +264,7 @@ func claim_streak(now: int) -> bool:
 	var reward := floori(config.gtp[day - 1] * multiplier)
 	if day == config.extraDay:
 		reward += int(config.extraGtp)
-	_save.gtp += GtpBalance.reward(reward)
+	GtpBalance.add(_save,GtpBalance.quote(_save,reward),"streak")
 	if day == config.boostDay:
 		_boost("streak_boost", now, config.boostMinutes, config.tap)
 	if day == config.gtp.size() and _save.lastStreakSaverEarnDate != today:

@@ -6,6 +6,7 @@ signal breakdown
 
 var game: GameSession
 var field := PlayField.new()
+var targets: Array[Button] = []
 var goal: Button
 var goal_progress := ProgressBar.new()
 var streak: Button
@@ -47,6 +48,18 @@ func setup(session: GameSession) -> void:
 	GameStyle.expand(self)
 	add_child(field)
 	field.setup(game)
+	var horizons := HBoxContainer.new()
+	horizons.add_theme_constant_override("separation",4)
+	add_child(horizons)
+	for i: int in 3:
+		var chip := GameStyle.button(horizons,"",navigate.emit.bind("journey"))
+		chip.size_flags_horizontal = SIZE_EXPAND_FILL
+		chip.custom_minimum_size = Vector2(0,39)
+		chip.add_theme_font_size_override("font_size",13)
+		chip.clip_text = true
+		chip.add_theme_stylebox_override("normal",GameStyle.box(GameStyle.RAIL,10,3,GameStyle.SKY))
+		chip.add_theme_color_override("font_color",[GameStyle.MINT,GameStyle.INK,GameStyle.HONEY][i])
+		targets.append(chip)
 	var goals := HBoxContainer.new()
 	add_child(goals)
 	rooms_button = GameStyle.button(goals,"", navigate.emit.bind("rooms"))
@@ -279,6 +292,18 @@ func refresh(detail: bool) -> void:
 	prestige.theme_type_variation = &"Primary" if ratio >= 1.0 else &""
 	boost.text = tr("U_boosts") + (" · %d" % save.activeBoosts.size() if save.activeBoosts else "")
 	_goal(game.progress.rooms.status(), ratio)
+	var j: Dictionary = save.journey
+	var jobs := game.progress.journey
+	var daily: int = j.dailyContracts if jobs.reached(5) else save.dailyChallenges.filter(func(d: Dictionary)->bool: return d.claimed).size()
+	targets[0].text = tr("EX_quick")+" %d/180"%j.shortTaps
+	targets[1].text = tr("EX_day")+" %d/%d"%[mini(daily,3 if jobs.reached(5) else 1),3 if jobs.reached(5) else 1]
+	targets[2].text = "Flush %d/%d"%[save.flushCount,jobs.long_target()]
+	for i: int in 3:
+		targets[i].tooltip_text = tr(["EX_goal_short","EX_goal_daily" if jobs.reached(5) else "EX_early_daily","EX_goal_long"][i])
+		targets[i].accessibility_name = targets[i].tooltip_text+" "+targets[i].text
+	if j.frame: heading.add_theme_stylebox_override("panel",GameStyle.box(GameStyle.RAIL,12,5,GameStyle.HONEY))
+	var remaining := maxi(j.starterBoost,j.boostUntil)-game.now
+	if remaining>0: boost.text = "×2  %d:%02d"%[remaining/60000,(remaining/1000)%60]
 	streak.visible = game.progress.streak_day(game.now) > 0
 
 func _goal(room: Dictionary, ratio: float) -> void:

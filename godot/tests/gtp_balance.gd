@@ -33,16 +33,18 @@ func _expect(condition: bool, label: String) -> void:
 
 func _achievements() -> void:
 	var state := SaveSchema.fresh(NOW)
+	state.journey.created -= 8*DAY
 	state.gtp = 2000
 	var collection := CollectionProgress.new(state, _catalog)
 	for row: Dictionary in _catalog.ACHIEVEMENTS:
 		state.achievements[row.id].completed = true
 		_expect(collection.claim(row.id) and not collection.claim(row.id), "single grant " + row.id)
-	_expect(state.gtp == 2000 + 3287, "86 individually rounded awards, no repricing of savings")
+	_expect(state.gtp == 2000 + 3287 + 40*16, "126 individually rounded awards, no repricing of savings")
 
 
 func _missions() -> void:
 	var state := SaveSchema.fresh(NOW)
+	state.journey.created -= 8*DAY
 	var economy := Economy.new(state, _catalog)
 	var calendar := ChallengeCalendar.new(state, _catalog, Progression.RULES.data, economy)
 	for session: int in 3:
@@ -57,6 +59,7 @@ func _missions() -> void:
 
 func _event() -> void:
 	var state := SaveSchema.fresh(NOW)
+	state.journey.created -= 8*DAY
 	var economy := Economy.new(state, _catalog)
 	var progress := Progression.new(state, _catalog, economy)
 	progress.bootstrap(NOW)
@@ -73,6 +76,8 @@ func _trial() -> void:
 	for row: Array in [[59, 0, 0, 0], [60, 5, 5, 5], [120, 10, 10, 10], [180, 16, 16, 16],
 			[240, 26, 26, 26], [60, 5, 8, 8], [240, 26, 40, 40], [60, 5, 999, 5]]:
 		var state := SaveSchema.fresh(NOW)
+		state.journey.created -= 8*DAY
+		state.flushCount=2
 		var trial := DailyTrial.new(state, _catalog.DAILY_DUMP, Progression.RULES.data)
 		_expect(trial.start(NOW), "start trial")
 		var run: Dictionary = state.dailyDumpState.activeRuntime
@@ -93,6 +98,7 @@ func _trial() -> void:
 
 func _inventory() -> void:
 	var state := SaveSchema.fresh(NOW)
+	state.journey.created -= 8*DAY
 	var economy := Economy.new(state, _catalog)
 	var progress := Progression.new(state, _catalog, economy)
 	progress.bootstrap(NOW)

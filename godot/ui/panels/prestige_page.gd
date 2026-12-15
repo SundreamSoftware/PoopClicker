@@ -19,6 +19,12 @@ func build() -> void:
 		entry("progress", tr("P_run_pp"), tr("P_resets"))
 		entry("reward", tr("P_reward"))
 		entry("bonus", tr("P_next_bonus"))
+		var next := entry("road",tr("P_journey"))
+		for f: int in [1,2,3,5,7,10,15,20,25,100,125,150,175,200,225,250]:
+			if f>count:
+				next.describe(tr("P_flush_n")%f+" · "+tr("EX_m%d"%f))
+				break
+		next.button(switch_to.bind("journey"),tr("P_open"),&"Accent")
 		if confirming:
 			text_line(body, tr("P_flush_warning"), 16, Color("#ffb993"))
 			entries.reward.action = button(body, tr("P_confirm_flush"), dispatch.bind("flush"), &"Danger")
@@ -43,7 +49,7 @@ func build() -> void:
 			world_card(world)
 	else:
 		section("royal")
-		if count < 1:
+		if not game.progress.journey.reached(10):
 			entry("locked", tr("P_royal_hint"))
 			return
 		royal_balance = text_line(body, "", 14, PanelEntry.MUTED)
@@ -53,7 +59,7 @@ func build() -> void:
 			for node: Dictionary in data.ROYAL_FLUSH_NODES:
 				if node.category != group:
 					continue
-				if node.unlockFlushCount > count + 1:
+				if node.unlockFlushCount > maxi(count,save.journey.bestFlush) + 1:
 					if next.is_empty() or node.unlockFlushCount < next.unlockFlushCount:
 						next = node
 					continue
@@ -106,7 +112,7 @@ func refresh() -> void:
 		_select("run")
 		return
 	if area == "permanent":
-		if count >= 1:
+		if game.progress.journey.reached(10):
 			royal_balance.text = tr("P_royal_rules") % [Big.of(save.flushPower).fmt(), Big.of(save.gtp).fmt()]
 		for item: Dictionary in visible_nodes:
 			refresh_royal(item)

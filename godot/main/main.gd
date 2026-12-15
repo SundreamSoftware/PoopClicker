@@ -200,16 +200,20 @@ func _arrange_rail(narrow_desktop: bool) -> void:
 func navigate(route: String) -> void:
 	var target := route
 	if route.begins_with("item/") or route == "upgrades": route = "shop"
+	if route=="supply": route="journey"
+	if route=="premium": route="shop"
 	if route == "worlds": route = "collection"
 	if route in ["chests", "decor"]: route = "boosts"
-	if route not in TABS and route not in ["stats","flush","boosts","quick","rooms"]: return
+	if route not in TABS and route not in ["stats","flush","boosts","quick","rooms","journey"]: return
 	tab = route
 	dashboard.visible = wide or tab == "play"
 	sidebar.visible = wide or tab != "play"
 	var view := "quick" if wide and tab == "play" else tab
 	panels.open(view)
 	match target:
+		"supply": (panels.page as JourneyPage)._select("supply")
 		"worlds": (panels.page as CollectionPage)._select("worlds")
+		"premium": (panels.page as ShopPage)._change_area("premium")
 		"upgrades": (panels.page as ShopPage)._change_area("upgrades")
 		"chests", "decor": (panels.page as ShopPage).show_vault(target == "decor")
 	if target.begins_with("item/"):
@@ -291,6 +295,7 @@ func _action(action: String, id: String) -> void:
 		"restored": _toast("U_SYNCHRONIZED")
 		"buy_auto","buy_skin","chest_buy","purchased": _toast("U_BOUGHT")
 		"achievement","streak","bathroom","daily","mission","daily_chest","dump_claim","instant_pps","income_boost": _toast("U_COLLECTED")
+		"breakthrough": navigate.call_deferred("play")
 		"world","equip": navigate.call_deferred("play")
 		"golden_spawn","event_retry":
 			if not wide: navigate.call_deferred("play")

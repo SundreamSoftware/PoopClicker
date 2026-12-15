@@ -1,5 +1,13 @@
 # Local saves and offline income
 
+## Version 5 and economy 1.4
+
+The native envelope now uses schema 5. The journey object stores the calendar watermarks, limits, contracts, currencies, album, team, seasonal rewards, GP lifetime total and wallet, pipe levels, timed grants and Auto-Buy tier. A saved reward keeps its existing quote. Unknown or invalid new fields cannot issue an entitlement. The validator rejects negative counters, invalid helper and pipe ranks, duplicate cards, invalid card IDs and impossible legacy chest previews.
+
+A v4 save keeps its active round and balances. Expand the twelve-entry vault to fifteen, retain earned Auto-Buy as tier II and preserve the old post-100 gate for one round. The next Flush switches to the revised gate. Imports that predate room objectives keep the original catalog's room unlocks. A pre-existing player does not restart the first-week bonus. A returning save at Flush 2 or 3 receives the starter window during migration. The old production floor is repaired on import if the player has already reset and has no generators.
+
+At a breakthrough, clear current PP, run PP, FP, the current Flush count, legacy offset, generators, run upgrades and temporary combo state. Keep collection progress, GP, permanent rewards, purchases, goals and time limits. Both regular resets and breakthroughs install one starter pair. A pipe rank can also grant initial FP.
+
 ## Play delivery and migration
 
 The optional version 4 extension adds a SHA-256 keyed purchase ledger and a flag for independently earned Auto-Buy. Old v4 files without those fields still load. The local checksum detects corruption, not fraud. The Android import boundary preserves the current installation’s store fields. It imports gameplay from the original Settings JSON and queries Play separately for durable purchases. A migrated file cannot opt in to Analytics. An Android update alone cannot move WebView storage.
@@ -30,7 +38,7 @@ The old app stored its data in WebView localStorage under `poop_clicker_save_v2`
 | --- | --- |
 | Legacy v1 or unversioned save | Copy pp into current, run and lifetime PP. Keep GTP. Use positive prestigeBonus or floor(0.1 × GTP) as permanent Flush Power. Map upgrades, equippedSkin and lastSave. |
 | Original v2 export | Restore balances, content, settings, timed boosts, purchases, missions, active event and Daily Dump. Keep the greater Turbo Servo level, including old autoBuySpeedLevel. Preserve legacy 2× production and apply the Convenience Pack charge and offline time benefits. |
-| Native v3 or v4 export | Verify the SHA-256 digest of the exact payload string and validate the schema and runtime types. Native saves without the envelope are rejected. |
+| Native v3, v4 or v5 export | Verify the SHA-256 digest of the exact payload string and validate the schema and runtime types. Native saves without the envelope are rejected. |
 | Unknown schema, invalid data or input larger than 512,000 bytes | Reject the import before swapping sessions. A failed import leaves the live game in place. |
 
 The decoder fills omitted legacy fields from defaults. Importing a file leaves analytics disabled until the player opts in on the destination. Legacy challenge descriptions with embedded numbers are remapped to translatable template text, preserving the original numeric goals. Unknown upgrade, generator, achievement, event-counter and product IDs are excluded. The five events retired before this migration retain historical counters but no active timers. Unknown equipped skins or backgrounds fall back to the starter visuals without dropping ownership. Content synchronization expands legacy skins into material aliases. Session missions reconcile with the current session ID and retain the current day's claim cap. A checksum detects accidental damage. Someone who can edit a file can recalculate it. Local files cannot authenticate store purchases or competitive scores.
@@ -64,7 +72,7 @@ The original engine uses the PPS at return, including only boosts still active a
 
 - Clamp the elapsed UTC time since lastActiveTimestamp to 0–48 hours for absence achievements. A timezone or daylight-saving change has no effect on a Unix timestamp.
 - Only a gap strictly longer than five seconds and a positive PPS can generate an offer. The cap is min(24, 8 + production.offlineCapHoursBonus) hours, including paid hours.
-- Multiply PPS before online skin perks by the capped gap in seconds, then apply the saved offline factor once. Perk changes are blocked while an offline offer is pending. There is no per-second catch-up loop. Keep an existing pending offer unchanged on repeated resumes.
+- Multiply PPS before online skin perks by the capped gap in seconds and offline efficiency, then apply the saved offline perk once. Efficiency starts at 50%, reaches 75% through Royal, and caps at 100% including other effects. Premium and a valid paid pass grant 100%. Perk changes are blocked while an offline offer is pending. There is no per-second catch-up loop. Keep an existing pending offer unchanged on repeated resumes.
 - Advance the activity watermark without moving it backwards. A negative clock adjustment yields no award. A legitimate long absence and a forward clock jump cannot be distinguished without trusted time. The cap applies to both.
 - Store the pending amount and activity watermark together. A claim clears the offer and credits the current, run and lifetime balances in one snapshot. A second claim does nothing. Only an authorized reward path requests a double claim.
 

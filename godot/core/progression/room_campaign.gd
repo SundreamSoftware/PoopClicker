@@ -116,7 +116,7 @@ func title_key(id: String) -> String:
 
 func parts() -> int:
 	var total := 0
-	for i: int in _worlds.size() - 1:
+	for i: int in 11:
 		if _stars[_worlds[i].id] >= BASIC:
 			total += 1
 	return total
@@ -135,15 +135,15 @@ func _earlier_trophies(until: int) -> int:
 
 
 func _built(id: String) -> bool:
-	return id == _worlds.back().id and _progress.get(id, EMPTY)[0] >= _worlds.size() - 1
+	return id == "omni_throne" and _progress.get(id, EMPTY)[0] >= 11
 
 
 func _repaired(id: String) -> bool:
-	return _stars[id] >= BASIC and (id != _worlds.back().id or _built(id))
+	return _stars[id] >= BASIC and (id != "omni_throne" or _built(id))
 
 
 func crowned() -> bool:
-	return _save.flushCount >= 100 and _repaired(_worlds.back().id)
+	return _save.flushCount >= 100 and _repaired("omni_throne")
 
 
 func _record(id: String, index: int, value: float) -> void:
@@ -275,8 +275,11 @@ func sync(now: int) -> bool:
 		var world: Dictionary = _worlds[index]
 		var id: String = world.id
 		if id not in _save.unlockedWorlds:
-			if index == 0 or _save.flushCount < world.unlockFlushCount or _stars[_worlds[index - 1].id] < BASIC:
-				break
+			if world.has("sewer"):
+				if _save.journey.cycles == 0 or _save.flushCount < world.unlockFlushCount or (index > 12 and _stars[_worlds[index-1].id] < BASIC):
+					continue
+			elif index == 0 or _save.flushCount < world.unlockFlushCount or _stars[_worlds[index - 1].id] < BASIC:
+				continue
 			_save.unlockedWorlds.append(id)
 			unlocked.emit(id)
 			changed = true
@@ -354,7 +357,7 @@ func status(world_id: String = "") -> Dictionary:
 		return {}
 	var index: int = _index[id]
 	var prefix := "ROOM_%02d_" % (index + 1)
-	var next: Dictionary = _worlds[index + 1] if index + 1 < _worlds.size() else {}
+	var next: Dictionary = _worlds[index + 1] if index + 1 < _worlds.size() and (index != 11 or _save.journey.cycles > 0) else {}
 	var can_place := false
 	var goals: Array[Dictionary] = []
 	for i: int in PERFECT:

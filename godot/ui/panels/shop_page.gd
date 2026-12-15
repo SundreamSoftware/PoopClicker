@@ -45,7 +45,7 @@ func build() -> void:
 		headline("quick")
 	elif tab == "boosts":
 		area = "powerups"
-		headline("inventory")
+		button(headline("inventory"),tr("P_supply"),switch_to.bind("supply"),&"Accent")
 	else:
 		var header := headline("shop")
 		auto_button = button(header, tr("P_auto"), _change_area.bind("production" if area == "auto" else "auto"))
@@ -66,6 +66,8 @@ func build() -> void:
 				btn.size_flags_horizontal = SIZE_EXPAND_FILL
 				btn.add_theme_font_size_override("font_size", 14)
 				tab_buttons.append(btn)
+			if eco.level("run_bulk")>0:
+				button(bar,tr("EX_next_bulk"),_bulk,&"Accent" if save.buyMultiplierIndex==4 else &"")
 			for gen: Dictionary in eco.visible_generators():
 				_add_item(gen)
 		"upgrades":
@@ -88,10 +90,21 @@ func build() -> void:
 			if offers.is_empty():
 				text_line(body, tr("P_no_products"))
 			for product: Dictionary in offers:
-				entry(product.id, product.title, product.description).button(dispatch.bind("purchase", product.id), product.price)
+				var row := entry(product.id, product.title, product.description)
+				row.button(dispatch.bind("purchase", product.id), product.price)
+				if product.id.begins_with("gtp_") and not save.journey.first.has(product.id): row.highlight(tr("EX_first_buy"))
+				if product.id=="starter_pack": row.highlight(tr("EX_starter_pack")+" · "+_clock(save.journey.starter+72*3600000-game.now))
+				if product.id=="plumber_pass": row.highlight(tr("EX_left")%(save.journey.season*30-game.now/Expansion.DAY))
 			button(body, tr("P_restore"), dispatch.bind("restore"))
 	versions = _fingerprint()
 	_update_badges()
+
+
+func _bulk() -> void:
+	dispatch("multiplier","",0 if save.buyMultiplierIndex==4 else 4)
+	clear(true)
+	build()
+	refresh()
 
 
 func _change_area(value: String) -> void:
@@ -207,8 +220,27 @@ func _add_auto() -> void:
 		for strategy: String in data.AUTO_BUY_STRATEGIES:
 			text_line(body, tr("P_strategy_" + strategy) + " · " + tr("P_explain_" + strategy), 14, PanelEntry.MUTED)
 		return
+	if Expansion.auto_level(save)==1:
+		var second := entry("auto2","Auto-Buy II",tr("EX_auto2"))
+		second.button(dispatch.bind("buy_auto"),"1500 GTP").disabled=save.gtp<1500
+	elif Expansion.auto_level(save)==2:
+		var queued := entry("queue",tr("EX_queue"),tr("EX_queue_info"))
+		var pick := OptionButton.new()
+		pick.fit_to_longest_item = false
+		pick.custom_minimum_size.y=44
+		queued.column.add_child(pick)
+		pick.add_item(tr("EX_add"))
+		var ids := [""]
+		for item: Dictionary in data.GENERATORS+data.UPGRADES:
+			if item.id in save.journey.queue or not eco.unlocked(item.id): continue
+			pick.add_item(tr(item.name))
+			ids.append(item.id)
+		pick.item_selected.connect(func(idx: int)->void: dispatch("queue",ids[idx]))
+		for id: String in save.journey.queue:
+			button(queued.column,"×  "+find_name(data.GENERATORS+data.UPGRADES,id),dispatch.bind("queue",id))
 	toggle("enabled", save.autoBuyEnabled, "auto")
 	for key: String in ["generators", "upgrades"]:
+		if key=="upgrades" and Expansion.auto_level(save)==1: continue
 		toggle(key, save.autoBuyPreferences[key], "auto")
 	section("strategy")
 	var strategies := GridContainer.new()
@@ -264,8 +296,10 @@ func _add_inventory() -> void:
 
 
 func _add_effects() -> void:
-	if not save.activeBoosts.is_empty():
+	if not save.activeBoosts.is_empty() or save.journey.boostUntil>game.now:
 		section("running_boosts")
+		if save.journey.boostUntil>game.now:
+			entry("active_%d"%save.activeBoosts.size(),tr("P_current_bonus")%["2","2"])
 		for index: int in save.activeBoosts.size():
 			var effect: Dictionary = save.activeBoosts[index]
 			var label := tr("P_current_bonus") % [number(effect.tapMultiplier),number(effect.idleMultiplier)]
@@ -294,16 +328,32 @@ func _add_legacy() -> void:
 			text_line(body, tr("VAULT_legacy"), 17, PanelEntry.MINT)
 		var row := vault.stock_row("legacy_" + tier, tr("P_" + tier), data.CHEST_ASSET[tier])
 		row.button(dispatch.bind("chest_open", tier), tr("P_open"))
+		if game.platform.rewards_available() and game.can_reward("chest_repeat",tier):
+			button(body,tr("EX_reroll" if game.platform.premium() else "EX_reroll_ad"),dispatch.bind("chest_repeat",tier))
 		var odds := button(body, tr("P_odds"), _toggle_odds.bind(tier))
 		odds.add_theme_font_size_override("font_size", 14)
 		odds_labels[tier] = text_line(body, "", 14, PanelEntry.MUTED)
-		odds_labels[tier].visible = open_odds.get(tier, false)
+		odds_labels[tier].visible = open_odds.get(tier, true)
+		# A legacy key can spend purchased currency. Keep the table directly
+		# above the offer and hide that offer when the table is collapsed.
+		_position_key(tier)
+
+
+func _position_key(tier: String) -> void:
+	var id := str(game.progress.inventory.key_offer(tier))
+	if not entries.has(id): return
+	var offer := entries[id]
+	var odds := odds_labels[tier]
+	if offer.get_index()!=odds.get_index()+1:
+		body.move_child(offer,odds.get_index() if offer.get_index()<odds.get_index() else odds.get_index()+1)
+	offer.visible = odds.visible
 
 
 func _toggle_odds(tier: String) -> void:
 	var label := odds_labels[tier]
 	label.visible = not label.visible
 	open_odds[tier] = label.visible
+	_position_key(tier)
 	if label.visible:
 		reveal_after_layout(label)
 
@@ -325,7 +375,9 @@ func _update_odds(tier: String) -> void:
 				reward = ("%d GTP + " % option.gtp if option.gtp else "") + converted
 			"idle_boost": reward = tr("P_income_boost") % Progression.RULES.data.chestIdle + " · %d min" % option.idleBoostMinutes
 			"golden_shower": reward = tr("P_golden_spawn")
-		results.append("%s%%   %s" % [number(option.percent), reward])
+		var selected: bool = save.journey.previewTier==tier and results.size()==save.journey.previewRoll
+		var pct := (100.0 if selected else 0.0) if save.journey.previewTier==tier else float(option.percent)
+		results.append("%s%%   %s" % [number(pct), reward])
 	odds_labels[tier].text = "\n".join(results)
 	if game.production.pps.m == 0:
 		entries["legacy_" + tier].highlight(tr("VAULT_defer"), GameStyle.MINT)
@@ -336,9 +388,9 @@ func _update_odds(tier: String) -> void:
 func _fingerprint() -> int:
 	# Avoid repeating the advisor's production comparisons on passive balance ticks.
 	match area:
-		"auto": return hash([save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
+		"auto": return hash([Expansion.auto_level(save),save.journey.queue,save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
 		"powerups":
-			return hash([game.platform.rewards_available(), save.activeBoosts, save.inventoryChests,
+			return hash([save.journey.boostUntil>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.rewards_available(), save.activeBoosts, save.inventoryChests,
 				save.inventoryKeys, save.vault.stars, save.vault.owned, save.vault.declined,
 				save.vault.bankMinutes, save.vault.bankBoost])
 		"premium": return hash([game.platform.products(), save.removeAds])
@@ -378,6 +430,7 @@ func refresh() -> void:
 		auto_button.text = tr("P_auto") + (" · " + tr("P_on" if save.autoBuyEnabled else "P_off") if save.autoBuyUnlocked else "")
 	if area == "auto":
 		if save.autoBuyUnlocked:
+			if entries.has("auto2"): entries.auto2.action.disabled=save.gtp<1500
 			entries.speed.describe(tr("P_interval") % number(eco.auto_interval() / 1000.0))
 			for node: Dictionary in data.ROYAL_FLUSH_NODES:
 				if node.id == auto_id:
@@ -433,6 +486,8 @@ func _update_inventory() -> void:
 				_update_odds(tier)
 		previous_pps = game.production.pps
 		return
+	if save.journey.boostUntil>game.now:
+		entries["active_%d"%save.activeBoosts.size()].highlight(tr("P_ends_in")%_clock(save.journey.boostUntil-game.now))
 	for index: int in save.activeBoosts.size():
 		var remaining := _clock(save.activeBoosts[index].expiresAt - game.now)
 		entries["active_%d" % index].highlight(tr("P_ends_in") % remaining)
@@ -496,7 +551,7 @@ func _update_item(item: Dictionary) -> void:
 			var base := eco.generator_pps(id, level, game.now)
 			var delta := eco.generator_pps(id, level + amount, game.now).sub(base)
 			row.describe("%s PP/s  ·  +%s PP/s" % [base.fmt(), delta.fmt()])
-			if area == "production" and save.buyMultiplierIndex == data.ECONOMY.buyMultipliers.size():
+			if area == "production" and save.buyMultiplierIndex >= data.ECONOMY.buyMultipliers.size():
 				row.action.text += "\n×%d" % amount
 		else:
 			row.describe(_lock(item))
@@ -519,6 +574,8 @@ func _update_item(item: Dictionary) -> void:
 
 func _lock(item: Dictionary) -> String:
 	match eco.lock_reason(item.id):
+		"first_flush": return tr("P_flush_req") % 1
+		"pipe_locked": return tr("EX_pipe_"+Expansion.BRANCHES[int(item.pipeBranch)])
 		"flush_locked": return tr("P_flush_req") % item.get("unlockFlushCount", item.get("requiresFlushCount", 0))
 		"pp_locked": return tr("P_pp_req") % Big.of(item.unlockPP).fmt()
 		"world_locked": return tr("P_need") % find_name(data.WORLDS, item.requiresWorldId)

@@ -32,6 +32,8 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 	billing.restored.connect(track.bind("iap_restore"))
 	ads.rewarded.impression.connect(track.bind("ad_impression", {"type": "rewarded"}))
 	ads.interstitial.impression.connect(track.bind("ad_impression", {"type": "interstitial"}))
+	ads.interstitial.impression.connect(_record_interstitial)
+	ads.interstitial.closed.connect(_record_close)
 	ads.changed.connect(changed.emit)
 	ads.failed.connect(failed.emit)
 	cloud.failed.connect(failed.emit)
@@ -60,8 +62,15 @@ func _event(event: String, payload: String) -> void:
 		"ad": ads.on_ad(data)
 		_: billing.handle(event, data)
 
+func _record_interstitial() -> void:
+	var s: Dictionary = _save.call()
+	s.journey.lastAd = s.lastActiveTimestamp
+
+func _record_close(rewarded: bool, _success: bool) -> void:
+	if not rewarded: track("interstitial_close")
+
 func premium() -> bool:
-	return policy.desktop_premium and OS.get_name() in ["Windows", "Linux", "macOS", "BSD"]
+	return (_save.is_valid() and Expansion.premium(_save.call())) or policy.desktop_premium and OS.get_name() in ["Windows", "Linux", "macOS", "BSD"]
 
 func rewards_available() -> bool:
 	return not _suspended and (premium() or ads.available())
@@ -69,7 +78,7 @@ func rewards_available() -> bool:
 func request_reward(placement: String, grant: Callable) -> bool:
 	if not rewards_available() or not grant.is_valid():
 		return false
-	if placement not in ["daily_reroll", "double_offline"] and not RewardRules.COOLDOWN_KEYS.has(placement):
+	if placement not in ["daily_reroll", "double_offline","double_chest","ad_gtp","chest_repeat"] and not RewardRules.COOLDOWN_KEYS.has(placement):
 		return false
 	if premium():
 		return grant.call() != false
@@ -131,7 +140,7 @@ func products() -> Array[Dictionary]:
 	return billing.products()
 
 func _purchased(id: String) -> void:
-	track("iap_success", {"product": id})
+	track("iap_success", {"product": id,"flush":_save.call().flushCount})
 
 func purchase(id: String) -> bool:
 	var started := billing.purchase(id)

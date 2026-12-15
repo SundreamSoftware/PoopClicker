@@ -16,6 +16,7 @@ func _draw() -> void:
 	if THEMES.has(theme_id):
 		_sky(unit)
 	match world:
+		"copper","reservoir","delta": _pipes(unit)
 		"gas_station_restroom":
 			if third:
 				glow(size*Vector2(.15,.43),unit*.42,Color("58ffad6c"))
@@ -95,3 +96,28 @@ func _throne(unit: float) -> void:
 		jewel(at,unit*.022,unit*.028,MINT if i%4<2 else RUBY)
 	if coronation:
 		glow(center-Vector2(0,radius*.75),unit*.45,Color("fff07ccb"))
+
+
+func _pipes(unit: float) -> void:
+	var color: Color = {"copper":Color("#ff9152"),"reservoir":Color("#50e1e9"),"delta":Color("#ffcf58")}[world]
+	if not first: color = color.lerp(Color("#334858"),.68)
+	draw_rect(Rect2(Vector2.ZERO,size),Color("#09253955"))
+	for side: int in [-1,1]:
+		var x := size.x*(.5+.43*side)
+		var start := Vector2(x,0)
+		var bend := Vector2(x,size.y*(.25 if side==1 else .33))
+		var route := PackedVector2Array([start,bend,bend+Vector2(unit*.035*side,unit*.035),Vector2(x+unit*.035*side,size.y)])
+		draw_polyline(route,Color("#081c32"),unit*.058,true)
+		draw_polyline(route,color.darkened(.48),unit*.047,true)
+		draw_polyline(route,color,unit*.028,true)
+		draw_polyline(route,color.lightened(.5),unit*.008,true)
+		for y: float in [.09,.17,.60,.77]:
+			var center := Vector2(x+(unit*.035*side if y>.4 else 0.0),size.y*y)
+			draw_rect(Rect2(center-Vector2(.035,.015)*unit,Vector2(.07,.03)*unit),Color("#133844"))
+			draw_circle(center,unit*.009,color)
+		glow(bend,unit*.19,Color(color,.35 if third else .16))
+		draw_circle(bend,unit*.06,Color("#142d43"))
+		draw_arc(bend,unit*.046,0,TAU,32,color,unit*.008,true)
+		for n: int in 6:
+			draw_line(bend,bend+Vector2.RIGHT.rotated(n*PI/3)*unit*.045,color,unit*.006,true)
+		draw_circle(bend,unit*.013,Color.WHITE if second else color)

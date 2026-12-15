@@ -88,6 +88,8 @@ func _run() -> void:
 	_check(game.act("flush"),"flush")
 	await _animation("flush",3)
 	_check(game.save.flushCount == 1,"prestige")
+	_check(not game.act("dump_start"),"trial locked before second Flush")
+	game.save.journey.bestFlush=2
 	_check(game.act("dump_start"),"start trial for feedback")
 	game.advance(3100)
 	var hits: Array[int] = []

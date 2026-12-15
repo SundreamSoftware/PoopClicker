@@ -160,7 +160,7 @@ func refresh_world(world: Dictionary, info: Dictionary) -> void:
 	else:
 		var previous: Dictionary = data.WORLDS[data.WORLDS.find(world) - 1]
 		row.describe(tr(info.intro))
-		row.highlight(tr("MAP_requirement") % [tr(game.progress.rooms.title_key(previous.id)), world.unlockFlushCount])
+		row.highlight(tr("EX_sewer_gate")%world.unlockFlushCount if world.has("sewer") else tr("MAP_requirement") % [tr(game.progress.rooms.title_key(previous.id)), world.unlockFlushCount])
 
 
 func percent(ratio: float) -> String:
@@ -190,7 +190,7 @@ func refresh_royal(node: Dictionary) -> void:
 	var level := eco.level(node.id)
 	var price := roundi(eco.cost(node.id).num())
 	var reason := eco.lock_reason(node.id)
-	var info := tr("P_royal_price") % [node.baseCost, price]
+	var info := "%d GTP"%price
 	match reason:
 		"requires":
 			var missing := PackedStringArray()

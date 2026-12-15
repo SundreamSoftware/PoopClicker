@@ -54,6 +54,7 @@ func tier(score: int) -> Dictionary:
 	return {"current": level, "next": next, "remaining": remaining}
 
 func can_start(now: int) -> bool:
+	if maxi(_save.flushCount,_save.journey.bestFlush)<2 and _save.dailyDumpState.activeRuntime==null: return false
 	var state: Dictionary = _save.dailyDumpState
 	if state.activeRuntime != null and state.activeRuntime.phase == "finished":
 		return false # Claim the previous prize before starting another run.
@@ -85,7 +86,7 @@ func _set_reward(run: Dictionary, preserve_quote: bool) -> void:
 	run.rewardTier = tier(run.score).current
 	var raw: int = _config.rewards[run.rewardTier]
 	if not preserve_quote or run.gtpReward != raw:
-		run.gtpReward = GtpBalance.reward(raw)
+		run.gtpReward = GtpBalance.quote(_save,raw)
 
 func start(now: int) -> bool:
 	if not can_start(now):
@@ -150,7 +151,7 @@ func claim(now: int) -> bool:
 	_set_reward(run, true)
 	var key := week_key(run.endsAt if run.endsAt > 0 else now)
 	var score: int = run.score
-	_save.gtp += run.gtpReward
+	GtpBalance.add(_save,run.gtpReward,"dump")
 	state.weeklyBestScore = maxi(score, state.weeklyBestScore if key == state.weeklyBestWeekKey else 0)
 	state.weeklyBestWeekKey = key
 	state.bestScore = maxi(score, state.bestScore)

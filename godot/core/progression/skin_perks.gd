@@ -18,6 +18,12 @@ static func multiplier(profile: String, source: String) -> float:
 	return RULES.data.profiles[profile].get(source, 1.0)
 
 
+static func factor(state: Dictionary, profile: String, source: String) -> float:
+	var base := multiplier(profile,source)
+	if base <= 1.0: return base
+	return lerpf(base,1.10,state.journey.perks.get(profile,0)/5.0)
+
+
 static func _material_rule(id: String) -> Dictionary:
 	if _material_rules.is_empty():
 		for skin: Dictionary in GameCatalog.load_data().COLLECTION_SKINS:
@@ -31,7 +37,7 @@ static func grants(state: Dictionary, id: String) -> bool:
 	var rule := _material_rule(id)
 	match rule.get("type"):
 		"gtp": return id in state.skinMaterialPurchases
-		"flush": return state.flushCount >= rule.count
+		"flush": return maxi(state.journey.bestFlush,state.flushCount) >= rule.count
 	return true
 
 

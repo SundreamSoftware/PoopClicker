@@ -17,6 +17,7 @@ static func run() -> Array[String]:
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.root.add_child(platform)
 	suite._game.start(SaveStore.new(path), platform, 1784000123012)
+	suite._game.save.journey.created-=8*Expansion.DAY
 	tree.root.add_child(suite._panels)
 	suite._panels.theme = GameStyle.build()
 	suite._panels.setup(suite._game)
@@ -86,6 +87,7 @@ func _shop_and_prestige() -> void:
 	_expect(shop.entries.plunger_intern.action.disabled, "cannot buy with no PP")
 	_expect(shop.entries.plunger_intern.has_theme_stylebox_override("panel"), "first purchase highlighted")
 	_game.economy.credit(Big.of(100000))
+	_game.save.journey.bestFlush=1
 	_game.save.gtp = 5000
 	_panels.refresh()
 	shop.tab_buttons[1].pressed.emit()
@@ -115,6 +117,9 @@ func _shop_and_prestige() -> void:
 	_expect(_game.save.flushCount == 1 and _game.economy.level("more_fiber") == 0, "confirmed flush")
 	var flush := _panels.page as PrestigePage
 	flush._select("permanent")
+	_expect(flush.entries.has("locked"),"royal locked before 10")
+	_game.save.journey.bestFlush=10
+	flush._select("permanent")
 	_expect(flush.entries.rf_tap_1.visible, "direct permanent upgrade access")
 	flush.group_buttons.pressure.pressed.emit()
 	_expect(not flush.entries.rf_tap_1.visible, "collapse upgrades by group")
@@ -124,7 +129,7 @@ func _shop_and_prestige() -> void:
 	_press("rf_tap_1")
 	_expect(_game.save.flushPower == balance and _game.save.gtp < currency, "FP is a threshold and GTP pays")
 	flush._select("destinations")
-	_expect(flush.entries.has("office_toilet"), "worlds accessible with milestones")
+	_expect(flush.entries.has("world_teaser"), "preview next locked room")
 	_expect(_game.economy.level("rf_tap_1") == 1, "Royal Flush purchase")
 
 
@@ -168,8 +173,11 @@ func _rewards_and_collection() -> void:
 	_expect(_game.save.equippedSkinId == "wood", "skin purchase and equip")
 	collection._toggle_legacy()
 	_expect(collection.entries.size() == _game.catalog.SKINS.size(), "legacy skin access")
+	_game.save.flushCount = 3
+	_game.progress.sync(_game.now)
 	collection._select("worlds")
 	_press("office_toilet")
+	_game.save.flushCount=1
 	_expect(_game.save.currentWorldId == "office_toilet", "world switch")
 	_panels.open("boosts")
 	var choice := _panels.page.find_child("Choose_lamp_amber", true, false) as Button

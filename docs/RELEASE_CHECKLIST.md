@@ -2,6 +2,15 @@
 
 Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or profile. This checklist covers the existing Play package. Never paste receipts, raw device identifiers, player saves or payment details into public issues.
 
+## Economy 1.4 review
+
+- [x] Compare the same offline and active reference players on the base commit and the proposed branch. Check early gates, critical hit share, the passive restart, the daily cap and new achievements.
+- [x] Check v4 migration, current-round protection and v5 rejection tests. Verify duplicate grants, refund replay, season rollover and all six new product types with local test doubles.
+- [x] Render the journal in Polish and English, compare room stages and check the purchase control after list updates.
+- [ ] Repeat Android build verification for this revision and deploy the matching verifier catalog. Review the current-season purchase boundary and the first-purchase marker on a second device.
+- [ ] Confirm real store prices, installation from the test track, refund delivery, consent, age settings, legacy key odds and the Data safety declaration. Check the GTP balance alert in the analytics project.
+- [ ] Measure time to Flush 1/10/25, D1/D7/D30 retention, ad completion and payer conversion with real testers. Compare high room completion and two-minute sessions separately.
+
 ## Build and configuration
 
 - [x] Compile the Android bridge and Google SDKs without credentials and validate the resulting bundle with bundletool.
@@ -9,7 +18,7 @@ Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or 
 - [x] Verify local replay, failed writes, refunds, independent grants, legacy import, affected UI and economy with automated tests.
 - [ ] Review the latest PR checks. Confirm the publisher identity, restricted WIF provider, protected environment and actual upload certificate.
 - [ ] Check the deployed service, scheduled reconciliation, App Check provider, signed client restrictions and Firestore rules. An unauthenticated POST to /verify must return 403.
-- [ ] Compare the eight products, prices, territories and app ownership in the consoles. Review the published privacy page, UMP messages, app-ads.txt, age range and store declarations.
+- [ ] Compare all 14 product IDs, including the legacy restore-only bundle, prices, territories and app ownership in the consoles. Review the published privacy page, UMP messages, app-ads.txt, age range and store declarations.
 - [ ] Add license testers and register AdMob test devices before distributing an internal build. Confirm a test payment instrument and test ad labeling.
 
 ## Android upgrade and hardware
@@ -19,7 +28,7 @@ Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or 
 - [ ] Run `python tools/play/device.py --samples 120 --delay 10` while playing on one USB-connected physical device. Retain the numeric report privately. Compare PSS and graphics usage across room swaps, shop navigation, rewarded ads and 30/60 FPS. Record crashes, shader issues, thermal throttling and latency separately.
 - [ ] Kill the process during save and purchase, restart offline, change connectivity, reboot and resume. Check one offline claim and one settlement. On an isolated profile verify backup restore on both sides of Android 12. Confirm only the main save and backup transfer and Analytics requires new opt-in. Auto Backup is best effort.
 - [ ] Check the ad consent form, rejection, later change, load failure, dismissal, earned callback, repeated callback, ad removal, session caps and removal refund. Confirm automatic Analytics collection stays off before opt-in. Inspect Firebase DebugView after opt-in and withdrawal.
-- [ ] Test all eight products with test instruments. Cover cancellation, pending approval, acknowledgement, consumption, repeat purchase, background delivery, account switch, restore on a second device and server rejection. Verify no second GTP grant on restore.
+- [ ] Test the 13 listed products and recovery of the legacy bundle with test instruments. Cover cancellation, pending approval, acknowledgement, consumption, repeat purchase, background delivery, account switch, restore on a second device and server rejection. Verify no second GTP grant on restore.
 - [ ] Refund a test order and run the refund job. Resume the app, verify withdrawal once, verify the second sync is a no-op and retain independently earned Auto-Buy. Verify purchase after refund.
 - [ ] Retain the anonymized results and build number. Record any unresolved case as open. Do not promote automatically.
 

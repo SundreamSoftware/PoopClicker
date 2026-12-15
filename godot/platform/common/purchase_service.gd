@@ -37,7 +37,16 @@ func products() -> Array[Dictionary]:
 		return list
 	var state: Dictionary = _save.call()
 	for item: Dictionary in _by_sku.values():
-		if not _offers.has(item.id) or int(item.get("unlockFlushCount", 0)) > int(state.flushCount):
+		var j: Dictionary = state.journey
+		var now := maxi(state.lastActiveTimestamp,j.lastTime)
+		if item.id=="convenience_pack": continue # Legacy restoration only.
+		if item.id=="starter_pack" and (j.starter==0 or now>=j.starter+Expansion.RULES.data.starterHours*3600000): continue
+		if item.id=="auto_buy_1" and Expansion.auto_level(state)>0: continue
+		if item.id=="auto_buy_2" and Expansion.auto_level(state)!=1: continue
+		if item.id=="plumber_pass" and (not j.season or j.paidPass==j.season): continue
+		if item.id=="plumber_premium" and Expansion.premium(state): continue
+		if item.id=="remove_ads" and state.removeAds: continue
+		if not _offers.has(item.id) or int(item.get("unlockFlushCount", 0)) > maxi(state.flushCount,j.bestFlush):
 			continue
 		if item.kind != "consumable" and item.id in state.ownedIapProducts:
 			continue
@@ -139,7 +148,7 @@ func _apply_verified(record: Dictionary) -> String:
 	var credited: bool = not known and record.credit and not owned
 	state.purchaseLedger[digest] = item.id if credited else str(item.id) + ":restored"
 	if not owned:
-		_grant(state, item, known or not record.credit)
+		_grant(state, item, known or not record.credit,digest)
 	if not _write(state, before):
 		return "save_error"
 	if not known and not owned and not record.get("manual", false):
@@ -158,38 +167,61 @@ func _revoke(record: Dictionary) -> void:
 	var before := state.duplicate(true)
 	state.purchaseLedger[digest] = "revoked"
 	if previous == item.id:
-		state.gtp = maxi(0, state.gtp - int(item.grants.get("gtp", 0)))
+		var amount := int(item.grants.get("gtp",0))
+		if item.id.begins_with("gtp_"):
+			amount += int(state.journey.extras.get(digest,0))
+		GtpBalance.spend(state,mini(state.gtp,amount),"refund")
+		if item.id=="plumber_pass" and state.journey.paidPass == state.journey.extras.get(digest,0):
+			state.journey.paidPass = 0
+		state.journey.extras.erase(digest)
 	var active: Array = state.purchaseLedger.values()
 	if item.id not in active and str(item.id) + ":restored" not in active:
 		state.ownedIapProducts.erase(item.id)
-		if item.id == "convenience_pack":
-			state.paidOfflineCapHours = 0
-			state.paidBathroomChargeBonus = 0
-			state.paidProductionMultiplier = 1.0
-			state.autoBuyUnlocked = state.autoBuyEarned
-			if not state.autoBuyUnlocked:
-				state.autoBuyEnabled = false
-		if item.id == "toilet_tycoon_pack":
+		if item.id=="starter_pack":
+			state.journey.noAdsUntil = 0
+			state.journey.starterBoost = 0
+			if state.journey.bestFlush<10: state.ownedSkins.erase("king_poop")
+		if item.id=="toilet_tycoon_pack" and state.journey.cards.size()<36:
 			state.ownedSkins.erase("toilet_tycoon")
-			if state.equippedSkinId == "toilet_tycoon":
-				state.equippedSkinId = "classic_poop"
-			SkinPerks.restore(state, false)
-		if item.grants.get("removeAds", false):
-			state.removeAds = not state.ownedIapProducts.is_empty()
+		if state.equippedSkinId not in state.ownedSkins:
+			state.equippedSkinId = "classic_poop"
+		SkinPerks.restore(state,false)
+		_rebuild(state)
 	if not _write(state, before):
 		failed.emit("save_error")
 
-static func _grant(state: Dictionary, item: Dictionary, known: bool) -> void:
+
+static func _rebuild(state: Dictionary) -> void:
+	var premium := Expansion.premium(state)
+	var legacy: bool = "convenience_pack" in state.ownedIapProducts
+	state.removeAds = premium or legacy or "remove_ads" in state.ownedIapProducts or "toilet_tycoon_pack" in state.ownedIapProducts
+	state.paidOfflineCapHours = 4 if legacy or premium else 0
+	state.paidProductionMultiplier = 1.25 if premium else 1.0
+	state.paidBathroomChargeBonus = int(legacy)
+	state.autoBuyUnlocked = state.autoBuyEarned or Expansion.auto_level(state)>0
+	if not state.autoBuyUnlocked: state.autoBuyEnabled = false
+
+
+static func _grant(state: Dictionary, item: Dictionary, known: bool, digest: String="") -> void:
 	var grants: Dictionary = item.grants
-	state.removeAds = state.removeAds or grants.get("removeAds", false)
-	state.autoBuyUnlocked = state.autoBuyUnlocked or grants.get("autoBuy", false)
-	state.paidProductionMultiplier = maxf(state.paidProductionMultiplier, grants.get("productionMultiplier", 1))
-	state.paidOfflineCapHours = maxi(state.paidOfflineCapHours, grants.get("offlineCapHours", 0))
-	state.paidBathroomChargeBonus = maxi(state.paidBathroomChargeBonus, grants.get("bathroomChargeBonus", 0))
+	var j: Dictionary = state.journey
+	var now := maxi(state.lastActiveTimestamp,j.lastTime)
 	if not known:
-		state.gtp += int(grants.get("gtp", 0))
+		var amount := int(grants.get("gtp",0))
+		if item.id.begins_with("gtp_") and not j.first.has(item.id):
+			j.first[item.id] = true
+			j.extras[digest] = amount
+			amount *= 2
+		if amount: GtpBalance.add(state,amount,"iap",false)
+		if item.id == "starter_pack":
+			j.noAdsUntil = now + Expansion.DAY
+			j.starterBoost = now + 7200000
+		if item.id == "plumber_pass":
+			j.paidPass = floori(now/(Expansion.DAY*Expansion.RULES.data.seasonDays))+1
+			j.extras[digest] = j.paidPass
 	for id: String in grants.get("skinIds", []):
 		if id not in state.ownedSkins:
 			state.ownedSkins.append(id)
 	if item.kind != "consumable":
 		state.ownedIapProducts.append(item.id)
+		_rebuild(state)

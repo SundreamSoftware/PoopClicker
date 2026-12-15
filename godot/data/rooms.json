@@ -58,5 +58,8 @@
     {"metric": "placement", "target": 11, "action": "room_place", "parts": true},
     {"metric": "flush", "target": 1, "action": "flush"},
     {"metric": "prior_trophies", "target": 11, "action": "world"}
-  ]
+  ],
+  "copper": [{"metric": "generators", "target": 2, "action": "shop"}, {"metric": "golden_poop", "target": 1, "action": "play"}, {"metric": "flush", "target": 2, "action": "flush"}],
+  "reservoir": [{"metric": "generators", "target": 3, "action": "shop"}, {"metric": "golden_poop", "target": 2, "action": "play"}, {"metric": "flush", "target": 3, "action": "flush"}],
+  "delta": [{"metric": "generators", "target": 4, "action": "shop"}, {"metric": "golden_poop", "target": 3, "action": "play"}, {"metric": "flush", "target": 4, "action": "flush"}]
 }

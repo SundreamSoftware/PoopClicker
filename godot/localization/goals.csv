@@ -55,3 +55,24 @@ MAP_chapter_info,Complete all three rooms in a chapter for a gold chest. Every t
 MAP_room_summary,%s · tasks %d/3,%s · zadania %d/3
 MAP_power,Best room bonus,Najlepsza lokacja
 MAP_lever,Repair the cistern,Napraw spłuczkę
+ROOM_13_NAME,Copper Works,Miedziana odlewnia
+ROOM_13_INTRO,Restore the flow,Przywróć przepływ
+ROOM_13_PART,Brass fitting,Mosiężna złączka
+ROOM_13_TROPHY,Valve,Zawór
+ROOM_13_1,Own 2 generators,Zdobądź 2 generatory
+ROOM_13_2,Collect 1 golden drops,Złap złoty okaz ×1
+ROOM_13_3,Flush 2 times here,Spłucz tutaj ×2
+ROOM_14_NAME,Glass Reservoir,Szklany zbiornik
+ROOM_14_INTRO,Restore the flow,Przywróć przepływ
+ROOM_14_PART,Brass fitting,Mosiężna złączka
+ROOM_14_TROPHY,Valve,Zawór
+ROOM_14_1,Own 3 generators,Zdobądź 3 generatory
+ROOM_14_2,Collect 2 golden drops,Złap złoty okaz ×2
+ROOM_14_3,Flush 3 times here,Spłucz tutaj ×3
+ROOM_15_NAME,Golden Delta,Złota delta
+ROOM_15_INTRO,Restore the flow,Przywróć przepływ
+ROOM_15_PART,Brass fitting,Mosiężna złączka
+ROOM_15_TROPHY,Valve,Zawór
+ROOM_15_1,Own 4 generators,Zdobądź 4 generatory
+ROOM_15_2,Collect 3 golden drops,Złap złoty okaz ×3
+ROOM_15_3,Flush 4 times here,Spłucz tutaj ×4

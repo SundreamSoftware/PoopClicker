@@ -3,7 +3,7 @@ extends RefCounted
 ## The runtime state uses the original JSON field names. Keep the two legacy
 ## schemas at the boundary, so gameplay only handles the current representation.
 
-const VERSION := 4
+const VERSION := 5
 const STORE_FIELDS := ["purchaseLedger", "autoBuyEarned"]
 const PERK_FIELDS := ["skinPerk", "skinMaterialPurchases"]
 const V4_FIELDS := ["legacyFlushCount", "campaign", "vault", "roomVariants"]
@@ -13,6 +13,7 @@ static func fresh(now_ms: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	return {
 		"schemaVersion": VERSION,
+		"journey": Expansion.fresh(now_ms),
 		"saveRevision": 0,
 		"currentPP": {"m": 0.0, "e": 0},
 		"runPPEarned": {"m": 0.0, "e": 0},

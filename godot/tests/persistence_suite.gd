@@ -99,7 +99,7 @@ static func _campaign_backup(path: String, errors: Array[String]) -> void:
 	output.store_string(original)
 	output.close()
 	var state := store.restore(NOW)
-	_expect(state.schemaVersion == 4 and state.legacyFlushCount == 25 and state.flushPower == 4000
+	_expect(state.schemaVersion == SaveSchema.VERSION and state.legacyFlushCount == 25 and state.flushPower == 4000
 		and state.unlockedWorlds.size() == 12 and Big.of(state.runPPEarned).gte(24999),
 		errors, "v3 player retains current run and every world")
 	_expect(store.write(state, NOW) and store.write(state, NOW + 1), errors, "v4 autosaves")
@@ -209,13 +209,13 @@ static func _settings_export(path: String, errors: Array[String]) -> void:
 	var original := Economy.new(reference, GameCatalog.load_data())
 	OfflineRewards.stage(reference, fixture.now, original.production(fixture.now))
 	_expect(reference.offlineReward != null and reference.offlineReward.awayMs == fixture.awayMs
-		and is_equal_approx(reference.offlineReward.earned.m, fixture.earned.m)
-		and reference.offlineReward.earned.e == fixture.earned.e, errors, "TS vs native offline offer")
+		and is_equal_approx(Big.of(reference.offlineReward.earned).num(),
+			Big.of(fixture.earned).num()*Expansion.rate(reference,fixture.now)*0.5), errors, "TS vs native offline offer")
 	var economy := Economy.new(state, GameCatalog.load_data())
 	OfflineRewards.stage(state, fixture.now, economy.production(fixture.now))
 	_expect(state.offlineReward != null and state.offlineReward.awayMs == fixture.awayMs
-		and is_equal_approx(state.offlineReward.earned.m, fixture.earned.m * 1.05)
-		and state.offlineReward.earned.e == fixture.earned.e, errors, "unselected Castle adds 5 percent offline")
+		and is_equal_approx(Big.of(state.offlineReward.earned).num(),
+			Big.of(fixture.earned).num()*Expansion.rate(state,fixture.now)*0.525), errors, "unselected Castle adds 5 percent offline")
 	_expect(store.write(state, fixture.now) and store.restore(fixture.now).activeEvent.spawnedCount == 3,
 		errors, "reopen imported save as native snapshot")
 
@@ -228,7 +228,7 @@ static func _offline(path: String, errors: Array[String]) -> void:
 		_expect(away == mini(hours, 48) * HOUR, errors, "absence %dh" % hours)
 		_expect(sample.offlineReward.awayMs == mini(hours, 8) * HOUR, errors, "base cap %dh" % hours)
 		_expect(OfflineRewards.claim(sample) and is_equal_approx(Big.of(sample.currentPP).num(),
-			2 * mini(hours, 8) * 3600.0), errors, "analytical reward %dh" % hours)
+			mini(hours, 8) * 3600.0), errors, "analytical reward %dh" % hours)
 	var state := SaveSchema.fresh(NOW)
 	OfflineRewards.stage(state, NOW + 5000, prod)
 	_expect(state.offlineReward == null, errors, "strict five-second threshold")
@@ -252,7 +252,7 @@ static func _offline(path: String, errors: Array[String]) -> void:
 	OfflineRewards.stage(state, later + HOUR, prod)
 	_expect(OfflineRewards.claim(state, true) and not OfflineRewards.claim(state),
 		errors, "one double claim despite reopen and repeated resume")
-	_expect(is_equal_approx(Big.of(state.currentPP).num(), 345600.0)
+	_expect(is_equal_approx(Big.of(state.currentPP).num(), 172800.0)
 		and state.currentPP == state.runPPEarned and state.currentPP == state.lifetimePPEarned,
 		errors, "claim updates all PP balances exactly once")
 	_expect(store.write(state, later + HOUR), errors, "persist claim")

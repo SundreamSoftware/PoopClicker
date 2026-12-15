@@ -227,6 +227,7 @@ func _show_gain(gain: Big, critical: bool) -> void:
 		pointer += 1
 	else:
 		burst_pp[lane] = burst_pp[lane].add(gain)
+	if game.save.journey.tapStyle: item.add_theme_color_override("font_color",GameStyle.HONEY if critical else GameStyle.MINT)
 	item.text = "+" + burst_pp[lane].fmt() + ("!" if critical else "")
 	var catching: bool = game.save.activeEvent != null and game.save.activeEvent.type in ["golden_rain","golden_poop"]
 	var width := size.x - 2.0 * _track_margin() if catching else size.x * 0.5

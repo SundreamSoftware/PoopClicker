@@ -1,0 +1,540 @@
+{
+  "version": "1.4.0",
+  "firstRun": 1.45,
+  "softTap": 5,
+  "critCeiling": 6,
+  "lateCritCeiling": 17,
+  "earlyShare": 0.05,
+  "lateShare": 0.05,
+  "offlineBase": 0.5,
+  "offlineCeiling": 0.75,
+  "autoCosts": [
+    800,
+    1500
+  ],
+  "newPlayerRate": 0.8,
+  "dailyLimit": 150,
+  "starterHours": 72,
+  "seasonDays": 30,
+  "eventDays": 14,
+  "boostPrices": [
+    20,
+    50,
+    100
+  ],
+  "boostMinutes": [
+    15,
+    30,
+    60
+  ],
+  "skipPrices": [
+    100,
+    350,
+    900
+  ],
+  "skipHours": [
+    1,
+    4,
+    12
+  ],
+  "starterFp": 1.5,
+  "postCap": 0.035,
+  "sqrtScale": 3.13,
+  "pace": [
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      0.84
+    ],
+    [
+      5,
+      0.81
+    ],
+    [
+      10,
+      0.79
+    ],
+    [
+      20,
+      0.8
+    ],
+    [
+      25,
+      0.88
+    ],
+    [
+      30,
+      0.92
+    ],
+    [
+      40,
+      1.42
+    ],
+    [
+      50,
+      2.52
+    ],
+    [
+      60,
+      3.8
+    ],
+    [
+      70,
+      5.95
+    ],
+    [
+      80,
+      9.65
+    ],
+    [
+      90,
+      17
+    ],
+    [
+      100,
+      34
+    ],
+    [
+      125,
+      34
+    ],
+    [
+      150,
+      39
+    ],
+    [
+      175,
+      41
+    ],
+    [
+      200,
+      42
+    ],
+    [
+      225,
+      43
+    ],
+    [
+      250,
+      46
+    ],
+    [
+      350,
+      108
+    ],
+    [
+      550,
+      230
+    ],
+    [
+      1000,
+      2200
+    ]
+  ],
+  "nodes": [
+    {
+      "id": "rf_yield",
+      "name": "EX_yield",
+      "description": "EX_yield_info",
+      "category": "idle",
+      "maxLevel": 5,
+      "baseCost": 24,
+      "costGrowth": 1.35,
+      "effectType": "offline_efficiency",
+      "effectValue": 0.05,
+      "requires": [],
+      "unlockFlushCount": 10
+    },
+    {
+      "id": "rf_slots",
+      "name": "EX_slots",
+      "description": "EX_slots_info",
+      "category": "luck",
+      "maxLevel": 2,
+      "baseCost": 110,
+      "costGrowth": 1.35,
+      "effectType": "extra_slots",
+      "effectValue": 1,
+      "requires": [],
+      "unlockFlushCount": 10
+    },
+    {
+      "id": "rf_pieces",
+      "name": "EX_pieces",
+      "description": "EX_pieces_info",
+      "category": "luck",
+      "maxLevel": 5,
+      "baseCost": 60,
+      "costGrowth": 1.35,
+      "effectType": "fragment_yield",
+      "effectValue": 0.1,
+      "requires": [],
+      "unlockFlushCount": 10
+    },
+    {
+      "id": "rf_tokens",
+      "name": "EX_tokens",
+      "description": "EX_tokens_info",
+      "category": "luck",
+      "maxLevel": 5,
+      "baseCost": 65,
+      "costGrowth": 1.35,
+      "effectType": "token_yield",
+      "effectValue": 0.1,
+      "requires": [],
+      "unlockFlushCount": 10
+    },
+    {
+      "id": "rf_queue",
+      "name": "EX_queue",
+      "description": "EX_queue_info",
+      "category": "idle",
+      "maxLevel": 3,
+      "baseCost": 45,
+      "costGrowth": 1.35,
+      "effectType": "queue",
+      "effectValue": 1,
+      "requires": [],
+      "unlockFlushCount": 10
+    },
+    {
+      "id": "rf_magnet",
+      "name": "EX_magnet",
+      "description": "EX_magnet_info",
+      "category": "luck",
+      "maxLevel": 4,
+      "baseCost": 60,
+      "costGrowth": 1.35,
+      "effectType": "magnet",
+      "effectValue": 0.1,
+      "requires": [],
+      "unlockFlushCount": 10
+    }
+  ],
+  "royalPrices": {
+    "rf_tap_1": 6,
+    "rf_tap_2": 15,
+    "rf_crit_1": 19,
+    "rf_crit_2": 31,
+    "rf_combo_click": 25,
+    "rf_tap_3": 39,
+    "rf_gen_1": 10,
+    "rf_gen_2": 25,
+    "rf_idle_1": 19,
+    "rf_global_1": 43,
+    "rf_gen_3": 39,
+    "rf_milestone_echo": 87,
+    "rf_combo_1": 12,
+    "rf_combo_2": 22,
+    "rf_frenzy_1": 31,
+    "rf_frenzy_2": 37,
+    "rf_combo_3": 68,
+    "rf_overdrive": 112,
+    "rf_offline_1": 12,
+    "rf_offline_cap_1": 31,
+    "rf_offline_2": 43,
+    "rf_offline_cap_2": 74,
+    "rf_gen_idle": 56,
+    "rf_offline_cap_3": 149,
+    "rf_autobuy_speed": 25,
+    "rf_gold_1": 15,
+    "rf_gold_2": 27,
+    "rf_event_1": 35,
+    "rf_event_2": 62,
+    "rf_gold_3": 99,
+    "rf_luck_finale": 174,
+    "rf_yield": 30,
+    "rf_slots": 136,
+    "rf_pieces": 74,
+    "rf_tokens": 81,
+    "rf_queue": 56,
+    "rf_magnet": 74
+  },
+  "upgrades": [
+    {
+      "id": "run_pump",
+      "category": "idle",
+      "tier": "bathroom_basics",
+      "requiresFlushCount": 1,
+      "baseCost": 5000000.0,
+      "costGrowth": 8,
+      "maxLevel": 3,
+      "effectType": "auto_tap",
+      "effectValue": 1,
+      "name": "EX_pump",
+      "description": "EX_pump_info"
+    },
+    {
+      "id": "run_bulk",
+      "category": "idle",
+      "tier": "bathroom_basics",
+      "requiresFlushCount": 1,
+      "baseCost": 30000.0,
+      "costGrowth": 8,
+      "maxLevel": 1,
+      "effectType": "next_milestone",
+      "effectValue": 1,
+      "name": "EX_bulk",
+      "description": "EX_bulk_info"
+    },
+    {
+      "id": "run_tiles",
+      "category": "idle",
+      "tier": "bathroom_basics",
+      "requiresFlushCount": 1,
+      "baseCost": 100000000.0,
+      "costGrowth": 8,
+      "maxLevel": 5,
+      "effectType": "room_yield",
+      "effectValue": 0.005,
+      "name": "EX_tiles",
+      "description": "EX_tiles_info"
+    }
+  ],
+  "generators": [
+    {
+      "id": "siphon",
+      "name": "EX_siphon",
+      "description": "EX_siphon_info",
+      "baseCost": 1e+26,
+      "costGrowth": 1.13,
+      "baseProduction": 2e+18,
+      "unlockFlushCount": 0,
+      "pipeBranch": 0
+    },
+    {
+      "id": "turbine",
+      "name": "EX_turbine",
+      "description": "EX_turbine_info",
+      "baseCost": 1e+28,
+      "costGrowth": 1.13,
+      "baseProduction": 3e+20,
+      "unlockFlushCount": 0,
+      "pipeBranch": 1
+    },
+    {
+      "id": "conduit",
+      "name": "EX_conduit",
+      "description": "EX_conduit_info",
+      "baseCost": 1e+31,
+      "costGrowth": 1.13,
+      "baseProduction": 5e+23,
+      "unlockFlushCount": 0,
+      "pipeBranch": 2
+    },
+    {
+      "id": "aqueduct",
+      "name": "EX_aqueduct",
+      "description": "EX_aqueduct_info",
+      "baseCost": 1e+34,
+      "costGrowth": 1.13,
+      "baseProduction": 8e+26,
+      "unlockFlushCount": 0,
+      "pipeBranch": 3
+    }
+  ],
+  "pipes": {
+    "pressure": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "discount": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "harvest": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "start": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "worlds": [
+    {
+      "id": "copper",
+      "name": "ROOM_13_NAME",
+      "description": "ROOM_13_INTRO",
+      "asset": "worlds/volcanic_spa_toilet",
+      "backdrop": "volcanic_spa_toilet",
+      "unlockFlushCount": 0,
+      "productionBonus": 0.8,
+      "sewer": true
+    },
+    {
+      "id": "reservoir",
+      "name": "ROOM_14_NAME",
+      "description": "ROOM_14_INTRO",
+      "asset": "worlds/quantum_bathroom",
+      "backdrop": "quantum_bathroom",
+      "unlockFlushCount": 10,
+      "productionBonus": 1.0,
+      "sewer": true
+    },
+    {
+      "id": "delta",
+      "name": "ROOM_15_NAME",
+      "description": "ROOM_15_INTRO",
+      "asset": "worlds/cloud_restroom",
+      "backdrop": "cloud_restroom",
+      "unlockFlushCount": 20,
+      "productionBonus": 1.2000000000000002,
+      "sewer": true
+    }
+  ],
+  "badges": {
+    "cycles": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "gpTotal": [
+      5,
+      10,
+      20,
+      40,
+      80
+    ],
+    "contracts": [
+      1,
+      5,
+      20,
+      50,
+      100
+    ],
+    "pages": [
+      1,
+      3,
+      6,
+      9,
+      12
+    ],
+    "crew": [
+      1,
+      5,
+      10,
+      20,
+      30
+    ],
+    "bosses": [
+      1,
+      3,
+      5,
+      10,
+      25
+    ],
+    "cards": [
+      1,
+      6,
+      12,
+      24,
+      36
+    ],
+    "pipeRanks": [
+      1,
+      3,
+      6,
+      12,
+      20
+    ]
+  },
+  "offers": [
+    {
+      "id": "starter_pack",
+      "storeId": "pl.sundreamsoftware.poopclicker.starter_pack",
+      "title": "Starter Pack",
+      "kind": "bundle",
+      "displayPrice": "$1.99",
+      "grants": {
+        "gtp": 150,
+        "skinIds": [
+          "king_poop"
+        ]
+      },
+      "unlockFlushCount": 2,
+      "description": "EX_starter_pack"
+    },
+    {
+      "id": "auto_buy_1",
+      "storeId": "pl.sundreamsoftware.poopclicker.auto_buy_1",
+      "title": "Auto-Buy I",
+      "kind": "bundle",
+      "displayPrice": "$4.99",
+      "grants": {
+        "autoBuy": true
+      },
+      "unlockFlushCount": 1,
+      "description": "EX_auto_buy_1"
+    },
+    {
+      "id": "auto_buy_2",
+      "storeId": "pl.sundreamsoftware.poopclicker.auto_buy_2",
+      "title": "Auto-Buy II",
+      "kind": "bundle",
+      "displayPrice": "$4.99",
+      "grants": {
+        "autoBuy": true
+      },
+      "unlockFlushCount": 1,
+      "description": "EX_auto_buy_2"
+    },
+    {
+      "id": "plumber_premium",
+      "storeId": "pl.sundreamsoftware.poopclicker.plumber_premium",
+      "title": "Plumber Premium",
+      "kind": "bundle",
+      "displayPrice": "$9.99",
+      "grants": {
+        "productionMultiplier": 1.25,
+        "offlineCapHours": 4,
+        "removeAds": true
+      },
+      "unlockFlushCount": 1,
+      "description": "EX_plumber_premium"
+    },
+    {
+      "id": "mega_bundle",
+      "storeId": "pl.sundreamsoftware.poopclicker.mega_bundle",
+      "title": "Mega Bundle",
+      "kind": "bundle",
+      "displayPrice": "$19.99",
+      "grants": {
+        "productionMultiplier": 1.25,
+        "offlineCapHours": 4,
+        "removeAds": true,
+        "autoBuy": true,
+        "gtp": 500
+      },
+      "unlockFlushCount": 1,
+      "description": "EX_mega_bundle"
+    },
+    {
+      "id": "plumber_pass",
+      "storeId": "pl.sundreamsoftware.poopclicker.plumber_pass",
+      "title": "Plumber Pass",
+      "kind": "consumable",
+      "displayPrice": "$4.99",
+      "grants": {},
+      "unlockFlushCount": 10,
+      "description": "EX_plumber_pass"
+    }
+  ]
+}

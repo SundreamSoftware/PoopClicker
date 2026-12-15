@@ -672,3 +672,83 @@ ROOM_12_TROPHY,Throne room lights,Oświetlenie sali tronowej
 ROOM_12_1,Fit the throne parts,Zamontuj części tronu
 ROOM_12_2,Flush in the throne room,Spłucz w sali tronowej
 ROOM_12_3,Collect every earlier trophy,Zbierz wszystkie wcześniejsze trofea
+ex_cycles_0,Breakthroughs 1,Przebicia 1
+ex_cycles_0_info,Breakthroughs ×1,Przebicia ×1
+ex_cycles_1,Breakthroughs 2,Przebicia 2
+ex_cycles_1_info,Breakthroughs ×2,Przebicia ×2
+ex_cycles_2,Breakthroughs 3,Przebicia 3
+ex_cycles_2_info,Breakthroughs ×3,Przebicia ×3
+ex_cycles_3,Breakthroughs 4,Przebicia 4
+ex_cycles_3_info,Breakthroughs ×4,Przebicia ×4
+ex_cycles_4,Breakthroughs 5,Przebicia 5
+ex_cycles_4_info,Breakthroughs ×5,Przebicia ×5
+ex_gpTotal_0,Golden pipes 1,Złote Rury 1
+ex_gpTotal_0_info,Golden pipes ×5,Złote Rury ×5
+ex_gpTotal_1,Golden pipes 2,Złote Rury 2
+ex_gpTotal_1_info,Golden pipes ×10,Złote Rury ×10
+ex_gpTotal_2,Golden pipes 3,Złote Rury 3
+ex_gpTotal_2_info,Golden pipes ×20,Złote Rury ×20
+ex_gpTotal_3,Golden pipes 4,Złote Rury 4
+ex_gpTotal_3_info,Golden pipes ×40,Złote Rury ×40
+ex_gpTotal_4,Golden pipes 5,Złote Rury 5
+ex_gpTotal_4_info,Golden pipes ×80,Złote Rury ×80
+ex_contracts_0,Contracts 1,Kontrakty 1
+ex_contracts_0_info,Contracts ×1,Kontrakty ×1
+ex_contracts_1,Contracts 2,Kontrakty 2
+ex_contracts_1_info,Contracts ×5,Kontrakty ×5
+ex_contracts_2,Contracts 3,Kontrakty 3
+ex_contracts_2_info,Contracts ×20,Kontrakty ×20
+ex_contracts_3,Contracts 4,Kontrakty 4
+ex_contracts_3_info,Contracts ×50,Kontrakty ×50
+ex_contracts_4,Contracts 5,Kontrakty 5
+ex_contracts_4_info,Contracts ×100,Kontrakty ×100
+ex_pages_0,Album pages 1,Strony albumu 1
+ex_pages_0_info,Album pages ×1,Strony albumu ×1
+ex_pages_1,Album pages 2,Strony albumu 2
+ex_pages_1_info,Album pages ×3,Strony albumu ×3
+ex_pages_2,Album pages 3,Strony albumu 3
+ex_pages_2_info,Album pages ×6,Strony albumu ×6
+ex_pages_3,Album pages 4,Strony albumu 4
+ex_pages_3_info,Album pages ×9,Strony albumu ×9
+ex_pages_4,Album pages 5,Strony albumu 5
+ex_pages_4_info,Album pages ×12,Strony albumu ×12
+ex_crew_0,Helper levels 1,Poziomy pomocników 1
+ex_crew_0_info,Helper levels ×1,Poziomy pomocników ×1
+ex_crew_1,Helper levels 2,Poziomy pomocników 2
+ex_crew_1_info,Helper levels ×5,Poziomy pomocników ×5
+ex_crew_2,Helper levels 3,Poziomy pomocników 3
+ex_crew_2_info,Helper levels ×10,Poziomy pomocników ×10
+ex_crew_3,Helper levels 4,Poziomy pomocników 4
+ex_crew_3_info,Helper levels ×20,Poziomy pomocników ×20
+ex_crew_4,Helper levels 5,Poziomy pomocników 5
+ex_crew_4_info,Helper levels ×30,Poziomy pomocników ×30
+ex_bosses_0,Clogs cleared 1,Udrożnione rury 1
+ex_bosses_0_info,Clogs cleared ×1,Udrożnione rury ×1
+ex_bosses_1,Clogs cleared 2,Udrożnione rury 2
+ex_bosses_1_info,Clogs cleared ×3,Udrożnione rury ×3
+ex_bosses_2,Clogs cleared 3,Udrożnione rury 3
+ex_bosses_2_info,Clogs cleared ×5,Udrożnione rury ×5
+ex_bosses_3,Clogs cleared 4,Udrożnione rury 4
+ex_bosses_3_info,Clogs cleared ×10,Udrożnione rury ×10
+ex_bosses_4,Clogs cleared 5,Udrożnione rury 5
+ex_bosses_4_info,Clogs cleared ×25,Udrożnione rury ×25
+ex_cards_0,Collector cards 1,Karty kolekcjonerskie 1
+ex_cards_0_info,Collector cards ×1,Karty kolekcjonerskie ×1
+ex_cards_1,Collector cards 2,Karty kolekcjonerskie 2
+ex_cards_1_info,Collector cards ×6,Karty kolekcjonerskie ×6
+ex_cards_2,Collector cards 3,Karty kolekcjonerskie 3
+ex_cards_2_info,Collector cards ×12,Karty kolekcjonerskie ×12
+ex_cards_3,Collector cards 4,Karty kolekcjonerskie 4
+ex_cards_3_info,Collector cards ×24,Karty kolekcjonerskie ×24
+ex_cards_4,Collector cards 5,Karty kolekcjonerskie 5
+ex_cards_4_info,Collector cards ×36,Karty kolekcjonerskie ×36
+ex_pipeRanks_0,Pipe upgrades 1,Ulepszenia rur 1
+ex_pipeRanks_0_info,Pipe upgrades ×1,Ulepszenia rur ×1
+ex_pipeRanks_1,Pipe upgrades 2,Ulepszenia rur 2
+ex_pipeRanks_1_info,Pipe upgrades ×3,Ulepszenia rur ×3
+ex_pipeRanks_2,Pipe upgrades 3,Ulepszenia rur 3
+ex_pipeRanks_2_info,Pipe upgrades ×6,Ulepszenia rur ×6
+ex_pipeRanks_3,Pipe upgrades 4,Ulepszenia rur 4
+ex_pipeRanks_3_info,Pipe upgrades ×12,Ulepszenia rur ×12
+ex_pipeRanks_4,Pipe upgrades 5,Ulepszenia rur 5
+ex_pipeRanks_4_info,Pipe upgrades ×20,Ulepszenia rur ×20

@@ -105,6 +105,7 @@ func _run() -> void:
 	game.advance(1200)
 	await _settle()
 	await _capture("event")
+	game.save.journey.bestFlush=2
 	_check(game.act("dump_start"),"daily trial")
 	game.advance(3100)
 	for i: int in 30: app.dialogs.hit()

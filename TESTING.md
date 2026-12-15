@@ -1,5 +1,18 @@
 # Native game verification
 
+## 1.4 economy and display
+
+The default suite includes `tests/expansion.gd` and `tests/journey_display.gd`. On a graphical desktop, run the following from the repository root. The tour uses a private save and staged checkpoints. Portrait and desktop recordings should use matching window override and capture dimensions.
+
+```bash
+mkdir -p artifacts/godot/journal
+godot --path godot --fixed-fps 24 --script tests/journey_display.gd -- "$PWD/artifacts/godot/journal"
+godot --path godot --fixed-fps 24 --write-movie "$PWD/artifacts/godot/tour.avi" --script tests/journey_display.gd -- "$PWD/artifacts/godot/journal" movie
+godot --path godot --fixed-fps 60 --script tests/room_decor.gd
+```
+
+See [the simulator profiles and comparison](ECONOMY.md#economy-140) for the numerical test matrix.
+
 ## Fast regression run
 
 Run from the repository root on Linux with Git, Python 3 and the Godot 4.7.2 editor on PATH. The first run downloads the pinned GUT 9.7.1 source. See [BUILD.md](BUILD.md) for installing the editor and export templates.

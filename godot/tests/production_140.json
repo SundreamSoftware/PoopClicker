@@ -1,0 +1,196 @@
+[
+  {
+    "globalMultiplier": 1.45,
+    "idleMultiplier": 1.45,
+    "tapMultiplier": 1.45,
+    "tapPower": {
+      "e": 0,
+      "m": 1.45
+    }
+  },
+  {
+    "globalMultiplier": 3.625,
+    "idleMultiplier": 4.7125,
+    "pps": {
+      "e": 2,
+      "m": 2.1112
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 6.12625,
+    "tapPower": {
+      "e": 0,
+      "m": 8.237449999999999
+    }
+  },
+  {
+    "globalMultiplier": 7.993125,
+    "idleMultiplier": 10.3910625,
+    "pps": {
+      "e": 2,
+      "m": 4.655196
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 13.508381250000001,
+    "tapPower": {
+      "e": 1,
+      "m": 1.9514415375000005
+    }
+  },
+  {
+    "globalMultiplier": 101.59425000000002,
+    "idleMultiplier": 132.072525,
+    "pps": {
+      "e": 3,
+      "m": 5.916849120000001
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 171.69428250000004,
+    "tapPower": {
+      "e": 2,
+      "m": 2.6520163020000007
+    }
+  },
+  {
+    "globalMultiplier": 207.35,
+    "idleMultiplier": 269.555,
+    "pps": {
+      "e": 4,
+      "m": 1.2076064000000002
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 350.4215,
+    "tapPower": {
+      "e": 2,
+      "m": 5.7630859
+    }
+  },
+  {
+    "globalMultiplier": 108.53340624999998,
+    "idleMultiplier": 141.09342812499997,
+    "pps": {
+      "e": 3,
+      "m": 6.320985579999999
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 183.42145656249997,
+    "tapPower": {
+      "e": 2,
+      "m": 3.1999989498749994
+    }
+  },
+  {
+    "globalMultiplier": 226.80899999999997,
+    "idleMultiplier": 294.8517,
+    "pps": {
+      "e": 4,
+      "m": 1.3209356159999999
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 383.30720999999994,
+    "tapPower": {
+      "e": 2,
+      "m": 7.070543765999999
+    }
+  },
+  {
+    "globalMultiplier": 133.671875,
+    "idleMultiplier": 173.7734375,
+    "pps": {
+      "e": 3,
+      "m": 7.78505
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 225.90546875,
+    "tapPower": {
+      "e": 2,
+      "m": 4.3929925
+    }
+  },
+  {
+    "globalMultiplier": 409.9875,
+    "idleMultiplier": 532.98375,
+    "pps": {
+      "e": 4,
+      "m": 2.3877672
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 692.878875,
+    "tapPower": {
+      "e": 3,
+      "m": 1.4166708075
+    }
+  },
+  {
+    "globalMultiplier": 1230.886495177911,
+    "idleMultiplier": 1600.1524437312844,
+    "pps": {
+      "e": 4,
+      "m": 7.168682947916154
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 2080.1981768506703,
+    "tapPower": {
+      "e": 3,
+      "m": 4.461225013122823
+    }
+  },
+  {
+    "globalMultiplier": 31145.4997677764,
+    "idleMultiplier": 40489.14969810932,
+    "pps": {
+      "e": 6,
+      "m": 1.8139139064752976
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 52635.894607542126,
+    "tapPower": {
+      "e": 5,
+      "m": 1.18147338819083
+    }
+  },
+  {
+    "globalMultiplier": 17019040.714161307,
+    "idleMultiplier": 22124752.9284097,
+    "pps": {
+      "e": 8,
+      "m": 9.911889311927546
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 28762178.80693261,
+    "tapPower": {
+      "e": 7,
+      "m": 6.743624692579276
+    }
+  },
+  {
+    "globalMultiplier": 3971186719.9997096,
+    "idleMultiplier": 5162542735.999622,
+    "pps": {
+      "e": 11,
+      "m": 2.3128191457278313
+    },
+    "tapFromPps": 0.01,
+    "tapMultiplier": 6711305556.799509,
+    "tapPower": {
+      "e": 10,
+      "m": 1.64065608150068
+    }
+  },
+  {
+    "critChainChance": 0.35,
+    "critChance": 0.25,
+    "critMultiplier": 6.0,
+    "globalMultiplier": 1362.8518312642893,
+    "idleMultiplier": 9131.107269470738,
+    "pps": {
+      "e": 29,
+      "m": 3.5307132036931512
+    },
+    "tapFromPps": 0.05,
+    "tapMultiplier": 26699597.533437822,
+    "tapPower": {
+      "e": 28,
+      "m": 1.7653566018465756
+    }
+  }
+]

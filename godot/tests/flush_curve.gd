@@ -37,16 +37,15 @@ func _thresholds() -> void:
 		elif i < 100:
 			_check(is_equal_approx(need.div(prior).num(), 1.35), label + " post-throne")
 		elif i < 250:
-			_check(is_equal_approx(need.div(prior).num(), 1.02), label + " post-coronation")
+			_check(is_equal_approx(need.div(prior).num(), 1.06), label + " post-coronation")
 		else:
-			var base := 25000.0 * (1 << 24) * pow(1.35, 75) * pow(1.02, 150)
-			_check(is_equal_approx(need.sub(prior).num(), base * 0.02), label + " linear tail")
+			_check(is_equal_approx(need.div(prior).num(), 1.03), label + " tail")
 		save.runPPEarned = need.mul(0.99999).data()
 		_check(not eco.flush_preview(NOW).canFlush and not eco.flush(NOW), label + " below goal")
 		save.runPPEarned = need.data()
 		var preview := eco.flush_preview(NOW)
 		_check(preview.canFlush and preview.requiredPP.cmp(need) == 0, label + " preview")
-		_check(preview.flushPowerGain == (12 if i == 0 else 10), label + " FP at goal")
+		_check(preview.flushPowerGain == (18 if i == 0 else 10), label + " FP at goal")
 		_check(eco.flush(NOW) and save.flushCount == i + 1, label + " perform")
 		_check(save.unlockedWorlds == ["home_bathroom"], label + " no room without repairs")
 		_check(Big.of(save.runPPEarned).m == 0.0, label + " clean run")
@@ -54,14 +53,16 @@ func _thresholds() -> void:
 	save.flushCount = SaveMigration.MAX_COUNTER - 1
 	var far := eco.flush_requirement()
 	_check(far.gt(prior) and far.e < Big.MAX_EXPONENT and is_finite(far.num()), "finite tail")
-	save.runPPEarned = Big.of("1e50000").data()
+	save.runPPEarned = far.mul(1000).data()
 	var preview := eco.flush_preview(NOW)
-	_check(preview.canFlush and preview.flushPowerGain == 1_735_292, "far-future logarithmic award")
+	_check(preview.canFlush and preview.flushPowerGain == 84, "far-future logarithmic award")
 
 
 func _gain_curve() -> void:
 	var save := SaveSchema.fresh(NOW)
 	var eco := Economy.new(save, GameCatalog.load_data())
+	save.flushCount=1
+	save.legacyFlushCount=1
 	var day := Time.get_date_string_from_unix_time(NOW / 1000)
 	# Independent decimal reference values: surplus, ordinary FP, first UTC Flush.
 	for row: Array in [
@@ -80,6 +81,7 @@ func _gain_curve() -> void:
 	save.flushPower = IncomeModel.FP_LIMIT
 	_check(eco.flush_preview(NOW).newFlushPower == IncomeModel.FP_LIMIT, "existing FP cap retained")
 	# Replay the two largest early jumps from the 1.2.1 bulk purchase trace.
+	save.legacyFlushCount=0
 	for row: Array in [[8, "1.4426409687206025e15", 266], [15, "1.159104e25", 537]]:
 		save.flushCount = row[0]
 		save.flushPower = 123.0
@@ -119,7 +121,7 @@ func _world_income() -> void:
 	var eco := Economy.new(save, GameCatalog.load_data())
 	save.generators.fiber_farmer = 2
 	var base := eco.production(NOW)
-	_check(eco.generator_pps("fiber_farmer", 2, NOW).cmp(2) == 0, "prime shopping projection")
+	_check(eco.generator_pps("fiber_farmer", 2, NOW).cmp(2.9) == 0, "prime shopping projection")
 	save.unlockedWorlds.append_array(["office_toilet", "omni_throne", "older_id", "gas_station_restroom"])
 	var high := eco.production(NOW)
 	_check(high.parts.world == 1.75, "highest known room, no stacking")
@@ -134,6 +136,8 @@ func _goals() -> void:
 	var save := SaveSchema.fresh(NOW)
 	var eco := Economy.new(save, GameCatalog.load_data())
 	var rooms := RoomCampaign.new(save, GameCatalog.load_data(), eco)
+	save.flushCount=2
+	save.legacyFlushCount=2
 	var board := NextGoals.new(save, GameCatalog.load_data(), eco, rooms)
 	save.generators.plunger_intern = 10
 	eco.credit(Big.of(12500))
@@ -173,8 +177,8 @@ func _starter() -> void:
 	_check(eco.flush_requirement().cmp(25000) == 0, "imported current round protected")
 	_check(eco.flush(NOW) and save.flushPower == 4000, "legacy prestige at 25K")
 	_check(save.activeEvent == null and save.lastEventEndedAt.golden_poop == NOW, "gold cooldown")
-	_check(is_equal_approx(Big.of(save.currentPP).num(), 25537.5), "spendable starting PP")
-	_check(is_equal_approx(Big.of(save.lifetimePPEarned).num(), 50537.5), "lifetime credit exactly once")
+	_check(is_equal_approx(Big.of(save.currentPP).num(), 1.5*300*Expansion.pace(17)*eco.income.flush_multiplier(4000)*1.5), "spendable starting PP")
+	_check(is_equal_approx(Big.of(save.lifetimePPEarned).num(), 25000+1.5*300*Expansion.pace(17)*eco.income.flush_multiplier(4000)*1.5), "lifetime credit exactly once")
 	_check(eco.flush_requirement().cmp(50000) == 0, "new curve starts on following round")
 	var loaded := SaveMigration.decode(save, NOW)
 	_check(not loaded.is_empty() and loaded.legacyFlushCount == 15 and loaded.flushCount == 16,

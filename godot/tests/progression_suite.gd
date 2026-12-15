@@ -32,6 +32,8 @@ func _expect(condition: bool, label: String) -> void:
 
 func _load(state: Dictionary, now: int) -> void:
 	_state = state
+	state.journey.created = mini(state.journey.created,now-8*DAY)
+	state.journey.bestFlush = maxi(state.journey.bestFlush,2)
 	_economy = Economy.new(_state, _catalog)
 	_progress = Progression.new(_state, _catalog, _economy)
 	_progress.bootstrap(now)
@@ -120,7 +122,7 @@ func _calendar_integrations() -> void:
 	_progress.bootstrap(_start + 30 * DAY)
 	_expect(_state.bathroomBreakCharges == 2, "two-charge maximum")
 	_expect(_progress.act("bathroom", "pp", _start + 30 * DAY, _prod), "redeem bathroom idle")
-	_expect(is_equal_approx(Big.of(_state.currentPP).num(), 900), "15 minutes PPS")
+	_expect(is_equal_approx(Big.of(_state.currentPP).num(), 1305), "15 minutes PPS")
 	_expect(_progress.act("bathroom", "tap_boost", _start + 30 * DAY, _prod), "redeem bathroom tap")
 	_progress.bootstrap(_start + 30 * DAY)
 	_expect(_state.bathroomBreakCharges == 0 and _state.activeBoosts[0].tapMultiplier == 2, "no stored excess charges")
@@ -226,7 +228,7 @@ func _event_rewards() -> void:
 				_progress.tick(_start + 6600, 6600, 5, _prod)
 				_expect(is_equal_approx(run.bandScore, 1), "perfect band")
 		_progress.tick(run.endsAt, 5400, 0, _prod)
-		var expected: float = row.pp + (pickups * 40 * _prod.tapPower.num() if row.id == "golden_rain" else 0)
+		var expected: float = row.pp * Expansion.rate(save,_start) + (pickups * 40 * _prod.tapPower.num() if row.id == "golden_rain" else 0)
 		_expect(_state.activeEvent == null and _state.eventCompletions.get(row.id, 0) == 1,
 			"completed event " + row.id)
 		_expect(_state.gtp == _free_gtp(row.gtp) and is_equal_approx(Big.of(_state.currentPP).num(), expected),
@@ -282,7 +284,7 @@ func _event_transitions() -> void:
 			_expect(_state.activeEvent.caughtCount == 10 and _state.activeEvent.targets.size() == 3,
 				"restore shower positions and count")
 	_expect(_state.goldenPoopsCaught == 30 and _state.activeEvent.targets.is_empty(), "thirty spawns max")
-	_expect(is_equal_approx(Big.of(_state.currentPP).num(), 1200), "forty taps per target")
+	_expect(is_equal_approx(Big.of(_state.currentPP).num(), 1740), "forty taps per target")
 	_progress.tick(_start + 15000, 100, 0, _prod)
 	_expect(_state.gtp == 10, "shower result once at end")
 	_progress.spawn_event("golden_rain", _start + 16000)
@@ -313,7 +315,7 @@ func _passive_progress() -> void:
 
 func _collections() -> void:
 	_load(SaveSchema.fresh(_start), _start)
-	_expect(_state.achievements.size() == 86, "all achievements")
+	_expect(_state.achievements.size() == 126, "all achievements")
 	_expect(not _state.achievements.flush_corny.discovered, "hidden badge")
 	_expect(not _progress.act("buy_skin", "coffee_poop", _start, _prod), "skin funds")
 	_state.gtp = 25
@@ -340,6 +342,8 @@ func _collections() -> void:
 	_economy.flush(_start)
 	_progress.sync(_start)
 	_expect(_state.achievements.flush_corny.completed, "flush with Corny")
+	_state.flushCount=3
+	_progress.sync(_start)
 	_expect(_progress.act("world", "office_toilet", _start, _prod), "enter new world")
 	_expect(_state.achievements.session_taps_1k.completed and _state.achievements.taps_100.claimed,
 		"retain after reset")
@@ -355,6 +359,10 @@ func _collections() -> void:
 	for row: Dictionary in _catalog.GENERATORS:
 		_state.generators[row.id] = 1000
 	_state.flushCount = 9999
+	_state.journey.merge({"cycles":5,"gpTotal":80,"contracts":100,"bosses":25},true)
+	for i: int in 36: _state.journey.cards.append(str(i))
+	for id: String in Expansion.HELPERS: _state.journey.helpers[id]=5
+	for id: String in Expansion.BRANCHES: _state.journey.pipes[id]=5
 	# This fixture exercises collection metrics. Room gates have dedicated coverage.
 	for world: Dictionary in _catalog.WORLDS:
 		if world.id not in _state.unlockedWorlds:
@@ -379,7 +387,7 @@ func _collections() -> void:
 	for id: String in _state.achievements:
 		_expect(_state.achievements[id].completed, "unlock achievement " + id)
 	_expect(_progress.collection_percent() == 100, "full collection")
-	_expect(_state.unlockedWorlds.size() == 12 and _state.achievements.collection_100.completed,
+	_expect(_state.unlockedWorlds.size() == 15 and _state.achievements.collection_100.completed,
 		"all worlds and no circular collection dependency")
 
 func _inventory() -> void:

@@ -14,7 +14,8 @@ static func load_data() -> Dictionary:
 				TranslationServer.add_translation(load(path) as Translation)
 		var catalog: GameCatalog = load("res://data/game_catalog.tres") as GameCatalog
 		var content: JSON = load(catalog.source) as JSON
-		_data = content.data
+		_data = content.data.duplicate(true)
+		Expansion.configure(_data)
 	return _data
 
 static func material(id: String) -> String:
