@@ -4,6 +4,7 @@ import os
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from datetime import datetime, timezone, timedelta
 
 import app
 from ledger import CONSUMABLES, DURABLES, PREFIX, Rejected, poll, sync, transact, token_hash
@@ -101,6 +102,7 @@ class Verification(unittest.TestCase):
     def test_attestation_and_no_token_leak(self):
         client = app.app.test_client()
         self.assertEqual(client.post('/verify', json=self.data).status_code, 403)
+        client.environ_base['HTTP_X_FIREBASE_APPCHECK'] = 'non-network-test'
         with patch.dict(os.environ, FIREBASE_APP_ID='fixture'), patch.object(
                 app.app_check, 'verify_token', return_value={'app_id': 'wrong'}) as auth:
             self.assertEqual(client.post('/verify', json=self.data).status_code, 403)
@@ -110,3 +112,15 @@ class Verification(unittest.TestCase):
                 response = client.post('/verify', json=self.data)
                 self.assertEqual(response.status_code, 503)
                 self.assertNotIn(self.token, str(response.data) + str(logs.output))
+
+    def test_release_health_requires_fresh_refund_worker(self):
+        client = app.app.test_client()
+        with patch.dict(os.environ, FIREBASE_APP_ID='fixture', PLAY_RECEIPT_ACCOUNT='worker'), patch.object(
+                app, 'heartbeat') as beat:
+            record = beat.return_value.get.return_value.to_dict
+            record.return_value = None
+            self.assertEqual(client.get('/health').status_code, 503)
+            record.return_value = {'last_ok': datetime.now(timezone.utc) - timedelta(days=2), 'account': 'worker'}
+            self.assertEqual(client.get('/health').status_code, 503)
+            record.return_value['last_ok'] = datetime.now(timezone.utc)
+            self.assertEqual(client.get('/health').get_json()['app'], token_hash('fixture'))

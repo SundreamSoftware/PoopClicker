@@ -1,5 +1,7 @@
 # Next steps after merge to `main`
 
+> Historical Capacitor notes. The former publishing jobs are retired. For the current Android release use [Godot Internal Testing](../PLAY_INTERNAL_PL.md) and the [checklist](RELEASE_CHECKLIST.md).
+
 Current `main`: `2a56434` (2026-08-08)  
 Fixed debug APK: [Release v1.0.1](https://github.com/SundreamSoftware/PoopClicker/releases/tag/v1.0.1)
 

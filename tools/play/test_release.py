@@ -76,3 +76,22 @@ class ReleaseGuards(TestCase):
         release(self.api, 9, 200002, bundle)
         self.assertTrue(self.paths[-2][0].endswith(':validate'))
         self.assertTrue(self.paths[-1][0].endswith(':commit'))
+
+    def test_operator_helper_keeps_secrets_off_command_line(self):
+        from configure import upload
+        with patch('configure.subprocess.run') as cli, patch('builtins.print'):
+            cli.return_value.returncode = 0
+            upload('secret', 'PLAY_UPLOAD_KEY_PASSWORD', 'temporary-test-value')
+            self.assertNotIn('temporary-test-value', str(cli.call_args.args))
+            self.assertEqual(cli.call_args.kwargs['input'], b'temporary-test-value')
+            self.assertIn('play-internal', cli.call_args.args[0])
+
+    def test_policy_requires_confirmed_fields_and_escapes_text(self):
+        from privacy import render
+        template = Path(__file__).with_name('privacy.html').read_text()
+        fields = dict(CONTROLLER='A & B', EMAIL='qa@invalid.invalid', DATE='2026-12-15',
+                      DETAILS_PL='Test', DETAILS_EN='Test')
+        self.assertRaises(ValueError, render, template, {})
+        page = render(template, fields)
+        self.assertIn(b'A &amp; B', page)
+        self.assertNotIn(b'{{', page)

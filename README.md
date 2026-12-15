@@ -1,5 +1,7 @@
 # Poop Clicker
 
+[Konfiguracja Google Play, reklam, zakupów i sekretów](PLAY_INTERNAL_PL.md) · [Device and release checks](docs/RELEASE_CHECKLIST.md)
+
 The native game lives in [godot/](godot/). Open [project.godot](godot/project.godot) in **Godot 4.7.2** and press F5. The same project runs in portrait and desktop layouts. The base game runs offline without Node.js, a store account or an advertising SDK.
 
 ```sh

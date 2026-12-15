@@ -2,6 +2,7 @@
 import os
 import sys
 import hashlib
+from datetime import datetime, timezone
 import logging
 from functools import lru_cache
 
@@ -11,6 +12,7 @@ from firebase_admin import app_check, firestore
 from flask import Flask, request
 from google.api_core.exceptions import AlreadyExists
 from google.auth.transport.requests import AuthorizedSession
+from google.auth import impersonated_credentials
 from werkzeug.exceptions import HTTPException
 
 from ledger import PACKAGE, Rejected, poll, sync, transact
@@ -53,7 +55,10 @@ def store():
 
 @lru_cache(maxsize=1)
 def session():
-    credentials, _ = google.auth.default(scopes=['https://www.googleapis.com/auth/androidpublisher'])
+    source, _ = google.auth.default(scopes=['https://www.googleapis.com/auth/cloud-platform'])
+    credentials = impersonated_credentials.Credentials(
+        source_credentials=source, target_principal=os.environ['PLAY_RECEIPT_ACCOUNT'],
+        target_scopes=['https://www.googleapis.com/auth/androidpublisher'], lifetime=1200)
     return AuthorizedSession(credentials)
 
 
@@ -66,8 +71,19 @@ def play(method, url, params=None):
     return response.json() if method == 'GET' else {}
 
 
+def heartbeat():
+    return store().db.collection('poopclicker_jobs').document('voided_v1')
+
+
 @app.get('/health')
 def health():
+    try:
+        record = heartbeat().get().to_dict()
+        recent = record and (datetime.now(timezone.utc) - record['last_ok']).total_seconds() < 86400
+        if not recent or record['account'] != os.environ['PLAY_RECEIPT_ACCOUNT']:
+            return {}, 503
+    except Exception:
+        return {}, 503
     return {'package': PACKAGE, 'version': 1, 'configured': bool(os.environ.get('FIREBASE_APP_ID')),
             'app': hashlib.sha256(os.environ.get('FIREBASE_APP_ID', '').encode()).hexdigest()}
 
@@ -76,8 +92,11 @@ def health():
 def handle(op):
     if op not in ('verify', 'settle', 'sync'):
         return {}, 404
+    token = request.headers.get('X-Firebase-AppCheck')
+    if not token:
+        return {}, 403
     try:
-        claims = app_check.verify_token(request.headers.get('X-Firebase-AppCheck', ''))
+        claims = app_check.verify_token(token)
         expected = os.environ.get('FIREBASE_APP_ID')
         if not expected or claims.get('app_id') != expected:
             return {}, 403
@@ -107,6 +126,8 @@ if __name__ == '__main__':
     if sys.argv[1:] != ['refunds']:
         sys.exit('Use gunicorn app:app or python app.py refunds')
     try:
-        print('Voided purchases processed', poll(play, store()))
+        count = poll(play, store())
+        heartbeat().set({'last_ok': firestore.SERVER_TIMESTAMP, 'account': os.environ['PLAY_RECEIPT_ACCOUNT']})
+        print('Voided purchases processed', count)
     except Exception:
         sys.exit('Refund reconciliation failed')

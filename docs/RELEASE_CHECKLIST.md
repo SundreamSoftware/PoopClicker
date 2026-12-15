@@ -1,165 +1,30 @@
-# Release checklist — Poop Clicker (Android)
+# Godot Android • Internal Testing
 
-Code baseline: `main` @ `ebb4d32` (audit hardening).  
-Local game/code audit is landed. The items below are what still blocks a Play Store release.
+Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or profile. This checklist covers the existing Play package. Never paste receipts, raw device identifiers, player saves or payment details into public issues.
 
-Do not invent Play product IDs, AdMob unit IDs, or a receipt backend in the repo. Create them in the consoles, then put the real values in GitHub secrets.
+## Build and configuration
 
----
+- [x] Compile the Android bridge and Google SDKs without credentials and validate the resulting bundle with bundletool.
+- [x] Test offline signing with an ephemeral identity and reject a different upload certificate.
+- [x] Verify local replay, failed writes, refunds, independent grants, legacy import, affected UI and economy with automated tests.
+- [ ] Review the latest PR checks. Confirm the publisher identity, restricted WIF provider, protected environment and actual upload certificate.
+- [ ] Check the deployed service, scheduled reconciliation, App Check provider, signed client restrictions and Firestore rules. An unauthenticated POST to /verify must return 403.
+- [ ] Compare the eight products, prices, territories and app ownership in the consoles. Review the published privacy page, UMP messages, app-ads.txt, age range and store declarations.
+- [ ] Add license testers and register AdMob test devices before distributing an internal build. Confirm a test payment instrument and test ad labeling.
 
-## 0. Confirm the build on `main`
+## Android upgrade and hardware
 
-- [ ] GitHub Actions **CI** on `ebb4d32` (or later) is green: https://github.com/SundreamSoftware/PoopClicker/actions
-- [ ] Download the **PoopClicker-debug** artifact from that run and sideload it (`adb install -r`)
-- [ ] Cold start reaches Play (character + toilet visible, no crash)
+- [ ] Export the Capacitor JSON before updating. Keep an independent copy. Use the same Play application, upgrade without uninstalling, import and compare balances, milestones, room, inventory and preferences. Restore durable orders from Play. Check failed imports leave the previous save intact.
+- [ ] Test a fresh install and upgrade on an entry-level phone, an API 36 phone and a tablet. Include gesture navigation, cutouts, small widths, both languages, large balances, repeated taps, Back, audio focus, vibration and screen lock.
+- [ ] Run `python tools/play/device.py --samples 120 --delay 10` while playing on one USB-connected physical device. Retain the numeric report privately. Compare PSS and graphics usage across room swaps, shop navigation, rewarded ads and 30/60 FPS. Record crashes, shader issues, thermal throttling and latency separately.
+- [ ] Kill the process during save and purchase, restart offline, change connectivity, reboot and resume. Check one offline claim and one settlement. On an isolated profile verify backup restore on both sides of Android 12. Confirm only the main save and backup transfer and Analytics requires new opt-in. Auto Backup is best effort.
+- [ ] Check the ad consent form, rejection, later change, load failure, dismissal, earned callback, repeated callback, ad removal, session caps and removal refund. Confirm automatic Analytics collection stays off before opt-in. Inspect Firebase DebugView after opt-in and withdrawal.
+- [ ] Test all eight products with test instruments. Cover cancellation, pending approval, acknowledgement, consumption, repeat purchase, background delivery, account switch, restore on a second device and server rejection. Verify no second GTP grant on restore.
+- [ ] Refund a test order and run the refund job. Resume the app, verify withdrawal once, verify the second sync is a no-op and retain independently earned Auto-Buy. Verify purchase after refund.
+- [ ] Retain the anonymized results and build number. Record any unresolved case as open. Do not promote automatically.
 
----
+## Economy and retention
 
-## 1. Accounts and legal (do these first)
-
-- [ ] Play Console app exists for `pl.sundreamsoftware.poopclicker`
-- [ ] Privacy policy URL is live (ads + IAP + analytics)
-- [ ] Play **Data safety** form matches: ads, purchases, analytics, local save, notifications
-- [ ] Content rating questionnaire completed
-- [ ] Target audience / store listing age rating matches 18–35 casual (no child-directed ads)
-
----
-
-## 2. Firebase + Analytics
-
-- [ ] Firebase Android app for `pl.sundreamsoftware.poopclicker`
-- [ ] `google-services.json` downloaded
-- [ ] GitHub secret `GOOGLE_SERVICES_JSON_BASE64` = base64 of that file
-- [ ] Analytics events appear in DebugView after a consent-allowed session (`not_required`)
-
-Without this, Firebase stays a no-op. In-app `app_error` breadcrumbs still fire locally.
-
----
-
-## 3. AdMob (production IDs)
-
-Create a real AdMob app and units. **Do not** ship Google sample IDs (`3940256099942544`). The release workflow rejects them when `production=true`.
-
-| Secret                       | What it is                                                |
-| ---------------------------- | --------------------------------------------------------- |
-| `ADMOB_APP_ID`               | `ca-app-pub-xxxx~yyyy` (also used as `VITE_ADMOB_APP_ID`) |
-| `VITE_ADMOB_BANNER_ID`       | Banner unit (optional if unused)                          |
-| `VITE_ADMOB_INTERSTITIAL_ID` | Interstitial unit                                         |
-| `VITE_ADMOB_REWARDED_ID`     | Rewarded unit                                             |
-
-- [ ] All four IDs created in AdMob
-- [ ] Secrets set on the GitHub repo
-- [ ] Debug/CI can keep sample IDs; only production release uses the secrets
-- [ ] UMP / consent tested on an **EEA or UK** account: ads start only after `not_required` (or after the user allows ads, if you later add that path)
-
----
-
-## 4. Play Billing products
-
-Create **one-time** in-app products whose IDs match the catalog exactly. Store SKUs use the same prefix as applicationId: `pl.sundreamsoftware.poopclicker.*`:
-
-| Play product ID                                      | Type in game    | Grant                                                                         |
-| ---------------------------------------------------- | --------------- | ----------------------------------------------------------------------------- |
-| `pl.sundreamsoftware.poopclicker.remove_ads`         | non-consumable  | Remove interstitials                                                          |
-| `pl.sundreamsoftware.poopclicker.gtp_small`          | consumable      | 50 GTP                                                                        |
-| `pl.sundreamsoftware.poopclicker.gtp_medium`         | consumable      | 180 GTP                                                                       |
-| `pl.sundreamsoftware.poopclicker.gtp_large`          | consumable      | 350 GTP                                                                       |
-| `pl.sundreamsoftware.poopclicker.gtp_huge`           | consumable      | 800 GTP                                                                       |
-| `pl.sundreamsoftware.poopclicker.gtp_mega`           | consumable      | 2000 GTP                                                                      |
-| `pl.sundreamsoftware.poopclicker.toilet_tycoon_pack` | one-time bundle | Remove ads + 250 GTP + `toilet_tycoon` skin                                   |
-| `pl.sundreamsoftware.poopclicker.convenience_pack`   | one-time bundle | Auto-Buy + Remove Ads + 4h offline + 1 Bathroom Break ($29.99, after 1 Flush) |
-
-- [ ] Every ID above exists and is **active**
-- [ ] License testers added
-- [ ] Device: purchase, cancel, pending, restore (Settings + Shop)
-- [ ] Consumable GTP does **not** come back on Restore
-- [ ] Remove Ads survives reinstall via Restore / silent sync
-
-**Still missing for a serious store:** server receipt validation + Play RTDN refunds. Client acknowledge/consume is in place; a cheater can still grant locally. Add a backend before paid scale, not before internal testing.
-
----
-
-## 5. Signing
-
-- [ ] Upload keystore created and backed up offline
-- [ ] GitHub secrets:
-  - `ANDROID_KEYSTORE_BASE64`
-  - `ANDROID_KEYSTORE_PASSWORD`
-  - `ANDROID_KEY_ALIAS` (workflow default `upload` if unset)
-  - `ANDROID_KEY_PASSWORD`
-- [ ] Play App Signing accepted (upload key → Play)
-
----
-
-## 6. Build the signed AAB
-
-GitHub → Actions → **Android Release Build** → Run workflow:
-
-- `build_type`: `bundleRelease`
-- `production`: **true**
-
-- [ ] Workflow is green
-- [ ] Artifact `PoopClicker-release` contains an `.aab`
-- [ ] Upload AAB to an **internal testing** track
-
----
-
-## 7. Device QA (internal track)
-
-Install the Play internal build (not the debug APK).
-
-### Session
-
-- [ ] First session: tap → Shop generator → Flush in about 6–12 min at a casual pace
-- [ ] Tutorial does not block taps
-- [ ] Next-goal card visible on Play
-- [ ] Android Back: Dump confirm / Flush close / offline block / return to Play
-- [ ] Kill app mid-Daily Dump and mid-event; progress resumes or the day is not stolen
-- [ ] Offline reward after 5+ minutes background
-- [ ] Notifications prompt only after a claim; Android 13+ permission works
-
-### Monetization
-
-- [ ] Interstitial only after Flush; max 2 / session; 90s session age; 180s gap
-- [ ] Rewarded: grant only after the reward callback (dismiss ≠ reward)
-- [ ] Store hidden / unavailable toast when Billing is down
-- [ ] IAP and restore as in section 4
-- [ ] Consent: no ads / Firebase until UMP allows
-
-### Save
-
-- [ ] Settings Export / Import
-- [ ] Error screen: Restart, Restore Backup, confirmed Reset
-
----
-
-## 8. Store listing
-
-- [ ] Phone screenshots from the **release** build
-- [ ] Feature graphic
-- [ ] Short and long description
-- [ ] App icon (authored adaptive icon is already in the Android project)
-
----
-
-## 9. After internal, before production
-
-- [ ] Closed testing → open testing
-- [ ] Crash-free sessions acceptable on Play Vitals
-- [ ] Optional: Crashlytics SDK + receipt backend + server time
-- [ ] Production rollout (staged %)
-
----
-
-## Suggested order
-
-```text
-1. Privacy policy + Play listing forms
-2. Firebase app + google-services.json secret
-3. AdMob units + secrets
-4. Play IAP products (IDs above) + license testers
-5. Keystore secrets
-6. workflow_dispatch android-release.yml (production=true) → AAB
-7. Internal track → device QA
-8. Listing assets → closed → open → production
-```
+- [ ] Compare a cohort with no ads or IAP and one with optional rewarded ads. Collect feedback after the first three rooms and at room 11. Record time to first Flush, first chest, first 2,000 GTP and the gap between room 11 objectives and room 12.
+- [ ] For opt-in testers measure the percentage of distinct new installations returning on UTC days 1 and 7 after first open. Use the same build and segment, exclude developer accounts, report actual cohort size and include only installations with a complete observation window. Compare drop-off with feedback. Avoid inferring retention from bot sessions.
+- [ ] Before production, complete the remaining device and service checks, review Data safety against actual network traffic and obtain explicit release approval.

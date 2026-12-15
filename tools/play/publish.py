@@ -51,13 +51,13 @@ def protections():
     branches = json.loads(fetch(root + '/environments/play-internal/deployment-branch-policies'))
     require(branches['total_count'] == 1 and branches['branch_policies'][0]['name'] == 'master'
             and branches['branch_policies'][0].get('type', 'branch') == 'branch', 'master only')
-    require(json.loads(fetch(root + '/commits/master'))['sha'] == os.environ['GITHUB_SHA'], 'latest master')
+    require(json.loads(fetch(root + '/git/ref/heads/master'))['object']['sha'] == os.environ['GITHUB_SHA'], 'latest master')
 
 
 def services():
     data = approved(os.environ)
     policy = fetch(data['PRIVACY_URL'])
-    require(len(policy) > 1000 and b'Poop Clicker' in policy and
+    require(len(policy) > 1000 and b'Poop Clicker' in policy and b'{{' not in policy and
             hashlib.sha256(policy).hexdigest() == os.environ['PRIVACY_SHA256'], 'published privacy policy')
     info = json.loads(fetch(data['BILLING_URL'] + '/health'))
     require(info.get('configured') and info.get('package') == PACKAGE and info.get('version') == 1

@@ -1,5 +1,7 @@
 # Release
 
+> Historical Capacitor notes. The former publishing jobs are retired. For the current Android release use [Godot Internal Testing](../PLAY_INTERNAL_PL.md) and the [checklist](RELEASE_CHECKLIST.md).
+
 ## Web / PWA
 
 ```bash

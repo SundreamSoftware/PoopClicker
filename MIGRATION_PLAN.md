@@ -1,5 +1,7 @@
 # Poop Clicker migration
 
+Android SDK compilation and offline release checks are recorded in [the report](MIGRATION_REPORT.md). Keep live gates open until verified on a Play installation. See [the release checklist](docs/RELEASE_CHECKLIST.md).
+
 ## Balancing and skin perks in 1.3.0
 
 This release follows the original migration and keeps its checklist denominator unchanged. The [verification record](MIGRATION_REPORT.md) covers the four delivered items below.

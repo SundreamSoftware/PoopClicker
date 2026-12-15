@@ -14,13 +14,6 @@ android {
         versionCode ((ciVersionCode != null && ciVersionCode.toString().trim()) ? ciVersionCode.toString().trim().toInteger() : 1)
         versionName ((ciVersionName != null && ciVersionName.toString().trim()) ? ciVersionName.toString().trim() : "1.0")
 
-        // Google sample app id keeps debug/CI builds safe and bootable.
-        // Release builds override with -PADMOB_APP_ID=ca-app-pub-...~...
-        manifestPlaceholders = [
-            ADMOB_APP_ID: project.findProperty("ADMOB_APP_ID")
-                ?: System.getenv("ADMOB_APP_ID")
-                ?: "ca-app-pub-3940256099942544~3347511713"
-        ]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -29,7 +22,16 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Only a reference build. The Godot publisher never runs this project.
+            manifestPlaceholders = [ADMOB_APP_ID: "ca-app-pub-3940256099942544~3347511713"]
+        }
         release {
+            // Leave the required placeholder unresolved if no valid owner is supplied.
+            def adsId = project.findProperty("ADMOB_APP_ID") ?: System.getenv("ADMOB_APP_ID")
+            if (adsId && adsId ==~ /ca-app-pub-[0-9]{16}~[0-9]{10}/ && !adsId.contains("3940256099942544")) {
+                manifestPlaceholders = [ADMOB_APP_ID: adsId]
+            }
             minifyEnabled true
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
