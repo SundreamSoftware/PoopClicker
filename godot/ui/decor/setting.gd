@@ -15,26 +15,46 @@ func _draw() -> void:
 		return
 	if THEMES.has(theme_id):
 		_sky(unit)
+	if world not in ["copper","reservoir","delta"]:
+		_grime(unit)
 	match world:
 		"copper","reservoir","delta": _pipes(unit)
-		"gas_station_restroom":
-			if third:
-				glow(size*Vector2(.15,.43),unit*.42,Color("58ffad6c"))
 		"space_loo":
-			if first > 0: glow(size*Vector2(.14,.46),unit*.52,Color("48f3ff66"))
-			if second > 0: glow(size*Vector2(.86,.46),unit*.52,Color("f752c766"))
+			if third: glow(size*Vector2(.76,.30),unit*.40,Color("48f3ff66") if alternate else Color("f752c766"))
 		"quantum_bathroom":
 			if first > 0:
 				var strength := float(first)/8.
 				glow(size*.5,unit*.97,Color(1.,.72,.40,.35*strength))
-			if second > 0:
-				glow(size*Vector2(.80,.65),unit*.48,Color("ffb56070"))
 		"chrono_chamber":
-			if first > 0: glow(size*Vector2(.24,.22),unit*.57,Color("fff1a057"))
-		"volcanic_spa_toilet":
-			_floor(unit)
+			if first > 0: glow(size*Vector2(.80,.30),unit*.40,Color("fff1a057"))
 		"omni_throne":
 			_throne(unit)
+
+## Neglect fades with every finished goal, so progress reads as a repair
+## painted into the room instead of objects pinned on top of it.
+func _grime(unit: float) -> void:
+	var level := int(first>0)+int(second>0)+int(third)
+	var wear := 1.-level/3.
+	if wear<=0.:
+		if alternate: glow(size*Vector2(.5,.32),unit*.75,Color("9fd2ff2e"))
+		else: glow(size*Vector2(.5,.32),unit*.75,Color("ffe9a52e"))
+		return
+	var dark := Color("1b1220")
+	var clear := Color(dark,0.)
+	var shade := Color(dark,.62*wear)
+	var depth := unit*.36
+	var w := size.x
+	var h := size.y
+	draw_rect(Rect2(Vector2.ZERO,size),Color(dark,.16*wear))
+	draw_polygon([Vector2(0,0),Vector2(w,0),Vector2(w,depth),Vector2(0,depth)],[shade,shade,clear,clear])
+	draw_polygon([Vector2(0,h),Vector2(w,h),Vector2(w,h-depth),Vector2(0,h-depth)],[shade,shade,clear,clear])
+	draw_polygon([Vector2(0,0),Vector2(depth,0),Vector2(depth,h),Vector2(0,h)],[shade,clear,clear,shade])
+	draw_polygon([Vector2(w,0),Vector2(w-depth,0),Vector2(w-depth,h),Vector2(w,h)],[shade,clear,clear,shade])
+	# Soft dirt along the walls and floor. No hard lines, so nothing crosses
+	# the painted paper holder or the HUD.
+	var dirt := Color(dark,.38*wear)
+	for spot: Vector3 in [Vector3(.04,.80,.30),Vector3(.96,.66,.26),Vector3(.52,.98,.34),Vector3(.90,.96,.26),Vector3(.10,.20,.22)]:
+		glow(size*Vector2(spot.x,spot.y),unit*spot.z,dirt)
 
 func _sky(unit: float) -> void:
 	var palette: Array = THEMES[theme_id]
@@ -54,18 +74,6 @@ func _sky(unit: float) -> void:
 				[tint,tint,Color(tint,0),Color(tint,0)])
 			if theme_id=="aurora":
 				glow(start+Vector2(0,.27*size.y),.33*unit,Color(tint,.48))
-
-func _floor(unit: float) -> void:
-	var tint := RUBY if alternate else MINT
-	for i: int in range(-10,11):
-		var x := size.x*.5+unit*i*.104
-		if x < -unit*.10 or x > size.x+unit*.10:continue
-		if (i < 0 and not first) or (i >= 0 and not second): continue
-		var p := Vector2(x,size.y*.86)
-		var dy := Vector2(0,unit*.038)
-		var dx := Vector2(unit*.052,0)
-		shape([p-dy,p+dx,p+dy,p-dx],Color(tint.darkened(.46),.9),GOLD,unit*.005)
-		if third: jewel(p,unit*.023,unit*.017,tint.lightened(.36))
 
 func _throne(unit: float) -> void:
 	var center := size*.5
@@ -89,11 +97,6 @@ func _throne(unit: float) -> void:
 			draw_polygon([spot,seat+Vector2(-radius,unit*.18),seat+Vector2(radius,unit*.18)],
 				[Color("fff2addd"),Color("ffe07b13"),Color("ffe07b13")])
 		if second: glow(center+Vector2(radius*side*.86,0.),radius*.8,Color("ffb72b90"))
-	for i: int in maxi(0,first-3):
-		var angle := -PI*.5+(-1 if i%2==0 else 1)*(1.51-.25*floori(i/2.))
-		var at := center + Vector2.from_angle(angle)*radius*1.04
-		orb(at,unit*.044,GOLD)
-		jewel(at,unit*.022,unit*.028,MINT if i%4<2 else RUBY)
 	if coronation:
 		glow(center-Vector2(0,radius*.75),unit*.45,Color("fff07ccb"))
 
