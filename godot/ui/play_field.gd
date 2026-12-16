@@ -312,7 +312,7 @@ func refresh() -> void:
 		_room(current_location, stage, save.settings.reducedMotion)
 		location_key = game.progress.rooms.title_key(current_location)
 	decor.refresh(game)
-	regalia.visible = current_location=="cloud_restroom" and decor.third
+	regalia.visible = current_location=="cloud_restroom" and decor.complete
 	var title := tr(location_key)
 	if title != location.text:
 		location.text = title

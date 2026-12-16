@@ -133,7 +133,7 @@ func find_name(items: Array, id: String) -> String:
 
 func world_card(world: Dictionary) -> void:
 	var row := entry(world.id, tr(world.name))
-	var art: Control = preload("res://ui/room_decor.gd").preview(world.id, 49)
+	var art: Control = preload("res://ui/room_decor.gd").preview(world.id, 49, int(save.roomVariants.get(world.id, 0)))
 	row.line.add_child(art)
 	row.line.move_child(art, 0)
 	row.button(_visit.bind(world.id))

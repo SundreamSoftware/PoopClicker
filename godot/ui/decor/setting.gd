@@ -1,13 +1,27 @@
 extends "res://ui/decor/motif.gd"
 ## Atmosphere is drawn once at the room's viewport size. Animated fixtures
 ## are separate canvas items to avoid rerasterizing the room on each frame.
+const PAINTING := Vector2(941,1672)
 var world := ""
-var first := 0
-var second := 0
-var third := false
+var first := false
+var second := false
+var complete := false
+var repaired := false
+var restoration := 0.0
+var placed := 0
+var thaw := 0
 var coronation := false
 var theme_id := ""
 var alternate := 0
+
+func painting_scale() -> float:
+	return maxf(size.x/PAINTING.x,size.y/PAINTING.y)
+
+func mirror_anchor() -> Vector2:
+	# The glass in L3 ends around y=540. Keep the ghost inside the visible
+	# part of the mirror when the cover crop cuts off its top on desktop.
+	var crop_top := (PAINTING.y-size.y/painting_scale())*.5
+	return Vector2(355,clampf(crop_top+56.,437.,493.))
 
 func _draw() -> void:
 	var unit := minf(size.x,size.y)
@@ -19,25 +33,36 @@ func _draw() -> void:
 		_grime(unit)
 	match world:
 		"copper","reservoir","delta": _pipes(unit)
+		"office_toilet":
+			if complete:
+				glow(size*Vector2(.18,.41),unit*.49,Color("53baff91") if alternate else Color("ff913b84"))
+		"gas_station_restroom":
+			var mirror := size*.5 + (mirror_anchor()-PAINTING*.5)*painting_scale()
+			glow(mirror,218.*painting_scale(),Color(MINT,.56*restoration))
 		"space_loo":
-			if third: glow(size*Vector2(.76,.30),unit*.40,Color("48f3ff66") if alternate else Color("f752c766"))
+			if complete: glow(size*Vector2(.76,.30),unit*.40,Color("48f3ff66") if alternate else Color("f752c766"))
 		"quantum_bathroom":
-			if first > 0:
-				var strength := float(first)/8.
+			if thaw > 0:
+				var strength := float(thaw)/8.
 				glow(size*.5,unit*.97,Color(1.,.72,.40,.35*strength))
 		"chrono_chamber":
-			if first > 0: glow(size*Vector2(.80,.30),unit*.40,Color("fff1a057"))
+			if first: glow(size*Vector2(.80,.30),unit*.40,Color("fff1a057"))
+			_lights(unit,Color("a4f6ff"))
+		"volcanic_spa_toilet":
+			_mosaic()
+		"cloud_restroom":
+			_lights(unit,Color("ffcc5f"))
+		"void_washroom":
+			_vault_lights()
 		"omni_throne":
 			_throne(unit)
 
 ## Neglect fades with every finished goal, so progress reads as a repair
 ## painted into the room instead of objects pinned on top of it.
 func _grime(unit: float) -> void:
-	var level := int(first>0)+int(second>0)+int(third)
-	var wear := 1.-level/3.
-	if wear<=0.:
-		if alternate: glow(size*Vector2(.5,.32),unit*.75,Color("9fd2ff2e"))
-		else: glow(size*Vector2(.5,.32),unit*.75,Color("ffe9a52e"))
+	var wear := 1.-restoration
+	if complete:
+		glow(size*Vector2(.5,.32),unit*.75,Color("ffe9a52e"))
 		return
 	var dark := Color("1b1220")
 	var clear := Color(dark,0.)
@@ -55,6 +80,35 @@ func _grime(unit: float) -> void:
 	var dirt := Color(dark,.38*wear)
 	for spot: Vector3 in [Vector3(.04,.80,.30),Vector3(.96,.66,.26),Vector3(.52,.98,.34),Vector3(.90,.96,.26),Vector3(.10,.20,.22)]:
 		glow(size*Vector2(spot.x,spot.y),unit*spot.z,dirt)
+
+func _lights(unit: float, tint: Color) -> void:
+	for i: int in placed:
+		var x := .14 if i == 0 else .86
+		glow(size*Vector2(x,.34),unit*.46,Color(tint,.52))
+		glow(size*Vector2(x,.76),unit*.36,Color(tint,.25))
+
+func _vault_lights() -> void:
+	var radius := minf(size.x*.46,size.y*.395)
+	for i: int in placed:
+		var start := (i-1)*PI*.5
+		draw_arc(size*.5,radius*.85,start+.04,start+PI*.5-.04,32,MINT,radius*.027,true)
+		glow(size*.5+Vector2.from_angle(start+PI*.25)*radius*.85,radius*.49,Color(MINT,.55))
+
+func _mosaic() -> void:
+	# Set the tiles inside the brass dado of L9, in source artwork pixels.
+	var scale_px := painting_scale()
+	var tint := RUBY if complete and alternate else MINT
+	draw_set_transform((size-PAINTING*scale_px)*.5,0.,Vector2.ONE*scale_px)
+	var tiles := floori(42.*restoration)
+	for i: int in tiles:
+		var x := 200. + i*16.
+		var stone := tint.darkened(.40 if i%2 else .24)
+		draw_rect(Rect2(x,642,15,12),Color(stone,.86))
+		draw_colored_polygon([Vector2(x+1,648),Vector2(x+7.5,642),Vector2(x+14,648),Vector2(x+7.5,654)],tint.lightened(.23))
+	if complete:
+		for x: float in [255.,815.]:
+			glow(Vector2(x,648),245.,Color(tint,.47))
+	draw_set_transform(Vector2.ZERO)
 
 func _sky(unit: float) -> void:
 	var palette: Array = THEMES[theme_id]
@@ -79,24 +133,26 @@ func _throne(unit: float) -> void:
 	var center := size*.5
 	var radius := unit*.346
 	var seat := center + Vector2(0.,radius*.75)
-	if first > 0:
+	if placed > 0:
 		oval(seat,Vector2(1.11,.26)*radius,Color("680d2b"),EDGE,unit*.023)
 		oval(seat,Vector2(1.10,.25)*radius,Color("be2240"),GOLD,unit*.013)
 	for side: int in [-1,1]:
 		var base := seat + Vector2(radius*side*.97,0)
-		if first >= (2 if side < 0 else 3):
+		if placed >= (2 if side < 0 else 3):
 			var end := base-Vector2(0,radius*1.10)
 			draw_line(base,end,EDGE,.13*radius,true)
 			draw_line(base,end,GOLD,.10*radius,true)
 			draw_line(base,end,IVORY,.043*radius,true)
 			orb(end,radius*.123,GOLD)
 			orb(end,radius*.078,RUBY)
-		if third:
+		if complete:
 			var spot := center+Vector2(side*radius*.82,-radius*1.4)
 			glow(spot,unit*.36,Color("fff3aebd"))
 			draw_polygon([spot,seat+Vector2(-radius,unit*.18),seat+Vector2(radius,unit*.18)],
 				[Color("fff2addd"),Color("ffe07b13"),Color("ffe07b13")])
-		if second: glow(center+Vector2(radius*side*.86,0.),radius*.8,Color("ffb72b90"))
+		if placed > 3 or second:
+			var intensity := .50*maxi(0,placed-3)/8. + (.40 if second else 0.)
+			glow(center+Vector2(radius*side*.86,0.),radius*.92,Color(GOLD,intensity))
 	if coronation:
 		glow(center-Vector2(0,radius*.75),unit*.45,Color("fff07ccb"))
 
@@ -118,7 +174,7 @@ func _pipes(unit: float) -> void:
 			var center := Vector2(x+(unit*.035*side if y>.4 else 0.0),size.y*y)
 			draw_rect(Rect2(center-Vector2(.035,.015)*unit,Vector2(.07,.03)*unit),Color("#133844"))
 			draw_circle(center,unit*.009,color)
-		glow(bend,unit*.19,Color(color,.35 if third else .16))
+		glow(bend,unit*.19,Color(color,.35 if complete else .16))
 		draw_circle(bend,unit*.06,Color("#142d43"))
 		draw_arc(bend,unit*.046,0,TAU,32,color,unit*.008,true)
 		for n: int in 6:

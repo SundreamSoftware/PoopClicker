@@ -15,16 +15,17 @@ P_repairs,Renovation,Remont
 MAP_map,Room map,Mapa
 MAP_progress,Throne parts %d/11   ·   Trophies %d/12,Części tronu %d/11   ·   Trofea %d/12
 MAP_guide,Finish any two tasks for a throne part and a chest. All three earn a trophy.,Wykonaj dwa dowolne zadania za część tronu i skrzynię. Za komplet zdobędziesz trofeum.
-MAP_final_guide,Complete two tasks to build the throne. All three light up the hall.,Wykonaj dwa zadania i zbuduj tron. Komplet rozświetli salę.
+MAP_final_guide,Fit all 11 parts and finish one other task. All three light up the hall.,Zamontuj 11 części i wykonaj jeszcze jedno zadanie. Komplet rozświetli salę.
 MAP_repairs,Room goals · %d/3,Cele lokacji · %d/3
-MAP_place,Place,Ustaw
+MAP_place,Fit,Zamontuj
+MAP_light,Turn on,Włącz
 MAP_coronation,Coronation,Koronacja
 MAP_crown,The Final Poop and a permanent bonus. Coronation also requires a built throne.,Ostateczna kupa i stała premia. Koronacja wymaga też zbudowania tronu.
 MAP_ready,Unlocked,Odblokowano
 MAP_need,Tasks %d/2  ·  Flushes %d/%d,Zadania %d/2  ·  Spłukania %d/%d
 MAP_part,Recovered · %s,Zdobyto · %s
 MAP_earn,Reward · %s,Nagroda · %s
-MAP_kept,Displayed in this room,Trofeum tej lokacji
+MAP_kept,Trophy earned,Zdobyte trofeum
 MAP_master,Complete all three tasks,Wykonaj wszystkie trzy zadania
 MAP_change,Switch appearance or ambience,Zmień wygląd lub dźwięk
 MAP_royal,Royal crest,Herb króla

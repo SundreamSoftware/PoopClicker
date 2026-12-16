@@ -2,6 +2,12 @@
 
 Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or profile. This checklist covers the existing Play package. Never paste receipts, raw device identifiers, player saves or payment details into public issues.
 
+## Room repairs
+
+- [x] Compare repairs across all goal subsets, including partial placements and all eleven throne steps. Confirm the crest and mosaic colors on the actual room surfaces.
+- [x] Check the trophy selector and throne assembly in English and Polish at 360×800 and 1280×800.
+- [ ] Verify the lighting, mirror framing and touch controls on a physical Android device.
+
 ## Retention audit
 
 - [x] Verify saved rolling limits, terminal dismissals, trigger counts, quiet states, import rejection and backup recovery. Render the offer and pace panels in Polish and English.

@@ -9,13 +9,12 @@ var _reduced := false
 var _reaction: Control
 var _response: Tween
 var _reveal: Tween
-var _early_goal := false
 
-static func preview(id: String, diameter: int = 72) -> Control:
+static func preview(id: String, diameter: int = 72, alt: int = 0) -> Ornament:
 	var art := Ornament.new()
 	art.custom_minimum_size = Vector2.ONE*diameter
 	art.clip_contents = true
-	art.dress(Ornament.TROPHIES.get(id,id))
+	art.preview_item(id,alt)
 	return art
 
 func _init() -> void:
@@ -38,33 +37,42 @@ func refresh(game: GameSession) -> void:
 	if status.is_empty():
 		return
 	_previous = progress.duplicate()
+	# Use the same objectives as the journal. Reserve the last quarter of
+	# each goal's contribution for completing it. Quantize passive income.
+	var light := float(status.count)
+	var steps := 0
+	for goal: Dictionary in status.goals:
+		if not goal.done:
+			light += .75 * floorf(100.0 * goal.current / goal.target) / 100.0
+		if goal.action == "room_place":
+			steps = goal.current
+	light /= RoomCampaign.PERFECT
 	var a: Dictionary = status.goals[0]
 	var b: Dictionary = status.goals[1]
-	var stage_a := int(a.done)
-	var stage_b := int(b.done)
-	match next:
-		"gas_station_restroom","omni_throne": stage_a = a.current
-		"quantum_bathroom": stage_a = floori(8.0*a.current/a.target)
-	if b.action=="room_place": stage_b=b.current
-	var stage_c: bool = status.complete
-	var early: bool = status.goals[2].done and not stage_c
-	if same and stage_a==first and stage_b==second and early==_early_goal and stage_c==third:
+	var heat := floori(8.0*a.current/a.target) if next=="quantum_bathroom" else 0
+	if restoration != light or placed != steps or thaw != heat:
+		restoration = light
+		placed = steps
+		thaw = heat
+		queue_redraw()
+	# Moving a counter must not restart animations or the vault entrance.
+	if same and first==a.done and second==b.done and repaired==status.repaired and complete==status.complete:
 		return
 	_reduced = reduced
 	_equipped = save.vault.equipped.duplicate()
 	theme_id = _equipped.golden
 	var before := world
-	var entering := next!=world or not third
+	var entering := next!=world or not complete
 	var newly_crowned := crowned and not coronation
 	world = next
 	alternate = alt
-	first = stage_a
-	second = stage_b
-	third = stage_c
-	_early_goal = early
+	first = a.done
+	second = b.done
+	repaired = status.repaired
+	complete = status.complete
 	coronation = crowned
 	if world=="chrono_chamber":
-		var id := "home_bathroom" if third and alternate else world
+		var id := "home_bathroom" if complete and alternate else world
 		(get_parent() as TextureRect).texture = GameCatalog.texture(game.catalog.BACKDROPS[id])
 	_build(entering, newly_crowned)
 	if _reveal and _reveal.is_valid(): _reveal.kill()
@@ -113,8 +121,14 @@ func _place(id: String, x: float, y: float, diameter: float, alt: int = 0) -> Co
 		"spray": _loop(art,"position:y",art.position.y-art.size.y*.19,.68)
 		"duck","song","crown": _loop(art,"rotation_degrees",6.,1.4)
 		"banner": _loop(art,"rotation_degrees",2.,1.93)
-		"bulb": if not third: _flicker(art)
+		"bulb": if not repaired: _flicker(art)
 	return art
+
+# Map an existing feature in the painting through KEEP_ASPECT_COVERED.
+func _painted(id: String, at: Vector2, width: float, alt: int = 0) -> Control:
+	var scale_px := painting_scale()
+	var pos := size*.5 + (at-PAINTING*.5)*scale_px
+	return _place(id,pos.x/size.x,pos.y/size.y,width*scale_px/minf(size.x,size.y),alt)
 
 func respond() -> void:
 	if _reduced or not is_instance_valid(_reaction) or (_response and _response.is_running()):return
@@ -149,15 +163,17 @@ func _build(entering: bool = false, newly_crowned: bool = false) -> void:
 	if not visible: return
 	match world:
 		"office_toilet":
-			if first or second: _place("torch",.18,.44,.21)
+			if first or second: _place("torch_sky" if complete and alternate else "torch",.18,.44,.21)
+			if complete: _painted("crest",Vector2(686,545),78.,alternate)
 		"gas_station_restroom":
 			if second: _place("torch_jade",.84,.46,.24)
+			if complete: _reaction = _painted("ghost",mirror_anchor(),174.)
 		"stadium_loo":
 			if first or second: _place("gear",.84,.44,.23)
 		"space_loo":
-			if third: _place("neon_sky" if alternate else "neon_rose",.76,.28,.21)
+			if complete: _place("neon_sky" if alternate else "neon_rose",.76,.28,.21)
 		"quantum_bathroom":
-			if third: _place("chandelier",.31,.24,.17)
+			if complete: _place("chandelier",.31,.24,.17)
 		"chrono_chamber":
 			if first: _place("bulb",.8,.29,.16)
 		"neon_arcade_stall":
@@ -168,9 +184,9 @@ func _build(entering: bool = false, newly_crowned: bool = false) -> void:
 			if first: _place("chandelier",.5,.165,.135)
 		"void_washroom":
 			if first: _place("lock",.5,.168,.126)
-			if third and entering and not _reduced: _open_vault()
+			if complete and entering and not _reduced: _open_vault()
 		"omni_throne":
-			if third: _place("torch",.113,.395,.187)
+			if complete: _place("torch",.113,.395,.187)
 			if coronation:
 				var diadem := _place("crown",.5,.164,.182)
 				if newly_crowned and not _reduced:

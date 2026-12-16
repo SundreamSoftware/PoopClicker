@@ -7,6 +7,11 @@ const TROPHIES := {
 	"cloud_restroom":"robe", "void_washroom":"lock", "omni_throne":"crown"
 }
 
+func preview_item(id: String, alt: int) -> void:
+	var item: String = TROPHIES.get(id,id)
+	if id == "space_loo" and not alt: item = "neon_rose"
+	dress(item,alt)
+
 func paint() -> void:
 	match kind:
 		"lever": _lever()
@@ -16,6 +21,8 @@ func paint() -> void:
 		"bulb": _bulb()
 		"duck": _duck()
 		"banner": _banner()
+		"crest": _crest()
+		"ghost": _ghost()
 		"torch": _torch()
 		"gear","lock": _gear()
 		"whistle": _whistle()
@@ -128,6 +135,18 @@ func _banner() -> void:
 	band(12,9,76,8,GOLD)
 	for x: int in [12,88]:
 		orb(Vector2(x,13),6.,GOLD)
+	_emblem()
+
+func _crest() -> void:
+	# Embroider the existing cloth without adding a second hanging banner.
+	var cloth := Color("14669f") if variant else Color("ad2141")
+	draw_rect(Rect2(1,0,98,100),Color(cloth,.83))
+	draw_rect(Rect2(5,2,90,96),Color(GOLD,.8),false,3.)
+	draw_set_transform(size*.5-Vector2.ONE*size.x,0.,size/50.)
+	_emblem()
+
+func _emblem() -> void:
+	var blue := Color("236596")
 	if variant:
 		shape([Vector2(50,29),Vector2(65,35),Vector2(63,53),Vector2(50,66),Vector2(37,53),Vector2(35,35)],blue.darkened(.53),IVORY,2.)
 		jewel(Vector2(50,46),7.,11.,IVORY)
