@@ -1,5 +1,11 @@
 # Poop Clicker migration report
 
+## Room visuals in PR #16
+
+Compared with 5f1ccb1, the renderer now follows [campaign progress](CAMPAIGN.md#visible-repairs). The comparison covered the haunted mirror, an early combo, the two rooms with side lights, vault segments and throne parts. All six pairs previously produced identical frames. Each pair now differs on the 360×432 playfield. Completing the first Neon Sprawl goal with either the second or the third gives identical shading.
+
+Godot 4.7.2 on X11 with Mesa llvmpipe passed 1,383 room art checks including 29 intermediate views, 64 room and variant views, 31 rewards and 8 Flush results. The campaign UI passed 502 checks with captures in Polish and English at 360×800 and 1280×800. The mirror was checked at playfield sizes 360×432, 384×546 and 628×534. These were seeded desktop tests. Android hardware verification remains open.
+
 ## Retention audit on c8b3ca0
 
 The new offer rules and [telemetry report](docs/RETENTION_PL.md) extend version 1.4.0. [Economy measurements](ECONOMY.md#retention-audit-of-c8b3ca0) isolate the room unlock and generator ordering effects.

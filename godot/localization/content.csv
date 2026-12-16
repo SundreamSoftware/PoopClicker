@@ -606,7 +606,7 @@ ROOM_01_TROPHY,Golden duck,Złota kaczka
 ROOM_01_1,Plunger Intern level,Poziom Stażysty z przepychaczką
 ROOM_01_2,Generator types running,Aktywne typy generatorów
 ROOM_01_3,Catch a single Golden Poop,Złap pojedynczą złotą kupę
-ROOM_02_INTRO,Light the torches,Rozpal pochodnie
+ROOM_02_INTRO,Light the torch,Rozpal pochodnię
 ROOM_02_PART,Iron hinges,Żelazne zawiasy
 ROOM_02_TROPHY,Castle crest,Herb zamkowy
 ROOM_02_1,Generators at level 10,Generatory na poziomie 10
@@ -640,7 +640,7 @@ ROOM_07_INTRO,Return to your first bathroom,Wróć do pierwszej łazienki
 ROOM_07_PART,Porcelain bowl,Porcelanowa misa
 ROOM_07_TROPHY,Original décor,Oryginalny wystrój
 ROOM_07_1,Run the first three generators,Uruchom pierwsze trzy generatory
-ROOM_07_2,Place free decorations,Ustaw darmowe dekoracje
+ROOM_07_2,Switch on the side lights,Włącz boczne światła
 ROOM_07_3,Tasks in the first bathroom,Zadania w pierwszej łazience
 ROOM_08_INTRO,Restore water flow,Przywróć obieg wody
 ROOM_08_PART,Bamboo pipes,Bambusowe rury
@@ -658,13 +658,13 @@ ROOM_10_INTRO,Prepare the audience hall,Przygotuj salę audiencyjną
 ROOM_10_PART,Velvet seat,Aksamitne siedzisko
 ROOM_10_TROPHY,Ceremonial robe,Strój ceremonialny
 ROOM_10_1,Generators at level 25,Generatory na poziomie 25
-ROOM_10_2,Hang royal banners,Zawieś królewskie sztandary
+ROOM_10_2,Light the sides of the hall,Włącz boczne oświetlenie sali
 ROOM_10_3,Win distinct event types,Ukończ różne typy wydarzeń
 ROOM_11_INTRO,Open the vault,Otwórz skarbiec
 ROOM_11_PART,Golden crown,Złota korona
 ROOM_11_TROPHY,Vault entrance,Otwarcie sejfu
 ROOM_11_1,Generators at level 50,Generatory na poziomie 50
-ROOM_11_2,Display recovered parts,Wystaw zdobyte części
+ROOM_11_2,Fit parts into the lock,Zamontuj części w zamku sejfu
 ROOM_11_3,Clear Mega Clogs,Usuń wielkie zatory
 ROOM_12_INTRO,Build the Royal Throne,Zbuduj królewski tron
 ROOM_12_PART,Royal Throne,Królewski tron

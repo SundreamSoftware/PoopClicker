@@ -14,16 +14,22 @@ The first two columns of goals provide a route without random events, paid items
 | Brassworks | 3 | 10% | 4 generators | 2 generators at level 25 | Clear a Mega Clog |
 | Neon Sprawl | 5 | 15% | 5 generators | 5 idle upgrade levels | Reach maximum combo |
 | Ice Chamber | 6 | 20% | Earn 500,000 idle PP including claimed offline PP | 3 generators at level 25 | Win 2 event types |
-| Renovated Bathroom | 7 | 25% | Own the first 3 generators | Place 2 decorations | Perfect Grimy Bathroom |
+| Renovated Bathroom | 7 | 25% | Own the first 3 generators | Switch on 2 side lights | Perfect Grimy Bathroom |
 | Bamboo Spa | 8 | 30% | 6 generators | 1 generator at level 50 | Pass 2 inspections |
 | Marble Suite | 9 | 35% | 1 generator at level 50 | 10 upgrade levels | Earn 3 earlier trophies |
-| Royal Chamber | 10 | 40% | 5 generators at level 25 | Place 2 banners | Win 3 event types |
-| Palace Vault | 15 | 50% | 2 generators at level 50 | Display 4 parts | Clear 3 Mega Clogs |
+| Royal Chamber | 10 | 40% | 5 generators at level 25 | Light both sides of the hall | Win 3 event types |
+| Palace Vault | 15 | 50% | 2 generators at level 50 | Fit 4 parts into the vault lock | Clear 3 Mega Clogs |
 | Royal Throne | 25 | 75% | Place all 11 parts | Flush in this room | Earn all 11 earlier trophies |
 
 The last room requires assembly and at least one other goal for repair. Coronation requires a repaired throne and 100 lifetime Flushes. The old Flush 100 catalog entry no longer grants a second copy of this room. Earlier saves keep eligible rooms, receive the two route goals in rooms before their furthest unlock and can still pursue optional trophies. The [Flush curve](ECONOMY.md#flush-requirement) preserves the imported run.
 
 Source data lives in [rooms.json](godot/data/rooms.json) and [catalog.json](godot/data/catalog.json). The campaign uses stable save IDs even where the artwork and English names changed.
+
+## Visible repairs
+
+In rooms 2–12 each finished goal clears one third of the shading regardless of its position in the journal. Partial progress clears up to three quarters of its own share. The remaining quarter clears on completion. The light in the renovated bathroom stops flickering at two goals. The throne shows all eleven steps through the seat, supports and increasing light.
+
+Completing all three goals reveals the trophy. The castle crest uses the cloth on the shelf, the ghost appears inside the painted mirror and the marble mosaic follows the brass wall trim. The room journal shows the active finish or sound and offers the other option on the button.
 
 ## First bathroom
 

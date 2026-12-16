@@ -7,6 +7,7 @@ var room_id := ""
 var seen: Array = []
 var tally: Label
 var switcher: Button
+var art: Decor.Ornament
 var position_label: Label
 
 
@@ -18,7 +19,7 @@ func build() -> void:
 	button(heading, tr("MAP_map"), switch_to.bind("worlds"))
 	position_label = text_line(bar, "", 14, PanelEntry.HONEY)
 	var intro := entry("intro", tr(current.title), tr(current.intro))
-	var art: Control = Decor.preview(room_id, 64)
+	art = Decor.preview(room_id, 64)
 	intro.line.add_child(art)
 	intro.line.move_child(art, 0)
 	tally = text_line(body, tr("MAP_guide"), 14, PanelEntry.MUTED)
@@ -86,6 +87,8 @@ func refresh() -> void:
 			"buy": "U_shop", "shop": "U_shop", "world": "MAP_map", "flush": "U_flush",
 			"play": "U_play", "room_place": "MAP_place", "upgrades": "P_upgrades",
 		}.get(task.action, "U_play")
+		if task.action == "room_place" and room_id in ["chrono_chamber", "cloud_restroom"]:
+			label = "MAP_light"
 		row.action.text = tr("P_complete" if task.done else label)
 		row.action.theme_type_variation = &"" if row.action.disabled else &"Primary"
 	var onward := entries.next
@@ -98,6 +101,10 @@ func refresh() -> void:
 	onward.action.text = tr("P_enter" if ready else "U_flush")
 	entries.trophy.describe(tr("MAP_kept" if here.complete else "MAP_master"))
 	if switcher:
+		var selected := int(save.roomVariants.get(room_id, 0)) if here.complete else 0
+		art.preview_item(room_id, selected)
+		if here.complete:
+			entries.trophy.describe(tr(RoomVariants.OPTIONS[room_id][selected]))
 		switcher.visible = here.complete
-		switcher.text = tr(RoomVariants.OPTIONS[room_id][1 - int(save.roomVariants.get(room_id, 0))])
+		switcher.text = tr(RoomVariants.OPTIONS[room_id][1 - selected])
 		switcher.tooltip_text = tr("MAP_change")

@@ -162,7 +162,9 @@ func _late() -> void:
 	await _settle()
 	await _rooms()
 	var room := app.panels.page as RoomPage
+	_check(room.art.variant == 0 and room.entries.trophy.detail.text == tr("MAP_royal") and room.switcher.text == tr("MAP_knight"), "royal crest preview")
 	await _press(room.switcher, "change crest")
+	_check(room.art.variant == 1 and room.entries.trophy.detail.text == tr("MAP_knight") and room.switcher.text == tr("MAP_royal"), "knight crest preview")
 	_check(game.save.roomVariants.get("office_toilet", 0) == 1, "alternate crest")
 	await _capture("crest")
 	await _press(_caption("MAP_map"), "late map")
