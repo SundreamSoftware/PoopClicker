@@ -2,6 +2,8 @@ package pl.sundreamsoftware.store;
 
 import static pl.sundreamsoftware.store.StorePlugin.object;
 import android.app.Activity;
+import android.content.pm.ApplicationInfo;
+import android.os.SystemClock;
 import com.google.android.gms.ads.*;
 import com.google.android.gms.ads.interstitial.*;
 import com.google.android.gms.ads.rewarded.*;
@@ -19,6 +21,10 @@ final class Ads {
     private RewardedAd reward;
     private InterstitialAd inter;
     private int rewardId, interId;
+    private long rewardLoadedAt, interLoadedAt;
+    private static final long MAX_AGE_MS = 60 * 60 * 1000L;
+    // 1.20 s until show, 1.35 s until the flush result starts appearing.
+    private static final long MAX_QUEUE_MS = 150;
 
     Ads(Activity activity, StorePlugin plugin) {
         this.activity = activity;
@@ -62,27 +68,33 @@ final class Ads {
     }
 
     void load(boolean rewarded, int id, String unit) {
-        if (!allowed || !ready || !info.canRequestAds()) {
+        boolean debug = (activity.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (!allowed || !ready || !info.canRequestAds()
+                || (debug && !unit.startsWith("ca-app-pub-3940256099942544/"))) {
             event("failed", rewarded, id);
             return;
         }
         final int request = generation;
         AdRequest ad = new AdRequest.Builder().build();
         if (rewarded) {
+            reward = null;
             rewardId = id;
             RewardedAd.load(activity, unit, ad, new RewardedAdLoadCallback() {
                 @Override public void onAdLoaded(RewardedAd result) {
                     if (generation != request || rewardId != id) return;
+                    rewardLoadedAt = SystemClock.elapsedRealtime();
                     reward = result;
                     event("loaded", true, id);
                 }
                 @Override public void onAdFailedToLoad(LoadAdError error) { event("failed", true, id); }
             });
         } else {
+            inter = null;
             interId = id;
             InterstitialAd.load(activity, unit, ad, new InterstitialAdLoadCallback() {
                 @Override public void onAdLoaded(InterstitialAd result) {
                     if (generation != request || interId != id) return;
+                    interLoadedAt = SystemClock.elapsedRealtime();
                     inter = result;
                     event("loaded", false, id);
                 }
@@ -91,9 +103,12 @@ final class Ads {
         }
     }
 
-    void show(boolean rewarded, int id) {
-        if (!allowed || !info.canRequestAds() ||
-                (rewarded ? reward == null || id != rewardId : inter == null || id != interId)) {
+    void show(boolean rewarded, int id, long queuedAt) {
+        long now = SystemClock.elapsedRealtime();
+        if (!allowed || !info.canRequestAds() || activity.isFinishing() || activity.isDestroyed()
+                || !activity.hasWindowFocus() || (!rewarded && now - queuedAt >= MAX_QUEUE_MS)
+                || now - (rewarded ? rewardLoadedAt : interLoadedAt) >= MAX_AGE_MS
+                || (rewarded ? reward == null || id != rewardId : inter == null || id != interId)) {
             event("failed", rewarded, id);
             return;
         }

@@ -8,6 +8,9 @@ signal closed(rewarded: bool, success: bool)
 signal impression
 signal watched
 
+const MAX_AGE_MS := 3600000
+
+var _loaded_at := 0
 var _sdk: Object
 var _unit: String
 var _uid := -1
@@ -43,6 +46,8 @@ func allow(enabled: bool) -> void:
 		warm()
 
 func warm() -> void:
+	if _loaded and not ready():
+		_discard()
 	if not _sdk or not _allowed or _uid >= 0:
 		return
 	_sequence += 1
@@ -50,7 +55,10 @@ func warm() -> void:
 	_sdk.call("request", "load", JSON.stringify({"rewarded": _rewarded, "unit": _unit, "id": _uid}))
 
 func ready() -> bool:
-	return _allowed and _loaded and not _started
+	return _allowed and _loaded and not _started and Time.get_ticks_msec() - _loaded_at < MAX_AGE_MS
+
+func ready_id() -> int:
+	return _uid if ready() else -1
 
 func showing() -> bool:
 	return _started
@@ -65,7 +73,8 @@ func show(grant := Callable()) -> bool:
 	return true
 
 func _on_loaded(id: int) -> void:
-	if id == _uid and id >= 0 and not _started:
+	if id == _uid and id >= 0 and not _started and not _loaded:
+		_loaded_at = Time.get_ticks_msec()
 		_loaded = true
 		changed.emit()
 
@@ -90,6 +99,7 @@ func _on_failure(id: int, _error: Dictionary) -> void:
 	_discard()
 	if started:
 		closed.emit(_rewarded, false)
+		warm()
 	changed.emit()
 
 func _on_closed(id: int) -> void:

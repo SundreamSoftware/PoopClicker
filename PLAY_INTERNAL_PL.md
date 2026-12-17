@@ -45,6 +45,34 @@ Pierwszy zakup każdego pakietu GTP ma mnożnik ×2 w obrębie zapisu. Serwer we
 - W witrynie dewelopera podanej na stronie aplikacji opublikuj wpis z własnego panelu AdMob w `/app-ads.txt`. Zachowaj istniejące wpisy innych aplikacji. Sprawdź status w AdMob. [Instrukcja Google](https://support.google.com/admob/answer/9363762)
 - Wyłączenie reklam usuwa interstitial po Flush. Reklamy za nagrodę pozostają opcjonalne. Zgoda UMP, załadowanie reklamy i potwierdzenie zdobycia nagrody to osobne warunki. Brak dostępnej reklamy ukrywa akcję.
 
+### Weryfikacja reklamy po spłukaniu
+
+Gra zleca wyświetlenie 1,2 s po udanym spłukaniu, tylko podczas animacji i przed pokazaniem wyniku. Reklama musi być gotowa już w chwili spłukania. Pominięcie animacji, ograniczony ruch, utrata fokusu, zmiana zgody, zmiana jednostki w pamięci lub przejście w tło anulują tę próbę. Powrót do gry nie wywołuje wyświetlenia. Gra ponownie sprawdza uprawnienia zakupowe, wydarzenia i limity. Pierwsza okazja przypada od czwartego spłukania, po 20 minutach gry i 20 minutach sesji. Limit wynosi dwa wyświetlenia na sesję z przerwą co najmniej 10 minut i co najmniej 2 minuty po zdobyciu nagrody z reklamy.
+
+Poniższe warianty uruchamiaj w **osobnych, czystych kopiach** repozytorium z [narzędziami Androida i szablonami Godot](BUILD.md). Przygotowanie zmienia pliki eksportu i politykę gry w bieżącej kopii. Nie zatwierdzaj tych plików w Git.
+
+**Test na telefonie** korzysta z przykładowej aplikacji i jednostki Google. Pakiet `pl.sundreamsoftware.poopclicker.admobtest` instaluje się obok gry. Działają standardowe limity gry. Zakupy, Analytics i reklamy z nagrodą są wyłączone w tym wariancie.
+
+```bash
+python3 tools/play/prepare.py admob-test
+tools/godot/export.sh admob-test
+adb install -r artifacts/godot/admob-test/PoopClicker.apk
+```
+
+**Kontrola własnych identyfikatorów** tworzy niepodpisany AAB do inspekcji. JSON poza repozytorium zawiera wyłącznie trzy ciągi znaków `ADMOB_PUBLISHER_ID`, `ADMOB_APP_ID` i `ADMOB_INTERSTITIAL_ID`. Bez ścieżki narzędzia odczytują te same zmienne środowiskowe. Nie instaluj i nie publikuj tego wariantu.
+
+```bash
+export RUNNER_TEMP="$(mktemp -d)"
+python3 tools/play/prepare.py admob-check ../PoopClicker-AdMob.json
+tools/godot/export.sh aab
+tools/play/bundletool.sh
+python3 tools/play/verify.py admob-check ../PoopClicker-AdMob.json
+```
+
+W pełnym procesie wydania można wczytać te trzy wartości przez `python3 tools/play/configure.py --admob-config ../PoopClicker-AdMob.json`. Pozostałe wartości, w tym odrębna jednostka Rewarded i zatwierdzenie konfiguracji, nadal są wymagane. Tryb bez `--apply` nie zapisuje ustawień na GitHubie.
+
+Dokumentacja Google obejmuje [integrację SDK](https://developers.google.com/admob/android/quick-start?hl=pl), [reklamy pełnoekranowe](https://developers.google.com/admob/android/interstitial?hl=pl), [zgodę UMP](https://developers.google.com/admob/android/privacy?hl=pl) i [zasady umieszczania reklam](https://support.google.com/admob/answer/6128543?hl=pl).
+
 ## 4. Firebase i zabezpieczenie żądań
 
 1. W [Firebase Console](https://console.firebase.google.com/) wybierz własny projekt, zarejestruj aplikację Android o identycznym pakiecie. Dodaj SHA-256 certyfikatu **podpisywania aplikacji przez Play**. Dla ograniczenia klucza Android użyj też SHA-1 właściwego certyfikatu. Skonfiguruj Google Analytics i retencję. Włączone przez użytkownika zdarzenia mają prefiks `pc_`. Zgoda na Analytics jest osobną opcją.

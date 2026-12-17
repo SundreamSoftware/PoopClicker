@@ -10,7 +10,7 @@ import subprocess
 import sys
 import warnings
 
-from prepare import APP, REWARD, INTER, config, fingerprint, require
+from prepare import APP, REWARD, INTER, config, fingerprint, interstitial_config, require
 
 REPO = 'SundreamSoftware/PoopClicker'
 ENVIRONMENT = 'play-internal'
@@ -46,12 +46,19 @@ def upload(kind, key, value):
     print('Saved', key)
 
 
-def main(apply):
+def main(apply, admob_file=None):
     require(sys.stdin.isatty(), 'interactive local terminal')
     warnings.filterwarnings('error', category=getpass.GetPassWarning)
-    public = {key: prompt(key) for key in ('ADMOB_PUBLISHER_ID', 'FIREBASE_PROJECT_ID',
-                                          'PRIVACY_URL', 'BILLING_URL')}
-    private_fields = {key: private(key).strip() for key in (APP, REWARD, INTER)}
+    if admob_file:
+        private_fields = interstitial_config(admob_file)
+        public = {'ADMOB_PUBLISHER_ID': private_fields[APP].split('~')[0].removeprefix('ca-app-')}
+    else:
+        public = {'ADMOB_PUBLISHER_ID': prompt('ADMOB_PUBLISHER_ID')}
+        private_fields = {}
+    public.update({key: prompt(key) for key in ('FIREBASE_PROJECT_ID', 'PRIVACY_URL', 'BILLING_URL')})
+    for key in (APP, REWARD, INTER):
+        if key not in private_fields:
+            private_fields[key] = private(key).strip()
     firebase = local_file('google-services.json')
     encoded = base64.b64encode(firebase.read_bytes()).decode()
     data = config({**public, **private_fields, 'GOOGLE_SERVICES_JSON_BASE64': encoded})
@@ -95,7 +102,9 @@ def main(apply):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--apply', action='store_true', help='save settings to the protected GitHub environment')
+    parser.add_argument('--admob-config', help='local JSON with publisher, Android app and interstitial IDs')
+    args = parser.parse_args()
     try:
-        main(parser.parse_args().apply)
+        main(args.apply, args.admob_config)
     except (OSError, EOFError, KeyboardInterrupt, getpass.GetPassWarning):
         sys.exit('Local setup stopped. Check input files, terminal, gh and JDK.')

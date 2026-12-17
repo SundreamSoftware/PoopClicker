@@ -94,6 +94,9 @@ func _option(key: String, call: Callable, primary: bool = false) -> Button:
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return btn
 
+func flush_in_progress() -> bool:
+	return kind == "sequence" and is_instance_valid(reveal) and reveal.flush_in_progress()
+
 func _release_reveal() -> void:
 	reveal.hide()
 	reveal.queue_free()

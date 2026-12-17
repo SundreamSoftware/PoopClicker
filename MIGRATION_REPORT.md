@@ -1,5 +1,14 @@
 # Poop Clicker migration report
 
+## Android interstitial on 5117fb7
+
+On the base revision the SDK double received a show request 1.2 seconds after Flush even when the reward dialog had already closed. With the new guard the same reproduction records no show. A loaded interstitial still reaches the SDK during a qualifying uninterrupted Flush.
+
+- Godot 4.7.2 passed all 6 GUT suites and 25 standalone scripts. The new interstitial suite also passed on X11 with Mesa llvmpipe. Reward motion passed 1,337 checks and presentation passed 50 with the display enabled.
+- All 11 Play tooling tests passed. The unsigned Android bundle passed bundletool validation. The merged manifest includes the expected app ID, plugin, AdActivity and delayed measurement. Reading the packaged Godot resource confirmed the expected interstitial ID with billing, analytics and rewarded ads disabled for this inspection.
+- The [sample APK](PLAY_INTERNAL_PL.md#weryfikacja-reklamy-po-spłukaniu) passed signature, alignment, package and unit checks. The test APK contains Google sample IDs only. Neither artifact is a Play release.
+- No physical Android device was attached. Real UMP messages, ad delivery, audio interruptions, Play declarations, account status and the protected release environment still need verification. No live ad requests were made.
+
 ## Room visuals in PR #16
 
 Compared with 5f1ccb1, the renderer now follows [campaign progress](CAMPAIGN.md#visible-repairs). The comparison covered the haunted mirror, an early combo, the two rooms with side lights, vault segments and throne parts. All six pairs previously produced identical frames. Each pair now differs on the 360×432 playfield. Completing the first Neon Sprawl goal with either the second or the third gives identical shading.

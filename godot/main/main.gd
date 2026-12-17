@@ -99,6 +99,8 @@ func _ready() -> void:
 	dialogs.navigate.connect(navigate)
 	dialogs.reward_skipped.connect(sound.skip_reward)
 	dialogs.reward_closed.connect(sound.end_reward)
+	dialogs.reward_closed.connect(platform.cancel_interstitial)
+	platform.flush_transition = dialogs.flush_in_progress
 	dialogs.visibility_changed.connect(_modal_changed)
 	game.problem.connect(_problem)
 	game.completed.connect(_action)
@@ -418,6 +420,7 @@ func _notification(what: int) -> void:
 			clock.start()
 		NOTIFICATION_WM_GO_BACK_REQUEST: _back()
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			platform.cancel_interstitial()
 			Engine.max_fps = 15
 			if not game.paused: game.persist()
 		NOTIFICATION_APPLICATION_FOCUS_IN: Engine.max_fps = game.save.settings.fps

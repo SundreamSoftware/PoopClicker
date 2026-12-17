@@ -45,6 +45,7 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | [Scene](godot/tests/ui_smoke.gd) | Live entry scene, purchases, navigation, geometry, EN and PL, boosts, events, timed trial, offline modal, transfer and reset |
 | [Presentation](godot/tests/presentation.gd) | Keyboard and two-finger inputs, duplicate mouse suppression, trial tap feedback, face progression, reduced motion, frame caps, audio stream data, target catch, chest and Flush frame sequences |
 | [Interaction](godot/tests/interaction.gd) | Modal confinement, reset protection, Space, trial expiry, offline choices and import preview |
+| [Interstitial](godot/tests/interstitial.gd) | Real Flush animation with a fake SDK. Covers late load, skip, close, reduced motion, pause and resume, focus loss, results, purchase, consent, expiry and recovery after a failed show. See the [isolated Android variants](PLAY_INTERNAL_PL.md#weryfikacja-reklamy-po-spłukaniu). |
 | [Reward motion](godot/tests/reward_motion.gd) | Three tiers, 27 outcomes, skipped and reduced animation, keyboard, touch and duplicate input |
 | [Event field](godot/tests/event_field.gd) | Covered time, rain targets, grouped gain labels and result receipts |
 | [Audio](godot/tests/audio.gd) | Loop selection, volumes, playback priorities, saved preferences, mute and suspend |

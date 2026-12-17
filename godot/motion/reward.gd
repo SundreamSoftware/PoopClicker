@@ -22,6 +22,7 @@ const AURA := preload("res://motion/aura.gdshader")
 const FONT := preload("res://assets/fonts/Nunito_700Bold.ttf")
 const BASE := Vector2(380, 528)
 const TIERS := ["regular", "silver", "golden", "flush"]
+const FLUSH_RESULT_AT := 1.35
 const STILL := 2.15
 const END := 3.45
 
@@ -309,6 +310,10 @@ func _counter(progress: float) -> String:
 	return "+%s %s" % [quantity.fmt(), _unit]
 
 
+func flush_in_progress() -> bool:
+	return is_visible_in_tree() and level == 3 and not _exit_started and time < FLUSH_RESULT_AT
+
+
 func result_shown() -> bool:
 	return not action.disabled
 
@@ -389,7 +394,7 @@ func seek(t: float) -> void:
 	)
 	effects.time = t
 	effects.queue_redraw()
-	var start := 1.35 if level == 3 else 1.18
+	var start := FLUSH_RESULT_AT if level == 3 else 1.18
 	var blend := smoothstep(start, start + .285, t)
 	if _value:
 		summary.text = _counter(blend)

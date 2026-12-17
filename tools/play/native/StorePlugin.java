@@ -2,6 +2,7 @@ package pl.sundreamsoftware.store;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.SystemClock;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.analytics.FirebaseAnalytics.ConsentStatus;
@@ -47,16 +48,21 @@ public final class StorePlugin extends GodotPlugin {
     }
 
     @UsedByGodot public void request(String op, String payload) {
+        final long queuedAt = SystemClock.elapsedRealtime();
         runOnUiThread(() -> {
             if (closed) return;
+            JSONObject input = null;
             try {
-                JSONObject input = new JSONObject(payload);
+                input = new JSONObject(payload);
                 switch (op) {
-                    case "start":
+                    case "start_ads":
                         if (ads != null) return;
-                        Activity activity = getActivity();
-                        ads = new Ads(activity, this);
+                        ads = new Ads(getActivity(), this);
                         ads.consent(false);
+                        break;
+                    case "start":
+                        if (billing != null) return;
+                        Activity activity = getActivity();
                         if (FirebaseApp.initializeApp(activity) == null) throw new IllegalStateException();
                         analytics = FirebaseAnalytics.getInstance(activity);
                         collect(false);
@@ -72,13 +78,19 @@ public final class StorePlugin extends GodotPlugin {
                     case "sync": billing.sync(input.getJSONArray("hashes")); break;
                     case "privacy": ads.consent(true); break;
                     case "load": ads.load(input.getBoolean("rewarded"), input.getInt("id"), input.getString("unit")); break;
-                    case "show": ads.show(input.getBoolean("rewarded"), input.getInt("id")); break;
-                    case "collect": collect(input.getBoolean("enabled") && ads.allowed); break;
+                    case "show": ads.show(input.getBoolean("rewarded"), input.getInt("id"), queuedAt); break;
+                    case "collect": collect(input.getBoolean("enabled") && ads != null && ads.allowed); break;
                     case "track": if (collecting) track(input); break;
                 }
             } catch (JSONException | RuntimeException e) {
                 // Never send SDK exceptions, tokens or configuration to logcat.
-                send("failure", object());
+                if (input != null && ("load".equals(op) || "show".equals(op))) {
+                    // A synchronous SDK exception must release the corresponding Godot slot.
+                    send("ad", object("event", "failed", "rewarded", input.optBoolean("rewarded"),
+                            "id", input.optInt("id", -1)));
+                } else {
+                    send("failure", object());
+                }
             }
         });
     }

@@ -18,7 +18,7 @@ for target in "$@"; do
     case "$target" in
         linux)   preset=Linux;         ext=x86_64; args=(--export-release) ;;
         windows) preset=Windows;       ext=exe;    args=(--export-release) ;;
-        apk)     preset='Android APK'; ext=apk;    args=(--export-debug) ;;
+        apk|admob-test) preset='Android APK'; ext=apk;    args=(--export-debug) ;;
         aab)     preset='Android AAB'; ext=aab;    args=(--export-release) ;;
         *) echo "Unknown target $target" >&2; exit 2 ;;
     esac
@@ -42,12 +42,20 @@ for target in "$@"; do
                 file "$file" | grep 'PE32+'
             fi
             ;;
-        apk)
+        apk|admob-test)
             tools="${ANDROID_HOME:?}/build-tools/36.1.0"
             "$tools/apksigner" verify "$file"
             "$tools/zipalign" -c -P 16 4 "$file"
             "$tools/aapt2" dump badging "$file" > "$work/package"
-            grep -F "package: name='pl.sundreamsoftware.poopclicker'" "$work/package"
+            package=pl.sundreamsoftware.poopclicker
+            if [[ "$target" == admob-test ]]; then
+                package+=.admobtest
+                "$tools/aapt2" dump xmltree "$file" --file AndroidManifest.xml > "$work/manifest"
+                grep -F 'ca-app-pub-3940256099942544~3347511713' "$work/manifest" >/dev/null
+                unzip -p "$file" '*-policy.res' > "$work/policy"
+                grep -aFq 'ca-app-pub-3940256099942544/1033173712' "$work/policy"
+            fi
+            grep -F "package: name='$package'" "$work/package"
             "$tools/aapt2" dump permissions "$file" | grep -F 'android.permission.VIBRATE'
             unzip -tq "$file"
             ;;

@@ -17,6 +17,8 @@ var analytics := AnalyticsService.new()
 var reminders := ReminderService.new()
 
 var frenzy_check := Callable()
+var flush_transition := Callable()
+var _flush_sequence := 0
 var _ump_allowed := false
 var _rules: RewardRules
 var _save: Callable
@@ -52,7 +54,19 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 	analytics.bridge = bridge if policy.android_analytics else null
 	ads.consent_updated.connect(_on_consent)
 	ads.setup(policy, bridge)
+	if bridge and policy.android_ads:
+		bridge.call("request", "start_ads", "{}")
+		# Check for expired inventory in long sessions without retaining a pending show.
+		var refresh := Timer.new()
+		refresh.wait_time = 60.0
+		refresh.timeout.connect(_refresh_ads)
+		add_child(refresh)
+		refresh.start()
 	billing.start()
+
+func _refresh_ads() -> void:
+	if not _suspended and not ads.rewarded.showing() and not ads.interstitial.showing():
+		ads.resume()
 
 func _event(event: String, payload: String) -> void:
 	var data: Variant = JSON.parse_string(payload)
@@ -100,20 +114,37 @@ func can_apply(placement: String, now: int) -> bool:
 func apply_boost(placement: String, now: int, economy: Economy, progress: Progression) -> bool:
 	return _rules.apply(_save.call(), placement, now, economy, progress)
 
-func after_flush(frenzy: bool) -> void:
-	if not ads.interstitial.ready() or not ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
-		return
-	get_tree().create_timer(policy.interstitial_flush_delay_sec).timeout.connect(_after_delay)
+func cancel_interstitial() -> void:
+	_flush_sequence += 1
 
-func _after_delay() -> void:
+func after_flush(frenzy: bool) -> void:
+	cancel_interstitial()
+	if _suspended or not ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
+		return
+	var loaded_id := ads.interstitial.ready_id()
+	if loaded_id < 0:
+		# A late load can only be used on a future flush.
+		ads.interstitial.warm()
+		return
+	var delay := get_tree().create_timer(policy.interstitial_flush_delay_sec)
+	delay.timeout.connect(_after_delay.bind(_flush_sequence, loaded_id))
+
+func _after_delay(sequence: int, loaded_id: int) -> void:
+	if sequence != _flush_sequence or _suspended or ads.rewarded.showing():
+		return
+	if loaded_id != ads.interstitial.ready_id():
+		return
+	if not flush_transition.is_valid() or not flush_transition.call():
+		return
 	var frenzy: bool = frenzy_check.is_valid() and frenzy_check.call()
-	if not _suspended and not ads.rewarded.showing() and ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
+	if ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
 		ads.interstitial.show()
 
 func has_analytics() -> bool:
 	return analytics.bridge != null
 
 func _on_consent(allowed: bool) -> void:
+	cancel_interstitial()
 	_ump_allowed = allowed
 	update_analytics()
 
@@ -167,6 +198,7 @@ func sync(force := false) -> void:
 		leaderboard.sync(state)
 
 func on_leave() -> void:
+	cancel_interstitial()
 	_suspended = true
 	update_notifications(false)
 	sync(true)
