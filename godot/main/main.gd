@@ -423,7 +423,9 @@ func _notification(what: int) -> void:
 			platform.cancel_interstitial()
 			Engine.max_fps = 15
 			if not game.paused: game.persist()
-		NOTIFICATION_APPLICATION_FOCUS_IN: Engine.max_fps = game.save.settings.fps
+		NOTIFICATION_APPLICATION_FOCUS_IN:
+			Engine.max_fps = game.save.settings.fps
+			platform.ads.interstitial.reconcile()
 
 func _exit_tree() -> void:
 	if _own_close: get_tree().auto_accept_quit = true

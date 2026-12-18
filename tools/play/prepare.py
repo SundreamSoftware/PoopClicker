@@ -91,6 +91,13 @@ def approved(env):
     return data
 
 
+def admob_test_config():
+    # Google's Android sample units. No publisher configuration is read.
+    return {APP: 'ca-app-pub-3940256099942544~3347511713',
+            INTER: 'ca-app-pub-3940256099942544/1033173712',
+            REWARD: 'ca-app-pub-3940256099942544/5224354917'}
+
+
 def stage(data, code, *, ads_only=False):
     require(not BUILD.exists(), 'clean Android template directory')
     home = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share'))
@@ -144,8 +151,9 @@ def stage(data, code, *, ads_only=False):
         with (GODOT / 'platform/policy.tres').open('a') as f:
             f.write('\nandroid_iap = false\n' if ads_only else '\nandroid_analytics = true\n')
             f.write(f'android_interstitial_unit = "{data[INTER]}"\n')
-            if not ads_only:
+            if REWARD in data:
                 f.write(f'android_rewarded_unit = "{data[REWARD]}"\n')
+            if not ads_only:
                 f.write(f'privacy_url = "{data["PRIVACY_URL"]}"\n')
     else:
         # Compile and merge the real SDKs in PRs without initializing or signing anything.
@@ -174,9 +182,7 @@ if __name__ == '__main__':
         # Static inspection of an unsigned AAB only. No Firebase, store or rewarded unit.
         stage(interstitial_config(sys.argv[2] if len(sys.argv) == 3 else None), 1, ads_only=True)
     elif sys.argv[1:] == ['admob-test']:
-        # Google's Android sample app and interstitial are the only IDs in this variant.
-        stage({APP: 'ca-app-pub-3940256099942544~3347511713',
-               INTER: 'ca-app-pub-3940256099942544/1033173712'}, 1, ads_only=True)
+        stage(admob_test_config(), 1, ads_only=True)
         project = GODOT / 'project.godot'
         project.write_text(project.read_text().replace('config/name="Poop Clicker"',
                                                        'config/name="Poop Clicker AdMob Test"'))

@@ -49,9 +49,11 @@ Pierwszy zakup każdego pakietu GTP ma mnożnik ×2 w obrębie zapisu. Serwer we
 
 Reklama może pojawić się dopiero po potwierdzeniu wyniku spłukania. Musi być gotowa już w chwili spłukania. Pominięcie animacji, Wstecz, ograniczony ruch, utrata fokusu, zmiana zgody, zmiana reklamy lub przejście w tło anulują próbę. Powrót do gry nie wywołuje emisji. Pierwsza okazja przypada od czwartego spłukania, po 20 minutach gry i 20 minutach sesji. Limit wynosi dwa wyświetlenia na sesję z przerwą co najmniej 10 minut i co najmniej 2 minuty po zdobyciu nagrody z reklamy.
 
+Po utracie callbacku zamknięcia natywna warstwa może odtworzyć zakończenie reklamy, jeśli SDK potwierdziło prezentację, okno gry utraciło i odzyskało fokus, a fokus pozostał stabilny przez sekundę. Pokazanie kolejnej reklamy ani przyznanie nagrody nie wynika z samego wznowienia gry. Jeśli SDK zgłosiło impresję, jest ona rozliczana tylko raz.
+
 Poniższe warianty uruchamiaj w **osobnych, czystych kopiach** repozytorium z [narzędziami Androida i szablonami Godot](BUILD.md). Przygotowanie zmienia pliki eksportu i politykę gry w bieżącej kopii. Nie zatwierdzaj tych plików w Git.
 
-**Test na telefonie** korzysta z przykładowej aplikacji i jednostki Google. Pakiet `pl.sundreamsoftware.poopclicker.admobtest` instaluje się obok gry. Działają standardowe limity gry. Zakupy, Analytics i reklamy z nagrodą są wyłączone w tym wariancie.
+**Test na telefonie** korzysta z przykładowej aplikacji i dwóch [testowych jednostek Google](https://developers.google.com/admob/android/test-ads): Interstitial oraz Rewarded. Pakiet `pl.sundreamsoftware.poopclicker.admobtest` instaluje się obok gry. Działają standardowe limity gry. Zakupy i Analytics pozostają wyłączone. Po zamknięciu interstitial sprawdź dostępność opcjonalnej reklamy Rewarded i jednokrotne przyznanie nagrody.
 
 ```bash
 python3 tools/play/prepare.py admob-test

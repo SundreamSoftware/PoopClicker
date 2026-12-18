@@ -4,6 +4,7 @@ extends SceneTree
 var app: GameRoot
 var sdk := PlatformSuite.TestBridge.new()
 var failures := 0
+var grants := 0
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -17,8 +18,13 @@ func _run() -> void:
 	app.platform.ads.session_start = -1300000
 	app.game.save.flushCount = 4
 	app.game.save.totalPlayTimeMs = 1300000
+	var policy := app.platform.policy.duplicate() as PlatformPolicy
+	policy.desktop_premium = false
+	policy.android_rewarded_unit = "reward-fixture"
+	policy.android_interstitial_unit = "interstitial-fixture"
+	app.platform.policy = policy
+	app.platform.ads.setup(policy, sdk)
 	var slot := app.platform.ads.interstitial
-	slot.bind(sdk, "fixture", false)
 	slot.allow(true)
 	for scenario: String in ["late load", "skip", "close", "back", "reduced motion", "background",
 			"focus lost", "purchase", "consent", "expired", "normal"]:
@@ -83,10 +89,52 @@ func _run() -> void:
 	app.dialogs.reveal.skip_or_finish()
 	app.platform._show_timeout(6)
 	_check(not app.dialogs.visible and not slot.showing(), "missing SDK response")
+	# Native reconciliation is requested independently of Billing, including
+	# while the slot is occupied. No timeout or resume alone clears an active ad.
+	var rewarded := app.platform.ads.rewarded
+	rewarded.receive("loaded", 1)
+	slot.receive("loaded", 7)
+	app.platform.after_flush(false)
+	app._action("flush", "")
+	app.dialogs.reveal.seek(2.15)
+	app.dialogs.reveal.skip_or_finish()
+	app.platform.ads.on_ad({"event": "shown", "rewarded": false, "id": 7})
+	app.platform.ads.on_ad({"event": "impression", "rewarded": false, "id": 7})
+	_check(slot.showing() and app.platform.ads.session_count == 1, "presented and counted")
+	app.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	app.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	app.clock.stop()
+	_check(slot.showing() and not app.platform.ads.available(), "resume does not release active ad")
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_check(sdk.last == "reconcile_interstitial", "focus requests native reconciliation")
+	app.platform._refresh_ads()
+	_check(sdk.last == "reconcile_interstitial" and slot.showing(), "refresh reconciles occupied slot")
+	app.platform._show_timeout(7)
+	_check(slot.showing() and not app.platform.ads.available(), "no timeout after presentation")
+	# The native layer now confirms the terminal state after the game window
+	# regains stable focus. Simulate replay including a duplicate impression.
+	app.platform._event("ad", '{"event":"impression","rewarded":false,"id":7}')
+	app.platform._event("ad", '{"event":"closed","rewarded":false,"id":7}')
+	_check(not slot.showing() and app.platform.ads.available(), "confirmed dismissal restores Rewarded")
+	_check(app.platform.ads.session_count == 1, "replayed impression preserves cap")
+	_check(sdk.displayed == 7 and grants == 0, "recovery does not show or award")
+	_check(app.platform.request_reward("daily_reroll", _grant), "Rewarded available after recovery")
+	rewarded.receive("earned", 1)
+	rewarded.receive("earned", 1)
+	rewarded.receive("closed", 1)
+	_check(grants == 1, "Rewarded granted once")
+	slot.receive("loaded", 8)
+	slot.receive("closed", 7)
+	slot.receive("impression", 7)
+	_check(slot.ready_id() == 8 and app.platform.ads.session_count == 1, "late terminal cannot corrupt next slot")
 	app.queue_free()
 	await process_frame
 	print("Interstitial checks completed, failures = ", failures)
 	quit(1 if failures else 0)
+
+func _grant() -> bool:
+	grants += 1
+	return true
 
 func _check(ok: bool, scenario: String) -> void:
 	if not ok:

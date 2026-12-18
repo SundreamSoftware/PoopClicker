@@ -64,6 +64,10 @@ func cancel_pending() -> void:
 	if _started and not _rewarded:
 		_sdk.call("request", "cancel_interstitial", "{}")
 
+func reconcile() -> void:
+	if _started and not _rewarded:
+		_sdk.call("request", "reconcile_interstitial", JSON.stringify({"id": _uid}))
+
 func warm() -> void:
 	if _uid >= 0 and not _loaded and not _started and Time.get_ticks_msec() - _requested_at >= LOAD_TIMEOUT_MS:
 		_discard()

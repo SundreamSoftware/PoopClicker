@@ -4,6 +4,9 @@ import static pl.sundreamsoftware.store.StorePlugin.object;
 import android.app.Activity;
 import android.content.pm.ApplicationInfo;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.ViewTreeObserver;
 import com.google.android.gms.ads.*;
 import com.google.android.gms.ads.interstitial.*;
 import com.google.android.gms.ads.rewarded.*;
@@ -15,6 +18,9 @@ final class Ads {
     private final StorePlugin plugin;
     private final ConsentInformation info;
     private final AtomicBoolean initializing = new AtomicBoolean();
+    private final InterstitialLifecycle presentation = new InterstitialLifecycle();
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final ViewTreeObserver.OnWindowFocusChangeListener focusListener = this::focusChanged;
     private boolean ready;
     boolean allowed;
     private int generation;
@@ -27,6 +33,8 @@ final class Ads {
         this.activity = activity;
         this.plugin = plugin;
         info = UserMessagingPlatform.getConsentInformation(activity);
+        activity.getWindow().getDecorView().getViewTreeObserver()
+                .addOnWindowFocusChangeListener(focusListener);
     }
 
     void consent(boolean settings) {
@@ -62,6 +70,39 @@ final class Ads {
 
     private void event(String name, boolean rewarded, int id) {
         plugin.send("ad", object("event", name, "rewarded", rewarded, "id", id));
+    }
+
+    private void focusChanged(boolean focused) {
+        presentation.focus(focused, SystemClock.elapsedRealtime());
+        if (!focused || !presentation.presenting()) return;
+        int id = presentation.id();
+        ui.postDelayed(() -> {
+            if (presentation.recover(id, gameFocused(), SystemClock.elapsedRealtime()))
+                replayTerminal(id);
+        }, InterstitialLifecycle.RETURN_GRACE_MS);
+    }
+
+    private boolean gameFocused() {
+        return !activity.isFinishing() && !activity.isDestroyed() && activity.hasWindowFocus();
+    }
+
+    private void replayTerminal(int id) {
+        String terminal = presentation.terminal(id);
+        if (terminal == null) return;
+        // A lost bridge event must not bypass the cap. Godot deduplicates by ID.
+        if (presentation.impressed(id)) event("impression", false, id);
+        event(terminal, false, id);
+    }
+
+    void reconcileInterstitial(int id) {
+        presentation.recover(id, gameFocused(), SystemClock.elapsedRealtime());
+        replayTerminal(id);
+    }
+
+    void destroy() {
+        ui.removeCallbacksAndMessages(null);
+        ViewTreeObserver observer = activity.getWindow().getDecorView().getViewTreeObserver();
+        if (observer.isAlive()) observer.removeOnWindowFocusChangeListener(focusListener);
     }
 
     void load(boolean rewarded, int id, String unit) {
@@ -102,8 +143,7 @@ final class Ads {
 
     void show(boolean rewarded, int id, long queuedAt, ShowGate gate, long ticket) {
         long now = SystemClock.elapsedRealtime();
-        if (!allowed || !info.canRequestAds() || activity.isFinishing() || activity.isDestroyed()
-                || !activity.hasWindowFocus()
+        if (!allowed || !info.canRequestAds() || !gameFocused() || presentation.presenting()
                 || now - (rewarded ? rewardLoadedAt : interLoadedAt) >= MAX_AGE_MS
                 || (rewarded ? reward == null || id != rewardId : inter == null || id != interId)) {
             event("failed", rewarded, id);
@@ -111,11 +151,26 @@ final class Ads {
         }
         FullScreenContentCallback callbacks = new FullScreenContentCallback() {
             @Override public void onAdShowedFullScreenContent() {
-                if (!rewarded) event("shown", false, id);
+                if (!rewarded && presentation.active(id)) {
+                    presentation.presented(id);
+                    event("shown", false, id);
+                }
             }
-            @Override public void onAdImpression() { event("impression", rewarded, id); }
-            @Override public void onAdDismissedFullScreenContent() { event("closed", rewarded, id); }
-            @Override public void onAdFailedToShowFullScreenContent(AdError error) { event("failed", rewarded, id); }
+            @Override public void onAdImpression() {
+                if (!rewarded) {
+                    if (!presentation.active(id)) return;
+                    presentation.impression(id);
+                }
+                event("impression", rewarded, id);
+            }
+            @Override public void onAdDismissedFullScreenContent() {
+                if (rewarded) event("closed", true, id);
+                else if (presentation.finish(id, "closed")) replayTerminal(id);
+            }
+            @Override public void onAdFailedToShowFullScreenContent(AdError error) {
+                if (rewarded) event("failed", true, id);
+                else if (presentation.finish(id, "failed")) replayTerminal(id);
+            }
         };
         if (rewarded) {
             RewardedAd current = reward;
@@ -130,7 +185,12 @@ final class Ads {
                 event("failed", false, id);
                 return;
             }
-            current.show(activity);
+            presentation.begin(id);
+            try {
+                current.show(activity);
+            } catch (RuntimeException error) {
+                if (presentation.finish(id, "failed")) event("failed", false, id);
+            }
         }
     }
 }

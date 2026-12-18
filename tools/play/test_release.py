@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch, Mock
 
-from prepare import APP, REWARD, INTER, PACKAGE, admob, approved, config, fingerprint, interstitial_config
+from prepare import APP, REWARD, INTER, PACKAGE, admob, approved, config, fingerprint, interstitial_config, admob_test_config
 from publish import release, protections
 
 
@@ -52,6 +52,16 @@ class ReleaseGuards(TestCase):
         self.assertRaises(ValueError, config, partial)
         self.assertRaises(ValueError, approved, {**self.env, REWARD: ''})
         self.assertRaises(ValueError, interstitial_config, __file__)
+
+    def test_sample_ads_are_isolated_from_release(self):
+        with patch.dict(os.environ, self.env):
+            sample = admob_test_config()
+        self.assertEqual(sample, {
+            APP: 'ca-app-pub-3940256099942544~3347511713',
+            INTER: 'ca-app-pub-3940256099942544/1033173712',
+            REWARD: 'ca-app-pub-3940256099942544/5224354917',
+        })
+        self.assertRaises(ValueError, config, {**self.env, **sample})
 
     def test_interstitial_owner_and_format(self):
         for key, bad in [(APP, self.env[INTER]), (INTER, self.env[APP]),

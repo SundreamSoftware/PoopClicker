@@ -84,6 +84,9 @@ public final class StorePlugin extends GodotPlugin {
                     case "settle": billing.settle(input.getString("digest")); break;
                     case "sync": billing.sync(input.getJSONArray("hashes")); break;
                     case "privacy": ads.consent(true); break;
+                    case "reconcile_interstitial":
+                        if (ads != null) ads.reconcileInterstitial(input.getInt("id"));
+                        break;
                     case "load": ads.load(input.getBoolean("rewarded"), input.getInt("id"), input.getString("unit")); break;
                     case "show": ads.show(input.getBoolean("rewarded"), input.getInt("id"), queuedAt, gate, ticket); break;
                     case "collect": collect(input.getBoolean("enabled") && ads != null && ads.allowed); break;
@@ -136,6 +139,7 @@ public final class StorePlugin extends GodotPlugin {
     @Override public void onMainDestroy() {
         gate.cancel();
         closed = true;
+        if (ads != null) runOnUiThread(() -> ads.destroy());
         if (billing != null) billing.close();
     }
 }

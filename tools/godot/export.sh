@@ -53,7 +53,16 @@ for target in "$@"; do
                 "$tools/aapt2" dump xmltree "$file" --file AndroidManifest.xml > "$work/manifest"
                 grep -F 'ca-app-pub-3940256099942544~3347511713' "$work/manifest" >/dev/null
                 unzip -p "$file" '*-policy.res' > "$work/policy"
-                grep -aFq 'ca-app-pub-3940256099942544/1033173712' "$work/policy"
+                python3 - "$work/policy" <<'PYIDS'
+import re
+import sys
+from pathlib import Path
+
+ids = re.findall(rb'ca-app-pub-[0-9]+/[0-9]+', Path(sys.argv[1]).read_bytes())
+if sorted(ids) != [b'ca-app-pub-3940256099942544/1033173712',
+                   b'ca-app-pub-3940256099942544/5224354917']:
+    sys.exit("AdMob test APK must contain only the two Google sample units")
+PYIDS
             fi
             grep -F "package: name='$package'" "$work/package"
             "$tools/aapt2" dump permissions "$file" | grep -F 'android.permission.VIBRATE'

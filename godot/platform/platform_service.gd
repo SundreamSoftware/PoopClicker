@@ -68,7 +68,11 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 	billing.start()
 
 func _refresh_ads() -> void:
-	if not _suspended and not ads.rewarded.showing() and not ads.interstitial.showing():
+	if _suspended:
+		return
+	if ads.interstitial.showing():
+		ads.interstitial.reconcile()
+	elif not ads.rewarded.showing():
 		ads.resume()
 
 func _event(event: String, payload: String) -> void:
@@ -222,6 +226,7 @@ func on_resume() -> void:
 	_suspended = false
 	reminders.cancel()
 	billing.resume()
+	ads.interstitial.reconcile()
 	ads.resume()
 	if _pending.is_valid():
 		var apply := _pending
