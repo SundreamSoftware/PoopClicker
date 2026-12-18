@@ -17,8 +17,9 @@ var analytics := AnalyticsService.new()
 var reminders := ReminderService.new()
 
 var frenzy_check := Callable()
-var flush_transition := Callable()
-var _flush_sequence := 0
+signal flush_resolved
+var _flush_ad_id := -1
+var _waiting_for_show := -1
 var _ump_allowed := false
 var _rules: RewardRules
 var _save: Callable
@@ -37,6 +38,8 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 	ads.rewarded.watched.connect(track.bind("rewarded_view"))
 	ads.interstitial.impression.connect(_record_interstitial)
 	ads.interstitial.closed.connect(_record_close)
+	ads.interstitial.presented.connect(_resolve_flush)
+	ads.interstitial.impression.connect(_resolve_flush)
 	ads.changed.connect(changed.emit)
 	ads.failed.connect(failed.emit)
 	cloud.failed.connect(failed.emit)
@@ -75,6 +78,7 @@ func _event(event: String, payload: String) -> void:
 	match event:
 		"consent": ads.consent(data)
 		"ad": ads.on_ad(data)
+		"ads_error": ads.consent({"allowed": false})
 		_: billing.handle(event, data)
 
 func _record_interstitial() -> void:
@@ -82,7 +86,8 @@ func _record_interstitial() -> void:
 	s.journey.lastAd = s.lastActiveTimestamp
 
 func _record_close(rewarded: bool, _success: bool) -> void:
-	if not rewarded: track("interstitial_close")
+	_resolve_flush()
+	if not rewarded and _success: track("interstitial_close")
 
 func premium() -> bool:
 	return (_save.is_valid() and Expansion.premium(_save.call())) or policy.desktop_premium and OS.get_name() in ["Windows", "Linux", "macOS", "BSD"]
@@ -115,30 +120,39 @@ func apply_boost(placement: String, now: int, economy: Economy, progress: Progre
 	return _rules.apply(_save.call(), placement, now, economy, progress)
 
 func cancel_interstitial() -> void:
-	_flush_sequence += 1
+	_flush_ad_id = -1
+	ads.interstitial.cancel_pending()
 
 func after_flush(frenzy: bool) -> void:
 	cancel_interstitial()
 	if _suspended or not ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
 		return
-	var loaded_id := ads.interstitial.ready_id()
-	if loaded_id < 0:
-		# A late load can only be used on a future flush.
+	_flush_ad_id = ads.interstitial.ready_id()
+	if _flush_ad_id < 0:
 		ads.interstitial.warm()
-		return
-	var delay := get_tree().create_timer(policy.interstitial_flush_delay_sec)
-	delay.timeout.connect(_after_delay.bind(_flush_sequence, loaded_id))
 
-func _after_delay(sequence: int, loaded_id: int) -> void:
-	if sequence != _flush_sequence or _suspended or ads.rewarded.showing():
-		return
+func confirm_flush() -> bool:
+	var loaded_id := _flush_ad_id
+	_flush_ad_id = -1
+	if loaded_id < 0 or _suspended or ads.rewarded.showing():
+		return false
 	if loaded_id != ads.interstitial.ready_id():
-		return
-	if not flush_transition.is_valid() or not flush_transition.call():
-		return
+		return false
 	var frenzy: bool = frenzy_check.is_valid() and frenzy_check.call()
-	if ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
-		ads.interstitial.show()
+	if not ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()) or not ads.interstitial.show():
+		return false
+	_waiting_for_show = loaded_id
+	get_tree().create_timer(3.0).timeout.connect(_show_timeout.bind(loaded_id))
+	return true
+
+func _show_timeout(id: int) -> void:
+	if id == _waiting_for_show:
+		ads.interstitial.expire_pending(id)
+
+func _resolve_flush() -> void:
+	if _waiting_for_show >= 0:
+		_waiting_for_show = -1
+		flush_resolved.emit()
 
 func has_analytics() -> bool:
 	return analytics.bridge != null
@@ -172,6 +186,7 @@ func products(at_ms: int = 0) -> Array[Dictionary]:
 	return billing.products(at_ms)
 
 func _purchased(id: String) -> void:
+	cancel_interstitial()
 	var state: Dictionary = _save.call()
 	track("iap_success", {"product":id,"flush":state.flushCount,"playSeconds":state.totalPlayTimeMs/1000})
 

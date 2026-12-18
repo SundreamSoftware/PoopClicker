@@ -47,7 +47,7 @@ Pierwszy zakup każdego pakietu GTP ma mnożnik ×2 w obrębie zapisu. Serwer we
 
 ### Weryfikacja reklamy po spłukaniu
 
-Gra zleca wyświetlenie 1,2 s po udanym spłukaniu, tylko podczas animacji i przed pokazaniem wyniku. Reklama musi być gotowa już w chwili spłukania. Pominięcie animacji, ograniczony ruch, utrata fokusu, zmiana zgody, zmiana jednostki w pamięci lub przejście w tło anulują tę próbę. Powrót do gry nie wywołuje wyświetlenia. Gra ponownie sprawdza uprawnienia zakupowe, wydarzenia i limity. Pierwsza okazja przypada od czwartego spłukania, po 20 minutach gry i 20 minutach sesji. Limit wynosi dwa wyświetlenia na sesję z przerwą co najmniej 10 minut i co najmniej 2 minuty po zdobyciu nagrody z reklamy.
+Reklama może pojawić się dopiero po potwierdzeniu wyniku spłukania. Musi być gotowa już w chwili spłukania. Pominięcie animacji, Wstecz, ograniczony ruch, utrata fokusu, zmiana zgody, zmiana reklamy lub przejście w tło anulują próbę. Powrót do gry nie wywołuje emisji. Pierwsza okazja przypada od czwartego spłukania, po 20 minutach gry i 20 minutach sesji. Limit wynosi dwa wyświetlenia na sesję z przerwą co najmniej 10 minut i co najmniej 2 minuty po zdobyciu nagrody z reklamy.
 
 Poniższe warianty uruchamiaj w **osobnych, czystych kopiach** repozytorium z [narzędziami Androida i szablonami Godot](BUILD.md). Przygotowanie zmienia pliki eksportu i politykę gry w bieżącej kopii. Nie zatwierdzaj tych plików w Git.
 

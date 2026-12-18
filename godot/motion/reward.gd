@@ -310,10 +310,6 @@ func _counter(progress: float) -> String:
 	return "+%s %s" % [quantity.fmt(), _unit]
 
 
-func flush_in_progress() -> bool:
-	return is_visible_in_tree() and level == 3 and not _exit_started and time < FLUSH_RESULT_AT
-
-
 func result_shown() -> bool:
 	return not action.disabled
 

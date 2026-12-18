@@ -1,6 +1,6 @@
 # Poop Clicker migration report
 
-## Android interstitial on 5117fb7
+## Historical Android checks before the change to explicit confirmation (base 5117fb7)
 
 On the base revision the SDK double received a show request 1.2 seconds after Flush even when the reward dialog had already closed. With the new guard the same reproduction records no show. A loaded interstitial still reaches the SDK during a qualifying uninterrupted Flush.
 

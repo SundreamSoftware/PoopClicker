@@ -23,9 +23,6 @@ final class Ads {
     private int rewardId, interId;
     private long rewardLoadedAt, interLoadedAt;
     private static final long MAX_AGE_MS = 60 * 60 * 1000L;
-    // 1.20 s until show, 1.35 s until the flush result starts appearing.
-    private static final long MAX_QUEUE_MS = 150;
-
     Ads(Activity activity, StorePlugin plugin) {
         this.activity = activity;
         this.plugin = plugin;
@@ -103,16 +100,19 @@ final class Ads {
         }
     }
 
-    void show(boolean rewarded, int id, long queuedAt) {
+    void show(boolean rewarded, int id, long queuedAt, ShowGate gate, long ticket) {
         long now = SystemClock.elapsedRealtime();
         if (!allowed || !info.canRequestAds() || activity.isFinishing() || activity.isDestroyed()
-                || !activity.hasWindowFocus() || (!rewarded && now - queuedAt >= MAX_QUEUE_MS)
+                || !activity.hasWindowFocus()
                 || now - (rewarded ? rewardLoadedAt : interLoadedAt) >= MAX_AGE_MS
                 || (rewarded ? reward == null || id != rewardId : inter == null || id != interId)) {
             event("failed", rewarded, id);
             return;
         }
         FullScreenContentCallback callbacks = new FullScreenContentCallback() {
+            @Override public void onAdShowedFullScreenContent() {
+                if (!rewarded) event("shown", false, id);
+            }
             @Override public void onAdImpression() { event("impression", rewarded, id); }
             @Override public void onAdDismissedFullScreenContent() { event("closed", rewarded, id); }
             @Override public void onAdFailedToShowFullScreenContent(AdError error) { event("failed", rewarded, id); }
@@ -126,6 +126,10 @@ final class Ads {
             InterstitialAd current = inter;
             inter = null;
             current.setFullScreenContentCallback(callbacks);
+            if (!gate.claim(ticket, SystemClock.elapsedRealtime() - queuedAt)) {
+                event("failed", false, id);
+                return;
+            }
             current.show(activity);
         }
     }

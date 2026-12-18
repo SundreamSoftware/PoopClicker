@@ -94,8 +94,13 @@ func _option(key: String, call: Callable, primary: bool = false) -> Button:
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return btn
 
-func flush_in_progress() -> bool:
-	return kind == "sequence" and is_instance_valid(reveal) and reveal.flush_in_progress()
+func _finish_reward(is_flush: bool) -> void:
+	if is_flush and game.platform.confirm_flush():
+		var current := reveal
+		await game.platform.flush_resolved
+		if not is_instance_valid(current) or reveal != current:
+			return
+	close()
 
 func _release_reveal() -> void:
 	reveal.hide()
@@ -194,7 +199,9 @@ func back() -> void:
 			else:
 				if not detail.text.ends_with(tr("U_CHOOSE")): detail.text += "\n"+tr("U_CHOOSE")
 				controls.get_child(0).grab_focus()
-		"sequence": reveal.skip_or_finish()
+		"sequence":
+			game.platform.cancel_interstitial()
+			reveal.skip_or_finish()
 		"abandon":
 			close()
 			refresh()
@@ -257,7 +264,7 @@ func animate(tier: String, reward: Dictionary) -> void:
 	_return_to_field = tier == "flush" or reward.get("goldenShower",false)
 	reveal = Reveal.new()
 	add_child(reveal)
-	reveal.finished.connect(close, CONNECT_ONE_SHOT)
+	reveal.finished.connect(_finish_reward.bind(tier == "flush" and not game.save.settings.reducedMotion), CONNECT_ONE_SHOT)
 	reveal.skipped.connect(reward_skipped.emit)
 	reveal.setup(tier, reward, game.save.settings.reducedMotion)
 

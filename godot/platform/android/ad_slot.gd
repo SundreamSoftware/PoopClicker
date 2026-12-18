@@ -7,9 +7,12 @@ signal changed
 signal closed(rewarded: bool, success: bool)
 signal impression
 signal watched
+signal presented
 
 const MAX_AGE_MS := 3600000
 
+const LOAD_TIMEOUT_MS := 60000
+var _requested_at := 0
 var _loaded_at := 0
 var _sdk: Object
 var _unit: String
@@ -33,6 +36,9 @@ func bind(plugin: Object, unit: String, rewarded: bool) -> void:
 func receive(event: String, id: int) -> void:
 	match event:
 		"loaded": _on_loaded(id)
+		"shown":
+			if id == _uid and _started and not _rewarded:
+				presented.emit()
 		"impression": _on_impression(id)
 		"earned": _on_earned(id, {})
 		"closed": _on_closed(id)
@@ -41,17 +47,33 @@ func receive(event: String, id: int) -> void:
 func allow(enabled: bool) -> void:
 	_allowed = enabled
 	if not enabled:
+		var was_showing := _started
+		cancel_pending()
 		_discard()
+		if was_showing:
+			closed.emit(_rewarded, false)
 	else:
 		warm()
 
+func expire_pending(id: int) -> void:
+	if _started and not _rewarded and _uid == id and not _impressed:
+		cancel_pending()
+		_on_failure(id, {})
+
+func cancel_pending() -> void:
+	if _started and not _rewarded:
+		_sdk.call("request", "cancel_interstitial", "{}")
+
 func warm() -> void:
+	if _uid >= 0 and not _loaded and not _started and Time.get_ticks_msec() - _requested_at >= LOAD_TIMEOUT_MS:
+		_discard()
 	if _loaded and not ready():
 		_discard()
 	if not _sdk or not _allowed or _uid >= 0:
 		return
 	_sequence += 1
 	_uid = _sequence
+	_requested_at = Time.get_ticks_msec()
 	_sdk.call("request", "load", JSON.stringify({"rewarded": _rewarded, "unit": _unit, "id": _uid}))
 
 func ready() -> bool:

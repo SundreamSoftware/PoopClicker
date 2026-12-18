@@ -100,7 +100,7 @@ func _ready() -> void:
 	dialogs.reward_skipped.connect(sound.skip_reward)
 	dialogs.reward_closed.connect(sound.end_reward)
 	dialogs.reward_closed.connect(platform.cancel_interstitial)
-	platform.flush_transition = dialogs.flush_in_progress
+	dialogs.reward_skipped.connect(platform.cancel_interstitial)
 	dialogs.visibility_changed.connect(_modal_changed)
 	game.problem.connect(_problem)
 	game.completed.connect(_action)

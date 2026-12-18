@@ -21,6 +21,7 @@ import org.json.JSONObject;
 
 /** Single Godot v2 entry point. All Android SDK operations begin on the UI thread. */
 public final class StorePlugin extends GodotPlugin {
+    private final ShowGate gate = new ShowGate();
     private Ads ads;
     private Billing billing;
     private FirebaseAnalytics analytics;
@@ -48,6 +49,12 @@ public final class StorePlugin extends GodotPlugin {
     }
 
     @UsedByGodot public void request(String op, String payload) {
+        // Invalidate synchronously. Posting cancellation behind show would be too late.
+        if ("cancel_interstitial".equals(op)) {
+            gate.cancel();
+            return;
+        }
+        final long ticket = "show".equals(op) ? gate.ticket() : 0;
         final long queuedAt = SystemClock.elapsedRealtime();
         runOnUiThread(() -> {
             if (closed) return;
@@ -78,7 +85,7 @@ public final class StorePlugin extends GodotPlugin {
                     case "sync": billing.sync(input.getJSONArray("hashes")); break;
                     case "privacy": ads.consent(true); break;
                     case "load": ads.load(input.getBoolean("rewarded"), input.getInt("id"), input.getString("unit")); break;
-                    case "show": ads.show(input.getBoolean("rewarded"), input.getInt("id"), queuedAt); break;
+                    case "show": ads.show(input.getBoolean("rewarded"), input.getInt("id"), queuedAt, gate, ticket); break;
                     case "collect": collect(input.getBoolean("enabled") && ads != null && ads.allowed); break;
                     case "track": if (collecting) track(input); break;
                 }
@@ -89,7 +96,8 @@ public final class StorePlugin extends GodotPlugin {
                     send("ad", object("event", "failed", "rewarded", input.optBoolean("rewarded"),
                             "id", input.optInt("id", -1)));
                 } else {
-                    send("failure", object());
+                    send(("start_ads".equals(op) || "privacy".equals(op)) ?
+                            "ads_error" : "failure", object());
                 }
             }
         });
@@ -121,7 +129,12 @@ public final class StorePlugin extends GodotPlugin {
         analytics.logEvent("pc_" + name, params);
     }
 
+    @Override public void onMainPause() {
+        gate.cancel();
+    }
+
     @Override public void onMainDestroy() {
+        gate.cancel();
         closed = true;
         if (billing != null) billing.close();
     }
