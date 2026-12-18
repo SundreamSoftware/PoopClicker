@@ -203,3 +203,10 @@ The original portrait layout puts the character between the resource bar and dai
 2. **Google Play** needs production identities and SDK packaging, license-tester purchases and restores, pending, consume and cancellation cases, server-side transaction validation, revocation and refund behavior. Validate AdMob consent, privacy settings, rewards, reminder permissions and Firebase event mapping on hardware. Check Play Games authentication, achievements, cloud conflicts and reconnect with two devices.
 3. **Steam** needs a real App ID, approved SDK and redistributables, achievement and integer stat mappings, cloud quota and conflict tests, offline/reconnection behavior and a graphics and input pass on Windows. The desktop packages currently operate as standalone games.
 4. **Shared risks** include a local clock that cannot authenticate forward jumps, a checksum that proves integrity only, receipt deduplication scoped to a save and the need for a platform reward-frequency review. See [PLATFORM_INTEGRATIONS.md](PLATFORM_INTEGRATIONS.md) for audited plugin revisions, licenses and verification boundaries.
+
+
+## Launcher and store icon refresh
+
+Based on merged master `d81cf6cfee7b0d626befb03b5d57490341cb357e`. The selected mascot artwork replaces the native Godot launcher images, including an independently composited adaptive foreground and background. Both APK and AAB presets reference the new layers; the Windows preset uses the multi-resolution ICO. The Play listing PNG is at `public/assets/P2_store/png/ic_launcher_512.png` and Steam's 256 px shortcut PNG and 184 px app JPG are in `public/assets/P2_store/steam/`. Store PNG densities and the legacy Android copies were synchronized. Historical SVG reference artwork and gameplay graphics were not replaced.
+
+Local icon format, synchronization and preset tests: 2 passed (`python3 -m unittest tools.play.test_icons`). Pillow verified image decodability and the adaptive alpha footprint (128.6 px radius against the 132 px safe radius on the 432 px layer). Device/Steam listing verification and publication remain pending.
