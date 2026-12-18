@@ -3,10 +3,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch, Mock
 
-from prepare import APP, REWARD, INTER, PACKAGE, approved, config, fingerprint
+from prepare import APP, REWARD, INTER, PACKAGE, admob, approved, config, fingerprint, interstitial_config, admob_test_config
 from publish import release, protections
 
 
@@ -39,6 +40,35 @@ class ReleaseGuards(TestCase):
                      ('PRIVACY_URL', 'http://sundreamsoftware.pl/privacy'), ('BILLING_URL', 'https://other.invalid'),
                      ('GOOGLE_SERVICES_JSON_BASE64', 'bad'), (REWARD, self.env[INTER])]:
             self.assertRaises(ValueError, config, {**self.env, k: v})
+
+    def test_interstitial_config_is_isolated_from_release(self):
+        partial = {key: self.env[key] for key in ('ADMOB_PUBLISHER_ID', APP, INTER)}
+        with TemporaryDirectory() as work:
+            path = Path(work) / 'admob.json'
+            path.write_text(json.dumps(partial))
+            self.assertEqual(interstitial_config(path), {key: partial[key] for key in (APP, INTER)})
+            path.write_text(json.dumps(self.env))
+            self.assertRaises(ValueError, interstitial_config, path)
+        self.assertRaises(ValueError, config, partial)
+        self.assertRaises(ValueError, approved, {**self.env, REWARD: ''})
+        self.assertRaises(ValueError, interstitial_config, __file__)
+
+    def test_sample_ads_are_isolated_from_release(self):
+        with patch.dict(os.environ, self.env):
+            sample = admob_test_config()
+        self.assertEqual(sample, {
+            APP: 'ca-app-pub-3940256099942544~3347511713',
+            INTER: 'ca-app-pub-3940256099942544/1033173712',
+            REWARD: 'ca-app-pub-3940256099942544/5224354917',
+        })
+        self.assertRaises(ValueError, config, {**self.env, **sample})
+
+    def test_interstitial_owner_and_format(self):
+        for key, bad in [(APP, self.env[INTER]), (INTER, self.env[APP]),
+                         (INTER, 'ca-app-pub-3940256099942544/1033173712'), (INTER, ''),
+                         ('ADMOB_PUBLISHER_ID', 'pub-3940256099942544')]:
+            with self.subTest(key=key):
+                self.assertRaises(ValueError, admob, {**self.env, key: bad}, interstitial_only=True)
 
     def test_branch_gate(self):
         with patch.dict(os.environ, GITHUB_REF='refs/heads/not-master'):

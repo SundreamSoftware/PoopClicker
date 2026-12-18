@@ -28,21 +28,40 @@ def require(ok, field):
         raise ValueError(f'Invalid or missing {field}')
 
 
-def config(env):
-    def field(name, pattern):
-        value = env.get(name, '')
-        require(re.fullmatch(pattern, value) and
-                not re.search(r'demo|sample|example|placeholder|localhost|changeme', value, re.I), name)
-        return value
+def field(env, name, pattern):
+    value = env.get(name, '')
+    require(re.fullmatch(pattern, value) and
+            not re.search(r'demo|sample|example|placeholder|localhost|changeme', value, re.I), name)
+    return value
 
-    publisher = field('ADMOB_PUBLISHER_ID', r'pub-[0-9]{16}')
+
+def admob(env, *, interstitial_only=False):
+    publisher = field(env, 'ADMOB_PUBLISHER_ID', r'pub-[0-9]{16}')
     require(publisher != 'pub-3940256099942544' and len(set(publisher[4:])) > 2, 'AdMob owner')
     prefix = 'ca-app-' + publisher
-    data = {k: field(k, prefix + ('~' if k == APP else '/') + '[0-9]{10}') for k in (APP, REWARD, INTER)}
-    require(data[REWARD] != data[INTER] and all(len(set(v[-10:])) > 1 for v in data.values()), 'ad units')
-    data['PRIVACY_URL'] = field('PRIVACY_URL', r'https://(?:[a-z0-9-]+\.)*sundreamsoftware\.pl/[a-zA-Z0-9_./-]+')
-    data['BILLING_URL'] = field('BILLING_URL', r'https://[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:run\.app|sundreamsoftware\.pl)')
-    project = field('FIREBASE_PROJECT_ID', r'[a-z][a-z0-9-]{4,28}[a-z0-9]')
+    keys = (APP, INTER) if interstitial_only else (APP, INTER, REWARD)
+    data = {k: field(env, k, prefix + ('~' if k == APP else '/') + '[0-9]{10}') for k in keys}
+    require(data.get(REWARD) != data[INTER] and all(len(set(v[-10:])) > 1 for v in data.values()), 'ad units')
+    return data
+
+
+def interstitial_config(path):
+    if not path:
+        return admob(os.environ, interstitial_only=True)
+    file = Path(path).expanduser().resolve(strict=True)
+    require(file.is_file() and not file.is_relative_to(Path(__file__).resolve().parents[2]),
+            'AdMob configuration outside checkout')
+    values = json.loads(file.read_text(encoding='utf-8-sig'))
+    require(isinstance(values, dict) and set(values) == {'ADMOB_PUBLISHER_ID', APP, INTER}
+            and all(isinstance(v, str) for v in values.values()), 'AdMob configuration fields')
+    return admob(values, interstitial_only=True)
+
+
+def config(env):
+    data = admob(env)
+    data['PRIVACY_URL'] = field(env, 'PRIVACY_URL', r'https://(?:[a-z0-9-]+\.)*sundreamsoftware\.pl/[a-zA-Z0-9_./-]+')
+    data['BILLING_URL'] = field(env, 'BILLING_URL', r'https://[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:run\.app|sundreamsoftware\.pl)')
+    project = field(env, 'FIREBASE_PROJECT_ID', r'[a-z][a-z0-9-]{4,28}[a-z0-9]')
     try:
         doc = json.loads(base64.b64decode(env['GOOGLE_SERVICES_JSON_BASE64'], validate=True))
         info = doc['project_info']
@@ -72,7 +91,14 @@ def approved(env):
     return data
 
 
-def stage(data, code):
+def admob_test_config():
+    # Google's Android sample units. No publisher configuration is read.
+    return {APP: 'ca-app-pub-3940256099942544~3347511713',
+            INTER: 'ca-app-pub-3940256099942544/1033173712',
+            REWARD: 'ca-app-pub-3940256099942544/5224354917'}
+
+
+def stage(data, code, *, ads_only=False):
     require(not BUILD.exists(), 'clean Android template directory')
     home = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share'))
     templates = home / 'godot/export_templates/4.7.2.stable'
@@ -118,14 +144,17 @@ def stage(data, code):
     if data:
         flags['org.godotengine.plugin.v2.SundreamStore'] = 'pl.sundreamsoftware.store.StorePlugin'
         flags['com.google.android.gms.ads.APPLICATION_ID'] = data[APP]
-        for k in ('google_app_id', 'project_id', 'google_api_key', 'gcm_defaultSenderId', 'BILLING_URL'):
-            ET.SubElement(resources, 'string', name=k.lower() if k == 'BILLING_URL' else k,
-                          translatable='false').text = data[k]
+        if not ads_only:
+            for k in ('google_app_id', 'project_id', 'google_api_key', 'gcm_defaultSenderId', 'BILLING_URL'):
+                ET.SubElement(resources, 'string', name=k.lower() if k == 'BILLING_URL' else k,
+                              translatable='false').text = data[k]
         with (GODOT / 'platform/policy.tres').open('a') as f:
-            f.write('\nandroid_analytics = true\n')
-            for k, attr in [(REWARD,'android_rewarded_unit'), (INTER,'android_interstitial_unit'),
-                            ('PRIVACY_URL','privacy_url')]:
-                f.write(f'{attr} = "{data[k]}"\n')
+            f.write('\nandroid_iap = false\n' if ads_only else '\nandroid_analytics = true\n')
+            f.write(f'android_interstitial_unit = "{data[INTER]}"\n')
+            if REWARD in data:
+                f.write(f'android_rewarded_unit = "{data[REWARD]}"\n')
+            if not ads_only:
+                f.write(f'privacy_url = "{data["PRIVACY_URL"]}"\n')
     else:
         # Compile and merge the real SDKs in PRs without initializing or signing anything.
         ET.SubElement(app, 'provider', {ANDROID+'name': 'com.google.android.gms.ads.MobileAdsInitProvider',
@@ -149,9 +178,20 @@ if __name__ == '__main__':
         print(fingerprint(config(os.environ)))
     elif sys.argv[1:] == ['build-check']:
         stage(None, 1)
+    elif sys.argv[1:2] == ['admob-check'] and len(sys.argv) <= 3:
+        # Static inspection of an unsigned AAB only. No Firebase, store or rewarded unit.
+        stage(interstitial_config(sys.argv[2] if len(sys.argv) == 3 else None), 1, ads_only=True)
+    elif sys.argv[1:] == ['admob-test']:
+        stage(admob_test_config(), 1, ads_only=True)
+        project = GODOT / 'project.godot'
+        project.write_text(project.read_text().replace('config/name="Poop Clicker"',
+                                                       'config/name="Poop Clicker AdMob Test"'))
+        preset = GODOT / 'export_presets.cfg'
+        preset.write_text(preset.read_text().replace('package/unique_name="' + PACKAGE + '"',
+                          'package/unique_name="' + PACKAGE + '.admobtest"'))
     elif sys.argv[1:] == ['release']:
         code = int(os.environ['VERSION_CODE'])
         require(1 < code <= 2100000000, 'version code')
         stage(approved(os.environ), code)
     else:
-        sys.exit('Use fingerprint, build-check or release')
+        sys.exit('Use fingerprint, build-check, admob-check, admob-test or release')

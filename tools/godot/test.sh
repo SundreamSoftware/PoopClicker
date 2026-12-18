@@ -53,6 +53,7 @@ run_engine --script tests/ui_smoke.gd
 run_engine --script tests/presentation.gd
 run_engine --script tests/interaction.gd
 run_engine --script tests/reward_motion.gd
+run_engine --fixed-fps 60 --script tests/interstitial.gd
 run_engine --script tests/event_field.gd
 run_engine --script tests/audio.gd
 run_engine --script tests/panel_ux.gd

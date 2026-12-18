@@ -6,11 +6,11 @@ import sys
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from prepare import ANDROID as A, PACKAGE, require, approved, APP, REWARD, INTER
+from prepare import ANDROID as A, PACKAGE, require, approved, interstitial_config, APP, REWARD, INTER
 from publish import AAB
 
 
-def inspect(manifest, files, code, config):
+def inspect(manifest, files, code, config, *, ads_only=False):
     root = ET.fromstring(manifest)
     require(root.get('package') == PACKAGE and root.get(A+'versionCode') == str(code), 'package/version')
     require(int(root.find('uses-sdk').get(A+'targetSdkVersion')) >= 36, 'target API')
@@ -39,22 +39,36 @@ def inspect(manifest, files, code, config):
         return
     require(meta.get(admob) == config[APP] and meta.get(plugin) == 'pl.sundreamsoftware.store.StorePlugin',
             'AdMob app and Godot plugin')
+    require(meta.get('com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT') == 'true'
+            and app.find(f"provider[@{A}name='com.google.android.gms.ads.MobileAdsInitProvider']") is not None
+            and app.find(f"activity[@{A}name='com.google.android.gms.ads.AdActivity']") is not None,
+            'AdMob provider, activity and delayed measurement')
+    policy, = [name for name in names if name.endswith('-policy.res')]
+    raw = files.read(policy)
+    require(config[INTER].encode() in raw and b'3940256099942544' not in raw, 'packaged interstitial')
+    if ads_only:
+        require(raw.count(b'ca-app-pub-') == 1, 'single interstitial unit')
+        return
     resources = files.read('base/resources.pb')
     require(all(config[k].encode() in resources for k in ('BILLING_URL','google_app_id','project_id')),
             'Firebase and server resources')
-    policy, = [name for name in names if name.endswith('-policy.res')]
-    raw = files.read(policy)
-    require(all(config[k].encode() in raw for k in (REWARD, INTER, 'PRIVACY_URL'))
-            and b'3940256099942544' not in raw, 'packaged ad units and privacy URL')
+    require(all(config[k].encode() in raw for k in (REWARD, 'PRIVACY_URL')), 'rewarded unit and privacy URL')
 
 
 if __name__ == '__main__':
-    check = sys.argv[1:] == ['build-check']
-    require(check or sys.argv[1:] == ['release'], 'verification mode')
+    ads_only = sys.argv[1:2] == ['admob-check'] and len(sys.argv) <= 3
+    if ads_only:
+        config = interstitial_config(sys.argv[2] if len(sys.argv) == 3 else None)
+        code = 1
+    elif sys.argv[1:] == ['build-check']:
+        config, code = None, 1
+    else:
+        require(sys.argv[1:] == ['release'], 'verification mode')
+        config, code = approved(os.environ), int(os.environ['VERSION_CODE'])
     tool = ['java', '-jar', str(Path(os.environ['RUNNER_TEMP']) / 'bundletool.jar')]
     bundle = '--bundle=' + str(AAB)
     subprocess.run(tool + ['validate', bundle], stdout=subprocess.DEVNULL, check=True)
     xml = subprocess.check_output(tool + ['dump', 'manifest', bundle, '--module=base'])
     with zipfile.ZipFile(AAB) as z:
-        inspect(xml, z, 1 if check else int(os.environ['VERSION_CODE']), None if check else approved(os.environ))
+        inspect(xml, z, code, config, ads_only=ads_only)
     print('Bundle validation passed')

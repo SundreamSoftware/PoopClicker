@@ -2,6 +2,7 @@ package pl.sundreamsoftware.store;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.SystemClock;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.analytics.FirebaseAnalytics.ConsentStatus;
@@ -20,6 +21,7 @@ import org.json.JSONObject;
 
 /** Single Godot v2 entry point. All Android SDK operations begin on the UI thread. */
 public final class StorePlugin extends GodotPlugin {
+    private final ShowGate gate = new ShowGate();
     private Ads ads;
     private Billing billing;
     private FirebaseAnalytics analytics;
@@ -47,16 +49,27 @@ public final class StorePlugin extends GodotPlugin {
     }
 
     @UsedByGodot public void request(String op, String payload) {
+        // Invalidate synchronously. Posting cancellation behind show would be too late.
+        if ("cancel_interstitial".equals(op)) {
+            gate.cancel();
+            return;
+        }
+        final long ticket = "show".equals(op) ? gate.ticket() : 0;
+        final long queuedAt = SystemClock.elapsedRealtime();
         runOnUiThread(() -> {
             if (closed) return;
+            JSONObject input = null;
             try {
-                JSONObject input = new JSONObject(payload);
+                input = new JSONObject(payload);
                 switch (op) {
-                    case "start":
+                    case "start_ads":
                         if (ads != null) return;
-                        Activity activity = getActivity();
-                        ads = new Ads(activity, this);
+                        ads = new Ads(getActivity(), this);
                         ads.consent(false);
+                        break;
+                    case "start":
+                        if (billing != null) return;
+                        Activity activity = getActivity();
                         if (FirebaseApp.initializeApp(activity) == null) throw new IllegalStateException();
                         analytics = FirebaseAnalytics.getInstance(activity);
                         collect(false);
@@ -71,14 +84,24 @@ public final class StorePlugin extends GodotPlugin {
                     case "settle": billing.settle(input.getString("digest")); break;
                     case "sync": billing.sync(input.getJSONArray("hashes")); break;
                     case "privacy": ads.consent(true); break;
+                    case "reconcile_interstitial":
+                        if (ads != null) ads.reconcileInterstitial(input.getInt("id"));
+                        break;
                     case "load": ads.load(input.getBoolean("rewarded"), input.getInt("id"), input.getString("unit")); break;
-                    case "show": ads.show(input.getBoolean("rewarded"), input.getInt("id")); break;
-                    case "collect": collect(input.getBoolean("enabled") && ads.allowed); break;
+                    case "show": ads.show(input.getBoolean("rewarded"), input.getInt("id"), queuedAt, gate, ticket); break;
+                    case "collect": collect(input.getBoolean("enabled") && ads != null && ads.allowed); break;
                     case "track": if (collecting) track(input); break;
                 }
             } catch (JSONException | RuntimeException e) {
                 // Never send SDK exceptions, tokens or configuration to logcat.
-                send("failure", object());
+                if (input != null && ("load".equals(op) || "show".equals(op))) {
+                    // A synchronous SDK exception must release the corresponding Godot slot.
+                    send("ad", object("event", "failed", "rewarded", input.optBoolean("rewarded"),
+                            "id", input.optInt("id", -1)));
+                } else {
+                    send(("start_ads".equals(op) || "privacy".equals(op)) ?
+                            "ads_error" : "failure", object());
+                }
             }
         });
     }
@@ -109,8 +132,14 @@ public final class StorePlugin extends GodotPlugin {
         analytics.logEvent("pc_" + name, params);
     }
 
+    @Override public void onMainPause() {
+        gate.cancel();
+    }
+
     @Override public void onMainDestroy() {
+        gate.cancel();
         closed = true;
+        if (ads != null) runOnUiThread(() -> ads.destroy());
         if (billing != null) billing.close();
     }
 }

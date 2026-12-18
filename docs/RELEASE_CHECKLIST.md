@@ -2,6 +2,19 @@
 
 Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or profile. This checklist covers the existing Play package. Never paste receipts, raw device identifiers, player saves or payment details into public issues.
 
+## Android interstitial
+
+Repeat for the current build. The store-check workflow runs both plain JVM ad tests.
+
+- [ ] At 15, 30 and 60 FPS wait on the result, then confirm. Expect at most one test ad after confirmation. Expect none after Back, skip, focus loss or backgrounding.
+
+- [ ] Reproduce the delayed show after skipping Flush. Verify cancellation, late callbacks, expiry and recovery with an isolated Godot bridge.
+- [ ] Verify missing dismissal recovery after the game window regains focus, including duplicate callbacks, no early release and unchanged frequency limits.
+- [ ] Inspect the unsigned interstitial bundle with bundletool. Match the app ID, unit, native plugin, measurement flag and SDK components.
+- [ ] Verify that the separately named test APK uses Google's sample app and sample interstitial and rewarded units. Check APK signature and alignment.
+- [ ] On Android, verify the test ad label, back navigation, audio, focus changes, skip and close, repeated taps and offline play. Repeat with the approved store build on a registered test device.
+- [ ] Check the actual UMP messages and privacy options, account status, target age, app-ads.txt and the Play ads declaration before serving ads.
+
 ## Room repairs
 
 - [x] Compare repairs across all goal subsets, including partial placements and all eleven throne steps. Confirm the crest and mosaic colors on the actual room surfaces.
