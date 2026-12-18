@@ -2,6 +2,13 @@
 
 Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or profile. This checklist covers the existing Play package. Never paste receipts, raw device identifiers, player saves or payment details into public issues.
 
+## Launcher and store graphics
+
+- [x] Validate the 512 × 512 Play listing icon (RGBA, below 1 MiB), all launcher PNG dimensions, separate 432 × 432 Android layers and the seven Windows ICO entries; verify identical synced Android PNGs using `python3 -m unittest tools.play.test_icons`.
+- [x] Inspect simulated circular and rounded-square adaptive masks; the artwork fits within the 66-unit safe zone.
+- [ ] Inspect the installed launcher icon on a physical Android device (including alternate launcher shapes) and the exported Windows executable icon.
+- [ ] Upload the reviewed Play listing icon and Steam shortcut/app icons in their respective consoles; verify the listings before publication.
+
 ## Android interstitial
 
 Repeat for the current build. The store-check workflow runs both plain JVM ad tests.
