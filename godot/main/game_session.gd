@@ -208,6 +208,10 @@ func tap() -> void:
 	if progress.urgent_save:
 		persist()
 
+func flush_visible() -> bool:
+	return progress.journey.reached(1) or Big.of(save.runPPEarned).gte(economy.flush_requirement())
+
+
 func act(action: String, id: String = "", amount: int = 1) -> bool:
 	if paused:
 		return false

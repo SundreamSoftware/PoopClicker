@@ -1,6 +1,10 @@
 class_name SkinPerks
 extends RefCounted
-## One adjustable material profile plus the equipped costume bonus.
+## Each equipped layer contributes its own earned bonus.
+const ACCESSORIES := {
+	"coffee_poop": "P_mug", "time_traveller_poop": "P_pocket_watch",
+	"developer_poop": "P_code_pin", "404_poop": "P_error_pin",
+}
 
 const RULES: JSON = preload("res://data/balance/skin_perks.json")
 const PROFILES: Array[String] = ["tap", "idle", "offline", "event", "hybrid", "shift"]
@@ -24,31 +28,23 @@ static func factor(state: Dictionary, profile: String, source: String) -> float:
 
 
 static func valid_costume(state: Dictionary, id: String) -> bool:
-	return id in state.ownedSkins and RULES.data.skins.has(id) and _material_rule(id).is_empty()
+	return id not in ACCESSORIES and id in state.ownedSkins and RULES.data.skins.has(id) and _material_rule(id).is_empty()
 
 
-# Do not count the same unlock twice. Two distinct items may share a profile.
-static func bonus_costume(state: Dictionary) -> String:
-	var id: String = state.get("equippedCostumeId", "")
-	if id.is_empty() or for_skin(id).is_empty():
-		return ""
-	if for_skin(id) != state.skinPerk:
-		return id
-	for other: String in state.ownedSkins:
-		if other != id and for_skin(other) == state.skinPerk and grants(state, other):
-			return id
-	return ""
+static func sync_material(state: Dictionary) -> void:
+	var id: String = state.equippedSkinId
+	state.skinPerk = for_skin(id) if grants(state, id) else ""
 
 
 static func combined(state: Dictionary, source: String) -> float:
-	return stacked(state, source, state.get("skinPerk", ""), bonus_costume(state))
+	return stacked(state, source, state.get("skinPerk", ""), state.get("equippedCostumeId", ""), state.get("equippedAccessoryId", ""))
 
 
-static func stacked(state: Dictionary, source: String, profile: String, costume: String) -> float:
-	var primary := factor(state, profile, source)
-	if costume.is_empty():
-		return primary
-	return primary + (factor(state, for_skin(costume), source) - 1.0)
+static func stacked(state: Dictionary, source: String, profile: String, costume: String, accessory: String) -> float:
+	var result := factor(state, profile, source)
+	if costume: result += factor(state, for_skin(costume), source) - 1.0
+	if accessory: result += factor(state, for_skin(accessory), source) - 1.0
+	return result
 
 
 static func _material_rule(id: String) -> Dictionary:
@@ -79,13 +75,6 @@ static func can_use(state: Dictionary, profile: String) -> bool:
 	return false
 
 
-static func select(state: Dictionary, profile: String) -> bool:
-	if state.offlineReward != null or profile == state.skinPerk or not can_use(state, profile):
-		return false
-	state.skinPerk = profile
-	return true
-
-
 static func purchased(state: Dictionary, id: String) -> void:
 	if _material_rule(id).get("type") != "gtp" or id not in state.ownedSkins:
 		return
@@ -110,6 +99,5 @@ static func restore(state: Dictionary, legacy_materials: bool) -> bool:
 			if not id is String:
 				return false
 			purchased(state, id)
-	if not can_use(state, state.skinPerk):
-		state.skinPerk = ""
+	sync_material(state)
 	return true

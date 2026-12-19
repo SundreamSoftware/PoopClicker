@@ -5,7 +5,7 @@ extends RefCounted
 
 const VERSION := 5
 const STORE_FIELDS := ["purchaseLedger", "autoBuyEarned"]
-const PERK_FIELDS := ["equippedCostumeId", "skinPerk", "skinMaterialPurchases"]
+const PERK_FIELDS := ["equippedAccessoryId", "equippedCostumeId", "skinPerk", "skinMaterialPurchases"]
 const V4_FIELDS := ["legacyFlushCount", "campaign", "vault", "roomVariants"]
 
 static func fresh(now_ms: int) -> Dictionary:
@@ -44,6 +44,7 @@ static func fresh(now_ms: int) -> Dictionary:
 		"autoBuyEarned": false,
 		"ownedSkins": ["classic_poop"],
 		"equippedCostumeId": "",
+		"equippedAccessoryId": "",
 		"equippedSkinId": "classic_poop",
 		"skinPerk": "",
 		"skinMaterialPurchases": [],

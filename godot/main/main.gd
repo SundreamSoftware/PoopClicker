@@ -212,6 +212,7 @@ func _arrange_rail(narrow_desktop: bool) -> void:
 		index += 1
 
 func navigate(route: String) -> void:
+	if route == "flush" and not game.flush_visible(): return
 	var target := route
 	if route.begins_with("item/") or route == "upgrades": route = "shop"
 	if route=="supply": route="journey"

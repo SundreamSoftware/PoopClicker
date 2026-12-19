@@ -112,7 +112,7 @@ func _trial() -> void:
 	entries.dump.highlight(tr("P_last") % [dump.lastScore, tr("P_grade_" + String(dump.lastTier).capitalize())])
 	entries.dump.action.text = tr("P_start" if ready else "P_played")
 	entries.dump.action.disabled = not ready
-	if not game.progress.journey.reached(2): entries.dump.action.text = tr("P_flush_n")%2
+	entries.dump.visible = game.progress.journey.reached(2) or dump.activeRuntime != null
 	var league := game.progress.weekly(game.now)
 	var row := entries.weekly
 	row.describe(tr("P_week") % league.weekKey)

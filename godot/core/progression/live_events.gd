@@ -169,7 +169,8 @@ func spawn(id: String, now: int, wait_for_reveal: bool = false) -> bool:
 	if _save.flushCount < definition.minFlushCount:
 		return false
 	var run := _runtime(definition, now)
-	run.costume = SkinPerks.bonus_costume(_save)
+	run.costume = _save.equippedCostumeId
+	run.accessory = _save.equippedAccessoryId
 	run.skinPerk = _save.get("skinPerk", "")
 	if wait_for_reveal or not field_available:
 		run.fieldCoveredAt = now
@@ -321,7 +322,7 @@ func _finish(run: Dictionary, success: bool, now: int, prod: Dictionary) -> void
 			multiplier *= percent * 0.01
 		pp = IncomeModel.reward_rate(prod).mul(row.rewardPpMinutes * 60).mul(multiplier)
 		# A change of appearance or perk mid-event must not reprice its prize.
-		var factor := SkinPerks.stacked(_save, "event", run.get("skinPerk", ""), run.get("costume", ""))
+		var factor := SkinPerks.stacked(_save, "event", run.get("skinPerk", ""), run.get("costume", ""), run.get("accessory", ""))
 		if factor != 1.0:
 			pp = pp.mul(factor)
 		gtp = GtpBalance.quote(_save,floori(row.rewardGtp * multiplier))

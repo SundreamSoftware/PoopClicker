@@ -106,7 +106,6 @@ func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 		"achievement": changed = _collection.claim(id)
 		"buy_skin": changed = _collection.buy(id)
 		"equip": changed = _collection.equip(id)
-		"skin_perk": changed = SkinPerks.select(_state, id)
 		"world": changed = _collection.enter(id)
 		"dump_start": return _trial.start(now)
 		"dump_tap": return _trial.tap(now)

@@ -213,7 +213,7 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 	}
 	# Finish all cross-source derivations first (notably tap_from_pps).
 	var profile: String = state.get("skinPerk", "")
-	if not profile.is_empty() or state.get("equippedCostumeId", "") != "":
+	if not profile.is_empty() or state.get("equippedCostumeId", "") != "" or state.get("equippedAccessoryId", "") != "":
 		var tap_factor := SkinPerks.combined(state, "tap")
 		var idle_factor := SkinPerks.combined(state, "idle")
 		if tap_factor != 1.0:

@@ -29,7 +29,7 @@ func _prepare(now: int) -> void:
 	var stock := [_state.generators, _state.claimedGeneratorMilestones,
 		_state.purchasedRunUpgrades, _state.royalFlushLevels, _state.unlockedWorlds,
 		_state.flushPower, _state.paidProductionMultiplier, _state.permanentProductionBonus,
-		Expansion.rate(_state,now),_state.journey.team,_state.journey.helpers,_state.journey.perks,_state.achievements, _state.get("skinPerk", ""), SkinPerks.bonus_costume(_state), active]
+		Expansion.rate(_state,now),_state.journey.team,_state.journey.helpers,_state.journey.perks,_state.achievements, _state.get("skinPerk", ""), _state.get("equippedCostumeId", ""), _state.get("equippedAccessoryId", ""), active]
 	if _stock == stock:
 		return
 	_stock = stock.duplicate(true)

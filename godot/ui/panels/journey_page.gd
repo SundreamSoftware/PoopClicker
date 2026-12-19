@@ -19,8 +19,12 @@ func build() -> void:
 	var top := headline("journey")
 	wallet = GameStyle.label(top,14,GameStyle.HONEY)
 	wallet.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	segments(["jobs","album","crew"],area,_select)
-	segments(["season","pipes","supply"],area,_select)
+	for group: Array in [["jobs", "album", "crew"], ["season", "pipes", "supply"]]:
+		var tabs := group.filter(_available)
+		if not tabs.is_empty(): segments(tabs, area, _select)
+	if not book.reached(5):
+		var goals := bar.find_child("Segment_jobs", true, false) as Button
+		goals.text = tr("P_goals3")
 	match area:
 		"jobs": _jobs()
 		"album": _album()
@@ -31,7 +35,16 @@ func build() -> void:
 	stamp = _fingerprint()
 
 
+func _available(value: String) -> bool:
+	match value:
+		"crew": return book.reached(7)
+		"album", "season": return book.reached(10)
+		"pipes": return book.reached(100)
+	return true
+
+
 func _select(value: String) -> void:
+	if not _available(value): return
 	area = value
 	confirm = ""
 	clear()
@@ -66,7 +79,7 @@ func _locked(at: int, info: String) -> bool:
 
 
 func _jobs() -> void:
-	if not _locked(5,"EX_jobs_info"):
+	if book.reached(5):
 		_heading(tr("EX_jobs") % book.slots(),tr("EX_jobs_info"),2)
 		for i: int in book.slots():
 			var k := book.slot(i)

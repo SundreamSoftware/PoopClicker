@@ -67,7 +67,7 @@ func refresh() -> void:
 		build()
 	var rooms := game.progress.rooms
 	var here := rooms.status()
-	var stamp := [here, save.flushCount, save.roomVariants.get(room_id, 0), rooms.parts(), rooms.completed(), rooms.crowned()]
+	var stamp := [game.flush_visible(), here, save.flushCount, save.roomVariants.get(room_id, 0), rooms.parts(), rooms.completed(), rooms.crowned()]
 	if seen == stamp: return
 	seen = stamp.duplicate(true)
 	position_label.text = tr("MAP_progress") % [rooms.parts(), rooms.completed()]
@@ -82,6 +82,7 @@ func refresh() -> void:
 		var color := PanelEntry.MINT if task.done else PanelEntry.HONEY
 		row.highlight("%s / %s" % [Big.of(task.current).fmt(), Big.of(task.target).fmt()], color)
 		row.progress(float(task.current) / maxf(1.0, task.target))
+		row.action.visible = (task.action != "flush" or game.flush_visible()) and (task.action != "upgrades" or game.progress.journey.reached(1))
 		row.action.disabled = task.done or (task.action == "room_place" and not here.canPlace)
 		var label: String = {
 			"buy": "U_shop", "shop": "U_shop", "world": "MAP_map", "flush": "U_flush",
@@ -97,7 +98,7 @@ func refresh() -> void:
 	var ready: bool = rooms.crowned() if last else here.nextUnlocked
 	onward.describe(tr("MAP_ready") if ready else tr("MAP_need") % [mini(2, here.count), mini(save.flushCount, needed), needed])
 	onward.highlight(tr("MAP_part") % tr(here.part) if here.repaired else tr("MAP_earn") % tr(here.part), PanelEntry.MINT if here.repaired else PanelEntry.HONEY)
-	onward.action.visible = (not last and ready) or save.flushCount < needed
+	onward.action.visible = (not last and ready) or (save.flushCount < needed and game.flush_visible())
 	onward.action.text = tr("P_enter" if ready else "U_flush")
 	entries.trophy.describe(tr("MAP_kept" if here.complete else "MAP_master"))
 	if switcher:

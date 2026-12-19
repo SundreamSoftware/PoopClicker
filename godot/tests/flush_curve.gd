@@ -110,7 +110,7 @@ func _saved_progress() -> void:
 	_check(eco.flush_preview(NOW).canFlush and save.flushCount == 25, "no automatic reset on load")
 	var control := save.duplicate(true)
 	var plain := Economy.new(control, GameCatalog.load_data())
-	_check(plain.flush(NOW) and SkinPerks.select(save, "idle"), "neutral and idle profiles")
+	_check(plain.flush(NOW) and CollectionProgress.new(save, GameCatalog.load_data()).equip("king_poop"), "neutral and idle profiles")
 	_check(eco.flush(NOW) and save.flushPower == previous.flushPower + 12, "only new FP follow new rule")
 	_check(Big.of(save.currentPP).cmp(control.currentPP) == 0 and eco.production(NOW).pps.gt(plain.production(NOW).pps),
 			"an idle perk boosts live production without inflating starter PP")

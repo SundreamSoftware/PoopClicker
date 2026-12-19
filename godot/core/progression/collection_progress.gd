@@ -139,6 +139,7 @@ func sync(now: int, golden_in_session: int, flush_with_corny: int) -> bool:
 		if not _save.ownedSkins.has(skin.id) and _eligible(skin.unlock):
 			_grant(skin.id)
 	_grant_aliases()
+	SkinPerks.sync_material(_save)
 	# A new skin or badge can change a dependent achievement next tick.
 	return changed or owned_before != _save.ownedSkins.size()
 
@@ -182,7 +183,7 @@ func _grant_aliases() -> void:
 func skin_status(id: String) -> String:
 	if not _skins.has(id):
 		return "locked"
-	if _save.equippedSkinId == id or _save.equippedCostumeId == id:
+	if _save.equippedSkinId == id or _save.equippedCostumeId == id or _save.equippedAccessoryId == id:
 		return "equipped"
 	if _save.ownedSkins.has(id):
 		return "owned"
@@ -194,7 +195,10 @@ func skin_status(id: String) -> String:
 	return "achievement_locked" if unlock.type == "achievement" else "locked"
 
 func buy(id: String) -> bool:
-	if not _skins.has(id) or _save.ownedSkins.has(id):
+	if not _skins.has(id):
+		return false
+	# A costume can grant a look before the material itself is purchased.
+	if id in _save.ownedSkins and (id not in _catalog.P4_COLLECTION_SKIN_IDS or id in _save.skinMaterialPurchases):
 		return false
 	var unlock: Dictionary = _skins[id].unlock
 	if unlock.type != "gtp" or _save.gtp < unlock.amount:
@@ -202,6 +206,7 @@ func buy(id: String) -> bool:
 	GtpBalance.spend(_save,unlock.amount,"skin")
 	_grant(id)
 	SkinPerks.purchased(_save, id)
+	SkinPerks.sync_material(_save)
 	_grant_aliases()
 	_save.tutorialFlags.collection = true
 	return true
@@ -213,7 +218,9 @@ func equip(id: String) -> bool:
 		return false
 	if id in _catalog.P4_COLLECTION_SKIN_IDS:
 		_save.equippedSkinId = id
-		_save.skinPerk = SkinPerks.for_skin(id) if SkinPerks.grants(_save, id) else ""
+		SkinPerks.sync_material(_save)
+	elif id in SkinPerks.ACCESSORIES:
+		_save.equippedAccessoryId = "" if _save.equippedAccessoryId == id else id
 	else:
 		_save.equippedCostumeId = "" if _save.equippedCostumeId == id else id
 	return true

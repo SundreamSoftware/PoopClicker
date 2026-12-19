@@ -32,7 +32,7 @@ func _initialize() -> void:
 	var model := Economy.new(pair, catalog)
 	_expect(model.production(NOW).pps, 0.725 * 1.045, "combined idle income")
 	_expect(model.generator_pps("plunger_intern", 5, NOW), 0.725 * 1.045, "combined shop")
-	pair.skinPerk = "idle"
+	pair.skinPerk = ""
 	_expect(model.production(NOW).pps, 0.725 * 1.03, "single item counted once")
 	print("Perk income: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
@@ -97,6 +97,7 @@ func _award(profile: String, event: float, outfit := "") -> void:
 	var eco := Economy.new(s, catalog)
 	var progress := Progression.new(s, catalog, eco)
 	progress.bootstrap(NOW)
+	s.skinPerk = profile
 	_check(progress.spawn_event("golden_poop", NOW), profile + " gold spawn")
 	s.equippedCostumeId = ""
 	# Switching both ways cannot change the event bonus recorded at spawn.
@@ -113,6 +114,7 @@ func _shower(profile: String) -> void:
 	var eco := Economy.new(s, catalog)
 	var progress := Progression.new(s, catalog, eco)
 	progress.bootstrap(NOW)
+	s.skinPerk = profile
 	_check(progress.spawn_event("golden_rain", NOW), profile + " shower spawn")
 	var id: String = s.activeEvent.targets[0].id
 	_check(progress.act("catch", id, NOW + 300, eco.production(NOW + 300)), profile + " pickup")

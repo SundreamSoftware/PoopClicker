@@ -8,6 +8,8 @@ var shelf := ""
 var vault: VaultPanel
 var expanded := ""
 var versions := 0
+var upgrade_tab: Button
+var flush_shortcut: Button
 var auto_button: Button
 var stock: Array[Dictionary] = []
 var groups: Dictionary[String, Button] = {}
@@ -55,6 +57,7 @@ func build() -> void:
 		if billing_ready:
 			tabs.append("premium")
 		segments(tabs, area, _change_area)
+		upgrade_tab = bar.find_child("Segment_upgrades", true, false)
 	match area:
 		"production":
 			var line := HBoxContainer.new()
@@ -78,6 +81,7 @@ func build() -> void:
 			body.add_child(shortcuts)
 			for route: String in ["daily", "boosts", "flush"]:
 				var btn := button(shortcuts, tr("U_" + route), switch_to.bind(route))
+				if route == "flush": flush_shortcut = btn
 				btn.size_flags_horizontal = SIZE_EXPAND_FILL
 				btn.add_theme_font_size_override("font_size", 14)
 			full_shop = button(body, tr("P_full"), switch_to.bind("shop"), &"Accent")
@@ -106,7 +110,13 @@ func _bulk() -> void:
 	refresh()
 
 
+func _auto_visible() -> bool:
+	return save.autoBuyUnlocked or save.gtp >= int(Expansion.RULES.data.autoCosts[0])
+
+
 func _change_area(value: String) -> void:
+	if value == "auto" and not _auto_visible(): return
+	if value == "upgrades" and not game.progress.journey.reached(1): return
 	area = value
 	clear()
 	build()
@@ -157,7 +167,7 @@ func _add_upgrades() -> void:
 	var teaser: Dictionary = {}
 	for id: String in ["tap", "combo", "crit", "idle"]:
 		var choices: Array = view[id]
-		if choices.is_empty():
+		if not choices.any(func(item: Dictionary) -> bool: return eco.unlocked(item.id) or eco.level(item.id) > 0):
 			continue
 		var group := button(body, "", _choose_group.bind(id), &"Accent" if id == expanded else &"")
 		group.add_theme_font_size_override("font_size", 15)
@@ -397,7 +407,7 @@ func _fingerprint() -> int:
 			var unlocked := 0
 			for gen: Dictionary in data.GENERATORS:
 				unlocked += int(eco.unlocked(gen.id))
-			return hash([save.generators, save.purchasedRunUpgrades, save.flushCount, save.unlockedWorlds, save.royalFlushLevels, save.activeBoosts, save.buyMultiplierIndex, save.skinPerk, unlocked])
+			return hash([save.generators, save.purchasedRunUpgrades, save.flushCount, save.unlockedWorlds, save.royalFlushLevels, save.activeBoosts, save.buyMultiplierIndex, save.skinPerk, save.equippedCostumeId, save.equippedAccessoryId, unlocked])
 	return 0
 
 
@@ -411,6 +421,13 @@ func _update_badges() -> void:
 
 
 func refresh() -> void:
+	if quick: flush_shortcut.visible = game.flush_visible()
+	if tab == "shop":
+		upgrade_tab.visible = game.progress.journey.reached(1)
+		auto_button.visible = _auto_visible()
+		if area == "auto" and not auto_button.visible:
+			_change_area("production")
+			return
 	var updated := _fingerprint()
 	if tab == "shop" and billing_ready != game.platform.billing_available():
 		clear(true)

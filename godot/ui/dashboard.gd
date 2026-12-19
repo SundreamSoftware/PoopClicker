@@ -333,6 +333,7 @@ func refresh(detail: bool) -> void:
 	if not detail: return
 	var ratio: float = minf(1,Big.of(save.runPPEarned).div(game.economy.flush_requirement()).num())
 	progress.value = ratio*100.0
+	prestige.visible = game.flush_visible()
 	prestige.text = tr("U_flush") + " %d%%" % floori(ratio * 100.0)
 	prestige.theme_type_variation = &"Primary" if ratio >= 1.0 else &""
 	boost.text = tr("U_boosts") + (" · %d" % save.activeBoosts.size() if save.activeBoosts else "")
@@ -389,6 +390,7 @@ func _goal(room: Dictionary, ratio: float) -> void:
 				goal_route = task.action
 			amount = float(task.current) / maxf(1, task.target)
 			break
+	if goal_route == "flush" and not game.flush_visible(): goal_route = "rooms"
 	goal_name.text = title
 	goal_info.text = info
 	goal.tooltip_text = title + " · " + info

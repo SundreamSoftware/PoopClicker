@@ -121,7 +121,7 @@ func _draw() -> void:
 			for x: int in range(128,392,32):
 				_gem(Vector2(x,126),7,MINT if x%64 else RED)
 		"coffee_poop":
-			var cup := Vector2(382,388)
+			var cup := Vector2(406,403)
 			draw_arc(cup+Vector2(43,0),24,0,TAU,26,DARK,21,true)
 			draw_arc(cup+Vector2(43,0),24,0,TAU,26,CREAM,11,true)
 			_shape([cup+Vector2(-53,-36),cup+Vector2(47,-36),cup+Vector2(32,44),cup+Vector2(-42,44)],CREAM)
@@ -129,7 +129,7 @@ func _draw() -> void:
 			_gem(cup+Vector2(-5,8),17,Color("#A75C30"))
 			for dx: int in [-21,9]:
 				var top := cup+Vector2(dx,-53)
-				draw_polyline([top,top+Vector2(6,-15),top+Vector2(-3,-29),top+Vector2(6,-45)],CREAM,5,true)
+				draw_polyline([top,top+Vector2(6,-9),top+Vector2(-3,-18),top+Vector2(6,-27)],CREAM,5,true)
 		"construction_poop": _helm(AMBER)
 		"knight_poop":
 			_helm(STEEL)

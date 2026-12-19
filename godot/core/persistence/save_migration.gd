@@ -298,6 +298,10 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 				if base not in save.ownedSkins:
 					save.ownedSkins.append(base)
 				break
+	if save.equippedCostumeId in SkinPerks.ACCESSORIES:
+		save.equippedAccessoryId = save.equippedCostumeId
+	if save.equippedAccessoryId not in SkinPerks.ACCESSORIES or save.equippedAccessoryId not in save.ownedSkins:
+		save.equippedAccessoryId = ""
 	if not SkinPerks.valid_costume(save, save.equippedCostumeId):
 		save.equippedCostumeId = ""
 	if not save.unlockedWorlds.has(save.currentWorldId) or not catalog.BACKDROPS.has(save.currentWorldId):
@@ -385,7 +389,7 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		dump.activeRuntime.merge(row, true)
 	if save.activeEvent != null:
 		var event: Dictionary = save.activeEvent
-		var row := {"defId": "", "type": "", "skinPerk": "", "costume": "", "startedAt": 0, "endsAt": 0, "taps": 0, "tapTarget": 0,
+		var row := {"defId": "", "type": "", "skinPerk": "", "costume": "", "accessory": "", "startedAt": 0, "endsAt": 0, "taps": 0, "tapTarget": 0,
 			"completed": false, "failed": false, "rewardClaimed": false, "caughtCount": 0,
 			"spawnedCount": 0, "inBandMs": 0, "bandScore": 0.0}
 		if not _apply(row, event) or not _indexed(catalog.EVENTS).has(row.type):
@@ -395,6 +399,10 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		if row.defId != row.type:
 			return false
 		event.merge(row, true)
+		if event.costume in SkinPerks.ACCESSORIES:
+			event.accessory = event.costume
+		if event.accessory not in SkinPerks.ACCESSORIES or event.accessory not in save.ownedSkins:
+			event.accessory = ""
 		if not SkinPerks.valid_costume(save, event.costume):
 			event.costume = ""
 		if not SkinPerks.can_use(save, event.skinPerk):

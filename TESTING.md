@@ -134,7 +134,9 @@ The [playtest ledger](docs/godot/UX_FIXES.md) records the display and audio meas
 
 ## Wardrobe and navigation regression
 
-- [x] Godot 4.7.2 headless, tools/godot/test.sh passed on the wardrobe branch. The expanded skin_ui.gd rerun passed 918 checks across PL and EN at 320×568, 360×800 and 1280×800.
+- [x] Godot 4.7.2 headless, tools/godot/test.sh passed on the wardrobe branch. The three-layer skin_ui.gd passed 594 checks across PL and EN at 320×568, 360×800 and 1280×800.
 - [x] Drag a label and a purchase button using mouse and simulated touch. Verify scrolling without spending GTP. Check Back, independent layers, removal and reload.
 - [x] Verify claimable awards appear first without filtering, additive bonuses, single-source deduplication and frozen rewards.
-- [ ] Verify native Android gestures and rendered costume alignment on a physical device. No graphical display was available in this run.
+- [ ] Verify native Android gestures and rendered costume alignment on a physical device. The Linux display run used Mesa llvmpipe.
+- [x] Check PP, Auto-Buy, upgrade, trial, helper, album, season, Royal and pipe visibility. Panel UX passed 63 checks.
+- [x] Verify 404 skin checks and 129 income checks including snapshot and material purchase cases. Render Wood, Pirate and Coffee together at 414×896. Inspect the accessory list and requirements.
