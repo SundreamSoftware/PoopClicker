@@ -57,6 +57,39 @@ func _focus_and_press(key: String) -> void:
 	_check(next and next != focus and page.is_ancestor_of(next), "Tab stays inside settings after " + key)
 
 
+func _gates(game: GameSession) -> void:
+	app.navigate("play")
+	app.navigate("flush")
+	_check(app.tab == "play" and not app.dashboard.prestige.visible, "early flush hidden")
+	var initial: Dictionary = game.save.runPPEarned
+	game.save.runPPEarned = game.economy.flush_requirement().data()
+	app.navigate("flush")
+	_check(app.tab == "flush", "first PP threshold")
+	game.save.runPPEarned = initial
+	app.navigate("shop")
+	var shop := app.panels.page as ShopPage
+	_check(not shop.upgrade_tab.visible and not shop.auto_button.visible, "early shop")
+	var funds: int = game.save.gtp
+	game.save.gtp = int(Expansion.RULES.data.autoCosts[0])
+	game.save.flushCount = 1
+	shop.refresh()
+	_check(shop.upgrade_tab.visible and shop.auto_button.visible, "shop thresholds")
+	game.save.gtp = funds
+	app.navigate("daily")
+	_check(not app.panels.page.entries.dump.visible, "trial hidden")
+	game.save.flushCount = 2
+	app.panels.page.refresh()
+	_check(app.panels.page.entries.dump.visible, "trial visible")
+	for n: int in [0, 5, 7, 10, 99, 100]:
+		game.save.flushCount = n
+		app.navigate("journey")
+		var page := app.panels.page
+		for key: String in ["crew","season","album","pipes"]:
+			var threshold: int = {"crew":7,"season":10,"album":10,"pipes":100}[key]
+			_check((page.bar.find_child("Segment_" + key, true, false) != null) == (n >= threshold), "%s at %d" % [key,n])
+	game.save.flushCount = 0
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--capture" in args and DisplayServer.get_name() != "headless":
@@ -70,6 +103,7 @@ func _run() -> void:
 	app.clock.stop()
 	app.dialogs._ack("skip")
 	var game := app.game
+	_gates(game)
 	game.act("language", "en")
 	game.act("setting", "reducedMotion", 1)
 	game.act("setting", "uiScale", 125)
@@ -137,6 +171,7 @@ func _run() -> void:
 	game.save.achievements.session_taps_1k.merge({"completed":true, "progress":1000, "discovered":true}, true)
 	app.navigate("achieve")
 	var awards := app.panels.page as CollectionPage
+	_check(awards.entries.session_taps_1k.get_index() == 0, "claimable first without filtering")
 	awards.ready_button.pressed.emit()
 	await _settle()
 	_check(awards.scroller.get_global_rect().encloses(awards.entries.session_taps_1k.get_global_rect()), "late ready award above fold")

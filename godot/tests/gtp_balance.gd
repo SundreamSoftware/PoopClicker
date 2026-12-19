@@ -112,8 +112,8 @@ func _inventory() -> void:
 	var collection := CollectionProgress.new(state, _catalog)
 	_expect(collection.buy("coffee_poop") and state.gtp == 10, "unchanged skin price")
 	_expect(collection.equip("coffee_poop") and collection.skin_status("wood") == "owned"
-		and collection.equip("wood") and collection.skin_status("coffee_poop") == "owned",
-		"material alias and costume cannot both appear equipped")
+		and collection.equip("wood") and collection.skin_status("coffee_poop") == "equipped" and collection.skin_status("wood") == "equipped",
+		"material and costume stay equipped together")
 	var prod := economy.production(NOW)
 	prod.basePps = Big.of(1)
 	prod.pps = Big.of(2)

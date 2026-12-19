@@ -284,7 +284,7 @@ func flush_preview(now: int) -> Dictionary:
 func flush(now: int) -> bool:
 	if not _prestige.perform(now):
 		return false
-	if _save.equippedSkinId == "corny_poop":
+	if _save.equippedCostumeId == "corny_poop":
 		flush_with_corny += 1
 	combo = 0.0
 	progress.emit("flush", 1.0)

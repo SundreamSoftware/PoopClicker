@@ -19,7 +19,7 @@ static func stage(state: Dictionary, now_ms: int, production: Dictionary) -> int
 	var earned := IncomeModel.reward_rate(production).mul(capped / 1000.0).mul(Expansion.efficiency(state,now_ms))
 	# The persisted selection belongs to the session that just ended.
 	# Snapshot the credit once, before a player can change the profile.
-	var factor := SkinPerks.factor(state,state.get("skinPerk", ""), "offline")
+	var factor := SkinPerks.combined(state, "offline")
 	if factor != 1.0:
 		earned = earned.mul(factor)
 	if earned.gt(0):

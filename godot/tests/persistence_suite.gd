@@ -39,7 +39,7 @@ static func _legacy(errors: Array[String]) -> void:
 	_expect(save.generators == {"plunger_intern": 7} and save.purchasedRunUpgrades.more_fiber == 2,
 		errors, "generator and upgrade migration")
 	_expect(save.flushPower == 40 and save.gtp == 300, errors, "split prestige and currency")
-	_expect(save.ownedSkins.has("classic_poop") and save.equippedSkinId == "coffee_poop",
+	_expect(save.ownedSkins.has("classic_poop") and save.equippedAccessoryId == "coffee_poop",
 		errors, "legacy skin ownership")
 	_expect(save.currentPP == save.runPPEarned and save.currentPP == save.lifetimePPEarned
 		and Big.of(save.currentPP).num() == 12500, errors, "legacy PP")

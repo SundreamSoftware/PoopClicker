@@ -37,6 +37,7 @@ var body: TextureRect
 var face := FacialRig.new()
 var aura := Energy.new()
 var costume := Wardrobe.new()
+var accessory := Wardrobe.new()
 var stage := Control.new()
 var current_id := ""
 var idle: Tween
@@ -55,6 +56,7 @@ func _init() -> void:
 	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stage.add_child(costume)
 	stage.add_child(face)
+	stage.add_child(accessory)
 	face.size = Vector2(374,249)
 	face.position = Vector2(69,147)
 	resized.connect(_fit)
@@ -67,7 +69,7 @@ func _fit() -> void:
 	pivot_offset = Vector2.ZERO
 	stage.position = (size / maxf(.001,ratio) - Vector2.ONE * 512) * .5
 
-func dress(id: String, thumbnail: bool = false) -> void:
+func dress(id: String, thumbnail: bool = false, outfit: String = "", extra: String = "") -> void:
 	current_id = id
 	var texture_id := GameCatalog.material(id)
 	var path := "P4_skins/_thumbnails/%s_192.png" if thumbnail else "P4_skins/%s.png"
@@ -84,7 +86,8 @@ func dress(id: String, thumbnail: bool = false) -> void:
 	var diameter := 442.0 / contour.size.y
 	body.size = Vector2.ONE * diameter
 	body.position = Vector2(256,475) - Vector2(contour.get_center().x,contour.end.y) * diameter
-	body.self_modulate = costume.dress(id)
+	body.self_modulate = costume.dress(outfit if outfit else id)
+	accessory.dress(extra)
 	aura.tint(texture_id,body.self_modulate)
 
 func animate(level: int, reduced: bool, frenzy_ms: int) -> void:
@@ -111,7 +114,7 @@ func _motion() -> void:
 	idle.tween_property(stage,"scale",Vector2(.992,1.017),1.95)
 	idle.tween_property(stage,"scale",Vector2.ONE,2.1)
 
-static func preview(row: PanelEntry, id: String) -> void:
+static func preview(row: PanelEntry, id: String, outfit: String = "", extra: String = "") -> void:
 	var toggle := Button.new()
 	toggle.custom_minimum_size = Vector2(54,58)
 	toggle.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -121,7 +124,7 @@ static func preview(row: PanelEntry, id: String) -> void:
 	toggle.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	row.line.add_child(toggle)
 	row.line.move_child(toggle,0)
-	_mount(toggle,id,46,true)
+	_mount(toggle,id,46,true,outfit,extra)
 	var zoom := GameStyle.label(toggle,15,GameStyle.MINT)
 	zoom.text = "+"
 	zoom.position = Vector2(41,37)
@@ -141,7 +144,7 @@ static func preview(row: PanelEntry, id: String) -> void:
 		var frame := Control.new()
 		frame.mouse_filter = MOUSE_FILTER_IGNORE
 		enlarged.add_child(frame)
-		_mount(frame,id,144,false)
+		_mount(frame,id,144,false,outfit,extra)
 		var scroll := row.get_parent().get_parent() as ScrollContainer
 		if scroll: _reveal.call_deferred(scroll,enlarged)
 	)
@@ -150,11 +153,11 @@ static func _reveal(scroll: ScrollContainer, enlarged: PanelContainer) -> void:
 	if is_instance_valid(scroll) and is_instance_valid(enlarged) and enlarged.is_visible_in_tree():
 		scroll.ensure_control_visible(enlarged)
 
-static func _mount(parent: Control, id: String, diameter: int, thumbnail: bool) -> void:
+static func _mount(parent: Control, id: String, diameter: int, thumbnail: bool, outfit: String, extra: String) -> void:
 	var portrait := CostumePortrait.new()
 	parent.add_child(portrait)
 	portrait.size = Vector2.ONE * diameter
 	portrait.set_anchors_preset(PRESET_CENTER,true)
 	portrait.position = (parent.size - portrait.size) * .5 + Vector2.DOWN * diameter * .05
-	portrait.dress(id,thumbnail)
+	portrait.dress(id,thumbnail,outfit,extra)
 	portrait.face.texture = GameCatalog.texture("P4_expressions/expr_01.png")

@@ -2,10 +2,9 @@ class_name CollectionPage extends PanelPage
 
 const SkinPortrait := preload("res://ui/skin_portrait.gd")
 const FILTERS := ["all", "tapping", "pp", "cps", "flush", "generators", "golden", "clogs", "events", "collection", "hidden"]
-const COUNTS := ["skins", "worlds", "events", "generators", "awards"]
+const COUNTS := ["skins", "worlds", "events", "generators", "awards", "outfits", "accessories"]
 var category := "all"
 var area := "overview"
-var legacy := false
 var skin_filter := ""
 var skin_inventory := -1
 var perk_badge: Label
@@ -50,11 +49,10 @@ func build() -> void:
 		if ready_only and visible_defs.is_empty():
 			text_line(body, tr("P_no_pending"), 16, PanelEntry.MUTED)
 		return
-	var collection_header := headline("collection")
-	perk_badge = text_line(collection_header, "", 14, PanelEntry.MINT)
-	perk_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	perk_badge.size_flags_vertical = SIZE_SHRINK_CENTER
-	segments(["overview", "skins", "perks", "worlds"], area, _select)
+	headline("collection")
+	segments(["skins", "outfits", "accessories"], area, _select)
+	segments(["overview", "worlds"], area, _select)
+	perk_badge = text_line(bar, "", 13, PanelEntry.MINT)
 	match area:
 		"overview":
 			var plan := entry("plan", tr("MAP_focus"))
@@ -62,18 +60,22 @@ func build() -> void:
 			button(body, tr("VAULT_collection"), switch_to.bind("decor"))
 			var id: String = save.equippedSkinId
 			var skin := entry("skin", find_name(data.SKINS, id), tr("P_equipped"))
-			SkinPortrait.preview(skin, id)
+			var equipped: PackedStringArray = []
+			if save.equippedCostumeId: equipped.append(find_name(data.SKINS, save.equippedCostumeId))
+			if save.equippedAccessoryId: equipped.append(tr(SkinPerks.ACCESSORIES[save.equippedAccessoryId]))
+			if equipped.size(): skin.describe(" · ".join(equipped))
+			SkinPortrait.preview(skin, id, save.equippedCostumeId, save.equippedAccessoryId)
 			for title: String in COUNTS:
-				entry(title, tr("P_" + title))
-		"skins":
+				var counter := entry(title, tr("P_" + title))
+				if title in ["skins", "worlds", "outfits", "accessories"]:
+					counter.button(_select.bind(title), tr("P_open_list"))
+				elif title == "awards":
+					counter.button(switch_to.bind("achieve"), tr("P_open_list"))
+		"skins", "outfits", "accessories":
 			_skin_list()
-		"perks":
-			text_line(body, tr("P_perk_hint"), 14, PanelEntry.MUTED)
-			for profile: String in SkinPerks.PROFILES:
-				var row := entry(profile, tr("P_perk_" + profile), _benefit(profile))
-				row.detail.add_theme_color_override("font_color", PanelEntry.MINT)
-				row.button(_choose_perk.bind(profile)).name = "Perk_" + profile
 		"worlds":
+			var current := tr(game.progress.rooms.status().title)
+			text_line(body, tr("P_current_world") % current, 16, PanelEntry.MINT)
 			button(body, tr("MAP_focus"), switch_to.bind("rooms"), &"Accent")
 			text_line(body, tr("MAP_chapter_info"), 14, PanelEntry.MUTED)
 			for index: int in data.WORLDS.size():
@@ -83,6 +85,7 @@ func build() -> void:
 
 
 func _select(value: String) -> void:
+	if area != value: skin_filter = ""
 	area = value
 	clear()
 	build()
@@ -110,17 +113,18 @@ func _filter(index: int) -> void:
 	_select(area)
 
 
+func _category(id: String) -> String:
+	if id in data.P4_COLLECTION_SKIN_IDS: return "skins"
+	return "accessories" if id in SkinPerks.ACCESSORIES else "outfits"
+
+
 func _skin_list() -> void:
-	skin_inventory = hash([save.ownedSkins, save.skinMaterialPurchases, save.flushCount])
-	var costumes: Array[Dictionary] = []
-	for skin: Dictionary in data.SKINS:
-		if skin.id not in data.P4_COLLECTION_SKIN_IDS and _matches_filter(skin.id):
-			costumes.append(skin)
+	skin_inventory = hash([save.ownedSkins, save.skinMaterialPurchases, save.flushCount, save.gtp])
 	var line := HBoxContainer.new()
 	bar.add_child(line)
 	var selector := OptionButton.new()
 	selector.name = "SkinFilter"
-	selector.accessibility_name = tr("P_skin_filter")
+	selector.accessibility_name = tr("P_" + area)
 	selector.size_flags_horizontal = SIZE_EXPAND_FILL
 	selector.custom_minimum_size.y = 44
 	selector.fit_to_longest_item = false
@@ -136,31 +140,29 @@ func _skin_list() -> void:
 		selector.select(2 + SkinPerks.PROFILES.find(skin_filter))
 	selector.item_selected.connect(_filter_skins)
 	line.add_child(selector)
-	if not costumes.is_empty():
-		var caption := tr("P_less") if legacy else tr("P_costumes") % costumes.size()
-		var toggle_costumes := button(line, caption, _toggle_legacy, &"Accent" if legacy else &"")
-		toggle_costumes.name = "SkinCostumes"
-		toggle_costumes.add_theme_font_size_override("font_size", 14)
-	if legacy:
-		for skin: Dictionary in costumes:
-			_skin(skin)
-	for skin: Dictionary in data.COLLECTION_SKINS:
-		if _matches_filter(skin.id):
-			_skin(skin)
+	var available: Array[Dictionary] = []
+	var owned: Array[Dictionary] = []
+	var locked: Array[Dictionary] = []
+	for item: Dictionary in data.SKINS:
+		var section_id := _category(item.id)
+		if section_id != area or not _matches_filter(item.id): continue
+		if item.id in save.ownedSkins:
+			owned.append(item)
+		elif item.unlock.type == "gtp" and item.unlock.amount <= save.gtp:
+			available.append(item)
+		else:
+			locked.append(item)
+	for group: Array in [available, owned, locked]:
+		if group.is_empty(): continue
+		section("available_now" if group == available else ("skin_owned" if group == owned else "later"))
+		for item: Dictionary in group: _skin(item)
 	if visible_defs.is_empty():
 		text_line(body, tr("P_skin_empty"), 15, PanelEntry.MUTED)
 
 
 func _filter_skins(index: int) -> void:
 	skin_filter = SkinPerks.PROFILES[index - 2] if index > 1 else ("owned" if index == 1 else "")
-	if index > 0:
-		legacy = true
-	_select("skins")
-
-
-func _toggle_legacy() -> void:
-	legacy = not legacy
-	_select("skins")
+	_select(area)
 
 
 func _benefit(profile: String) -> String:
@@ -180,8 +182,11 @@ func _matches_filter(id: String) -> bool:
 
 func _skin(skin: Dictionary) -> void:
 	visible_defs.append(skin)
-	var row := entry(skin.id, tr(skin.name), tr(skin.description))
-	SkinPortrait.preview(row, skin.id)
+	var title := tr(SkinPerks.ACCESSORIES[skin.id]) if area == "accessories" else tr(skin.name)
+	var row := entry(skin.id, title, "" if area == "accessories" else tr(skin.description))
+	SkinPortrait.preview(row, skin.id if area == "skins" else save.equippedSkinId,
+		skin.id if area == "outfits" else save.equippedCostumeId,
+		skin.id if area == "accessories" else save.equippedAccessoryId)
 	row.button(_choose_skin.bind(skin.id)).name = "Skin_" + skin.id
 	# Use the full card width for the perk, especially on narrow phones.
 	var stack := VBoxContainer.new()
@@ -189,6 +194,9 @@ func _skin(skin: Dictionary) -> void:
 	row.add_child(stack)
 	row.line.reparent(stack)
 	skin_notes[skin.id] = text_line(stack, "", 14, PanelEntry.MINT)
+	if area == "skins" and skin.id in save.ownedSkins and skin.unlock.type == "gtp" and not SkinPerks.grants(save, skin.id):
+		var unlock := button(stack, tr("P_unlock_material") % skin.unlock.amount, dispatch.bind("buy_skin", skin.id))
+		unlock.disabled = save.gtp < skin.unlock.amount
 
 
 func _skin_profile(id: String) -> String:
@@ -198,39 +206,13 @@ func _skin_profile(id: String) -> String:
 	return SkinPerks.for_skin(id)
 
 
-func _choose_perk(profile: String) -> void:
-	if not SkinPerks.can_use(save, profile):
-		skin_filter = profile
-		legacy = true
-		_select("skins")
-		return
-	dispatch("skin_perk", "" if save.skinPerk == profile else profile)
-
-
-func _update_perk(profile: String) -> void:
-	var row := entries[profile]
-	var unlocked := SkinPerks.can_use(save, profile)
-	var active: bool = save.skinPerk == profile
-	row.action.disabled = unlocked and save.offlineReward != null
-	row.action.text = tr("P_perk_off" if active else ("P_perk_on" if unlocked else "P_skins"))
-	row.action.theme_type_variation = &"Accent" if active else (&"Primary" if unlocked else &"")
-	if active:
-		row.add_theme_stylebox_override("panel", GameStyle.box(Color("#163c42"), 14, 12, PanelEntry.MINT))
-	else:
-		row.remove_theme_stylebox_override("panel")
-	for skin: Dictionary in data.SKINS:
-		if SkinPerks.for_skin(skin.id) != profile:
-			continue
-		if unlocked and SkinPerks.grants(save, skin.id):
-			row.highlight(tr("P_perk_source") % tr(skin.name), PanelEntry.HONEY)
-			break
-		if not unlocked and skin.unlock.type != "gtp":
-			row.highlight(tr("P_perk_free") % tr(skin.name) + " · " + _requirement(skin.unlock), PanelEntry.MUTED)
-			break
-
-
 func _choose_skin(id: String) -> void:
-	dispatch("buy_skin" if game.progress.skin_status(id) == "purchasable" else "equip", id)
+	if game.progress.skin_status(id) == "purchasable":
+		dispatch("buy_skin", id)
+	elif game.act("equip", id):
+		clear(true)
+		build()
+		refresh()
 
 
 func _requirement(rule: Dictionary) -> String:
@@ -239,15 +221,15 @@ func _requirement(rule: Dictionary) -> String:
 		"gtp": return "%d GTP" % rule.amount
 		"flush": return tr("P_flush_req") % rule.count
 		"daily": return tr("P_daily_req") % [save.dailyChallengesCompletedTotal, rule.count]
-		"streak": return tr("P_day") % rule.day
+		"streak": return tr("P_streak_need") % rule.day
 		"achievement":
 			for award: Dictionary in data.ACHIEVEMENTS:
 				if award.id == rule.achievementId:
 					return tr(award.description)
 		"milestone": return tr("P_flush_req") % rule.flushCount
-		"world": return find_name(data.WORLDS, rule.worldId)
+		"world": return tr("P_visit_need") % find_name(data.WORLDS, rule.worldId)
 		"collection": return tr("P_collection") + " %d%%" % rule.percent
-		"event": return find_name(data.EVENTS, rule.eventId) + " ×%d" % rule.count
+		"event": return tr("P_win_need") % [find_name(data.EVENTS, rule.eventId), rule.count]
 	return tr("P_locked")
 
 
@@ -262,24 +244,39 @@ func refresh() -> void:
 			pending = current
 			ready_button.text = tr("P_ready") % pending.size() + ("  ×" if ready_only else "")
 			status_version = version
+			var first := 0
 			for item: Dictionary in visible_defs:
 				_update_achievement(item)
+				if item.id in pending:
+					body.move_child(entries[item.id], first)
+					first += 1
+			for item: Dictionary in visible_defs:
+				if item.id not in pending:
+					body.move_child(entries[item.id], first)
+					first += 1
 		return
-	var active: String = save.skinPerk
-	perk_badge.text = tr("P_perk_active") % tr("P_perk_" + active) if active else tr("P_perk_none")
+	var bonuses: PackedStringArray = []
+	for source: String in ["tap", "idle", "offline", "event"]:
+		var gain := SkinPerks.combined(save, source) - 1.0
+		if gain > 0: bonuses.append(tr("P_gain_" + source) % percent(gain))
+	perk_badge.text = " · ".join(bonuses)
+	perk_badge.visible = not bonuses.is_empty() and area != "worlds"
 	match area:
 		"overview":
 			var rooms := game.progress.rooms
 			entries.plan.describe(tr(rooms.status().intro))
 			entries.plan.highlight(tr("MAP_progress") % [rooms.parts(), rooms.completed()])
-			var unlocked := [save.ownedSkins.size(), save.unlockedWorlds.size(), 0, 0, 0]
+			var unlocked := [0, save.unlockedWorlds.size(), 0, 0, 0, 0, 0]
+			for id: String in save.ownedSkins:
+				if data.MATERIAL_BY_SKIN.has(id): unlocked[COUNTS.find(_category(id))] += 1
 			for event: Dictionary in data.EVENTS:
 				unlocked[2] += int(save.eventCompletions.get(event.id, 0) > 0)
 			for value: int in save.generators.values():
 				unlocked[3] += int(value > 0)
 			for state: Dictionary in save.achievements.values():
 				unlocked[4] += int(state.completed)
-			var totals := [data.SKINS.size(), data.WORLDS.size(), data.EVENTS.size(), data.GENERATORS.size(), data.ACHIEVEMENTS.size()]
+			var totals := [data.COLLECTION_SKINS.size(), data.WORLDS.size(), data.EVENTS.size(), data.GENERATORS.size(), data.ACHIEVEMENTS.size(),
+				data.SKINS.size() - data.COLLECTION_SKINS.size() - SkinPerks.ACCESSORIES.size(), SkinPerks.ACCESSORIES.size()]
 			entries.skin.highlight(tr("P_collection") + " %d%%" % game.progress.collection_percent())
 			for index: int in COUNTS.size():
 				var row := entries[String(COUNTS[index])]
@@ -299,22 +296,18 @@ func refresh() -> void:
 					title.text = tr("MAP_chapter") % [1 + i / 3, trophies]
 					trophies = 0
 				refresh_world(world, info)
-		"skins", "perks":
-			var inventory := hash([save.ownedSkins, save.skinMaterialPurchases, save.flushCount])
-			var version := hash([inventory, save.skinPerk, save.gtp, save.equippedSkinId,
+		"skins", "outfits", "accessories":
+			var inventory := hash([save.ownedSkins, save.skinMaterialPurchases, save.flushCount, save.gtp])
+			var version := hash([inventory, save.skinPerk, save.gtp, save.equippedSkinId, save.equippedCostumeId, save.equippedAccessoryId,
 				save.dailyChallengesCompletedTotal, save.offlineReward != null])
 			if status_version == version:
 				return
-			if area == "skins" and not skin_filter.is_empty() and skin_inventory != inventory:
+			if skin_inventory != inventory:
 				clear(true)
 				build()
 			status_version = version
-			if area == "perks":
-				for profile: String in SkinPerks.PROFILES:
-					_update_perk(profile)
-			else:
-				for skin: Dictionary in visible_defs:
-					_update_skin(skin)
+			for skin: Dictionary in visible_defs:
+				_update_skin(skin)
 
 
 func _update_skin(skin: Dictionary) -> void:
@@ -328,19 +321,22 @@ func _update_skin(skin: Dictionary) -> void:
 	var note := skin_notes[String(skin.id)]
 	note.text = _benefit(profile) if profile else tr("P_perk_cosmetic")
 	note.add_theme_color_override("font_color", PanelEntry.MINT if profile else PanelEntry.MUTED)
-	if profile and SkinPerks.can_use(save, profile):
-		if not owned:
-			note.text += " · " + tr("P_perk_duplicate")
-		else:
-			note.text += " · " + tr("P_perk_equipped" if profile == save.skinPerk else "P_perk_unlocked")
+	if appearance_only:
+		note.text += " · " + _benefit(SkinPerks.for_skin(skin.id)) + " · " + _requirement(skin.unlock)
+	if status == "equipped" and profile: note.text += " · " + tr("P_perk_equipped")
+	if status == "purchasable" and save.gtp < skin.unlock.amount:
+		row.highlight(tr("P_missing_gtp") % [skin.unlock.amount, skin.unlock.amount - save.gtp])
+	if skin.id == "toilet_tycoon" and not owned: row.highlight(tr("P_tycoon_unlock"))
 	row.action.disabled = true
 	match status:
-		"equipped": row.action.text = tr("P_equipped")
+		"equipped":
+			row.action.text = tr("P_take_off" if area != "skins" else "P_equipped")
+			row.action.disabled = area == "skins" or save.offlineReward != null
 		"owned":
-			row.action.text = tr("P_equip")
-			row.action.disabled = false
+			row.action.text = tr("P_wear" if area != "skins" else "P_equip")
+			row.action.disabled = save.offlineReward != null
 		"purchasable":
-			row.action.text = tr("P_buy")
+			row.action.text = tr("P_buy" if save.gtp >= skin.unlock.amount else "P_locked")
 			row.action.disabled = save.gtp < skin.unlock.get("amount", 0)
 		_: row.action.text = tr("P_locked")
 

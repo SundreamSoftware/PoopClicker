@@ -212,6 +212,7 @@ func _arrange_rail(narrow_desktop: bool) -> void:
 		index += 1
 
 func navigate(route: String) -> void:
+	if route == "flush" and not game.flush_visible(): return
 	var target := route
 	if route.begins_with("item/") or route == "upgrades": route = "shop"
 	if route=="supply": route="journey"
@@ -224,6 +225,7 @@ func navigate(route: String) -> void:
 	sidebar.visible = wide or tab != "play"
 	var view := "quick" if wide and tab == "play" else tab
 	panels.open(view)
+	if wide and tab == "play": panels.page.bar.find_child("BackToPlay", true, false).hide()
 	match target:
 		"supply": (panels.page as JourneyPage)._select("supply")
 		"worlds": (panels.page as CollectionPage)._select("worlds")
@@ -335,7 +337,7 @@ func _action(action: String, id: String) -> void:
 		"buy_auto","buy_skin","chest_buy","purchased": _toast("U_BOUGHT")
 		"achievement","streak","bathroom","daily","mission","daily_chest","dump_claim","instant_pps","income_boost": _toast("U_COLLECTED")
 		"breakthrough": navigate.call_deferred("play")
-		"world","equip": navigate.call_deferred("play")
+		"world": navigate.call_deferred("play")
 		"golden_spawn","event_retry":
 			if not wide: navigate.call_deferred("play")
 

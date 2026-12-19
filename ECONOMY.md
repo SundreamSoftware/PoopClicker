@@ -95,7 +95,7 @@ This includes achievements, daily tasks and chests, streaks, missions, live even
 
 ## Skin perks
 
-[The profile table](godot/data/balance/skin_perks.json) maps 59 skin IDs. The default look and Toilet Tycoon have no bonus. All profiles have a free path. One selection can be enabled or cleared independently of the visible costume. Duplicate effects do not stack.
+[The profile table](godot/data/balance/skin_perks.json) maps 59 skin IDs. The default look and Toilet Tycoon have no bonus. All profiles have a free path. Equipping a material, costume or accessory automatically applies its earned bonus. Each slot adds percentage points independently. Wood, Pirate and the Coffee mug give 7.5% tap, 1.5% idle and 4% event PP before upgrades. Moving coffee, the watch and the two pins to accessories preserves their original IDs, prices and requirements. Event rewards use the three sources captured at spawn. Free material appearances can still be worn without the underlying bonus. Players who obtained an appearance first can now unlock its original GTP material once at the catalog price.
 
 | Profile ID | PP source and factor |
 | --- | --- |
@@ -112,7 +112,7 @@ Derive tap-from-PPS and reward minutes before applying these factors. Active pro
 
 For base price B, current level L, growth r and count n, the first price is B × rᴸ. A batch costs that price multiplied by (rⁿ−1)/(r−1), or n when growth is effectively one. Production purchases support 1, 10, 25 and MAX. Exponential search followed by binary search bounds MAX at 10,000 levels per transaction. Run upgrades buy one level. Only the spendable counter decreases.
 
-Auto-Buy costs 2,000 GTP or comes with the Convenience Pack. Turbo Servo reduces the interval from 15 to 5 seconds. The advisor uses a five-taps-per-second estimate, excludes unaffordable candidates for automatic purchases, respects category preferences, and uses the original lane priorities. Balanced and Smart share the reference ranking. The native version fixes the reference MAX selection overriding an explicit single Auto-Buy purchase. Automatic purchases never buy permanent upgrades.
+Auto-Buy costs 800 GTP or comes with the Convenience Pack. Turbo Servo reduces the interval from 15 to 5 seconds. The advisor uses a five-taps-per-second estimate, excludes unaffordable candidates for automatic purchases, respects category preferences, and uses the original lane priorities. Balanced and Smart share the reference ranking. The native version fixes the reference MAX selection overriding an explicit single Auto-Buy purchase. Automatic purchases never buy permanent upgrades.
 
 ### Flush requirement
 

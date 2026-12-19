@@ -318,8 +318,9 @@ func refresh() -> void:
 		location.text = title
 		_place_status()
 		_fit_text(location, 18)
-	if portrait.current_id != save.equippedSkinId:
-		portrait.dress(save.equippedSkinId)
+	var layer: String = save.equippedCostumeId if save.equippedCostumeId else save.equippedSkinId
+	if portrait.current_id != save.equippedSkinId or portrait.costume.id != layer or portrait.accessory.id != save.equippedAccessoryId:
+		portrait.dress(save.equippedSkinId, false, save.equippedCostumeId, save.equippedAccessoryId)
 	# Return directly to rest on release instead of replaying every speed tier
 	# backwards while taps slowly expire from the one-second economic window.
 	var cps := game.economy.instant_cps

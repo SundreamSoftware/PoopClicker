@@ -29,7 +29,7 @@ func _prepare(now: int) -> void:
 	var stock := [_state.generators, _state.claimedGeneratorMilestones,
 		_state.purchasedRunUpgrades, _state.royalFlushLevels, _state.unlockedWorlds,
 		_state.flushPower, _state.paidProductionMultiplier, _state.permanentProductionBonus,
-		Expansion.rate(_state,now),_state.journey.team,_state.journey.helpers,_state.journey.perks,_state.achievements, _state.get("skinPerk", ""), active]
+		Expansion.rate(_state,now),_state.journey.team,_state.journey.helpers,_state.journey.perks,_state.achievements, _state.get("skinPerk", ""), _state.get("equippedCostumeId", ""), _state.get("equippedAccessoryId", ""), active]
 	if _stock == stock:
 		return
 	_stock = stock.duplicate(true)
@@ -67,7 +67,7 @@ func _at_level(id: String, level: int) -> Big:
 
 
 func _online_gain(delta: Big) -> Big:
-	var factor := SkinPerks.multiplier(_state.get("skinPerk", ""), "idle")
+	var factor := SkinPerks.combined(_state, "idle")
 	return delta if factor == 1.0 else delta.mul(factor)
 
 

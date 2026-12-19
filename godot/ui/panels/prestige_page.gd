@@ -14,7 +14,9 @@ func build() -> void:
 	visible_nodes.clear()
 	group_buttons.clear()
 	headline("prestige")
-	segments(["run", "permanent", "destinations"], area, _select)
+	var tabs := ["run", "destinations"]
+	if game.progress.journey.reached(10): tabs.insert(1, "permanent")
+	segments(tabs, area, _select)
 	if area == "run":
 		entry("progress", tr("P_run_pp"), tr("P_resets"))
 		entry("reward", tr("P_reward"))
@@ -92,6 +94,7 @@ func _toggle_group(group: String) -> void:
 
 
 func _select(value: String) -> void:
+	if value == "permanent" and not game.progress.journey.reached(10): return
 	confirming = false
 	area = value
 	clear()

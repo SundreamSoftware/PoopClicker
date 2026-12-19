@@ -93,6 +93,12 @@ func section(key: String) -> Label:
 func headline(key: String) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	bar.add_child(line)
+	if tab != "play":
+		var back := button(line, "←", switch_to.bind("play"))
+		back.name = "BackToPlay"
+		back.tooltip_text = tr("P_back")
+		back.accessibility_name = tr("P_back")
+		back.custom_minimum_size = Vector2(44, 44)
 	var heading := text_line(line, tr("P_" + key), 23)
 	heading.size_flags_vertical = SIZE_SHRINK_CENTER
 	return line
@@ -204,3 +210,43 @@ func refresh_royal(node: Dictionary) -> void:
 	row.highlight(info)
 	row.action.text = tr("P_max") if level >= node.maxLevel else "%d GTP" % price
 	row.action.disabled = not eco.unlocked(node.id) or level >= node.maxLevel or save.gtp < price
+
+
+# Observe the mouse stream before cards and buttons can consume it. Touch
+# devices also emit this stream through Godot's mouse emulation.
+var _tracking := false
+var _dragging := false
+var _origin_y := 0.0
+var _offset := 0
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event is InputEventMouse:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_tracking = false
+		if _dragging:
+			body.propagate_notification(NOTIFICATION_SCROLL_END)
+			_dragging = false
+		if not event.pressed or not scroller.get_global_rect().has_point(event.position):
+			return
+		_tracking = scroller.get_v_scroll_bar().max_value > scroller.size.y
+		_origin_y = event.position.y
+		_offset = scroller.scroll_vertical
+	elif _tracking and event is InputEventMouseMotion:
+		var delta: float = _origin_y - event.position.y
+		if not _dragging:
+			# A touch press has no prior hover. Let the GUI resolve its target first.
+			var hovered := get_viewport().gui_get_hovered_control()
+			if hovered and hovered != scroller and not scroller.is_ancestor_of(hovered):
+				_tracking = false
+				return
+			if hovered is ScrollBar or hovered is Slider or hovered is LineEdit or hovered is TextEdit:
+				_tracking = false
+				return
+			if absf(delta) < scroller.scroll_deadzone:
+				return
+			_dragging = true
+			body.propagate_notification(NOTIFICATION_SCROLL_BEGIN)
+		scroller.scroll_vertical = _offset + roundi(delta)
+		get_viewport().set_input_as_handled()

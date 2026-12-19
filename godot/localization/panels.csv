@@ -63,7 +63,7 @@ P_eff_combo_gen,+{p} generator PP/s at combo 8+ per level,+{p} produkcji generat
 P_shop,Shop,Sklep
 P_production,Idle,Produkcja
 P_upgrades,Upgrades,Ulepszenia
-P_powerups,Boosts,Premie
+P_powerups,Inventory,Ekwipunek
 P_premium,Store,Pakiety
 P_quick,Quick shop,Szybkie zakupy
 P_full,Full shop,Cały sklep
@@ -165,15 +165,16 @@ P_confirm_cloud_upload,Replace cloud save,Zastąp zapis w chmurze
 P_collection,Collection,Kolekcja
 P_overview,Overview,Przegląd
 P_skins,Skins,Skórki
-P_worlds,Worlds,Światy
+P_worlds,Toilets,Toalety
 P_events,Events,Wydarzenia
 P_awards,Awards,Osiągnięcia
 P_less,Hide costumes,Ukryj kostiumy
-P_costumes,Costumes +%d,Kostiumy +%d
+P_outfits,Costumes,Kostiumy
+P_wear,Wear,Załóż
+P_take_off,Take off,Zdejmij
 P_skin_owned,Owned,Posiadane
 P_skin_filter,Filter skins,Filtruj skórki
 P_skin_empty,No matching skins.,Brak pasujących skórek.
-P_perks,Perks,Premie
 P_perk_tap,Tapping,Klikanie
 P_perk_idle,Production,Produkcja
 P_perk_offline,Return,Powrót
@@ -186,13 +187,11 @@ P_gain_offline,+%s offline PP,+%s PP offline
 P_gain_event,+%s PP on event wins,+%s PP za udane wydarzenia
 P_perk_none,No active perk,Brak premii
 P_perk_active,Active · %s,Aktywna · %s
-P_perk_hint,Choose one perk. Change your look separately.,Wybierz jedną premię. Wygląd zmieniasz oddzielnie.
 P_perk_on,Activate,Włącz
 P_perk_off,Deactivate,Wyłącz
 P_perk_free,Free · %s,Bez GTP · %s
 P_perk_source,From %s,Źródło · %s
 P_perk_cosmetic,Appearance only,Tylko wygląd
-P_perk_duplicate,Unlocked · Look only,Masz premię · Tylko wygląd
 P_perk_unlocked,Unlocked,Odblokowana
 P_perk_equipped,Active,Aktywna
 P_starter,Starter,Początkowa
@@ -281,7 +280,7 @@ P_current_bonus,Tap ×%s · Idle ×%s,Klik ×%s · Produkcja ×%s
 VAULT_collection,Chest rewards,Nagrody ze skrzyń
 VAULT_tab_chests,Chests,Skrzynie
 VAULT_tab_decor,Decor,Wystrój
-VAULT_tab_effects,Boosts,Premie
+VAULT_tab_effects,Boosts,Dopalacze
 VAULT_choose,Choose,Wybierz
 VAULT_hint_regular,Choose a decoration for Castle Keep and later rooms.,Wybierz dekorację do Zamkowej baszty i kolejnych lokacji.
 VAULT_hint_silver,Choose one animated decoration.,Wybierz jedną animowaną dekorację.
@@ -524,3 +523,19 @@ P_shop_offer,View in shop  ›,Zobacz w sklepie  ›
 P_offer_time,View offer  ·  %s  ›,Zobacz ofertę  ·  %s  ›
 P_pass_until,Ends %s,Koniec %s
 P_pace,Run pace · #%d ×%s → #%d ×%s,Tempo serii · #%d ×%s → #%d ×%s
+P_current_world,Current toilet · %s,Aktywna toaleta · %s
+P_open_list,Open,Otwórz
+P_outfit_filter,Filter costumes,Filtruj kostiumy
+P_accessories,Accessories,Akcesoria
+P_mug,Coffee mug,Kubek kawy
+P_pocket_watch,Pocket watch,Zegarek kieszonkowy
+P_code_pin,Developer pin,Przypinka programisty
+P_error_pin,404 pin,Przypinka 404
+P_available_now,Available now,Do odblokowania
+P_later,Locked,Do zdobycia później
+P_missing_gtp,%d GTP · Earn %d more,%d GTP · Zdobądź jeszcze %d
+P_tycoon_unlock,Complete 12 album pages or get the Tycoon pack,Ukończ 12 stron albumu lub zdobądź pakiet Tycoon
+P_streak_need,Log in %d days in a row,Loguj się przez %d dni z rzędu
+P_visit_need,Unlock %s,Odblokuj lokację %s
+P_win_need,Win %s ×%d,Wygraj wydarzenie %s ×%d
+P_unlock_material,Unlock skin bonus · %d GTP,Odblokuj bonus skórki · %d GTP

@@ -117,7 +117,7 @@ func _shop_and_prestige() -> void:
 	_expect(_game.save.flushCount == 1 and _game.economy.level("more_fiber") == 0, "confirmed flush")
 	var flush := _panels.page as PrestigePage
 	flush._select("permanent")
-	_expect(flush.entries.has("locked"),"royal locked before 10")
+	_expect(flush.area == "run" and not flush.bar.find_child("Segment_permanent", true, false),"royal hidden before 10")
 	_game.save.journey.bestFlush=10
 	flush._select("permanent")
 	_expect(flush.entries.rf_tap_1.visible, "direct permanent upgrade access")
@@ -171,8 +171,8 @@ func _rewards_and_collection() -> void:
 	_press("wood")
 	_press("wood")
 	_expect(_game.save.equippedSkinId == "wood", "skin purchase and equip")
-	collection._toggle_legacy()
-	_expect(collection.entries.size() == _game.catalog.SKINS.size(), "legacy skin access")
+	collection._select("outfits")
+	_expect(collection.entries.size() == _game.catalog.SKINS.size() - _game.catalog.COLLECTION_SKINS.size() - SkinPerks.ACCESSORIES.size(), "costumes only")
 	_game.save.flushCount = 3
 	_game.progress.sync(_game.now)
 	collection._select("worlds")
