@@ -50,8 +50,16 @@ if [[ $1 == deploy || $1 == deploy-cloud ]]; then
   image=$host/$project/$repo/orders:$(git rev-parse --short=12 HEAD)-$(date +%s)
   if [[ $1 == deploy-cloud ]]; then
     gc services enable cloudbuild.googleapis.com
-    gc builds submit "$work/context" --tag="$image" --region="$region" \
-      --default-buckets-behavior=regional-user-owned-bucket
+    cat > "$work/build.yaml" <<EOF
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '-t', '$image', '.']
+images: ['$image']
+options:
+  logging: CLOUD_LOGGING_ONLY
+EOF
+    gc builds submit "$work/context" --config="$work/build.yaml" --region="$region" \
+      --gcs-source-staging-dir="gs://${project}_${region}_cloudbuild/source" --suppress-logs
     digest=$(gc artifacts docker images describe "$image" --format='value(image_summary.digest)')
     [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail 'Missing Cloud Build image digest'
     image="$host/$project/$repo/orders@$digest"
