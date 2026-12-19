@@ -1,0 +1,61 @@
+name: PoopClicker locked backend APK
+on:
+  workflow_dispatch:
+    inputs:
+      service_url:
+        description: 'PoopClicker Cloud Run Service URL (https://...run.app)'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  locked-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      URL: ${{ inputs.service_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify locked service before building
+        run: |
+          set -euo pipefail
+          [[ "$URL" =~ ^https://poopclicker-orders-[a-z0-9-]+(\.a)?\.run\.app$ ]]
+          curl -fsS --max-time 60 "$URL/live" | jq -e '.billing_enabled==false and .package=="pl.sundreamsoftware.poopclicker"'
+          for op in health verify settle sync; do
+            method=POST
+            if [[ "$op" == health ]]; then method=GET; fi
+            code=$(curl -sS -X "$method" --max-time 30 -o "$RUNNER_TEMP/body" -w '%{http_code}' "$URL/$op")
+            [[ "$code" == 503 ]]
+            jq -e '.error=="billing_disabled"' "$RUNNER_TEMP/body"
+          done
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.1.0'
+      - run: |
+          tools/godot/ci_install.sh editor
+          tools/godot/ci_install.sh templates
+      - name: Build isolated debug APK with read-only startup check
+        run: |
+          set -euo pipefail
+          sed "s|__LOCKED_ORIGIN__|$URL|" tools/play/locked_probe.gd > godot/locked_probe.gd
+          printf '\n[autoload]\nLockedProbe="*res://locked_probe.gd"\n' >> godot/project.godot
+          sed -i '/^\[preset.2.options\]/,/^\[preset.3\]/ { s/poopclicker"/poopclicker.locked"/; /permissions\/vibrate=true/a permissions/internet=true
+          }' godot/export_presets.cfg
+          sed 's/^            package=pl.sundreamsoftware.poopclicker$/            package=pl.sundreamsoftware.poopclicker.locked/' tools/godot/export.sh > tools/godot/locked-export.sh
+          bash tools/godot/locked-export.sh apk
+          aapt="$ANDROID_HOME/build-tools/36.1.0/aapt2"
+          "$aapt" dump permissions artifacts/godot/apk/PoopClicker.apk > "$RUNNER_TEMP/perms"
+          grep -F android.permission.INTERNET "$RUNNER_TEMP/perms"
+          if grep -F com.android.vending.BILLING "$RUNNER_TEMP/perms"; then exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PoopClicker-locked
+          path: artifacts/godot/apk/PoopClicker.apk
+          if-no-files-found: error
+          retention-days: 7
