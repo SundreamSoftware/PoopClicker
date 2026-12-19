@@ -13,37 +13,46 @@ try:
     report(stage,"OK")
 except Exception as exc:
     report(stage,type(exc).__name__)
-stage="credentials"
+def run():
+    import requests
+    from google.auth.transport.requests import Request
+    c=app.session().credentials
+    if c.service_account_email!="pc-receipts@poopclicker.iam.gserviceaccount.com" or ledger.PACKAGE!="pl.sundreamsoftware.poopclicker":
+        report("target-mismatch")
+        return
+    c.refresh(Request())
+    report("mint OK",c.service_account_email,ledger.PACKAGE)
+    base="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"+ledger.PACKAGE
+    for label,path in [
+        ("catalog","/oneTimeProducts?pageSize=1"),
+        ("purchase-synthetic","/purchases/productsv2/tokens/pc-diagnostic-not-a-real-order"),
+        ("refund-min","/purchases/voidedpurchases"),
+        ("refund-job","/purchases/voidedpurchases?type=0&maxResults=1000&includeQuantityBasedPartialRefund=true")]:
+        try:
+            r=requests.get(base+path,headers={"Authorization":"Bearer "+c.token},timeout=12,allow_redirects=False)
+            report(label,r.status_code)
+            if r.status_code>=400:
+                err=r.json().get("error",{})
+                for item in err.get("errors",[])+err.get("details",[]):
+                    reason=item.get("reason","")
+                    if re.fullmatch(r"[a-zA-Z0-9_.-]{1,80}",reason):
+                        report(label,reason)
+        except Exception as exc:
+            report(label,type(exc).__name__)
 try:
-    session=app.session()
-    stage="IAM-or-network"
-    def probe(method,url,params):
-        global stage
-        r=session.request(method,url,params=params,timeout=12,allow_redirects=False)
-        stage="Play-response"
-        report("Play",r.status_code)
-        if r.status_code!=200:
-            err=r.json().get("error",{})
-            for entry in err.get("errors",[])+err.get("details",[]):
-                reason=entry.get("reason","")
-                if re.fullmatch(r"[a-zA-Z0-9_.-]{1,80}",reason):report("reason",reason)
-            raise ValueError()
-        return r.json()
-    class Dry:
-        def mark(self,*args):pass
-    ledger.poll(probe,Dry())
-    report("poll","OK")
+    run()
 except Exception as exc:
-    report(stage,type(exc).__name__)
+    report("credentials",type(exc).__name__)
+report("END")
 PY
 )
 name=$(gcloud run jobs execute poopclicker-refunds "${opts[@]}" --args="^|^-c|$code" --wait --format='value(metadata.name)')
 name=${name##*/}
 [[ $name =~ ^poopclicker-refunds-[a-z0-9]+$ ]] || exit 1
 echo "$name"
-for n in {1..5}; do
+for _ in {1..12}; do
   sleep 4
   output=$(gcloud logging read "resource.type=cloud_run_job AND labels.\"run.googleapis.com/execution_name\"=\"$name\" AND textPayload:\"PC_DIAG\"" --project=poopclicker --order=asc --freshness=30m --format='value(textPayload)')
-  if [[ -n $output ]]; then echo "$output"; exit 0; fi
+  if [[ $output == *"PC_DIAG END"* ]]; then echo "$output"; exit 0; fi
 done
 echo "Logs not available yet"
