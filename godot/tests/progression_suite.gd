@@ -326,7 +326,7 @@ func _collections() -> void:
 		and _progress.skin_status("wood") == "owned", "equip coffee only")
 	_expect(_progress.act("equip", "wood", _start, _prod)
 		and _progress.skin_status("wood") == "equipped"
-		and _progress.skin_status("coffee_poop") == "owned", "equip wood only")
+		and _progress.skin_status("coffee_poop") == "equipped", "wood under coffee")
 	_expect(not _progress.act("world", "office_toilet", _start, _prod), "world lock")
 	_state.tapCount = 1000
 	_state.sessionTapCount = 1000

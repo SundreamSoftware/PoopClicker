@@ -95,7 +95,7 @@ This includes achievements, daily tasks and chests, streaks, missions, live even
 
 ## Skin perks
 
-[The profile table](godot/data/balance/skin_perks.json) maps 59 skin IDs. The default look and Toilet Tycoon have no bonus. All profiles have a free path. One selection can be enabled or cleared independently of the visible costume. Duplicate effects do not stack.
+[The profile table](godot/data/balance/skin_perks.json) maps 59 skin IDs. The default look and Toilet Tycoon have no bonus. All profiles have a free path. Choosing a material sets the primary profile to its earned bonus. The player can override it or clear it in Perks. An equipped costume adds its own percentage points per source. For example, Hybrid and Tap give 7.5% tap and 1.5% idle before upgrades. A single item never pays twice. Matching profiles stack only with two distinct earned sources. The costume is captured at event spawn.
 
 | Profile ID | PP source and factor |
 | --- | --- |

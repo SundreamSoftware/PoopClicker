@@ -24,6 +24,16 @@ func _initialize() -> void:
 		_away(profile, factors[2])
 		_award(profile, factors[3])
 		_shower(profile)
+	_away("shift", 1.06, "cactus_poop")
+	_award("idle", 1.04, "gamer_poop")
+	var pair := _state("hybrid")
+	pair.equippedCostumeId = "office_poop"
+	pair.ownedSkins.append("office_poop")
+	var model := Economy.new(pair, catalog)
+	_expect(model.production(NOW).pps, 0.725 * 1.045, "combined idle income")
+	_expect(model.generator_pps("plunger_intern", 5, NOW), 0.725 * 1.045, "combined shop")
+	pair.skinPerk = "idle"
+	_expect(model.production(NOW).pps, 0.725 * 1.03, "single item counted once")
 	print("Perk income: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -66,8 +76,10 @@ func _online(profile: String, tap: float, idle: float) -> void:
 	_expect(eco.production(NOW + 10000).tapPower, base.num() * tap, profile + " tap from PPS")
 
 
-func _away(profile: String, offline: float) -> void:
+func _away(profile: String, offline: float, outfit := "") -> void:
 	var s := _state(profile)
+	s.equippedCostumeId = outfit
+	if outfit: s.ownedSkins.append(outfit)
 	var eco := Economy.new(s, catalog)
 	var back := NOW + 10 * 3600000
 	OfflineRewards.stage(s, back, eco.production(back))
@@ -78,12 +90,15 @@ func _away(profile: String, offline: float) -> void:
 	_expect(s.currentPP, 10440.0 * offline, profile + " frozen offline offer")
 
 
-func _award(profile: String, event: float) -> void:
+func _award(profile: String, event: float, outfit := "") -> void:
 	var s := _state(profile)
+	s.equippedCostumeId = outfit
+	if outfit: s.ownedSkins.append(outfit)
 	var eco := Economy.new(s, catalog)
 	var progress := Progression.new(s, catalog, eco)
 	progress.bootstrap(NOW)
 	_check(progress.spawn_event("golden_poop", NOW), profile + " gold spawn")
+	s.equippedCostumeId = ""
 	# Switching both ways cannot change the event bonus recorded at spawn.
 	s.skinPerk = "idle" if profile == "event" else "event"
 	var id: String = s.activeEvent.targets[0].id

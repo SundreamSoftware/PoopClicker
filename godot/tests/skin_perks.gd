@@ -62,7 +62,7 @@ func _purchases() -> void:
 		_check(collection.equip(id) and collection.skin_status(id) == "equipped", "equip " + id)
 		for other: String in state.ownedSkins:
 			if other != id:
-				_check(not SkinPerks.grants(state, other) and collection.skin_status(other) == "owned", "only appearance " + other)
+				_check(not SkinPerks.grants(state, other) and collection.skin_status(other) == ("equipped" if other == state.equippedSkinId else "owned"), "only appearance " + other)
 		tested += 1
 	_check(tested == 30, "covered GTP purchases")
 
@@ -104,10 +104,13 @@ func _session() -> void:
 			and game.act("buy_skin", "pirate_poop"), "buy direct material before alias")
 	_check(game.act("skin_perk", "hybrid") and game.save.equippedSkinId == "classic_poop", "keep appearance")
 	_check(game.act("equip", "coffee_poop") and game.save.skinPerk == "hybrid", "equip preserves perk")
+	_check(game.act("equip", "wood") and is_equal_approx(SkinPerks.combined(game.save, "tap"), 1.075), "layered tap")
+	_check(game.act("equip", "coffee_poop") and game.save.equippedSkinId == "wood" and is_equal_approx(SkinPerks.combined(game.save, "tap"), 1.025), "remove costume")
+	_check(game.act("equip", "coffee_poop"), "restore costume")
 	_check(game.act("skin_perk", "event") and game.progress.spawn_event("golden_poop", NOW), "start event")
 	_check(game.act("skin_perk", "tap") and not game.act("skin_perk", "tap"), "replace once")
 	var state := SaveStore.new(path).restore(NOW)
-	_check(state.skinPerk == "tap" and state.equippedSkinId == "coffee_poop" and state.gtp == 0, "saved selection")
+	_check(state.skinPerk == "tap" and state.equippedCostumeId == "coffee_poop" and state.gtp == 0, "saved selection")
 	_check(state.activeEvent != null and state.activeEvent.skinPerk == "event", "event snapshot")
 	_check(SkinPerks.can_use(state, "hybrid") and state.skinMaterialPurchases == ["wood"], "saved direct material")
 	game.save.offlineReward = {"awayMs": 9000, "earned": Big.of(13).data()}
@@ -130,7 +133,7 @@ func _migrate() -> void:
 	for direct: bool in [true, false]:
 		raw.ownedSkins = ["classic_poop", "wood", "coffee_poop"] if direct else ["classic_poop", "coffee_poop", "wood"]
 		var old := store.preview_import(store.export_json(raw), NOW)
-		_check(not old.is_empty() and old.gtp == 777 and old.equippedSkinId == "coffee_poop" and old.skinPerk == "", "v4 migration preserves player")
+		_check(not old.is_empty() and old.gtp == 777 and old.equippedCostumeId == "coffee_poop" and old.skinPerk == "", "v4 migration preserves player")
 		_check(SkinPerks.can_use(old, "tap") and SkinPerks.can_use(old, "hybrid") == direct, "material origin")
 		_check(SkinPerks.can_use(SaveMigration.decode(old, NOW), "hybrid") == direct, "stable purchase evidence")
 	var malformed := SaveSchema.fresh(NOW)

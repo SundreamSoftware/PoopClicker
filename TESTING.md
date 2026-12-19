@@ -131,3 +131,10 @@ The [playtest ledger](docs/godot/UX_FIXES.md) records the display and audio meas
 - Install on small and large physical Android devices. Check notches, gesture insets, font scale, touch targets, fast taps, audio interruptions, vibration toggles, task switching, screen lock, process death, restart after reboot and no double claims. Run a prolonged session on low-end hardware with battery, frame timing and storage traces.
 - Rehearse a signed update on a disposable device using a real exported legacy JSON and an independent backup. Verify currencies, unlocks, timers, active event, paid entitlements and return income before any rollout. Ensure existing players can export before replacing their installed app.
 - Execute the live provider and privacy matrix in [PLATFORM_INTEGRATIONS.md](PLATFORM_INTEGRATIONS.md). Verify both failure and recovery with real sandbox identities. Check platform data mappings, receipts, restored purchases, refund handling and conflicting saves before enabling live services.
+
+## Wardrobe and navigation regression
+
+- [x] Godot 4.7.2 headless, tools/godot/test.sh passed on the wardrobe branch. The expanded skin_ui.gd rerun passed 918 checks across PL and EN at 320×568, 360×800 and 1280×800.
+- [x] Drag a label and a purchase button using mouse and simulated touch. Verify scrolling without spending GTP. Check Back, independent layers, removal and reload.
+- [x] Verify claimable awards appear first without filtering, additive bonuses, single-source deduplication and frozen rewards.
+- [ ] Verify native Android gestures and rendered costume alignment on a physical device. No graphical display was available in this run.

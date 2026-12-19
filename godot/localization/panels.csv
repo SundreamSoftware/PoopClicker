@@ -169,7 +169,9 @@ P_worlds,Worlds,Światy
 P_events,Events,Wydarzenia
 P_awards,Awards,Osiągnięcia
 P_less,Hide costumes,Ukryj kostiumy
-P_costumes,Costumes +%d,Kostiumy +%d
+P_outfits,Costumes,Kostiumy
+P_wear,Wear,Załóż
+P_take_off,Take off,Zdejmij
 P_skin_owned,Owned,Posiadane
 P_skin_filter,Filter skins,Filtruj skórki
 P_skin_empty,No matching skins.,Brak pasujących skórek.
@@ -186,7 +188,7 @@ P_gain_offline,+%s offline PP,+%s PP offline
 P_gain_event,+%s PP on event wins,+%s PP za udane wydarzenia
 P_perk_none,No active perk,Brak premii
 P_perk_active,Active · %s,Aktywna · %s
-P_perk_hint,Choose one perk. Change your look separately.,Wybierz jedną premię. Wygląd zmieniasz oddzielnie.
+P_perk_hint,Choosing a skin sets its perk. Change it here. Costume bonuses add to it.,Wybór skórki ustawia jej premię. Tutaj możesz ją zmienić. Premia kostiumu dodaje się do niej.
 P_perk_on,Activate,Włącz
 P_perk_off,Deactivate,Wyłącz
 P_perk_free,Free · %s,Bez GTP · %s
@@ -524,3 +526,7 @@ P_shop_offer,View in shop  ›,Zobacz w sklepie  ›
 P_offer_time,View offer  ·  %s  ›,Zobacz ofertę  ·  %s  ›
 P_pass_until,Ends %s,Koniec %s
 P_pace,Run pace · #%d ×%s → #%d ×%s,Tempo serii · #%d ×%s → #%d ×%s
+P_current_world,Current world · %s,Aktywny świat · %s
+P_open_list,Open,Otwórz
+P_outfit_filter,Filter costumes,Filtruj kostiumy
+P_counted,Already counted in perks,Już wliczona w premie

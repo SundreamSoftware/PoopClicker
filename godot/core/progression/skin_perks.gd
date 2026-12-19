@@ -1,7 +1,6 @@
 class_name SkinPerks
 extends RefCounted
-## Appearance, ownership and the single selected production profile are independent.
-## A costume grants its material for display but cannot grant a second profile.
+## One adjustable material profile plus the equipped costume bonus.
 
 const RULES: JSON = preload("res://data/balance/skin_perks.json")
 const PROFILES: Array[String] = ["tap", "idle", "offline", "event", "hybrid", "shift"]
@@ -22,6 +21,34 @@ static func factor(state: Dictionary, profile: String, source: String) -> float:
 	var base := multiplier(profile,source)
 	if base <= 1.0: return base
 	return lerpf(base,1.10,state.journey.perks.get(profile,0)/5.0)
+
+
+static func valid_costume(state: Dictionary, id: String) -> bool:
+	return id in state.ownedSkins and RULES.data.skins.has(id) and _material_rule(id).is_empty()
+
+
+# Do not count the same unlock twice. Two distinct items may share a profile.
+static func bonus_costume(state: Dictionary) -> String:
+	var id: String = state.get("equippedCostumeId", "")
+	if id.is_empty() or for_skin(id).is_empty():
+		return ""
+	if for_skin(id) != state.skinPerk:
+		return id
+	for other: String in state.ownedSkins:
+		if other != id and for_skin(other) == state.skinPerk and grants(state, other):
+			return id
+	return ""
+
+
+static func combined(state: Dictionary, source: String) -> float:
+	return stacked(state, source, state.get("skinPerk", ""), bonus_costume(state))
+
+
+static func stacked(state: Dictionary, source: String, profile: String, costume: String) -> float:
+	var primary := factor(state, profile, source)
+	if costume.is_empty():
+		return primary
+	return primary + (factor(state, for_skin(costume), source) - 1.0)
 
 
 static func _material_rule(id: String) -> Dictionary:

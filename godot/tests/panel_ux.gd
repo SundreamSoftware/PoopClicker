@@ -137,6 +137,7 @@ func _run() -> void:
 	game.save.achievements.session_taps_1k.merge({"completed":true, "progress":1000, "discovered":true}, true)
 	app.navigate("achieve")
 	var awards := app.panels.page as CollectionPage
+	_check(awards.entries.session_taps_1k.get_index() == 0, "claimable first without filtering")
 	awards.ready_button.pressed.emit()
 	await _settle()
 	_check(awards.scroller.get_global_rect().encloses(awards.entries.session_taps_1k.get_global_rect()), "late ready award above fold")

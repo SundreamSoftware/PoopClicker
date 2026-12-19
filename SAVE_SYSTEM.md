@@ -47,6 +47,8 @@ The decoder fills omitted legacy fields from defaults. Importing a file leaves a
 
 ### Compatible 1.3 additions
 
+The wardrobe stores the base material in `equippedSkinId` and an optional overlay in `equippedCostumeId`. Older single-costume saves recover the matching material from the catalog. Unknown or unowned overlays are cleared. The optional `activeEvent.costume` records the eligible costume at spawn.
+
 Schema 4 accepts optional `skinPerk` (empty means off), `skinMaterialPurchases` (direct material purchases) and `activeEvent.skinPerk` (profile at spawn). Missing selections start empty. A profile that the inventory cannot grant is cleared. For older inventories the decoder uses original acquisition order. A GTP material listed before any costume of its kind counts as a purchase. An automatically appended material grants appearance only. Sorting an old inventory outside the game can lose that distinction.
 
 Existing PP, FP, GTP, purchased grants and the mission quota keep their units. An unclaimed finished Daily Dump retains a valid old quote for its score. It can be collected once even after the UTC day changes. The run end time determines its leaderboard week. Other new free payouts use [the current conversion](ECONOMY.md#free-gtp).

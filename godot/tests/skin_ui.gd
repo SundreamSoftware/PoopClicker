@@ -54,6 +54,50 @@ func _tab(area: String) -> void:
 	_check(page.body.get_combined_minimum_size().x <= page.scroller.size.x, "cards " + area)
 
 
+func _drag(control: Control, touch := false) -> void:
+	page.reveal(control)
+	await _settle()
+	var point := control.get_global_rect().get_center()
+	var before := page.scroller.scroll_vertical
+	if touch:
+		await _touch_drag(point)
+	else:
+		var motion := InputEventMouseMotion.new()
+		motion.position = point
+		if control is Button: root.push_input(motion, true)
+		var click := InputEventMouseButton.new()
+		click.position = point
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		root.push_input(click, true)
+		motion.position.y -= 16
+		motion.relative.y = -16
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(motion, true)
+		click.position = motion.position
+		click.pressed = false
+		root.push_input(click, true)
+	await _settle()
+	_check(page.scroller.scroll_vertical > before, "drag " + control.name)
+	_check(app.game.save.gtp == 100, "drag must not buy")
+
+
+func _touch_drag(point: Vector2) -> void:
+	var press := InputEventScreenTouch.new()
+	press.position = root.get_final_transform() * point
+	press.pressed = true
+	Input.parse_input_event(press)
+	await process_frame
+	var drag := InputEventScreenDrag.new()
+	drag.relative = Vector2(0, -16)
+	drag.position = press.position + drag.relative
+	Input.parse_input_event(drag)
+	await process_frame
+	var release := InputEventScreenTouch.new()
+	release.position = drag.position
+	Input.parse_input_event(release)
+
+
 func _tour() -> void:
 	var game := app.game
 	game.save.gtp = 100
@@ -67,48 +111,57 @@ func _tour() -> void:
 		_check(row.note.text.begins_with(tr("P_perk_free") % ""), "free path " + profile)
 	await _capture("paths")
 	await _press(page.entries.tap.action)
-	_check(page.area == "skins" and page.entries.has("corny_poop") and page.entries.has("coffee_poop"), "locked perk filter")
+	_check(page.area == "outfits" and page.entries.has("corny_poop") and page.entries.has("coffee_poop"), "locked perk filter")
 	_check(not page.entries.has("classic_poop"), "unrelated skins hidden")
 	var selector := page.bar.find_child("SkinFilter", true, false) as OptionButton
 	selector.item_selected.emit(0)
 	await _settle()
-	await _press(page.bar.find_child("SkinCostumes", true, false) as Button)
+	await _tab("skins")
 	_check(page.entries.size() == game.catalog.COLLECTION_SKINS.size(), "base appearances")
-	await _press(page.bar.find_child("SkinCostumes", true, false) as Button)
-	_check(page.entries.size() == game.catalog.SKINS.size(), "all costumes")
+	await _tab("outfits")
+	_check(page.entries.size() == game.catalog.SKINS.size() - game.catalog.COLLECTION_SKINS.size(), "all costumes")
 	_check(page.skin_notes.coffee_poop.text == page.skin_notes.corny_poop.text, "same benefit free and paid")
 	_check(page.entries.coffee_poop.note.text.contains("25 GTP"), "price visible")
 	_check(page.skin_notes.burrito_poop.text.contains("2,5%" if tag.begins_with("pl") else "2.5%"), "localized decimal")
 	await _capture("costumes")
+	await _drag(page.entries.coffee_poop.heading)
+	await _drag(page.entries.coffee_poop.action)
+	await _drag(page.entries.coffee_poop.heading, true)
+	await _drag(page.entries.coffee_poop.action, true)
 	var old_y := page.entries.coffee_poop.action.global_position.y
 	await _press(page.entries.coffee_poop.action)
 	_check(is_equal_approx(page.entries.coffee_poop.action.global_position.y, old_y), "stable purchase button")
 	_check(game.save.gtp == 75 and game.save.skinPerk == "", "purchase separate from activation")
+	await _tab("skins")
 	_check(page.skin_notes.wood.text == tr("P_perk_cosmetic"), "material alias cosmetic")
-	_check(page.skin_notes.taco_poop.text.contains(tr("P_perk_duplicate")), "duplicate purchase warning")
+	await _press(page.entries.wood.action)
+	_check(game.save.equippedSkinId == "wood", "choose body")
 	await _tab("perks")
 	await _press(page.entries.tap.action)
-	_check(game.save.skinPerk == "tap" and game.save.equippedSkinId == "classic_poop", "active without equipping")
+	_check(game.save.skinPerk == "tap" and game.save.equippedSkinId == "wood", "active without equipping")
 	_check(page.entries.tap.note.text.contains(tr("Coffee Poop")), "displayed perk source")
 	await _capture("active")
-	await _tab("skins")
-	_check(page.skin_notes.coffee_poop.text.contains(tr("P_perk_equipped")), "active marker")
+	await _tab("outfits")
 	await _press(page.entries.coffee_poop.action)
-	_check(app.tab == "play" and game.save.equippedSkinId == "coffee_poop" and game.save.skinPerk == "tap", "equip retains perk")
+	_check(app.tab == "collection" and game.save.equippedCostumeId == "coffee_poop" and game.save.skinPerk == "tap", "equip retains perk")
 	_check(game.persist(), "save")
 	var restored := SaveStore.new(app.storage_path).restore(game.now)
-	_check(restored.skinPerk == "tap" and restored.equippedSkinId == "coffee_poop", "restore")
+	_check(restored.equippedSkinId == "wood" and restored.skinPerk == "tap" and restored.equippedCostumeId == "coffee_poop", "restore")
+	await _press(page.bar.find_child("BackToPlay", true, false) as Button)
+	_check(app.tab == "play", "return to play")
+	var portrait := app.dashboard.field.portrait
+	_check(portrait.current_id == "wood" and portrait.costume.id == "coffee_poop", "two play layers")
 	await _press(app.buttons.collection)
 	page = app.panels.page as CollectionPage
 	await _tab("perks")
 	await _press(page.entries.tap.action)
-	_check(game.save.skinPerk == "" and game.save.equippedSkinId == "coffee_poop", "clear without unequipping")
-	await _tab("skins")
+	_check(game.save.skinPerk == "" and game.save.equippedCostumeId == "coffee_poop", "clear without unequipping")
+	await _tab("outfits")
 	selector = page.bar.find_child("SkinFilter", true, false) as OptionButton
 	selector.item_selected.emit(1)
 	await _settle()
-	_check(page.entries.size() == game.save.ownedSkins.size(), "owned filter")
-	_check(page.entries.has("wood") and page.entries.has("coffee_poop"), "owned includes appearance and material")
+	_check(page.entries.size() == 1, "owned filter")
+	_check(not page.entries.has("wood") and page.entries.has("coffee_poop"), "owned costumes only")
 	selector = page.bar.find_child("SkinFilter", true, false) as OptionButton
 	selector.item_selected.emit(2 + SkinPerks.PROFILES.find("hybrid"))
 	await _settle()
@@ -118,8 +171,14 @@ func _tour() -> void:
 	await _tab("perks")
 	await _press(page.entries.tap.action)
 	await _press(page.entries.hybrid.action)
-	_check(game.save.skinPerk == "hybrid" and game.save.equippedSkinId == "coffee_poop", "switch perk without changing look")
+	_check(game.save.skinPerk == "hybrid" and game.save.equippedCostumeId == "coffee_poop", "switch perk without changing look")
 	_check(page.entries.tap.action.text == tr("P_perk_on"), "previous perk disabled")
+	await _tab("skins")
+	await _press(page.entries.classic_poop.action)
+	_check(game.save.equippedCostumeId == "coffee_poop", "changing skin keeps costume")
+	await _tab("outfits")
+	await _press(page.entries.coffee_poop.action)
+	_check(game.save.equippedCostumeId == "" and game.save.equippedSkinId == "classic_poop", "take off only outfit")
 
 
 func _case(locale: String, size: Vector2i) -> void:

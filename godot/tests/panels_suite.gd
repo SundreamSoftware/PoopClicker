@@ -171,8 +171,8 @@ func _rewards_and_collection() -> void:
 	_press("wood")
 	_press("wood")
 	_expect(_game.save.equippedSkinId == "wood", "skin purchase and equip")
-	collection._toggle_legacy()
-	_expect(collection.entries.size() == _game.catalog.SKINS.size(), "legacy skin access")
+	collection._select("outfits")
+	_expect(collection.entries.size() == _game.catalog.SKINS.size() - _game.catalog.COLLECTION_SKINS.size(), "costumes only")
 	_game.save.flushCount = 3
 	_game.progress.sync(_game.now)
 	collection._select("worlds")

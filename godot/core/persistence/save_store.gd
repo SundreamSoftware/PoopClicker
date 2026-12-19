@@ -119,8 +119,9 @@ func import_json(text: String, now_ms: int, paid_source: Dictionary = {}, local:
 		state.ownedSkins.erase("toilet_tycoon")
 		if "toilet_tycoon_pack" in state.ownedIapProducts or Expansion.pages(state.journey)==12:
 			state.ownedSkins.append("toilet_tycoon")
-		elif state.equippedSkinId == "toilet_tycoon":
+		elif state.equippedCostumeId == "toilet_tycoon":
 			state.equippedSkinId = "classic_poop"
+			state.equippedCostumeId = ""
 		SkinPerks.restore(state, false)
 	# Do not replay a previously redeemed consumable by importing an old file.
 	for digest: String in _redeemed:

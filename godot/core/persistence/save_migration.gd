@@ -287,6 +287,19 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 	# since been withdrawn. Retain ownership, display a supported asset.
 	if not save.ownedSkins.has(save.equippedSkinId) or not catalog.MATERIAL_BY_SKIN.has(save.equippedSkinId):
 		save.equippedSkinId = "classic_poop"
+	# Older saves persisted the costume alone. Recover its original material.
+	if save.equippedSkinId not in catalog.P4_COLLECTION_SKIN_IDS:
+		save.equippedCostumeId = save.equippedSkinId
+		var material := GameCatalog.material(save.equippedSkinId)
+		save.equippedSkinId = "classic_poop"
+		for base: String in catalog.P4_COLLECTION_SKIN_IDS:
+			if GameCatalog.material(base) == material:
+				save.equippedSkinId = base
+				if base not in save.ownedSkins:
+					save.ownedSkins.append(base)
+				break
+	if not SkinPerks.valid_costume(save, save.equippedCostumeId):
+		save.equippedCostumeId = ""
 	if not save.unlockedWorlds.has(save.currentWorldId) or not catalog.BACKDROPS.has(save.currentWorldId):
 		save.currentWorldId = "home_bathroom"
 	if save.autoBuyStrategy not in catalog.AUTO_BUY_STRATEGIES:
@@ -372,7 +385,7 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		dump.activeRuntime.merge(row, true)
 	if save.activeEvent != null:
 		var event: Dictionary = save.activeEvent
-		var row := {"defId": "", "type": "", "skinPerk": "", "startedAt": 0, "endsAt": 0, "taps": 0, "tapTarget": 0,
+		var row := {"defId": "", "type": "", "skinPerk": "", "costume": "", "startedAt": 0, "endsAt": 0, "taps": 0, "tapTarget": 0,
 			"completed": false, "failed": false, "rewardClaimed": false, "caughtCount": 0,
 			"spawnedCount": 0, "inBandMs": 0, "bandScore": 0.0}
 		if not _apply(row, event) or not _indexed(catalog.EVENTS).has(row.type):
@@ -382,6 +395,8 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		if row.defId != row.type:
 			return false
 		event.merge(row, true)
+		if not SkinPerks.valid_costume(save, event.costume):
+			event.costume = ""
 		if not SkinPerks.can_use(save, event.skinPerk):
 			event.skinPerk = ""
 		if event.has("legacyPayout") and (row.type != "golden_rain" or not event.legacyPayout is bool):

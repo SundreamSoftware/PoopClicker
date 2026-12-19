@@ -182,7 +182,7 @@ func _grant_aliases() -> void:
 func skin_status(id: String) -> String:
 	if not _skins.has(id):
 		return "locked"
-	if _save.equippedSkinId == id:
+	if _save.equippedSkinId == id or _save.equippedCostumeId == id:
 		return "equipped"
 	if _save.ownedSkins.has(id):
 		return "owned"
@@ -209,7 +209,13 @@ func buy(id: String) -> bool:
 func equip(id: String) -> bool:
 	if not _skins.has(id) or not _save.ownedSkins.has(id):
 		return false
-	_save.equippedSkinId = id
+	if _save.offlineReward != null:
+		return false
+	if id in _catalog.P4_COLLECTION_SKIN_IDS:
+		_save.equippedSkinId = id
+		_save.skinPerk = SkinPerks.for_skin(id) if SkinPerks.grants(_save, id) else ""
+	else:
+		_save.equippedCostumeId = "" if _save.equippedCostumeId == id else id
 	return true
 
 func enter(id: String) -> bool:
