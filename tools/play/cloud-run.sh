@@ -15,8 +15,8 @@ repo=pc-billing
 gc() { gcloud "$@" --project="$project" --quiet; }
 fail() { echo "$*" >&2; exit 1; }
 case "${1:-}" in
-  setup|deploy|deploy-cloud|check) ;;
-  *) fail 'Usage: bash tools/play/cloud-run.sh setup|deploy|deploy-cloud|check' ;;
+  setup|deploy|deploy-cloud|deploy-locked|check-locked|check) ;;
+  *) fail 'Usage: bash tools/play/cloud-run.sh setup|deploy|deploy-cloud|deploy-locked|check-locked|check' ;;
 esac
 [[ $(gc projects describe "$project" --format='value(projectNumber)') == "$number" ]] || fail 'Wrong or inaccessible Firebase project'
 if [[ $1 == setup ]]; then
@@ -41,14 +41,14 @@ if [[ $1 == setup ]]; then
   echo "Give Play billing permissions for PoopClicker only to $receipt, then run deploy."
   exit 0
 fi
-if [[ $1 == deploy || $1 == deploy-cloud ]]; then
+if [[ $1 == deploy || $1 == deploy-cloud || $1 == deploy-locked ]]; then
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
   mkdir "$work/context" "$work/docker"
   cp server/play/{Dockerfile,app.py,ledger.py,requirements.txt} "$work/context/"
   host=$region-docker.pkg.dev
   image=$host/$project/$repo/orders:$(git rev-parse --short=12 HEAD)-$(date +%s)
-  if [[ $1 == deploy-cloud ]]; then
+  if [[ $1 != deploy ]]; then
     gc services enable cloudbuild.googleapis.com
     cat > "$work/build.yaml" <<EOF
 steps:
@@ -72,23 +72,40 @@ EOF
     [[ "$image" == "$host/$project/$repo/orders@sha256:"* ]] || fail 'Missing image digest'
   fi
   common=(--region="$region" --image="$image" --service-account="$runtime" --cpu=1 --memory=512Mi)
-  gc run jobs deploy "$job" "${common[@]}" --command=python --args=app.py,refunds \
-    --set-env-vars="PLAY_RECEIPT_ACCOUNT=$receipt" --tasks=1 --max-retries=2 --task-timeout=300s
-  gc run jobs execute "$job" --region="$region" --wait
-  gc run jobs add-iam-policy-binding "$job" --region="$region" \
-    --member="serviceAccount:$clock" --role=roles/run.invoker >/dev/null
-  action=create; header=--headers
-  if gc scheduler jobs describe "$job" --location="$region" >/dev/null 2>&1; then action=update; header=--update-headers; fi
-  gc scheduler jobs "$action" http "$job" --location="$region" --schedule='0 * * * *' --time-zone=UTC \
-    --uri="https://run.googleapis.com/v2/projects/$project/locations/$region/jobs/$job:run" \
-    --http-method=POST --oauth-service-account-email="$clock" --message-body='{}' \
-    "$header"='Content-Type=application/json'
+  env_vars="FIREBASE_APP_ID=$app,BILLING_ENABLED=false"
+  if [[ $1 != deploy-locked ]]; then
+    gc run jobs deploy "$job" "${common[@]}" --command=python --args=app.py,refunds \
+      --set-env-vars="PLAY_RECEIPT_ACCOUNT=$receipt" --tasks=1 --max-retries=2 --task-timeout=300s
+    gc run jobs execute "$job" --region="$region" --wait
+    gc run jobs add-iam-policy-binding "$job" --region="$region" \
+      --member="serviceAccount:$clock" --role=roles/run.invoker >/dev/null
+    action=create; header=--headers
+    if gc scheduler jobs describe "$job" --location="$region" >/dev/null 2>&1; then action=update; header=--update-headers; fi
+    gc scheduler jobs "$action" http "$job" --location="$region" --schedule='0 * * * *' --time-zone=UTC \
+      --uri="https://run.googleapis.com/v2/projects/$project/locations/$region/jobs/$job:run" \
+      --http-method=POST --oauth-service-account-email="$clock" --message-body='{}' \
+      "$header"='Content-Type=application/json'
+    env_vars="FIREBASE_APP_ID=$app,BILLING_ENABLED=true,PLAY_RECEIPT_ACCOUNT=$receipt"
+  fi
   gc run deploy "$service" "${common[@]}" --min=0 --max=3 --concurrency=2 --cpu-throttling \
     --no-invoker-iam-check --timeout=45s \
-    --set-env-vars="FIREBASE_APP_ID=$app,PLAY_RECEIPT_ACCOUNT=$receipt"
+    --set-env-vars="$env_vars"
 fi
 url=$(gc run services describe "$service" --region="$region" --format='value(status.url)')
 [[ $url =~ ^https://[a-z0-9.-]+\.run\.app$ ]] || fail 'Invalid service URL'
+if [[ $1 == deploy-locked || $1 == check-locked ]]; then
+  curl -fsS --max-time 60 "$url/live" | jq -e \
+    '.billing_enabled==false and .package=="pl.sundreamsoftware.poopclicker"' >/dev/null
+  for op in health verify settle sync; do
+    method=POST
+    if [[ $op == health ]]; then method=GET; fi
+    result=$(curl -sS --max-time 30 -w '%{http_code}' -X "$method" "$url/$op")
+    [[ ${result: -3} == 503 ]] || fail "$op did not return 503"
+    jq -e '.error=="billing_disabled"' <<<"${result%???}" >/dev/null || fail "$op lock missing"
+  done
+  echo "LOCKED OK: billing disabled. Service URL=$url"
+  exit 0
+fi
 hash=$(printf %s "$app" | sha256sum | cut -d' ' -f1)
 curl -fsS --max-time 60 "$url/health" | jq -e --arg h "$hash" \
   '.configured==true and .version==1 and .package=="pl.sundreamsoftware.poopclicker" and .app==$h' >/dev/null
