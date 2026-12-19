@@ -116,6 +116,23 @@ class Verification(unittest.TestCase):
         self.assertEqual(result['revoked'], [{'sku': self.data['sku'], 'digest': self.key}])
         self.assertRaises(Rejected, sync, {'hashes': [self.key]*101}, self.db)
 
+    def test_disabled(self):
+        client = app.app.test_client()
+        for flag in ('false', '', 'True'):
+            with patch.dict(os.environ, BILLING_ENABLED=flag, PLAY_RECEIPT_ACCOUNT='fixture'), patch.object(
+                    app, 'store') as db, patch.object(app, 'session') as api, patch.object(
+                    app, 'app_check') as auth, patch.object(app, 'heartbeat') as beat:
+                self.assertFalse(client.get('/live').get_json()['billing_enabled'])
+                self.assertEqual(client.get('/health').status_code, 503)
+                for op in ('verify', 'settle', 'sync'):
+                    response = client.post('/'+op, headers={'X-Firebase-AppCheck':'fixture'}, json={})
+                    self.assertEqual(response.status_code, 503)
+                    self.assertEqual(response.get_json()['error'], 'billing_disabled')
+                for dep in (db, api, auth, beat):
+                    dep.assert_not_called()
+                auth.verify_token.assert_not_called()
+
+    @patch.dict(os.environ, BILLING_ENABLED='true', PLAY_RECEIPT_ACCOUNT='fixture')
     def test_attestation_and_no_token_leak(self):
         client = app.app.test_client()
         self.assertEqual(client.post('/verify', json=self.data).status_code, 403)
@@ -130,6 +147,7 @@ class Verification(unittest.TestCase):
                 self.assertEqual(response.status_code, 503)
                 self.assertNotIn(self.token, str(response.data) + str(logs.output))
 
+    @patch.dict(os.environ, BILLING_ENABLED='true')
     def test_release_health_requires_fresh_refund_worker(self):
         client = app.app.test_client()
         with patch.dict(os.environ, FIREBASE_APP_ID='fixture', PLAY_RECEIPT_ACCOUNT='worker'), patch.object(
