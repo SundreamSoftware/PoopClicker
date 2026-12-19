@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       approve_internal:
-        description: 'Release ONLY to internal testers after reviewing license accounts, test devices and save migration'
+        description: 'Unchecked = signing test only. Check to release ONLY to internal testers after reviewing license accounts, test devices and save migration'
         required: true
         type: boolean
         default: false
@@ -16,6 +16,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  signing-check:
+    if: github.repository == 'SundreamSoftware/PoopClicker' && github.ref == 'refs/heads/master' && !inputs.approve_internal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: play-internal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 tools/play/publish.py protections
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.1.0'
+      - run: |
+          tools/godot/ci_install.sh editor
+          tools/godot/ci_install.sh templates
+      - name: Export offline test AAB without store configuration
+        run: |
+          tools/godot/export.sh aab
+          (cd godot/android/build && ./gradlew --stop)
+      - name: Verify signing locally without Play access
+        env:
+          UPLOAD_STORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          UPLOAD_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPECTED: ${{ vars.UPLOAD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/check.XXXXXXXX")
+          trap 'rm -rf "$work" artifacts/godot/aab' EXIT
+          printf '%s' "$UPLOAD_STORE_B64" | base64 -d > "$work/store"
+          keytool -exportcert -alias "$UPLOAD_ALIAS" -keystore "$work/store" \
+            -storepass:env UPLOAD_STORE_PASSWORD > "$work/cert.der"
+          export UPLOAD_CERT_SHA256="$(sha256sum "$work/cert.der" | cut -d' ' -f1)"
+          echo "Upload certificate SHA256: $UPLOAD_CERT_SHA256"
+          if [[ -n "$EXPECTED" ]]; then
+            [[ "$EXPECTED" == "$UPLOAD_CERT_SHA256" ]]
+          else
+            echo "::warning::No independent Play upload certificate configured"
+          fi
+          tools/play/sign.sh
+          unset UPLOAD_STORE_B64 UPLOAD_STORE_PASSWORD UPLOAD_KEY_PASSWORD UPLOAD_ALIAS
+          bundle=artifacts/godot/aab/PoopClicker.aab
+          sha256sum "$bundle"
+          echo "Verified all payload entries"
+          echo probe > "$work/unsigned.txt"
+          zip -jq "$bundle" "$work/unsigned.txt"
+          if java tools/play/VerifySignature.java "$bundle" 2>"$work/error"; then exit 1; fi
+          grep -q 'Unsigned or multiple signers' "$work/error"
+          echo "Unsigned entry correctly rejected"
+
   checks:
     if: github.repository == 'SundreamSoftware/PoopClicker' && github.ref == 'refs/heads/master' && inputs.approve_internal
     runs-on: ubuntu-24.04
@@ -111,10 +168,10 @@ jobs:
         run: python3 tools/play/verify.py release
       - name: Sign and pin every payload entry to the upload certificate
         env:
-          UPLOAD_STORE_B64: ${{ secrets.PLAY_UPLOAD_STORE_B64 }}
-          UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
-          UPLOAD_ALIAS: ${{ secrets.PLAY_UPLOAD_ALIAS }}
-          UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+          UPLOAD_STORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          UPLOAD_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: tools/play/sign.sh
       - name: Verify version again and commit only internal
         env:
