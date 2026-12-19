@@ -75,8 +75,19 @@ def heartbeat():
     return store().db.collection('poopclicker_jobs').document('voided_v1')
 
 
+def billing_enabled():
+    return os.getenv('BILLING_ENABLED') == 'true' and bool(os.getenv('PLAY_RECEIPT_ACCOUNT'))
+
+
+@app.get('/live')
+def live():
+    return {'package': PACKAGE, 'billing_enabled': billing_enabled()}
+
+
 @app.get('/health')
 def health():
+    if not billing_enabled():
+        return {'configured': False, 'error': 'billing_disabled'}, 503
     try:
         record = heartbeat().get().to_dict()
         recent = record and (datetime.now(timezone.utc) - record['last_ok']).total_seconds() < 86400
@@ -92,6 +103,8 @@ def health():
 def handle(op):
     if op not in ('verify', 'settle', 'sync'):
         return {}, 404
+    if not billing_enabled():
+        return {'error': 'billing_disabled'}, 503
     token = request.headers.get('X-Firebase-AppCheck')
     if not token:
         return {}, 403
