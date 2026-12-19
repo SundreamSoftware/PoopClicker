@@ -15,8 +15,8 @@ repo=pc-billing
 gc() { gcloud "$@" --project="$project" --quiet; }
 fail() { echo "$*" >&2; exit 1; }
 case "${1:-}" in
-  setup|deploy|check) ;;
-  *) fail 'Usage: bash tools/play/cloud-run.sh setup|deploy|check' ;;
+  setup|deploy|deploy-cloud|check) ;;
+  *) fail 'Usage: bash tools/play/cloud-run.sh setup|deploy|deploy-cloud|check' ;;
 esac
 [[ $(gc projects describe "$project" --format='value(projectNumber)') == "$number" ]] || fail 'Wrong or inaccessible Firebase project'
 if [[ $1 == setup ]]; then
@@ -41,19 +41,28 @@ if [[ $1 == setup ]]; then
   echo "Give Play billing permissions for PoopClicker only to $receipt, then run deploy."
   exit 0
 fi
-if [[ $1 == deploy ]]; then
+if [[ $1 == deploy || $1 == deploy-cloud ]]; then
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
   mkdir "$work/context" "$work/docker"
   cp server/play/{Dockerfile,app.py,ledger.py,requirements.txt} "$work/context/"
   host=$region-docker.pkg.dev
   image=$host/$project/$repo/orders:$(git rev-parse --short=12 HEAD)-$(date +%s)
-  docker build -t "$image" "$work/context"
-  export DOCKER_CONFIG="$work/docker"
-  gc auth print-access-token | docker login -u oauth2accesstoken --password-stdin "https://$host"
-  docker push "$image"
-  image=$(docker inspect --format='{{index .RepoDigests 0}}' "$image")
-  [[ "$image" == "$host/$project/$repo/orders@sha256:"* ]] || fail 'Missing image digest'
+  if [[ $1 == deploy-cloud ]]; then
+    gc services enable cloudbuild.googleapis.com
+    gc builds submit "$work/context" --tag="$image" --region="$region" \
+      --default-buckets-behavior=regional-user-owned-bucket
+    digest=$(gc artifacts docker images describe "$image" --format='value(image_summary.digest)')
+    [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail 'Missing Cloud Build image digest'
+    image="$host/$project/$repo/orders@$digest"
+  else
+    docker build -t "$image" "$work/context"
+    export DOCKER_CONFIG="$work/docker"
+    gc auth print-access-token | docker login -u oauth2accesstoken --password-stdin "https://$host"
+    docker push "$image"
+    image=$(docker inspect --format='{{index .RepoDigests 0}}' "$image")
+    [[ "$image" == "$host/$project/$repo/orders@sha256:"* ]] || fail 'Missing image digest'
+  fi
   common=(--region="$region" --image="$image" --service-account="$runtime" --cpu=1 --memory=512Mi)
   gc run jobs deploy "$job" "${common[@]}" --command=python --args=app.py,refunds \
     --set-env-vars="PLAY_RECEIPT_ACCOUNT=$receipt" --tasks=1 --max-retries=2 --task-timeout=300s
