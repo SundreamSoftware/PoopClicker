@@ -13,6 +13,9 @@ var safe := MarginContainer.new()
 var column := VBoxContainer.new()
 var row := HBoxContainer.new()
 var nav := BoxContainer.new()
+var flush_meter := ProgressBar.new()
+var flush_caption := Label.new()
+var flush_button: Button
 var rail := PanelContainer.new()
 var sidebar := PanelContainer.new()
 var notice := NoticeFeed.new()
@@ -59,6 +62,7 @@ func _ready() -> void:
 	# Receipts must never participate in the container's minimum size.
 	add_child(notice)
 	notice.attach(dashboard.field,sidebar)
+	_build_flush_strip()
 	column.add_child(rail)
 	rail.add_child(nav)
 	for key: String in TABS:
@@ -127,6 +131,44 @@ func _ready() -> void:
 	ready_to_play = true
 	_refresh()
 	if game.store.recovered: _problem("recovered")
+
+func _build_flush_strip() -> void:
+	column.add_child(flush_meter)
+	flush_meter.custom_minimum_size.y = 40
+	flush_meter.show_percentage = false
+	flush_meter.max_value = 1.0
+	flush_meter.step = 0.00001
+	flush_meter.add_theme_stylebox_override("background",GameStyle.box(Color("#112d41"),12,0,Color("#29536a")))
+	flush_meter.add_theme_stylebox_override("fill",GameStyle.box(Color("#126a72"),12))
+	flush_meter.add_child(flush_caption)
+	GameStyle.full(flush_caption)
+	flush_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	flush_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	flush_caption.add_theme_font_size_override("font_size",14)
+	flush_button = GameStyle.button(column, "", _review_flush, &"Primary")
+	flush_button.custom_minimum_size.y = 40
+	flush_button.hide()
+
+
+func _review_flush() -> void:
+	if not game.economy.flush_preview(game.now).canFlush: return
+	navigate("flush")
+	(panels.page as PrestigePage)._confirm()
+	_update_flush_strip()
+
+
+func _update_flush_strip() -> void:
+	var preview := game.economy.flush_preview(game.now)
+	flush_meter.visible = not preview.canFlush
+	flush_button.visible = preview.canFlush
+	if preview.canFlush:
+		flush_button.disabled = tab == "flush" and panels.page is PrestigePage and panels.page.confirming
+		flush_button.text = tr("U_flush") + "   ·   +" + Big.of(preview.flushPowerGain).fmt() + (" FP" if flush_button.disabled else " FP   ›")
+	else:
+		var ratio: float = preview.runPPEarned.div(preview.requiredPP).num()
+		flush_meter.value = ratio
+		flush_caption.text = tr("V_progress") + "   " + str(mini(99, floori(100*ratio))) + "%    ·    " + preview.runPPEarned.fmt() + " / " + preview.requiredPP.fmt() + " PP"
+
 
 func _utc() -> int:
 	return int(Time.get_unix_time_from_system()*1000.0)
@@ -292,6 +334,7 @@ func _sync_event_visibility() -> void:
 
 func _refresh() -> void:
 	if not ready_to_play: return
+	_update_flush_strip()
 	var detail := game.now >= next_panel
 	if detail:
 		next_panel = game.now+250
@@ -336,6 +379,7 @@ func _action(action: String, id: String) -> void:
 			dialogs.animate(receipt.tier, receipt)
 		"vault_buy": _toast("U_BOUGHT")
 		"vault_equip": _toast("VAULT_updated")
+		"stock_buy","ad_skip","ad_x2","ad_regular": _toast("V_added")
 		"vault_claim", "vault_exchange": _toast("U_COLLECTED")
 		"buy":
 			_toast(tr("U_BOUGHT_RATE") % game.last_buy_increase.fmt() if game.last_buy_increase.gt(0) else "U_BOUGHT")

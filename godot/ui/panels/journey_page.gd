@@ -80,8 +80,7 @@ func _portrait(row: PanelEntry, id: String) -> void:
 
 func _locked(at: int, info: String) -> bool:
 	if book.reached(at): return false
-	var row := _heading(tr("P_flush_req") % at,tr(info),9)
-	row.progress(float(save.flushCount)/at)
+	state_card(MenuArt.icon("daily"), tr("P_flush_req") % at, tr(info))
 	return true
 
 
@@ -288,12 +287,17 @@ func _supply() -> void:
 		var cap := "skip" if type=="skip" else "boost"
 		section(type)
 		text_line(body,tr("EX_used")%[j.limits.get(cap,0),Journey.LIMITS[cap]],14,GameStyle.MUTED)
-		for i: int in 3:
+		for i: int in ([3,4,0,1,2] if type == "skip" else [0,1,2]):
 			var price: int = r.skipPrices[i] if type=="skip" else r.boostPrices[i]
-			var row := entry(type+str(i),tr("EX_"+type)%[r.skipHours[i] if type=="skip" else r.boostMinutes[i]])
+			var row := entry(type+str(i),book.stock_title(type,i))
 			row.describe(tr("V_units") % book.units(type,i))
 			row.button(dispatch.bind("stock_buy",type,i),"%d GTP"%price, &"Primary")
 			row.action.disabled = not book.can_stock(type,i)
+			if (type=="timed" and i==0) or (type=="skip" and i==3):
+				var line := VBoxContainer.new()
+				body.add_child(line)
+				row.reparent(line,false)
+				ad_item(line,"ad_x2" if type=="timed" else "ad_skip")
 	text_line(body, tr("EX_supplies_info"), 14, GameStyle.MUTED)
 	text_line(body, tr("EX_budget") % [j.freeGtp,r.dailyLimit], 14, GameStyle.HONEY)
 	if game.platform.rewards_available():

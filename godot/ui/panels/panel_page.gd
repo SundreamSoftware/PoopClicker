@@ -88,6 +88,33 @@ func text_line(parent: Control, value: String, size_px: int = 15, color: Color =
 	return label
 
 
+func state_card(icon: Texture2D, title: String, hint: String) -> void:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", GameStyle.box(Color("#122f44"), 18, 18, Color("#285064")))
+	body.add_child(card)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 10)
+	card.add_child(stack)
+	var picture := GameStyle.picture(stack)
+	picture.texture = icon
+	picture.custom_minimum_size = Vector2(80,80)
+	picture.size_flags_horizontal = SIZE_SHRINK_CENTER
+	text_line(stack, title, 19, GameStyle.HONEY).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text_line(stack, hint, 15, GameStyle.INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func ad_item(parent: Control, placement: String) -> void:
+	var key := Journey.reward_key(placement)
+	var remaining: int = Journey.LIMITS[key] - save.journey.limits.get(key, 0)
+	var label := tr("V_get" if game.platform.premium() else "P_watch")
+	var claim := button(parent, "▶  " + label + "   ·   " + tr("V_left") % maxi(remaining,0), dispatch.bind(placement), &"Accent")
+	claim.name = "Reward_" + placement
+	claim.add_theme_font_size_override("font_size", 13)
+	claim.disabled = not game.platform.rewards_available() or not game.can_reward(placement)
+	if remaining <= 0: claim.text = tr("V_tomorrow")
+	elif not game.platform.rewards_available(): claim.text = tr("V_no_ad") + "   ·   " + tr("V_left") % remaining
+
+
 func section(key: String) -> Label:
 	return text_line(body, tr("P_" + key), 17, PanelEntry.MINT)
 
@@ -348,6 +375,7 @@ func add_reward_offers() -> void:
 		if tab != "boosts" or not save.activeBoosts.is_empty():
 			section("boosts")
 		for placement: String in BOOSTS:
+			if tab == "store" and placement == "income_boost": continue
 			var name_key := tr("P_" + placement)
 			var info := tr("P_info_" + placement)
 			match placement:

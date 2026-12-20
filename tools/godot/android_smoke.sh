@@ -97,10 +97,16 @@ for item in shop:202 boosts:337 rewards:471 collection:606 more:741 play-return:
     case "${item%:*}" in
         shop) capture_tab upgrades 600 302 ;;
         boosts)
+            adb shell input swipe 380 1260 380 660 600
+            sleep 1
+            adb exec-out screencap -p > "$out/short-skips.png"
             capture_tab boost-inventory 600 400
             capture_tab chest-store 600 302
             capture_tab chest-inventory 600 400 ;;
-        collection) capture_tab decorations 690 1430 ;;
+        collection)
+            adb shell input swipe 380 1230 380 720 450
+            sleep 1
+            capture_tab decorations 690 1300 ;;
     esac
 done
 adb logcat -d -s godot:V AndroidRuntime:E > "$out/game.log"

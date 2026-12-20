@@ -102,7 +102,7 @@ func rewards_available() -> bool:
 func request_reward(placement: String, grant: Callable) -> bool:
 	if not rewards_available() or not grant.is_valid():
 		return false
-	if placement not in ["daily_reroll", "double_offline","double_chest","ad_gtp","chest_repeat"] and not RewardRules.COOLDOWN_KEYS.has(placement):
+	if not Journey.REWARD_ITEMS.has(placement) and placement not in ["daily_reroll", "double_offline","double_chest","ad_gtp","chest_repeat"] and not RewardRules.COOLDOWN_KEYS.has(placement):
 		return false
 	if premium():
 		return grant.call() != false

@@ -83,6 +83,41 @@ func _domain() -> void:
 	decoded.offers.manual = -1
 	check(SaveMigration.decode(decoded,NOW).is_empty(),"malformed history rejected")
 
+func _reward_stock(path: String) -> void:
+	var service := PlatformService.new()
+	service.policy = service.policy.duplicate()
+	service.policy.desktop_premium = false
+	root.add_child(service)
+	game = GameSession.new()
+	game.start(SaveStore.new(path),service,NOW)
+	var slot := service.ads.rewarded
+	slot.bind(bridge,"fixture",true)
+	slot.allow(true)
+	slot.receive("loaded",1)
+	check(game.act("ad_x2"),"open reward")
+	slot.receive("closed",1)
+	check(game.save.journey.stock.is_empty() and not game.save.journey.limits.has("ad_x2"),"cancel costs no quota")
+	var serial := 2
+	for placement: String in Journey.REWARD_ITEMS:
+		for i: int in 5:
+			slot.receive("loaded",serial)
+			check(game.act(placement),"independent reward " + placement)
+			slot.receive("earned",serial)
+			slot.receive("earned",serial)
+			slot.receive("closed",serial)
+			serial += 1
+		check(game.save.journey.limits.get(Journey.reward_key(placement))==5 and not game.can_reward(placement),"five rewards maximum")
+	check(not service.can_apply("income_boost",game.now), "direct reward shares daily cap")
+	var restored := SaveStore.new(path).restore(game.now)
+	check(restored.journey.stock.get("timed0")==5 and restored.journey.stock.get("skip3")==5 and restored.inventoryChests.regular==5,"stock survives restart")
+	check(restored.inventoryKeys.regular==0 and restored.journey.limits.ad_skip==5,"no key and saved limit")
+	game.progress.journey.rotate(NOW+DAY)
+	for placement: String in Journey.REWARD_ITEMS:
+		check(game.can_reward(placement),"UTC reset " + placement)
+	service.queue_free()
+	game = null
+
+
 func _actions(path: String) -> void:
 	var service := PlatformService.new()
 	root.add_child(service)
@@ -302,9 +337,10 @@ func _run() -> void:
 		folder = args[0]
 		DirAccess.make_dir_recursive_absolute(folder)
 	_domain()
-	for i: int in 7:
+	for i: int in 8:
 		var path := "user://retention-%d-%d.json"%[OS.get_process_id(),Time.get_ticks_usec()]
 		if i==0: _actions(path)
+		elif i==7: _reward_stock(path)
 		else: await _screen("pl" if i<=3 else "en",[Vector2i(320,568),Vector2i(360,800),Vector2i(1280,800)][(i-1)%3],path)
 		for suffix: String in ["",".bak",".tmp",".before-import"]:
 			if FileAccess.file_exists(path+suffix):
