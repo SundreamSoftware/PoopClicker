@@ -98,23 +98,28 @@ func _privacy(conf: Dictionary) -> void:
 	if game.platform.has_analytics():
 		toggle("analytics", conf.analytics, "setting")
 	if game.platform.policy.privacy_url.begins_with("https://"):
-		button(body, tr("P_privacy_policy"), OS.shell_open.bind(game.platform.policy.privacy_url))
+		MenuArt.decorate(button(body, tr("P_privacy_policy"), OS.shell_open.bind(game.platform.policy.privacy_url)), "privacy", 26)
 	if game.platform.has_privacy():
-		button(body, tr("P_privacy"), dispatch.bind("privacy"))
+		MenuArt.decorate(button(body, tr("P_privacy"), dispatch.bind("privacy")), "privacy", 26)
 
 
 func _account() -> void:
 	if game.platform.billing_available():
-		button(body, tr("P_restore"), dispatch.bind("restore"))
+		MenuArt.decorate(button(body, tr("P_restore"), dispatch.bind("restore")), "shop", 26)
 	section("save")
 	if game.platform.auth.sign_in_available():
-		button(body, tr("P_sign_in"), dispatch.bind("sign_in"))
+		MenuArt.decorate(button(body, tr("P_sign_in"), dispatch.bind("sign_in")), "play", 26)
 	if game.platform.cloud.available():
-		button(body, tr("P_cloud_upload"), _show.bind("cloud_upload"))
-		button(body, tr("P_cloud_download"), dispatch.bind("cloud_download"))
-	button(body, tr("P_export"), dispatch.bind("export"))
-	button(body, tr("P_import"), dispatch.bind("import"))
-	button(body, tr("P_reset"), _show.bind("reset"), &"Danger")
+		MenuArt.decorate(button(body, tr("P_cloud_upload"), _show.bind("cloud_upload")), "save", 26)
+		MenuArt.decorate(button(body, tr("P_cloud_download"), dispatch.bind("cloud_download")), "save", 26)
+	MenuArt.decorate(button(body, tr("P_export"), dispatch.bind("export")), "save", 26)
+	MenuArt.decorate(button(body, tr("P_import"), dispatch.bind("import")), "save", 26)
+	MenuArt.decorate(button(body, tr("P_reset"), _show.bind("reset"), &"Danger"), "settings", 26)
+
+
+func go_back() -> void:
+	if prompt: _show("")
+	else: super.go_back()
 
 
 func _language(language: String) -> void:

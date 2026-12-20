@@ -559,14 +559,9 @@ V_save_detail,Backup and reset,Kopia postępu i reset
 V_about,About the game,O grze
 V_about_detail,Version and licenses,Wersja i licencje
 V_version,Version %s,Wersja %s
-V_goals,Goals,Cele
 V_available,Buy now,Możesz kupić teraz
-V_later,Next goals,Kolejne cele
 V_missing,Missing %s PP,Brakuje %s PP
 V_empty,No active boosts,Brak aktywnych boostów
-V_owned,Owned,Posiadane
 V_chests,Chests,Skrzynie
 V_boosts,Boosts,Boosty
-V_auto,Auto-Buy,Auto-Buy
-V_generators,Generators,Generatory
 V_offer,Offer,Oferta

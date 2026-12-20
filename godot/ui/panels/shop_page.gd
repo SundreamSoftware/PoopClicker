@@ -4,6 +4,7 @@ const VaultPanel := preload("res://ui/panels/vault_panel.gd")
 const GeneratorRow := preload("res://ui/panels/generator_row.gd")
 const BOOSTS := ["income_boost", "instant_pps", "golden_spawn", "event_retry"]
 var area := "production"
+var availability: Label
 var upgrade_index := 0
 var shelf := ""
 var vault: VaultPanel
@@ -31,7 +32,14 @@ var lock_icon := GeneratorRow.glyph(23)
 var pp_icon := GameCatalog.texture("P1_ui/currency/icon_pp.svg")
 
 
+func go_back() -> void:
+	if area == "auto": _change_area("production")
+	elif shelf == "decor": switch_to("collection")
+	else: super.go_back()
+
+
 func build() -> void:
+	availability = null
 	stock.clear()
 	groups.clear()
 	summaries.clear()
@@ -53,7 +61,7 @@ func build() -> void:
 		elif shelf == "decor":
 			headline("collection")
 		else:
-			if tab == "inventory": shelf = "effects"
+			if tab == "inventory" and not shelf: shelf = "effects"
 			elif not shelf:
 				shelf = "effects" if save.activeBoosts or save.journey.boostUntil > game.now else "chests"
 			boost_tabs("inventory" if shelf == "effects" else "chests")
@@ -61,7 +69,7 @@ func build() -> void:
 		var header := headline("shop")
 		auto_button = button(header, tr("P_auto"), _change_area.bind("production" if area == "auto" else "auto"))
 		auto_button.custom_minimum_size.x = 78
-		auto_button.theme_type_variation = &"Accent" if area == "auto" else &""
+		auto_button.theme_type_variation = &"Accent"
 		var tabs := ["production", "upgrades"]
 		segments(tabs, area, _change_area)
 		upgrade_tab = bar.find_child("Segment_upgrades", true, false)
@@ -91,8 +99,7 @@ func build() -> void:
 				else:
 					future.append(gen)
 			# Partition once on entry. Reordering under a finger risks buying a different item.
-			for gen: Dictionary in ready + future:
-				_add_item(gen)
+			_add_list(ready, future)
 			button(body, tr("U_quick"), switch_to.bind("quick"))
 		"quick":
 			entry("next_goal", "")
@@ -122,6 +129,12 @@ func build() -> void:
 	_update_badges()
 
 
+func _add_list(ready: Array[Dictionary], future: Array[Dictionary]) -> void:
+	availability = text_line(body, "", 13, PanelEntry.MINT)
+	for item: Dictionary in ready + future:
+		_add_item(item)
+
+
 func _quantity_selected(index: int) -> void:
 	if area == "upgrades":
 		upgrade_index = index
@@ -144,7 +157,7 @@ func _bulk() -> void:
 
 
 func _auto_visible() -> bool:
-	return save.autoBuyUnlocked or save.gtp >= int(Expansion.RULES.data.autoCosts[0])
+	return game.progress.journey.reached(1) or save.autoBuyUnlocked or save.gtp >= int(Expansion.RULES.data.autoCosts[0])
 
 
 func _change_area(value: String) -> void:
@@ -202,25 +215,38 @@ func _add_quick_picks() -> void:
 
 func _add_upgrades() -> void:
 	entry("archetype", tr("P_build"))
+	var filters := GridContainer.new()
+	filters.columns = 2
+	body.add_child(filters)
 	var view := eco.visible_upgrades()
 	var teaser: Dictionary = {}
+	var ready: Array[Dictionary] = []
+	var future: Array[Dictionary] = []
 	for id: String in ["tap", "combo", "crit", "idle"]:
 		var choices: Array = view[id]
 		if not choices.any(func(item: Dictionary) -> bool: return eco.unlocked(item.id) or eco.level(item.id) > 0):
 			continue
-		var group := button(body, "", _choose_group.bind(id), &"Accent" if id == expanded else &"")
-		group.add_theme_font_size_override("font_size", 15)
+		var group := button(filters, "", _choose_group.bind(id), &"Accent" if id == expanded else &"")
+		group.size_flags_horizontal = SIZE_EXPAND_FILL
+		group.add_theme_font_size_override("font_size", 13)
+		group.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		groups[id] = group
 		choices_by_group[id] = choices
 		summaries[id] = text_line(body, "", 14, PanelEntry.MUTED)
+		summaries[id].visible = expanded == id
 		for item: Dictionary in choices:
 			if item.get("requiresFlushCount", 0) > save.flushCount:
 				if teaser.is_empty() or item.requiresFlushCount < teaser.requiresFlushCount:
 					teaser = item
-		if expanded == id:
+		if expanded == id or expanded.is_empty():
 			for item: Dictionary in choices:
-				_add_item(item)
-	if not teaser.is_empty():
+				var count := eco.upgrade_quantity(item.id,upgrade_index)
+				if eco.unlocked(item.id) and Big.of(save.currentPP).gte(eco.cost(item.id,count)):
+					ready.append(item)
+				else:
+					future.append(item)
+	_add_list(ready, future)
+	if not teaser.is_empty() and not entries.has(teaser.id):
 		entry("teaser", tr(teaser.name), tr("P_flush_req") % teaser.requiresFlushCount)
 	_update_summaries()
 
@@ -324,7 +350,7 @@ func _add_inventory() -> void:
 				shelf = "chests"
 	if tab != "inventory" and not available and shelf == "effects":
 		shelf = "chests"
-	if tab == "inventory":
+	if tab == "inventory" and shelf == "effects":
 		if not available and save.journey.boostUntil <= game.now:
 			text_line(body, tr("V_empty"))
 		if save.removeAds: entry("remove", tr("P_remove"), tr("P_active"))
@@ -335,6 +361,9 @@ func _add_inventory() -> void:
 	elif shelf == "chests":
 		vault.build_chests()
 		_add_legacy()
+		var decor := button(body, tr("VAULT_tab_decor"), show_vault.bind(true))
+		decor.name = "VaultTab_decor"
+		MenuArt.decorate(decor, "decor")
 	else:
 		_add_effects()
 
@@ -506,8 +535,12 @@ func refresh() -> void:
 			if not btn.has_meta(&"selected") or btn.get_meta(&"selected") != selected:
 				btn.set_meta(&"selected", selected)
 				_quantity_style(btn, selected)
+	var available_count := 0
 	for item: Dictionary in stock:
 		_update_item(item)
+		if not entries[item.id].action.disabled: available_count += 1
+	if availability:
+		availability.text = tr("V_available") + " · " + str(available_count)
 
 
 func _quantity_style(btn: Button, selected: bool) -> void:
@@ -570,7 +603,7 @@ func _update_groups() -> void:
 		"crit": percent(prod.critChance) + " ×" + number(prod.critMultiplier),
 	}
 	for id: String in groups:
-		groups[id].text = ("−  " if expanded == id else "+  ") + tr("P_group_" + id) + "    " + values[id]
+		groups[id].text = tr("P_group_" + id) + "\n" + values[id]
 
 
 func _update_item(item: Dictionary) -> void:

@@ -26,14 +26,15 @@ func _link(route: String, title: String, hint: String, art: String = "") -> void
 	open.add_theme_font_size_override("font_size", 22)
 	open.accessibility_name = tr(title)
 	open.custom_minimum_size.x = 44
-	item.mouse_filter = MOUSE_FILTER_STOP
-	item.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	item.gui_input.connect(_open.bind(route))
-
-
-func _open(event: InputEvent, route: String) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-		switch_to(route)
+	# Let the Button own press/cancel semantics during a scroll gesture.
+	item.mouse_filter = MOUSE_FILTER_IGNORE
+	var hit := button(item, "", switch_to.bind(route))
+	hit.flat = true
+	hit.accessibility_name = tr(title)
+	hit.focus_mode = FOCUS_NONE
+	hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
 
 
 func refresh() -> void:

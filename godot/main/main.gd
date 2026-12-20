@@ -398,7 +398,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _back() -> void:
 	if dialogs.visible: dialogs.back()
-	elif tab != "play": panels.page.go_back()
+	elif tab != "play": navigate("play")
 	elif OS.has_feature("android"): _close_app()
 
 func _close_app() -> void:

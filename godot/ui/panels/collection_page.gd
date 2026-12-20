@@ -50,8 +50,9 @@ func build() -> void:
 			text_line(body, tr("P_no_pending"), 16, PanelEntry.MUTED)
 		return
 	headline("collection")
-	segments(["skins", "outfits", "accessories"], area, _select)
-	segments(["overview", "worlds"], area, _select)
+	if area != "overview":
+		segments(["skins", "outfits", "accessories"], area, _select)
+		segments(["overview", "worlds"], area, _select)
 	perk_badge = text_line(bar, "", 13, PanelEntry.MINT)
 	match area:
 		"overview":
@@ -69,7 +70,7 @@ func build() -> void:
 				body.add_child(counter)
 				entries[title] = counter
 				counter.button(_select.bind(title), tr("P_open_list"))
-			MenuArt.decorate(button(body, tr("VAULT_collection"), switch_to.bind("decor")), "decor")
+			MenuArt.decorate(button(body, tr("VAULT_tab_decor"), switch_to.bind("decor")), "decor")
 		"skins", "outfits", "accessories":
 			_skin_list()
 		"worlds":

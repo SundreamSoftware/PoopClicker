@@ -154,6 +154,12 @@ func dispatch(action: String, id: String = "", amount: int = 1) -> void:
 
 func toggle(key: String, value: bool, action: String) -> void:
 	var row := entry(key, tr("P_" + key))
+	if self is OptionsPage:
+		var glyph: String = {"music":"music","sfx":"audio","haptics":"audio","notifications":"notifications","analytics":"stats","hideOffers":"privacy"}.get(key,"display")
+		var art := GameStyle.picture(row.line)
+		art.texture = MenuArt.icon(glyph)
+		art.custom_minimum_size = Vector2(28,28)
+		row.line.move_child(art,0)
 	row.button(dispatch.bind(action, key, int(not value)), tr("P_on" if value else "P_off"), &"Accent" if value else &"")
 	row.action.name = "Toggle_" + key
 
@@ -215,7 +221,11 @@ func level_effect(item: Dictionary) -> String:
 
 
 func royal_entry(item: Dictionary) -> void:
-	var row := entry(item.id, tr(item.name), level_effect(item))
+	var icon_key: String = {"pressure":"fp", "plumbing":"settings", "combo":"music", "idle":"display", "luck":"achieve"}.get(item.category,"achieve")
+	var image := GameCatalog.texture("P1_ui/currency/icon_flush_power.svg") if icon_key == "fp" else MenuArt.icon(icon_key)
+	var row := PanelEntry.new(tr(item.name),level_effect(item),image)
+	body.add_child(row)
+	entries[item.id] = row
 	row.button(dispatch.bind("buy", item.id))
 
 

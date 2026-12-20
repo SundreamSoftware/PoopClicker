@@ -47,7 +47,10 @@ func _press(btn: Button) -> void:
 
 
 func _tab(area: String) -> void:
-	await _press(page.bar.find_child("Segment_" + area, true, false) as Button)
+	if page.area == "overview":
+		await _press(page.entries[area].action)
+	else:
+		await _press(page.bar.find_child("Segment_" + area, true, false) as Button)
 	_check(page.area == area, "open " + area)
 	_check(page.scroller.size.y > 50 and page.size.x <= app.sidebar.size.x, "viewport " + area)
 	_check(page.bar.get_global_rect().end.x <= app.size.x, "header " + area)
