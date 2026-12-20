@@ -63,7 +63,7 @@ func build() -> void:
 		else:
 			if tab == "inventory" and not shelf: shelf = "effects"
 			elif not shelf:
-				shelf = "effects" if save.activeBoosts or save.journey.boostUntil > game.now else "chests"
+				shelf = "effects" if save.activeBoosts or maxi(save.journey.starterBoost,save.journey.boostUntil) > game.now else "chests"
 			boost_tabs("inventory" if shelf == "effects" else "chests")
 	else:
 		var header := headline("shop")
@@ -342,7 +342,7 @@ func _show_view(key: String) -> void:
 func _add_inventory() -> void:
 	previous_pps = null
 	odds_labels.clear()
-	var available: bool = game.platform.rewards_available() or not save.activeBoosts.is_empty() or save.journey.boostUntil > game.now
+	var available: bool = game.platform.rewards_available() or not save.activeBoosts.is_empty() or maxi(save.journey.starterBoost,save.journey.boostUntil) > game.now
 	if shelf.is_empty():
 		shelf = "effects" if available else "chests"
 		for tier: String in ChestInventory.TIERS:
@@ -351,10 +351,10 @@ func _add_inventory() -> void:
 	if tab != "inventory" and not available and shelf == "effects":
 		shelf = "chests"
 	if tab == "inventory" and shelf == "effects":
-		if not available and save.journey.boostUntil <= game.now:
+		if not available and maxi(save.journey.starterBoost,save.journey.boostUntil) <= game.now:
 			text_line(body, tr("V_empty"))
 		if save.removeAds: entry("remove", tr("P_remove"), tr("P_active"))
-		if save.autoBuyUnlocked: entry("auto", tr("P_auto"), tr("P_active"))
+		if save.autoBuyUnlocked: entry("auto", tr("P_auto"), tr("P_on" if save.autoBuyEnabled else "P_off"))
 	vault = VaultPanel.new(self)
 	if shelf == "decor":
 		vault.build_collection()
@@ -366,12 +366,26 @@ func _add_inventory() -> void:
 		MenuArt.decorate(decor, "decor")
 	else:
 		_add_effects()
+		_purchase_history()
+
+
+func _purchase_history() -> void:
+	# Product totals only. Never display receipts or treat history as spendable stock.
+	var totals := {}
+	for value: String in save.purchaseLedger.values():
+		var id := value.trim_suffix(":restored")
+		if id != "revoked": totals[id] = totals.get(id, 0) + 1
+	if totals.is_empty(): return
+	section("history")
+	for item: Dictionary in data.IAP_PRODUCTS:
+		if totals.has(item.id):
+			entry("history_" + item.id, tr(item.title), "×%d" % totals[item.id])
 
 
 func _add_effects() -> void:
-	if not save.activeBoosts.is_empty() or save.journey.boostUntil>game.now:
+	if not save.activeBoosts.is_empty() or maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
 		section("running_boosts")
-		if save.journey.boostUntil>game.now:
+		if maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
 			entry("active_%d"%save.activeBoosts.size(),tr("P_current_bonus")%["2","2"])
 		for index: int in save.activeBoosts.size():
 			var effect: Dictionary = save.activeBoosts[index]
@@ -463,7 +477,7 @@ func _fingerprint() -> int:
 	match area:
 		"auto": return hash([Expansion.auto_level(save),save.journey.queue,save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
 		"powerups":
-			return hash([save.journey.boostUntil>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.rewards_available(), save.activeBoosts, save.inventoryChests,
+			return hash([save.purchaseLedger if tab == "inventory" else {},save.autoBuyUnlocked,save.autoBuyEnabled,save.removeAds,maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.rewards_available(), save.activeBoosts, save.inventoryChests,
 				save.inventoryKeys, save.vault.stars, save.vault.owned, save.vault.declined,
 				save.vault.bankMinutes, save.vault.bankBoost])
 		"premium": return hash([game.platform.products(game.now), save.removeAds,save.journey.season])
@@ -573,8 +587,8 @@ func _update_inventory() -> void:
 				_update_odds(tier)
 		previous_pps = game.production.pps
 		return
-	if save.journey.boostUntil>game.now:
-		entries["active_%d"%save.activeBoosts.size()].highlight(tr("P_ends_in")%_clock(save.journey.boostUntil-game.now))
+	if maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
+		entries["active_%d"%save.activeBoosts.size()].highlight(tr("P_ends_in")%_clock(maxi(save.journey.starterBoost,save.journey.boostUntil)-game.now))
 	for index: int in save.activeBoosts.size():
 		var remaining := _clock(save.activeBoosts[index].expiresAt - game.now)
 		entries["active_%d" % index].highlight(tr("P_ends_in") % remaining)

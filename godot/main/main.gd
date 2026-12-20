@@ -2,7 +2,7 @@ class_name GameRoot
 extends Control
 
 const TABS := ["play","shop","boosts","rewards","collection","more"]
-const SHORTCUTS := {KEY_1:"play",KEY_2:"shop",KEY_3:"daily",KEY_4:"achieve",KEY_5:"collection",KEY_6:"settings",KEY_F:"flush",KEY_Q:"quick",KEY_B:"boosts",KEY_S:"stats",KEY_R:"rooms"}
+const SHORTCUTS := {KEY_1:"play",KEY_2:"shop",KEY_3:"daily",KEY_4:"achieve",KEY_5:"collection",KEY_6:"preferences",KEY_F:"flush",KEY_Q:"quick",KEY_B:"boosts",KEY_S:"stats",KEY_R:"rooms"}
 var game := GameSession.new()
 var panels := GamePanels.new()
 var dashboard := Dashboard.new()
