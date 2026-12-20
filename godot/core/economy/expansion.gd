@@ -60,11 +60,12 @@ static func fresh(now: int) -> Dictionary:
 		"longWon":0,"adAt":0,"boostUntil":0,"dailyChest":0,
 		"tapStyle":false,"frame":false,"titles":0,"extraSlot":false,"third":false,
 		"flows":{},"freeGtp":0,"lastAd":0,"dailyContracts":0,"previewTier":"","previewRoll":0,
-		"bestFlush":0,"passBoosts":0,"eventScore":0,"lastTime":0
+		"stock":{},"bestFlush":0,"passBoosts":0,"eventScore":0,"lastTime":0
 	}
 
 static func valid(value: Variant) -> bool:
 	var schema := fresh(0)
+	schema.erase("stock") # Optional for pre-inventory v5 saves.
 	if not value is Dictionary or not value.has_all(schema.keys()): return false
 	var j: Dictionary = value
 	var stock: Variant = j.get("stock", {})

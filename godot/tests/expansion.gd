@@ -171,6 +171,12 @@ func _limits() -> void:
 	_check(not book.act("stock_use","timed",0,NOW) and book.units("timed",0)==1,"no production preserves stock")
 	s.generators.fiber_farmer = 1
 	_check(book.act("stock_buy","skip",0,NOW) and s.gtp == 0 and Expansion.valid(s.journey),"stock survives validation")
+	var restored := SaveMigration.decode(JSON.parse_string(JSON.stringify(s)), NOW)
+	_check(restored.journey.stock == {"timed0":1.0, "skip0":1.0}, "inventory survives JSON migration")
+	restored.journey.stock.skip0 = -1
+	_check(SaveMigration.decode(restored,NOW).is_empty(), "reject negative inventory")
+	restored.journey.erase("stock")
+	_check(SaveMigration.decode(restored,NOW).journey.stock.is_empty(), "existing v5 save without stock")
 	_check(book.act("stock_use","timed",0,NOW) and book.active_boost(NOW),"activate from stock")
 	_check(book.act("stock_use","skip",0,NOW) and not book.act("stock_use","skip",0,NOW),"consume once")
 	_reset(4)
