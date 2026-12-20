@@ -23,19 +23,7 @@ func _link(route: String, title: String, hint: String, art: String = "") -> void
 	body.add_child(item)
 	entries[route] = item
 	var destination := "preferences" if route == "settings" else route
-	var open := item.button(switch_to.bind(destination), "›", &"")
-	open.add_theme_font_size_override("font_size", 22)
-	open.accessibility_name = tr(title)
-	open.custom_minimum_size.x = 44
-	# Let the Button own press/cancel semantics during a scroll gesture.
-	item.mouse_filter = MOUSE_FILTER_IGNORE
-	var hit := button(item, "", switch_to.bind(destination))
-	hit.flat = true
-	hit.accessibility_name = tr(title)
-	hit.focus_mode = FOCUS_NONE
-	hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	hit.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-	hit.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	link_row(item, switch_to.bind(destination))
 
 
 func refresh() -> void:

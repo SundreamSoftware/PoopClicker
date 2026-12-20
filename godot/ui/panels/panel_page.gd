@@ -2,6 +2,8 @@
 class_name PanelPage extends VBoxContainer
 ## A fixed control strip over one scroll surface. Binding updates never steal focus.
 
+const BOOSTS := ["income_boost", "instant_pps", "golden_spawn", "event_retry"]
+
 signal navigate(tab: String)
 
 var game: GameSession
@@ -100,20 +102,36 @@ func go_back() -> void:
 		_: switch_to("play")
 
 
+func link_row(item: PanelEntry, callback: Callable) -> void:
+	var open := item.button(callback, "›", &"")
+	open.add_theme_font_size_override("font_size", 22)
+	open.accessibility_name = item.heading.text
+	open.custom_minimum_size.x = 44
+	# Let the Button own press/cancel semantics during a scroll gesture.
+	item.mouse_filter = MOUSE_FILTER_IGNORE
+	var hit := button(item, "", callback)
+	hit.flat = true
+	hit.accessibility_name = item.heading.text
+	hit.focus_mode = FOCUS_NONE
+	hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+
+
 func boost_tabs(section_id: String) -> void:
 	headline("boosts")
 	var top := HBoxContainer.new()
 	bar.add_child(top)
-	var chests := section_id == "chests"
+	var chests := section_id in ["chests","chest_store"]
+	var bag_selected := section_id in ["inventory","chests"]
 	var main := button(top,tr("V_boosts"),switch_to.bind("store"),&"" if chests else &"Accent")
-	var boxes := button(top,tr("V_chests"),switch_to.bind("chests"),&"Accent" if chests else &"")
+	var boxes := button(top,tr("V_chests"),switch_to.bind("chest_store"),&"Accent" if chests else &"")
 	main.size_flags_horizontal = SIZE_EXPAND_FILL
 	boxes.size_flags_horizontal = SIZE_EXPAND_FILL
-	if chests: return
 	var parts := HBoxContainer.new()
 	bar.add_child(parts)
-	var shop := button(parts,tr("P_shop"),switch_to.bind("store"),&"Current" if section_id != "inventory" else &"")
-	var bag := button(parts,tr("P_inventory"),switch_to.bind("inventory"),&"Current" if section_id == "inventory" else &"")
+	var shop := button(parts,tr("P_shop"),switch_to.bind("chest_store" if chests else "store"),&"Current" if not bag_selected else &"")
+	var bag := button(parts,tr("P_inventory"),switch_to.bind("chests" if chests else "inventory"),&"Current" if bag_selected else &"")
 	shop.size_flags_horizontal = SIZE_EXPAND_FILL
 	bag.size_flags_horizontal = SIZE_EXPAND_FILL
 
@@ -288,3 +306,36 @@ func _input(event: InputEvent) -> void:
 			body.propagate_notification(NOTIFICATION_SCROLL_BEGIN)
 		scroller.scroll_vertical = _offset + roundi(delta)
 		get_viewport().set_input_as_handled()
+
+
+func _clock(milliseconds: int) -> String:
+	var seconds := maxi(0, ceili(milliseconds / 1000.0))
+	return "%d:%02d" % [floori(seconds / 60.0), seconds % 60]
+
+
+func add_reward_offers() -> void:
+	if game.platform.rewards_available():
+		if tab != "boosts" or not save.activeBoosts.is_empty():
+			section("boosts")
+		for placement: String in BOOSTS:
+			var name_key := tr("P_" + placement)
+			var info := tr("P_info_" + placement)
+			match placement:
+				"income_boost":
+					name_key = name_key % game.platform.policy.income_multiplier
+					info = info % number(game.platform.policy.income_duration_ms / 60000.0)
+				"instant_pps": info = info % game.platform.policy.instant_seconds
+				"golden_spawn": info = info % [data.GOLDEN_SHOWER.totalSpawns, data.GOLDEN_SHOWER.durationMs / 1000.0]
+			var row := entry(placement, name_key, info)
+			row.button(dispatch.bind("boost", placement))
+
+
+func refresh_reward_offers() -> void:
+	for placement: String in BOOSTS:
+		if not entries.has(placement):
+			continue
+		var btn := entries[placement].action
+		var delay := game.platform.cooldown(placement, game.now)
+		btn.text = tr("P_use" if game.platform.premium() else "P_watch")
+		entries[placement].highlight(tr("P_available_in") % _clock(delay) if delay > 0 else "")
+		btn.disabled = not game.platform.can_apply(placement, game.now)

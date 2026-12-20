@@ -63,7 +63,7 @@ func _select(value: String) -> void:
 func _fingerprint() -> int:
 	return hash([save.flushCount,save.gtp,j.block,j.day,j.claimed,j.team,j.helpers,j.fragments,
 		j.perks,j.cards.size(),j.shortWon,j.dailyWon,j.longWon,j.short,j.gp,j.tokens,j.eventScore,
-		j.xp,j.season,j.event,j.paidTier,j.freeTier,j.paidPass,book.slots(),j.limits,j.passBoosts,
+		j.xp,j.season,j.event,j.paidTier,j.freeTier,j.paidPass,book.slots(),j.limits,j.get("stock",{}),j.passBoosts,
 		confirm,book.active_boost(game.now),game.platform.rewards_available(),game.platform.products()])
 
 
@@ -239,6 +239,16 @@ func _supply() -> void:
 	var r := book.rules
 	var intro := _heading(tr("EX_supplies"),tr("EX_supplies_info"),7)
 	intro.highlight(tr("EX_budget")%[j.freeGtp,r.dailyLimit])
+	for type: String in ["timed","skip"]:
+		var cap := "skip" if type=="skip" else "boost"
+		section(type)
+		text_line(body,tr("EX_used")%[j.limits.get(cap,0),Journey.LIMITS[cap]],14,GameStyle.MUTED)
+		for i: int in 3:
+			var price: int = r.skipPrices[i] if type=="skip" else r.boostPrices[i]
+			var row := entry(type+str(i),tr("EX_"+type)%[r.skipHours[i] if type=="skip" else r.boostMinutes[i]])
+			row.describe(tr("V_units") % book.units(type,i))
+			row.button(dispatch.bind("stock_buy",type,i),"%d GTP"%price, &"Primary")
+			row.action.disabled = not book.can_stock(type,i)
 	if game.platform.rewards_available():
 		for key: String in ["ad_gtp","double_chest"]:
 			if key=="ad_gtp" and Expansion.premium(save):
@@ -247,17 +257,7 @@ func _supply() -> void:
 			var row := entry(key,tr("EX_"+key))
 			row.button(dispatch.bind(key),tr("P_use" if game.platform.premium() else "P_watch"))
 			row.action.disabled = not game.can_reward(key)
-	if j.passBoosts>0:
-		entry("coupon",tr("EX_coupon")%j.passBoosts).button(dispatch.bind("coupon","",0),tr("P_use")).disabled = book.active_boost(game.now) or book.capped("boost") or game.production.pps.m<=0
-	for type: String in ["skip","timed"]:
-		var cap := "skip" if type=="skip" else "boost"
-		section(type)
-		text_line(body,tr("EX_used")%[j.limits.get(cap,0),Journey.LIMITS[cap]],14,GameStyle.MUTED)
-		for i: int in 3:
-			var price: int = r.skipPrices[i] if type=="skip" else r.boostPrices[i]
-			var row := entry(type+str(i),tr("EX_"+type)%[r.skipHours[i] if type=="skip" else r.boostMinutes[i]])
-			row.button(dispatch.bind(type,"",i),"%d GTP"%price)
-			row.action.disabled = save.gtp<price or book.capped(cap) or game.production.pps.m<=0 or (type=="timed" and book.active_boost(game.now))
+	if tab == "store": add_reward_offers()
 	if tab != "store" and game.platform.billing_available(): button(body,tr("P_premium"),switch_to.bind("premium"),&"Accent")
 
 
@@ -266,5 +266,6 @@ func refresh() -> void:
 		if confirm and not book.gp_gain() and confirm=="breakthrough": confirm=""
 		clear(true)
 		build()
+	if tab == "store": refresh_reward_offers()
 	if wallet: wallet.text = "%d ◆   %d ◉"%[j.fragments,j.tokens]
 	if area=="jobs": _refresh_jobs()

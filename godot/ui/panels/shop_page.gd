@@ -2,7 +2,6 @@ class_name ShopPage extends PanelPage
 
 const VaultPanel := preload("res://ui/panels/vault_panel.gd")
 const GeneratorRow := preload("res://ui/panels/generator_row.gd")
-const BOOSTS := ["income_boost", "instant_pps", "golden_spawn", "event_retry"]
 var area := "production"
 var availability: Label
 var upgrade_index := 0
@@ -64,16 +63,17 @@ func build() -> void:
 			if tab == "inventory" and not shelf: shelf = "effects"
 			elif not shelf:
 				shelf = "effects" if save.activeBoosts or maxi(save.journey.starterBoost,save.journey.boostUntil) > game.now else "chests"
-			boost_tabs("inventory" if shelf == "effects" else "chests")
+			boost_tabs("inventory" if shelf == "effects" else shelf)
 	else:
 		var header := headline("shop")
 		auto_button = button(header, tr("P_auto"), _change_area.bind("production" if area == "auto" else "auto"))
 		auto_button.custom_minimum_size.x = 78
 		auto_button.theme_type_variation = &"Accent"
 		var tabs := ["production", "upgrades"]
-		segments(tabs, area, _change_area)
+		segments(tabs, "upgrades" if area == "locked" else area, _change_area)
 		upgrade_tab = bar.find_child("Segment_upgrades", true, false)
 	match area:
+		"locked": text_line(body, tr("V_unlock_upgrade"))
 		"production", "upgrades":
 			var line := HBoxContainer.new()
 			line.add_theme_constant_override("separation", 5)
@@ -162,7 +162,7 @@ func _auto_visible() -> bool:
 
 func _change_area(value: String) -> void:
 	if value == "auto" and not _auto_visible(): return
-	if value == "upgrades" and not game.progress.journey.reached(1): return
+	if value == "upgrades" and not game.progress.journey.reached(1): value = "locked"
 	area = value
 	clear()
 	build()
@@ -351,12 +351,14 @@ func _add_inventory() -> void:
 	if tab != "inventory" and not available and shelf == "effects":
 		shelf = "chests"
 	if tab == "inventory" and shelf == "effects":
-		if not available and maxi(save.journey.starterBoost,save.journey.boostUntil) <= game.now:
+		if save.activeBoosts.is_empty() and maxi(save.journey.starterBoost,save.journey.boostUntil) <= game.now and not save.journey.get("stock", {}) and not save.journey.passBoosts and not save.removeAds and not save.autoBuyUnlocked:
 			text_line(body, tr("V_empty"))
 		if save.removeAds: entry("remove", tr("P_remove"), tr("P_active"))
 		if save.autoBuyUnlocked: entry("auto", tr("P_auto"), tr("P_on" if save.autoBuyEnabled else "P_off"))
 	vault = VaultPanel.new(self)
-	if shelf == "decor":
+	if shelf == "chest_store":
+		vault.build_store()
+	elif shelf == "decor":
 		vault.build_collection()
 	elif shelf == "chests":
 		vault.build_chests()
@@ -383,6 +385,20 @@ func _purchase_history() -> void:
 
 
 func _add_effects() -> void:
+	var book := game.progress.journey
+	var j: Dictionary = save.journey
+	if j.passBoosts>0:
+		entry("coupon",tr("EX_coupon")%j.passBoosts).button(dispatch.bind("coupon","",0),tr("P_use")).disabled = book.active_boost(game.now) or book.capped("boost") or game.production.pps.m<=0
+	for kind: String in ["skip","timed"]:
+		var cap := "boost" if kind == "timed" else "skip"
+		for i: int in 3:
+			var units := book.units(kind, i)
+			if units == 0: continue
+			var duration: int = book.rules.skipHours[i] if kind == "skip" else book.rules.boostMinutes[i]
+			var row := entry(kind+str(i), tr("EX_"+kind)%duration, tr("V_units")%units)
+			row.button(dispatch.bind("stock_use",kind,i), tr("P_use"))
+			row.action.disabled = book.capped(cap) or game.production.pps.m <= 0 or (kind == "timed" and book.active_boost(game.now))
+			if game.production.pps.m <= 0: row.highlight(tr("V_need_pps"))
 	if not save.activeBoosts.is_empty() or maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
 		section("running_boosts")
 		if maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
@@ -391,20 +407,7 @@ func _add_effects() -> void:
 			var effect: Dictionary = save.activeBoosts[index]
 			var label := tr("P_current_bonus") % [number(effect.tapMultiplier),number(effect.idleMultiplier)]
 			entry("active_%d" % index,label)
-	if game.platform.rewards_available():
-		if tab != "boosts" or not save.activeBoosts.is_empty():
-			section("boosts")
-		for placement: String in BOOSTS:
-			var name_key := tr("P_" + placement)
-			var info := tr("P_info_" + placement)
-			match placement:
-				"income_boost":
-					name_key = name_key % game.platform.policy.income_multiplier
-					info = info % number(game.platform.policy.income_duration_ms / 60000.0)
-				"instant_pps": info = info % game.platform.policy.instant_seconds
-				"golden_spawn": info = info % [data.GOLDEN_SHOWER.totalSpawns, data.GOLDEN_SHOWER.durationMs / 1000.0]
-			var row := entry(placement, name_key, info)
-			row.button(dispatch.bind("boost", placement))
+	if tab != "inventory": add_reward_offers()
 
 
 func _add_legacy() -> void:
@@ -477,7 +480,7 @@ func _fingerprint() -> int:
 	match area:
 		"auto": return hash([Expansion.auto_level(save),save.journey.queue,save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
 		"powerups":
-			return hash([save.purchaseLedger if tab == "inventory" else {},save.autoBuyUnlocked,save.autoBuyEnabled,save.removeAds,maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.rewards_available(), save.activeBoosts, save.inventoryChests,
+			return hash([game.progress.journey.active_boost(game.now),save.journey.get("stock",{}),save.journey.passBoosts,game.production.pps.m>0,save.purchaseLedger if tab == "inventory" else {},save.autoBuyUnlocked,save.autoBuyEnabled,save.removeAds,maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.rewards_available(), save.activeBoosts, save.inventoryChests,
 				save.inventoryKeys, save.vault.stars, save.vault.owned, save.vault.declined,
 				save.vault.bankMinutes, save.vault.bankBoost])
 		"premium": return hash([game.platform.products(game.now), save.removeAds,save.journey.season])
@@ -501,7 +504,7 @@ func _update_badges() -> void:
 func refresh() -> void:
 	if quick: flush_shortcut.visible = game.flush_visible()
 	if tab == "shop":
-		upgrade_tab.visible = game.progress.journey.reached(1)
+		upgrade_tab.visible = true
 		auto_button.visible = _auto_visible()
 		if area == "auto" and not auto_button.visible:
 			_change_area("production")
@@ -567,12 +570,10 @@ func _quantity_style(btn: Button, selected: bool) -> void:
 		btn.add_theme_color_override("font_color" if state == "normal" else "font_" + state + "_color",ink)
 
 
-func _clock(milliseconds: int) -> String:
-	var seconds := maxi(0, ceili(milliseconds / 1000.0))
-	return "%d:%02d" % [floori(seconds / 60.0), seconds % 60]
-
-
 func _update_inventory() -> void:
+	if shelf == "chest_store":
+		vault.refresh_chests()
+		return
 	if shelf == "decor":
 		vault.refresh_collection()
 		return
@@ -592,14 +593,7 @@ func _update_inventory() -> void:
 	for index: int in save.activeBoosts.size():
 		var remaining := _clock(save.activeBoosts[index].expiresAt - game.now)
 		entries["active_%d" % index].highlight(tr("P_ends_in") % remaining)
-	for placement: String in BOOSTS:
-		if not entries.has(placement):
-			continue
-		var btn := entries[placement].action
-		var delay := game.platform.cooldown(placement, game.now)
-		btn.text = tr("P_use" if game.platform.premium() else "P_watch")
-		entries[placement].highlight(tr("P_available_in") % _clock(delay) if delay > 0 else "")
-		btn.disabled = not game.platform.can_apply(placement, game.now)
+	refresh_reward_offers()
 
 
 func _update_groups() -> void:

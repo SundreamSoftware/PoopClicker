@@ -69,8 +69,11 @@ func build() -> void:
 				var counter := PanelEntry.new(tr("P_" + title), "", MenuArt.icon(title))
 				body.add_child(counter)
 				entries[title] = counter
-				counter.button(_select.bind(title), tr("P_open_list"))
-			MenuArt.decorate(button(body, tr("VAULT_tab_decor"), switch_to.bind("decor")), "decor")
+				link_row(counter, _select.bind(title))
+			var decor := PanelEntry.new(tr("VAULT_tab_decor"), "", MenuArt.icon("decor"))
+			body.add_child(decor)
+			entries["decor"] = decor
+			link_row(decor, switch_to.bind("decor"))
 		"skins", "outfits", "accessories":
 			_skin_list()
 		"worlds":

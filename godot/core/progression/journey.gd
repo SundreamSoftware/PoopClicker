@@ -165,6 +165,19 @@ func active_boost(now: int) -> bool:
 		if item.label == "income_boost" and item.expiresAt > now: return true
 	return false
 
+func units(kind: String, n: int) -> int:
+	return int(j.get("stock", {}).get(kind + str(n), 0))
+
+
+func can_stock(kind: String, n: int) -> bool:
+	if kind not in ["skip","timed"] or n < 0 or n > 2 or s.offlineReward != null: return false
+	var cap := "boost" if kind == "timed" else "skip"
+	var reserved := int(j.limits.get(cap, 0))
+	for index: int in 3:
+		reserved += units(kind, index)
+	return reserved < LIMITS[cap] and s.gtp >= (rules.boostPrices[n] if kind == "timed" else rules.skipPrices[n])
+
+
 func act(action: String, id: String, n: int, now: int) -> bool:
 	rotate(now)
 	match action:
@@ -266,7 +279,18 @@ func act(action: String, id: String, n: int, now: int) -> bool:
 			if not reached(10) or j.eventClaims>=7 or j.eventScore < (1+j.eventClaims)*5: return false
 			j.eventClaims += 1
 			tokens(15)
-		"skip","timed","coupon":
+		"stock_buy":
+			if not can_stock(id, n): return false
+			var boost := id == "timed"
+			var price := int(rules.boostPrices[n] if boost else rules.skipPrices[n])
+			GtpBalance.spend(s, price, "boost" if boost else "skip")
+			if not j.has("stock"): j.stock = {}
+			j.stock[id + str(n)] = units(id, n) + 1
+		"stock_use","skip","timed","coupon":
+			var owned := action == "stock_use"
+			if owned:
+				if id not in ["skip","timed"] or units(id,n) <= 0: return false
+				action = id
 			var boost := action!="skip"
 			var key := "boost" if boost else "skip"
 			if n<0 or n>2 or capped(key) or s.offlineReward != null: return false
@@ -278,11 +302,16 @@ func act(action: String, id: String, n: int, now: int) -> bool:
 				j.passBoosts -= 1
 				n = 0
 				price = 0
+			if owned:
+				price = 0
+				var slot := id + str(n)
+				j.stock[slot] -= 1
+				if j.stock[slot] == 0: j.stock.erase(slot)
 			if s.gtp<price: return false
 			if boost: j.boostUntil = now+int(rules.boostMinutes[n]*60000)
 			else: eco.credit(IncomeModel.reward_rate(eco.production(now)).mul(3600*rules.skipHours[n]))
 			use(key)
-			GtpBalance.spend(s,price,key)
+			if price > 0: GtpBalance.spend(s,price,key)
 		_: return false
 	return true
 

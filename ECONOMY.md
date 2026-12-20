@@ -176,3 +176,6 @@ at maxLevel. MAX uses a bounded search against the actual quote. A shortfall
 rejects the entire upgrade order. Quick shop and automatic purchases retain their
 single-level calls. The upgrade selector is local to the panel, independent of
 the saved generator quantity. No save schema or tuning changes.
+
+### Boost inventory
+GTP purchases in the supply shop reserve a time skip or production boost in the optional journey.stock map. Older saves have zero units. Charge the catalog price on purchase and consume one unit on successful activation. Activation retains the production requirement, non-stacking rule and daily usage limits. The store limits new orders to the remaining daily allowance minus unused units. Existing chest progression and key eligibility are unchanged.

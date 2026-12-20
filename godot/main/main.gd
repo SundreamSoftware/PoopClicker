@@ -218,7 +218,7 @@ func navigate(route: String) -> void:
 	if route=="supply": route="store"
 	if route=="premium": route="packages"
 	if route == "worlds": route = "collection"
-	if route in ["chests", "decor"]: route = "boosts"
+	if route in ["chests", "decor", "chest_store"]: route = "boosts"
 	if route not in TABS and route not in ["stats","flush","quick","rooms","journey","settings","daily","achieve","preferences","display","audio","privacy","save","about","store","packages","inventory"]: return
 	tab = route
 	dashboard.visible = wide or tab == "play"
@@ -227,6 +227,7 @@ func navigate(route: String) -> void:
 	panels.open(view)
 	if wide and tab == "play": panels.page.bar.find_child("BackToPlay", true, false).hide()
 	match target:
+		"chest_store": (panels.page as ShopPage)._show_view("chest_store")
 		"inventory": (panels.page as ShopPage)._show_view("effects")
 		"worlds": (panels.page as CollectionPage)._select("worlds")
 		"packages": (panels.page as ShopPage)._change_area("premium")

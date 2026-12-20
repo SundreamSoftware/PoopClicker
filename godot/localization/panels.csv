@@ -566,3 +566,8 @@ V_chests,Chests,Skrzynie
 V_boosts,Boosts,Boosty
 V_offer,Offer,Oferta
 P_history,Purchase history,Historia zakupów
+V_unlock_upgrade,Upgrades unlock after your first flush.,Ulepszenia odblokujesz po pierwszym spłukaniu.
+V_key_rule,Available with a chest and no matching key.,Kupisz po zdobyciu skrzyni bez pasującego klucza.
+V_units,In inventory ×%d,W ekwipunku ×%d
+V_need_pps,Buy a generator to use this boost.,Kup generator aby użyć boosta.
+V_no_chests,No chests or keys yet. See the shop for unlock requirements.,Nie masz jeszcze skrzyń ani kluczy. Sprawdź warunki odblokowania w sklepie.

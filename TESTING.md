@@ -150,3 +150,8 @@ The [playtest ledger](docs/godot/UX_FIXES.md) records the display and audio meas
 Use tests/economy_suite.gd for upgrade quotes and tests/panels_suite.gd for EN/PL
 routes. The Android launch smoke captures the navigation rail after checking the
 cold restart. It does not purchase anything or exercise a live billing account.
+
+### Menu v5 follow-up
+- [x] Verify stored boosts charge once, preserve stock on failed use and consume once on success (expansion suite).
+- [x] Check both chest routes and both boost routes on six sizes in Polish and English (UI smoke).
+- [ ] Review the new Android tab captures and verify real store flows separately.

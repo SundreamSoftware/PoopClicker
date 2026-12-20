@@ -3,7 +3,7 @@ extends SceneTree
 ## requires a rendering display. No debug graphics are injected into the scene.
 const SIZES := [Vector2i(1280,800),Vector2i(404,840),Vector2i(320,568),Vector2i(768,1024),Vector2i(1366,768),Vector2i(960,540)]
 const ROUTES := ["play","shop","quick","boosts","daily","achieve","collection","flush","settings","stats",
-	"rooms","worlds","decor","chests","upgrades","rewards","more","preferences","display","audio","privacy","save","about","store","inventory"]
+	"rooms","worlds","decor","chest_store","chests","upgrades","rewards","more","preferences","display","audio","privacy","save","about","store","inventory"]
 var app: GameRoot
 var failures: Array[String] = []
 var output := ""
