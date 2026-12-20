@@ -61,7 +61,7 @@ P_eff_golden_frenzy,+{n}s Frenzy per Golden Poop per level,+{n} s szału za zło
 P_eff_overdrive_crit,+{n}× critical multiplier in Overdrive per level,+{n}× do krytyków w przeciążeniu na poziom
 P_eff_combo_gen,+{p} generator PP/s at combo 8+ per level,+{p} produkcji generatorów od serii 8 na poziom
 P_shop,Shop,Sklep
-P_production,Idle,Produkcja
+P_production,Generators,Generatory
 P_upgrades,Upgrades,Ulepszenia
 P_powerups,Inventory,Ekwipunek
 P_premium,Store,Pakiety
@@ -71,7 +71,7 @@ P_remove,Remove ads,Usuń reklamy
 P_unowned,Not owned,Brak
 P_no_products,No products are currently available.,Brak dostępnych produktów.
 P_restore,Restore purchases,Przywróć zakupy
-P_auto,Auto,Auto
+P_auto,Auto-Buy,Auto-Buy
 P_auto_buy,Auto-Buy,Automatyczne zakupy
 P_interval,Buys one item every %s s. Survives Flush.,Kupuje jeden przedmiot co %s s. Działa również po spłukaniu.
 P_auto_pack,Also in the Convenience Pack after the first Flush.,Również w pakiecie wygody po pierwszym spłukaniu.
@@ -82,7 +82,7 @@ P_strategy_balanced,Balanced,Równowaga
 P_strategy_production,Production,Produkcja
 P_strategy_tap,Tap,Kliknięcia
 P_strategy_smart,Smart,Optymalizacja
-P_boosts,Boosts,Premie
+P_boosts,Boosts,Boosty
 P_income_boost,%d× idle,Produkcja ×%d
 P_info_income_boost,Duration · %s min,Czas działania · %s min
 P_instant_pps,Instant PP,Natychmiastowe PP
@@ -234,7 +234,7 @@ P_metric_eventsCompleted,Complete events,Kończ wydarzenia
 P_metric_dailyChallengesCompleted,Complete daily challenges,Kończ dzienne wyzwania
 P_metric_highestPPS,Reach peak PP/s,Zwiększ rekord PP/s
 P_metric_collectionPercent,Complete the collection (%),Uzupełnij kolekcję (%)
-P_daily,Daily challenges,Wyzwania dzienne
+P_daily,Tasks,Zadania
 P_streak,Daily streak,Seria dni
 P_dump,Daily Dump,Codzienny zrzut
 P_challenges,Today’s challenges,Dzisiejsze wyzwania
@@ -295,7 +295,7 @@ VAULT_rule_silver,Finish all goals in two rooms. Every second silver chest inclu
 VAULT_rule_golden,Finish all 9 goals in one chapter. Every second gold chest includes a key.,Wykonaj 9 celów jednego rozdziału. Co druga złota skrzynia zawiera klucz.
 VAULT_key,Buy one matching key.,Kup pasujący klucz.
 VAULT_refund,Trade one spare key for GTP.,Wymień zapasowy klucz na GTP.
-VAULT_legacy,Previous collection · original odds,Dawne skrzynie · pierwotne szanse
+VAULT_legacy,Reward chests,Skrzynie z nagrodami
 VAULT_defer,Production minutes and boosts can be claimed after buying a generator.,Po zakupie generatora odbierzesz minuty produkcji i mnożniki.
 VAULT_saved,%d min saved,%d min w zapasie
 VAULT_bank,Saved production,Zapas produkcji
@@ -348,7 +348,7 @@ VAULT_sunset,Golden hour,Złota godzina
 VAULT_starlight,Starlight,Blask gwiazd
 VAULT_blossom,Spring blossom,Wiosenny rozkwit
 P_audio_aurora,Northern Lights,Zorza polarna
-P_journey,Journal,Dziennik
+P_journey,Goals,Cele
 P_jobs,Contracts,Kontrakty
 P_album,Album,Album
 P_crew,Helpers,Pomocnicy
@@ -539,3 +539,36 @@ P_streak_need,Log in %d days in a row,Loguj się przez %d dni z rzędu
 P_visit_need,Unlock %s,Odblokuj lokację %s
 P_win_need,Win %s ×%d,Wygraj wydarzenie %s ×%d
 P_unlock_material,Unlock skin bonus · %d GTP,Odblokuj bonus skórki · %d GTP
+P_rewards,Rewards and missions,Nagrody i misje
+P_more,More,Więcej
+P_preferences,Settings,Ustawienia
+V_tasks,Tasks,Zadania
+V_task_detail,Daily and long-term goals,Cele dzienne i długoterminowe
+V_award_detail,Progress and rewards,Postęp i nagrody
+V_flushes,Flushes · %d · %s FP,Spłukania · %d · %s FP
+V_stats_detail,Production and progress,Produkcja i postęp
+V_settings_detail,Display and game options,Obraz i opcje gry
+V_display,Display and language,Obraz i język
+V_display_detail,Language · FPS · UI scale,Język · FPS · skala interfejsu
+V_audio,Sound and vibration,Dźwięk i wibracje
+V_audio_detail,Music and sound effects,Muzyka i efekty dźwiękowe
+V_privacy,Notifications and privacy,Powiadomienia i prywatność
+V_privacy_detail,Offers and consent,Oferty i zgody
+V_save,Account and save,Konto i zapis
+V_save_detail,Backup and reset,Kopia postępu i reset
+V_about,About the game,O grze
+V_about_detail,Version and licenses,Wersja i licencje
+V_version,Version %s,Wersja %s
+V_available,Buy now,Możesz kupić teraz
+V_missing,Missing %s PP,Brakuje %s PP
+V_empty,No active boosts,Brak aktywnych boostów
+V_chests,Chests,Skrzynie
+V_boosts,Boosts,Boosty
+V_offer,Offer,Oferta
+P_history,Purchase history,Historia zakupów
+V_unlock_upgrade,Upgrades unlock after your first flush.,Ulepszenia odblokujesz po pierwszym spłukaniu.
+V_units,In inventory ×%d,W ekwipunku ×%d
+V_need_pps,Buy a generator to use this boost.,Kup generator aby użyć boosta.
+V_no_chests,No chests or keys yet. Buy them in the shop or earn them in rooms.,Nie masz jeszcze skrzyń ani kluczy. Kup je w sklepie lub zdobywaj w lokacjach.
+V_featured,PREMIUM OFFER,OFERTA PREMIUM
+V_pay_gtp,FOR GOLDEN TOILET PAPER,ZA ZŁOTY PAPIER

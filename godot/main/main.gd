@@ -1,8 +1,8 @@
 class_name GameRoot
 extends Control
 
-const TABS := ["play","shop","daily","achieve","collection","settings"]
-const SHORTCUTS := {KEY_1:"play",KEY_2:"shop",KEY_3:"daily",KEY_4:"achieve",KEY_5:"collection",KEY_6:"settings",KEY_F:"flush",KEY_Q:"quick",KEY_B:"boosts",KEY_S:"stats",KEY_R:"rooms"}
+const TABS := ["play","shop","boosts","rewards","collection","more"]
+const SHORTCUTS := {KEY_1:"play",KEY_2:"shop",KEY_3:"daily",KEY_4:"achieve",KEY_5:"collection",KEY_6:"preferences",KEY_F:"flush",KEY_Q:"quick",KEY_B:"boosts",KEY_S:"stats",KEY_R:"rooms"}
 var game := GameSession.new()
 var panels := GamePanels.new()
 var dashboard := Dashboard.new()
@@ -62,9 +62,9 @@ func _ready() -> void:
 	column.add_child(rail)
 	rail.add_child(nav)
 	for key: String in TABS:
-		var btn := GameStyle.button(nav,"U_"+key,navigate.bind(key),&"Nav")
-		small_icons.append(GameCatalog.texture("P1_ui/nav/"+key+".svg"))
-		large_icons.append(GameStyle.art(buttons.size()))
+		var btn := GameStyle.button(nav,"U_"+key,navigate.bind("store" if key == "boosts" else key),&"Nav")
+		small_icons.append(MenuArt.icon(key))
+		large_icons.append(MenuArt.icon(key))
 		buttons[key] = btn
 		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -81,7 +81,7 @@ func _ready() -> void:
 	shop_marker.offset_bottom = 21
 	GameStyle.picture(shop_marker,"P4_misc/golden_toilet_paper.png")
 	shop_marker.hide()
-	buttons.daily.add_child(daily_marker)
+	buttons.rewards.add_child(daily_marker)
 	daily_marker.mouse_filter = MOUSE_FILTER_IGNORE
 	daily_marker.add_theme_stylebox_override("normal", GameStyle.box(GameStyle.HONEY, 9, 0))
 	daily_marker.add_theme_color_override("font_color", GameStyle.DARK)
@@ -204,9 +204,9 @@ func _arrange_rail(narrow_desktop: bool) -> void:
 		btn.size_flags_horizontal = SIZE_EXPAND_FILL
 		btn.size_flags_vertical = SIZE_EXPAND_FILL if wide else SIZE_FILL
 		btn.icon = large_icons[index] if wide else small_icons[index]
-		btn.custom_minimum_size = Vector2(44,55 if wide else 54)
+		btn.custom_minimum_size = Vector2(44,55 if wide else (58 if tight else 68))
 		btn.add_theme_font_size_override("font_size",font_size)
-		btn.add_theme_constant_override("icon_max_width",(34 if tight else 43) if wide else 21)
+		btn.add_theme_constant_override("icon_max_width",(34 if tight else 43) if wide else (29 if tight else 36))
 		btn.add_theme_constant_override("v_separation",4 if wide else 1)
 		btn.tooltip_text = tr("U_"+key) + "  [" + str(index+1) + "]" if wide else ""
 		index += 1
@@ -215,11 +215,11 @@ func navigate(route: String) -> void:
 	if route == "flush" and not game.flush_visible(): return
 	var target := route
 	if route.begins_with("item/") or route == "upgrades": route = "shop"
-	if route=="supply": route="journey"
-	if route=="premium": route="shop"
+	if route=="supply": route="store"
+	if route=="premium": route="packages"
 	if route == "worlds": route = "collection"
-	if route in ["chests", "decor"]: route = "boosts"
-	if route not in TABS and route not in ["stats","flush","boosts","quick","rooms","journey"]: return
+	if route in ["chests", "decor", "chest_store"]: route = "boosts"
+	if route not in TABS and route not in ["stats","flush","quick","rooms","journey","settings","daily","achieve","preferences","display","audio","privacy","save","about","store","packages","inventory"]: return
 	tab = route
 	dashboard.visible = wide or tab == "play"
 	sidebar.visible = wide or tab != "play"
@@ -227,9 +227,10 @@ func navigate(route: String) -> void:
 	panels.open(view)
 	if wide and tab == "play": panels.page.bar.find_child("BackToPlay", true, false).hide()
 	match target:
-		"supply": (panels.page as JourneyPage)._select("supply")
+		"chest_store": (panels.page as ShopPage)._show_view("chest_store")
+		"inventory": (panels.page as ShopPage)._show_view("effects")
 		"worlds": (panels.page as CollectionPage)._select("worlds")
-		"premium": (panels.page as ShopPage)._change_area("premium")
+		"packages": (panels.page as ShopPage)._change_area("premium")
 		"upgrades": (panels.page as ShopPage)._change_area("upgrades")
 		"chests", "decor": (panels.page as ShopPage).show_vault(target == "decor")
 	if target.begins_with("item/"):
@@ -238,7 +239,12 @@ func navigate(route: String) -> void:
 			var item := panels.page.entries[id]
 			panels.page.reveal_after_layout(item)
 			if not item.action.disabled: item.action.grab_focus()
-	var selected := "collection" if route == "rooms" else route
+	var selected := route
+	if route in ["daily","achieve","journey","flush"]: selected = "rewards"
+	if route in ["settings","preferences","stats","display","audio","privacy","save","about"]: selected = "more"
+	if route in ["store","inventory","packages"]: selected = "boosts"
+	if route == "rooms" or target == "decor": selected = "collection"
+	if route == "quick": selected = "shop"
 	for key: String in buttons:
 		buttons[key].theme_type_variation = &"Current" if key == selected else &"Nav"
 	if not game.save.settings.reducedMotion and sidebar.visible:
@@ -267,7 +273,7 @@ func _update_offers() -> void:
 	buttons.shop.accessibility_name = tr("U_shop")+(" · Starter Pack" if view.badge else "")
 
 func _confirm_visible(id: String) -> void:
-	if is_inside_tree() and dashboard.offer.is_visible_in_tree() and tab=="play":
+	if is_inside_tree() and (dashboard.offer.is_visible_in_tree() or dashboard.promo_tile.is_visible_in_tree()) and tab=="play":
 		game.confirm_offer(id)
 
 func _modal_changed() -> void:
@@ -297,12 +303,12 @@ func _refresh() -> void:
 			if game.save.dailyChallenges.all(func(task: Dictionary) -> bool: return task.claimed): rewards = 1
 		daily_marker.visible = rewards > 0
 		daily_marker.text = str(rewards)
-		buttons.daily.accessibility_name = tr("MAP_missions") % rewards if rewards else tr("U_daily")
+		buttons.rewards.accessibility_name = tr("MAP_missions") % rewards if rewards else tr("U_rewards")
 	dialogs.refresh()
 	_sync_event_visibility()
 	dashboard.refresh(detail)
 	if detail and dashboard.visible and (wide or tab == "play"): dialogs.tutorial()
-	if detail or dashboard.offer.visible or shop_marker.visible: _update_offers()
+	if detail or dashboard.offer.visible or dashboard.promo_tile.visible or shop_marker.visible: _update_offers()
 
 func _action(action: String, id: String) -> void:
 	next_panel = 0

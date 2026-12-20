@@ -185,7 +185,15 @@ func _rewards_and_collection() -> void:
 	if choice:
 		choice.pressed.emit()
 	_expect(_game.save.vault.equipped.regular == "lamp_amber", "display chosen lamp")
+	var vault := _panels.page as ShopPage
+	var routes: Array[String] = []
+	vault.navigate.connect(func(route: String) -> void: routes.append(route))
 	_press("3")
+	_expect(routes == ["chest_store"], "key shortcut targets store")
+	vault._show_view("chest_store")
+	_press("3")
+	_expect(_game.save.inventoryKeys.regular == 1, "key purchased in store")
+	vault.show_vault()
 	_game.progress.inventory.rng.seed = 106
 	_press("legacy_regular")
 	_expect(_game.save.inventoryChests.regular == 0 and _game.save.inventoryKeys.regular == 0, "chest and key consumed")
@@ -194,7 +202,7 @@ func _rewards_and_collection() -> void:
 func _navigation_and_settings() -> void:
 	for language: String in ["pl", "en"]:
 		_game.act("language", language)
-		for key: String in ["shop", "quick", "daily", "achieve", "collection", "flush", "boosts", "settings", "stats"]:
+		for key: String in ["shop", "quick", "daily", "achieve", "collection", "flush", "boosts", "settings", "stats", "store", "inventory", "rewards", "more", "preferences", "audio", "display", "privacy", "save", "about"]:
 			_panels.open(key)
 			_panels.refresh()
 			_expect(_panels.get_child_count() == 1 and _panels.page.tab == key, "one active page " + key)

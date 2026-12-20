@@ -68,7 +68,7 @@ func _gates(game: GameSession) -> void:
 	game.save.runPPEarned = initial
 	app.navigate("shop")
 	var shop := app.panels.page as ShopPage
-	_check(not shop.upgrade_tab.visible and not shop.auto_button.visible, "early shop")
+	_check(shop.upgrade_tab.visible and not shop.auto_button.visible, "early shop")
 	var funds: int = game.save.gtp
 	game.save.gtp = int(Expansion.RULES.data.autoCosts[0])
 	game.save.flushCount = 1
@@ -138,7 +138,7 @@ func _run() -> void:
 	shop = app.panels.page as ShopPage
 	shop.show_vault()
 	await _settle()
-	shop.scroller.ensure_control_visible(shop.entries.regular)
+	_check(not shop.entries.has("regular"), "empty inventory excludes unowned chests")
 	await _settle()
 	await _capture("empty")
 	game.save.inventoryChests.regular = 1

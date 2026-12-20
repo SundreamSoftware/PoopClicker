@@ -158,14 +158,22 @@ func needs_key(tier: String) -> bool:
 	return tier in TIERS and _outstanding(tier) > 0 and _save.inventoryKeys[tier] == 0
 
 
-func buy(index: int) -> bool:
+func can_buy(index: int) -> bool:
 	if index < 0 or index >= _catalog.CHEST_SHOP_OFFERS.size():
 		return false
 	var offer: Dictionary = _catalog.CHEST_SHOP_OFFERS[index]
-	if offer.kind != "key" or not needs_key(offer.tier) or _save.gtp < offer.gtpCost:
+	if offer.kind not in ["chest", "key"] or offer.tier not in TIERS or _save.gtp < offer.gtpCost:
 		return false
-	GtpBalance.spend(_save,int(offer.gtpCost),"key")
-	_save.inventoryKeys[offer.tier] += 1
+	var counts: Dictionary = _save.inventoryKeys if offer.kind == "key" else _save.inventoryChests
+	return counts[offer.tier] < MAX_COUNTER
+
+
+func buy(index: int) -> bool:
+	if not can_buy(index): return false
+	var offer: Dictionary = _catalog.CHEST_SHOP_OFFERS[index]
+	var counts: Dictionary = _save.inventoryKeys if offer.kind == "key" else _save.inventoryChests
+	GtpBalance.spend(_save, int(offer.gtpCost), offer.kind)
+	counts[offer.tier] += 1
 	return true
 
 

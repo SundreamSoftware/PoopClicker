@@ -217,7 +217,7 @@ func buy(id: String, count: int = 0) -> bool:
 		if count == 0:
 			return false
 	else:
-		count = 1
+		count = clampi(count, 1, int(income.upgrades[id].maxLevel) - level(id))
 	var price := cost(id, count)
 	var balance := Big.of(_save.currentPP)
 	if balance.lt(price) or price.m <= 0.0:
@@ -231,8 +231,8 @@ func buy(id: String, count: int = 0) -> bool:
 		progress.emit("generator_levels", float(count))
 		progress.emit("generator_level", float(level(id)))
 	else:
-		_save.purchasedRunUpgrades[id] = level(id) + 1
-		progress.emit("upgrades", 1.0)
+		_save.purchasedRunUpgrades[id] = level(id) + count
+		progress.emit("upgrades", float(count))
 	progress.emit("spend_pp", price.num())
 	return true
 
@@ -297,6 +297,10 @@ func cost(id: String, count: int = 1) -> Big:
 
 func level(id: String) -> int:
 	return _shop.level(id)
+
+
+func upgrade_quantity(id: String, index: int) -> int:
+	return _shop.upgrade_quantity(id, index)
 
 
 func quantity(id: String) -> int:

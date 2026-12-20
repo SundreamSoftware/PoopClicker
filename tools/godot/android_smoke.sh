@@ -83,5 +83,25 @@ adb shell am force-stop "$package"
 launch_game
 adb exec-out screencap -p > "$out/reopened.png"
 check_save 2
+# Portrait fixture above is fixed to 808x1680. Only tap navigation controls.
+capture_tab() {
+    adb shell input tap "$2" "$3"
+    sleep 1
+    adb exec-out screencap -p > "$out/$1.png"
+}
+for item in shop:202 boosts:337 rewards:471 collection:606 more:741 play-return:67; do
+    adb shell input tap "${item#*:}" 1570
+    sleep 2
+    adb shell pidof "$package"
+    adb exec-out screencap -p > "$out/${item%:*}.png"
+    case "${item%:*}" in
+        shop) capture_tab upgrades 600 302 ;;
+        boosts)
+            capture_tab boost-inventory 600 400
+            capture_tab chest-store 600 302
+            capture_tab chest-inventory 600 400 ;;
+        collection) capture_tab decorations 690 1430 ;;
+    esac
+done
 adb logcat -d -s godot:V AndroidRuntime:E > "$out/game.log"
 if grep -Eq 'SCRIPT ERROR:|ERROR:|FATAL EXCEPTION' "$out/game.log"; then exit 1; fi

@@ -16,10 +16,17 @@ var j: Dictionary:
 
 
 func build() -> void:
+	if tab == "store":
+		area = "supply"
+		boost_tabs("store")
+		_premium_tile()
+		_supply()
+		stamp = _fingerprint()
+		return
 	var top := headline("journey")
 	wallet = GameStyle.label(top,14,GameStyle.HONEY)
 	wallet.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	for group: Array in [["jobs", "album", "crew"], ["season", "pipes", "supply"]]:
+	for group: Array in [["jobs", "album", "crew"], ["season", "pipes"]]:
 		var tabs := group.filter(_available)
 		if not tabs.is_empty(): segments(tabs, area, _select)
 	if not book.reached(5):
@@ -55,8 +62,8 @@ func _select(value: String) -> void:
 func _fingerprint() -> int:
 	return hash([save.flushCount,save.gtp,j.block,j.day,j.claimed,j.team,j.helpers,j.fragments,
 		j.perks,j.cards.size(),j.shortWon,j.dailyWon,j.longWon,j.short,j.gp,j.tokens,j.eventScore,
-		j.xp,j.season,j.event,j.paidTier,j.freeTier,j.paidPass,book.slots(),j.limits,j.passBoosts,
-		confirm,book.active_boost(game.now),game.platform.rewards_available(),game.platform.products()])
+		j.xp,j.season,j.event,j.paidTier,j.freeTier,j.paidPass,book.slots(),j.limits,j.get("stock",{}),j.passBoosts,
+		confirm,book.active_boost(game.now),game.platform.rewards_available(),game.platform.products(game.now)])
 
 
 func _heading(title: String, subtitle: String, icon: int) -> PanelEntry:
@@ -227,10 +234,68 @@ func _pipes() -> void:
 		else: row.button(_ask.bind("respec"),tr("EX_change"))
 
 
+func _premium_tile() -> void:
+	var offers := store_offers()
+	if offers.is_empty(): return
+	var featured: Dictionary = offers[0]
+	var tile := PanelContainer.new()
+	tile.name = "PremiumTile"
+	tile.custom_minimum_size.y = 90
+	tile.add_theme_stylebox_override("panel", GameStyle.box(Color("#42236c"), 18, 1, Color("#8952b0")))
+	tile.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	body.add_child(tile)
+	var fill := TextureRect.new()
+	fill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var gradient := GradientTexture2D.new()
+	gradient.gradient = Gradient.new()
+	gradient.gradient.colors = PackedColorArray([Color("#40236b"), Color("#6935a2")])
+	fill.texture = gradient
+	tile.add_child(fill)
+	var padding := MarginContainer.new()
+	for side: String in ["left","right"]: padding.add_theme_constant_override("margin_" + side, 15)
+	tile.add_child(padding)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	padding.add_child(line)
+	var chest := GameStyle.picture(line)
+	chest.texture = GameCatalog.texture(data.CHEST_ASSET.golden)
+	chest.custom_minimum_size.x = 60
+	var labels := VBoxContainer.new()
+	labels.size_flags_horizontal = SIZE_EXPAND_FILL
+	labels.size_flags_vertical = SIZE_SHRINK_CENTER
+	labels.add_theme_constant_override("separation", 1)
+	line.add_child(labels)
+	GameStyle.label(labels, 11, Color("#ffde99")).text = tr("V_featured")
+	var title := GameStyle.label(labels, 18, Color.WHITE)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.text = featured.title
+	GameStyle.label(labels, 13, Color.WHITE).text = featured.price
+	GameStyle.label(line, 19, Color.WHITE).text = "›"
+	var hit := button(tile, "", switch_to.bind("premium"))
+	hit.name = "ShowPremium"
+	hit.accessibility_name = tr("V_featured") + " · " + featured.title + " · " + featured.price
+	for state: String in ["normal", "hover", "pressed"]:
+		hit.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+
+
 func _supply() -> void:
 	var r := book.rules
-	var intro := _heading(tr("EX_supplies"),tr("EX_supplies_info"),7)
-	intro.highlight(tr("EX_budget")%[j.freeGtp,r.dailyLimit])
+	if tab == "store":
+		text_line(body, tr("V_pay_gtp"), 12, GameStyle.MUTED)
+	else:
+		_heading(tr("EX_supplies"),tr("EX_supplies_info"),7)
+	for type: String in ["timed","skip"]:
+		var cap := "skip" if type=="skip" else "boost"
+		section(type)
+		text_line(body,tr("EX_used")%[j.limits.get(cap,0),Journey.LIMITS[cap]],14,GameStyle.MUTED)
+		for i: int in 3:
+			var price: int = r.skipPrices[i] if type=="skip" else r.boostPrices[i]
+			var row := entry(type+str(i),tr("EX_"+type)%[r.skipHours[i] if type=="skip" else r.boostMinutes[i]])
+			row.describe(tr("V_units") % book.units(type,i))
+			row.button(dispatch.bind("stock_buy",type,i),"%d GTP"%price, &"Primary")
+			row.action.disabled = not book.can_stock(type,i)
+	text_line(body, tr("EX_supplies_info"), 14, GameStyle.MUTED)
+	text_line(body, tr("EX_budget") % [j.freeGtp,r.dailyLimit], 14, GameStyle.HONEY)
 	if game.platform.rewards_available():
 		for key: String in ["ad_gtp","double_chest"]:
 			if key=="ad_gtp" and Expansion.premium(save):
@@ -239,18 +304,8 @@ func _supply() -> void:
 			var row := entry(key,tr("EX_"+key))
 			row.button(dispatch.bind(key),tr("P_use" if game.platform.premium() else "P_watch"))
 			row.action.disabled = not game.can_reward(key)
-	if j.passBoosts>0:
-		entry("coupon",tr("EX_coupon")%j.passBoosts).button(dispatch.bind("coupon","",0),tr("P_use")).disabled = book.active_boost(game.now) or book.capped("boost") or game.production.pps.m<=0
-	for type: String in ["skip","timed"]:
-		var cap := "skip" if type=="skip" else "boost"
-		section(type)
-		text_line(body,tr("EX_used")%[j.limits.get(cap,0),Journey.LIMITS[cap]],14,GameStyle.MUTED)
-		for i: int in 3:
-			var price: int = r.skipPrices[i] if type=="skip" else r.boostPrices[i]
-			var row := entry(type+str(i),tr("EX_"+type)%[r.skipHours[i] if type=="skip" else r.boostMinutes[i]])
-			row.button(dispatch.bind(type,"",i),"%d GTP"%price)
-			row.action.disabled = save.gtp<price or book.capped(cap) or game.production.pps.m<=0 or (type=="timed" and book.active_boost(game.now))
-	if game.platform.billing_available(): button(body,tr("P_premium"),switch_to.bind("premium"),&"Accent")
+	if tab == "store": add_reward_offers()
+	if tab != "store" and game.platform.billing_available(): button(body,tr("P_premium"),switch_to.bind("premium"),&"Accent")
 
 
 func refresh() -> void:
@@ -258,5 +313,6 @@ func refresh() -> void:
 		if confirm and not book.gp_gain() and confirm=="breakthrough": confirm=""
 		clear(true)
 		build()
-	wallet.text = "%d ◆   %d ◉"%[j.fragments,j.tokens]
+	if tab == "store": refresh_reward_offers()
+	if wallet: wallet.text = "%d ◆   %d ◉"%[j.fragments,j.tokens]
 	if area=="jobs": _refresh_jobs()

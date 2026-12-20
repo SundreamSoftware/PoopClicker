@@ -166,3 +166,16 @@ Historical pre-campaign measurements on headless Godot 4.7.2, Linux x86-64, AMD 
 | Shop advice, changed generator level | 100 | 1,638 / 1,813 | 8,299 / 10,765 |
 
 The initial late-game advisor took 32,077 µs median for unchanged levels. Reusing the baseline generator projections and skipping idle recalculation for tap-only effects reduced the median to 5,095 µs. Advice should be refreshed on relevant changes.
+
+### Manual upgrade quantities (menu v5)
+
+The single-level quote still uses the original Big multiplication. For n > 1 the
+manual quote and debit share ShopRules.series over baseCost, costGrowth and
+the current level. No generator discount applies. The requested count is capped
+at maxLevel. MAX uses a bounded search against the actual quote. A shortfall
+rejects the entire upgrade order. Quick shop and automatic purchases retain their
+single-level calls. The upgrade selector is local to the panel, independent of
+the saved generator quantity. No save schema or tuning changes.
+
+### Boost inventory
+GTP purchases in the supply shop reserve a time skip or production boost in the optional journey.stock map. Older saves have zero units. Charge the catalog price on purchase and consume one unit on successful activation. Activation retains the production requirement, non-stacking rule and daily usage limits. The store limits new orders to the remaining daily allowance minus unused units. Campaign grants remain unchanged. Buy reward chests (8/20/45 GTP) and matching keys (35/90/220 GTP) independently at catalog prices. The balance and safe counter limit guard each purchase. Purchased stock uses the existing weighted rolls and the same key pool as campaign chests.

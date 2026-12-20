@@ -2,6 +2,8 @@
 class_name PanelPage extends VBoxContainer
 ## A fixed control strip over one scroll surface. Binding updates never steal focus.
 
+const BOOSTS := ["income_boost", "instant_pps", "golden_spawn", "event_retry"]
+
 signal navigate(tab: String)
 
 var game: GameSession
@@ -90,11 +92,85 @@ func section(key: String) -> Label:
 	return text_line(body, tr("P_" + key), 17, PanelEntry.MINT)
 
 
+func go_back() -> void:
+	match tab:
+		"daily","achieve","flush": switch_to("rewards")
+		"journey": switch_to("daily")
+		"preferences","settings","stats": switch_to("more")
+		"display","audio","privacy","save","about": switch_to("preferences")
+		"inventory","packages": switch_to("store")
+		_: switch_to("play")
+
+
+func link_row(item: PanelEntry, callback: Callable) -> void:
+	var open := item.button(callback, "›", &"")
+	open.add_theme_font_size_override("font_size", 22)
+	open.accessibility_name = item.heading.text
+	open.custom_minimum_size.x = 44
+	# Let the Button own press/cancel semantics during a scroll gesture.
+	item.mouse_filter = MOUSE_FILTER_IGNORE
+	var hit := button(item, "", callback)
+	hit.flat = true
+	hit.accessibility_name = item.heading.text
+	hit.focus_mode = FOCUS_NONE
+	hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+
+
+func store_offers() -> Array[Dictionary]:
+	var offers := game.platform.products(game.now)
+	for i: int in offers.size():
+		if offers[i].id == "starter_pack":
+			offers.push_front(offers.pop_at(i))
+			break
+	return offers
+
+
+func boost_tabs(section_id: String) -> void:
+	headline("boosts")
+	var chests := section_id in ["chests", "chest_store"]
+	var bag := section_id in ["inventory", "chests"]
+	var rail := PanelContainer.new()
+	rail.add_theme_stylebox_override("panel", GameStyle.box(Color("#071723"), 16, 4))
+	bar.add_child(rail)
+	var top := HBoxContainer.new()
+	rail.add_child(top)
+	_boost_tab(top, "V_boosts", "store", not chests, false)
+	_boost_tab(top, "V_chests", "chest_store", chests, false)
+	var parts := HBoxContainer.new()
+	parts.add_theme_constant_override("separation", 3)
+	bar.add_child(parts)
+	_boost_tab(parts, "P_shop", "chest_store" if chests else "store", not bag, true)
+	_boost_tab(parts, "P_inventory", "chests" if chests else "inventory", bag, true)
+
+
+func _boost_tab(parent: HBoxContainer, title: String, route: String, selected: bool, secondary: bool) -> void:
+	var btn := button(parent, tr(title), switch_to.bind(route))
+	btn.name = "Tab_" + route
+	btn.size_flags_horizontal = SIZE_EXPAND_FILL
+	btn.add_theme_font_size_override("font_size", 14)
+	var ink := Color("#afc3d6")
+	var style := GameStyle.box(Color.TRANSPARENT, 0 if secondary else 12, 0)
+	if secondary:
+		style.border_width_bottom = 3 if selected else 1
+		style.border_color = Color("#ffda70") if selected else Color("#2d4758")
+		style.content_margin_top = 3
+		if selected: ink = style.border_color
+	elif selected:
+		style.bg_color = Color("#75e2c4")
+		ink = Color("#092030")
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		btn.add_theme_stylebox_override(state, style)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(state, ink)
+
+
 func headline(key: String) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	bar.add_child(line)
 	if tab != "play":
-		var back := button(line, "←", switch_to.bind("play"))
+		var back := button(line, "←", go_back)
 		back.name = "BackToPlay"
 		back.tooltip_text = tr("P_back")
 		back.accessibility_name = tr("P_back")
@@ -126,6 +202,12 @@ func dispatch(action: String, id: String = "", amount: int = 1) -> void:
 
 func toggle(key: String, value: bool, action: String) -> void:
 	var row := entry(key, tr("P_" + key))
+	if self is OptionsPage:
+		var glyph: String = {"music":"music","sfx":"audio","haptics":"audio","notifications":"notifications","analytics":"stats","hideOffers":"privacy"}.get(key,"display")
+		var art := GameStyle.picture(row.line)
+		art.texture = MenuArt.icon(glyph)
+		art.custom_minimum_size = Vector2(28,28)
+		row.line.move_child(art,0)
 	row.button(dispatch.bind(action, key, int(not value)), tr("P_on" if value else "P_off"), &"Accent" if value else &"")
 	row.action.name = "Toggle_" + key
 
@@ -187,7 +269,11 @@ func level_effect(item: Dictionary) -> String:
 
 
 func royal_entry(item: Dictionary) -> void:
-	var row := entry(item.id, tr(item.name), level_effect(item))
+	var icon_key: String = {"pressure":"fp", "plumbing":"settings", "combo":"music", "idle":"display", "luck":"achieve"}.get(item.category,"achieve")
+	var image := GameCatalog.texture("P1_ui/currency/icon_flush_power.svg") if icon_key == "fp" else MenuArt.icon(icon_key)
+	var row := PanelEntry.new(tr(item.name),level_effect(item),image)
+	body.add_child(row)
+	entries[item.id] = row
 	row.button(dispatch.bind("buy", item.id))
 
 
@@ -250,3 +336,36 @@ func _input(event: InputEvent) -> void:
 			body.propagate_notification(NOTIFICATION_SCROLL_BEGIN)
 		scroller.scroll_vertical = _offset + roundi(delta)
 		get_viewport().set_input_as_handled()
+
+
+func _clock(milliseconds: int) -> String:
+	var seconds := maxi(0, ceili(milliseconds / 1000.0))
+	return "%d:%02d" % [floori(seconds / 60.0), seconds % 60]
+
+
+func add_reward_offers() -> void:
+	if game.platform.rewards_available():
+		if tab != "boosts" or not save.activeBoosts.is_empty():
+			section("boosts")
+		for placement: String in BOOSTS:
+			var name_key := tr("P_" + placement)
+			var info := tr("P_info_" + placement)
+			match placement:
+				"income_boost":
+					name_key = name_key % game.platform.policy.income_multiplier
+					info = info % number(game.platform.policy.income_duration_ms / 60000.0)
+				"instant_pps": info = info % game.platform.policy.instant_seconds
+				"golden_spawn": info = info % [data.GOLDEN_SHOWER.totalSpawns, data.GOLDEN_SHOWER.durationMs / 1000.0]
+			var row := entry(placement, name_key, info)
+			row.button(dispatch.bind("boost", placement))
+
+
+func refresh_reward_offers() -> void:
+	for placement: String in BOOSTS:
+		if not entries.has(placement):
+			continue
+		var btn := entries[placement].action
+		var delay := game.platform.cooldown(placement, game.now)
+		btn.text = tr("P_use" if game.platform.premium() else "P_watch")
+		entries[placement].highlight(tr("P_available_in") % _clock(delay) if delay > 0 else "")
+		btn.disabled = not game.platform.can_apply(placement, game.now)

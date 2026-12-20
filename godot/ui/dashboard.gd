@@ -49,6 +49,9 @@ var paper: TextureRect
 var power: TextureRect
 var number_tween: Tween
 var wide: bool = false
+var goals := HBoxContainer.new()
+var shortcuts_line := HBoxContainer.new()
+var promo_tile: Button
 
 func setup(session: GameSession) -> void:
 	game = session
@@ -67,7 +70,6 @@ func setup(session: GameSession) -> void:
 		chip.add_theme_stylebox_override("normal",GameStyle.box(GameStyle.RAIL,10,3,GameStyle.SKY))
 		chip.add_theme_color_override("font_color",[GameStyle.MINT,GameStyle.INK,GameStyle.HONEY][i])
 		targets.append(chip)
-	var goals := HBoxContainer.new()
 	add_child(goals)
 	rooms_button = GameStyle.button(goals,"", navigate.emit.bind("rooms"))
 	rooms_button.custom_minimum_size = Vector2(53, 56)
@@ -114,7 +116,7 @@ func setup(session: GameSession) -> void:
 	goal_progress.step = 0.001
 	streak = GameStyle.button(goals,"U_STREAK",_claim_streak,&"Accent")
 	streak.add_theme_font_size_override("font_size",14)
-	var line := HBoxContainer.new()
+	var line := shortcuts_line
 	add_child(line)
 	for route: String in ["quick","boosts","flush"]:
 		var btn := GameStyle.button(line,"U_"+route,navigate.emit.bind(route))
@@ -135,7 +137,26 @@ func setup(session: GameSession) -> void:
 
 func _build_offer() -> void:
 	# Share the goals slot so a change cannot move the tap target.
-	add_child(offer)
+	field.add_child(offer)
+	offer.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	offer.offset_left = 6
+	offer.offset_right = -6
+	offer.offset_top = 54
+	offer.offset_bottom = 100
+	promo_tile = GameStyle.button(field,"V_offer",_expand_offer)
+	promo_tile.hide()
+	promo_tile.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	promo_tile.offset_left = -72
+	promo_tile.offset_right = -8
+	promo_tile.offset_top = 58
+	promo_tile.offset_bottom = 126
+	promo_tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	MenuArt.decorate(promo_tile,"boosts",42)
+	promo_tile.add_theme_font_size_override("font_size",12)
+	var glow := GameStyle.box(Color("#623509"),12,3,GameStyle.HONEY)
+	glow.shadow_color = Color("#ffbe5088")
+	glow.shadow_size = 9
+	promo_tile.add_theme_stylebox_override("normal",glow)
 	offer.hide()
 	offer_button = GameStyle.button(offer,"",offer_selected.emit.bind(true))
 	offer_button.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -153,10 +174,16 @@ func _build_offer() -> void:
 	dismiss = GameStyle.button(offer,"P_dismiss_offer",offer_selected.emit.bind(false))
 	dismiss.add_theme_font_size_override("font_size",13)
 
+func _expand_offer() -> void:
+	promo_tile.hide()
+	offer.show()
+
+
 func show_offer(view: Dictionary) -> void:
 	var id: String = view.id
-	offer.visible = not id.is_empty()
-	horizons.visible = not offer.visible
+	offer.visible = not id.is_empty() and (wide or offer.visible)
+	promo_tile.visible = not id.is_empty() and not offer.visible
+	horizons.visible = wide
 	if id.is_empty(): return
 	var title := tr("P_offer_"+id)
 	if id=="plumber_premium": title = title%view.hours
@@ -243,6 +270,10 @@ func _split(parent: Container) -> void:
 
 func arrange(desktop: bool) -> void:
 	wide = desktop
+	goals.visible = wide
+	shortcuts_line.visible = wide
+	horizons.visible = wide
+	progress.visible = wide
 	brand_group.visible = wide
 	for item: ColorRect in splits: item.visible = wide
 	var generous := wide and header_width >= 1100

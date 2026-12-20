@@ -53,7 +53,9 @@ func cost(id: String, count: int = 1) -> Big:
 		return series(Big.of(def.baseCost).mul(Expansion.discount(save)), def.costGrowth, current, count)
 	if income.upgrades.has(id):
 		var def: Dictionary = income.upgrades[id]
-		return Big.of(def.baseCost).mul(Big.of(def.costGrowth).power(current))
+		var first := Big.of(def.baseCost).mul(Big.of(def.costGrowth).power(current))
+		if count <= 1: return first
+		return series(Big.of(def.baseCost), def.costGrowth, current, count)
 	if income.royal.has(id):
 		var def: Dictionary = income.royal[id]
 		return Big.new(floorf(def.baseCost * pow(def.costGrowth, current)))
@@ -64,6 +66,22 @@ func affordable_quantity(id: String, limit: int) -> int:
 	var def: Dictionary = income.generators[id]
 	return affordable(Big.of(save.currentPP), Big.of(def.baseCost).mul(Expansion.discount(save)), def.costGrowth,
 		level(id), mini(limit, income.tuning.maxBulk))
+
+
+# Upgrades are capped, unlike generators. A MAX quote must use the same
+# arithmetic as the debit, including exact single-level boundary prices.
+func upgrade_quantity(id: String, index: int) -> int:
+	var remaining := maxi(1, int(income.upgrades[id].maxLevel) - level(id))
+	if index >= 0 and index < income.config.buyMultipliers.size():
+		return mini(remaining, income.config.buyMultipliers[index])
+	var funds := Big.of(save.currentPP)
+	var low := 1
+	var high := remaining
+	while low < high:
+		var mid := ceili((low + high) / 2.0)
+		if funds.gte(cost(id, mid)): low = mid
+		else: high = mid - 1
+	return low
 
 
 func quantity(id: String) -> int:

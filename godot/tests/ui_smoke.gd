@@ -3,7 +3,7 @@ extends SceneTree
 ## requires a rendering display. No debug graphics are injected into the scene.
 const SIZES := [Vector2i(1280,800),Vector2i(404,840),Vector2i(320,568),Vector2i(768,1024),Vector2i(1366,768),Vector2i(960,540)]
 const ROUTES := ["play","shop","quick","boosts","daily","achieve","collection","flush","settings","stats",
-	"rooms","worlds","decor","chests","upgrades"]
+	"rooms","worlds","decor","chest_store","chests","upgrades","rewards","more","preferences","display","audio","privacy","save","about","store","inventory"]
 var app: GameRoot
 var failures: Array[String] = []
 var output := ""
@@ -53,7 +53,12 @@ func _run() -> void:
 	_check(app.dialogs.kind == "tutorial","first run tutorial")
 	app.dialogs._ack("skip")
 	await _size(SIZES.front())
-	app.navigate("shop")
+	app.buttons.more.pressed.emit()
+	app.panels.page.entries.settings.action.pressed.emit()
+	_check(app.tab == "preferences", "settings categories via More")
+	app.panels.page.entries.display.action.pressed.emit()
+	_check(app.tab == "display", "open display settings")
+	app.buttons.shop.pressed.emit()
 	await _settle()
 	await _capture("desktop")
 	var click := InputEventMouseButton.new()

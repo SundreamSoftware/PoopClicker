@@ -37,7 +37,7 @@ The map and playfield use the current finish of the first room. Zero or one comp
 
 ## Vault
 
-New chests come from play. Golden Toilet Paper (GTP) buys a matching key when a chest is waiting and the player has no matching key. The game also accepts previously purchased keys. Only keys above the outstanding chest count can be exchanged for their full GTP price.
+Campaign chests come from play. The store separately sells reward chests and matching keys for Golden Toilet Paper (GTP) regardless of current holdings. The game also accepts previously purchased keys. Only keys above the outstanding chest count can be exchanged for their full GTP price.
 
 | Tier | Chest condition | Free key | Key cost | Previously declined item | Pool |
 | --- | --- | --- | ---: | ---: | --- |
@@ -47,7 +47,7 @@ New chests come from play. Golden Toilet Paper (GTP) buys a matching key when a 
 
 Chapters cover rooms 1–3, 4–6, 7–9 and 10–12. A preview offers up to three unowned items, preferring unseen options. Closing the preview preserves it until inventory changes. Selecting one item spends one key and one chest, equips the item and makes the skipped options available for direct purchase. Each tier has one equipment slot. Empty pools stop offering chests. Persisted room scores prevent repeated grants on Flush or reload.
 
-Legacy chests use their original weighted rolls. A timed production award or idle boost at zero PP/s is banked for a later claim. The old chest prices in the catalog are retained for reference and cannot be purchased. See [vault.json](godot/data/vault.json) and [ChestInventory](godot/core/progression/chest_inventory.gd).
+Purchased reward chests share the legacy inventory and weighted rolls. A timed production award or idle boost at zero PP/s is banked for a later claim. Regular, silver and golden reward chests cost 8, 20 and 45 GTP respectively. Each opening consumes one chest and one matching key. See [vault.json](godot/data/vault.json) and [ChestInventory](godot/core/progression/chest_inventory.gd).
 
 ## Events
 

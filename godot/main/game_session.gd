@@ -369,7 +369,7 @@ func _perform(action: String, id: String, amount: int) -> bool:
 				if flag == id or id == "skip": save.tutorialFlags[flag] = true
 		"spawn", "reroll": return false
 		_:
-			if action in ["goal","contract","join","helper","perk","pipe","breakthrough","respec","queue","pass","event_trade","festival","skip","timed","coupon"]:
+			if action in ["goal","contract","join","helper","perk","pipe","breakthrough","respec","queue","pass","event_trade","festival","stock_buy","stock_use","skip","timed","coupon"]:
 				return progress.journey.act(action,id,amount,now)
 			if not progress.act(action, id, now, production): return false
 			if action == "bathroom": platform.update_notifications(true)

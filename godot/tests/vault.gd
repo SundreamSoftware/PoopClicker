@@ -29,10 +29,20 @@ func _grants() -> void:
 	var save := SaveSchema.fresh(NOW)
 	var inv := _inventory(save)
 	save.gtp = 10000
-	var balance: int = save.gtp
+	var other := SaveSchema.fresh(NOW)
+	other.gtp = 10000
+	var shop := _inventory(other)
+	var balance: int = other.gtp
 	for offer: int in catalog.CHEST_SHOP_OFFERS.size():
-		_check(not inv.buy(offer), "cannot buy a chest or stockpile keys")
-	_check(save.gtp == balance, "no failed purchase charged")
+		var item: Dictionary = catalog.CHEST_SHOP_OFFERS[offer]
+		_check(shop.buy(offer) and shop.buy(offer), "repeat independent purchases")
+		balance -= 2 * int(item.gtpCost)
+	_check(other.gtp == balance and not shop.buy(-1) and not shop.buy(6), "exact purchase total")
+	var restored := SaveMigration.decode(JSON.parse_string(JSON.stringify(other)), NOW)
+	for tier: String in ChestInventory.TIERS:
+		_check(restored.inventoryChests[tier] == 2 and restored.inventoryKeys[tier] == 2, "purchased pairs persist")
+	other.inventoryChests.regular = ChestInventory.MAX_COUNTER
+	_check(not shop.buy(0) and other.gtp == balance, "reject overflow without charge")
 	ChestInventory.grant(save, 0, 1)
 	_check(inv.stock("regular") == 0, "needs two goals")
 	ChestInventory.grant(save, 0, 2)
@@ -66,7 +76,7 @@ func _grants() -> void:
 				save.gtp = balance
 				_check(inv.buy(inv.key_offer(tier)), "earned key purchased")
 				balance = save.gtp
-			_check(not inv.buy(inv.key_offer(tier)), "no duplicate key purchase")
+			_check(inv.can_buy(inv.key_offer(tier)), "spare key available")
 			save.activeEvent = {}
 			_check(not inv.choose(item), "event prevents opening")
 			save.activeEvent = null
@@ -75,7 +85,7 @@ func _grants() -> void:
 			_check(inv.equip(item) and save.vault.equipped[tier] == "" and inv.equip(item), "toggle " + item)
 			_check(not inv.purchase(item), "no buying owned item")
 			_check(ChestInventory.valid(save.vault), "valid purchase " + item)
-		_check(inv.stock(tier) == 0 and not inv.buy(inv.key_offer(tier)), "empty stock")
+		_check(inv.stock(tier) == 0 and inv.can_buy(inv.key_offer(tier)), "key without chest")
 	_check(save.vault.owned.size() == 22, "12 basic, 6 silver, 4 gold")
 	_check(save.vault.declined.size() == 9, "each missed item remains discoverable")
 	var selected: Array = save.vault.declined.duplicate()
@@ -101,7 +111,7 @@ func _last_item() -> void:
 	_check(last.size() == 1 and inv.stock("regular") == 1, "only one remaining option")
 	_check(inv.buy(inv.key_offer("regular")) and inv.choose(last[0]), "obtain last item")
 	_check(inv.complete("regular") and inv.preview("regular").is_empty(), "complete collection")
-	_check(inv.stock("regular") == 0 and not inv.buy(inv.key_offer("regular")), "no wasted keys")
+	_check(inv.stock("regular") == 0 and inv.can_buy(inv.key_offer("regular")), "store independent of decoration stock")
 
 
 func _durability() -> void:
@@ -240,6 +250,18 @@ func _screen(width: int, locale: String) -> void:
 		_check(game.save.vault.declined.has(options[1]), label + "price confirmation")
 		item.pressed.emit()
 		_check(game.save.vault.equipped.regular == options[1], label + "direct buy equipped")
+	app.navigate("chest_store")
+	await _settle()
+	page = app.panels.page as ShopPage
+	_check(page.scroller.size.x + 1 >= page.body.size.x, label + "store fits")
+	var before: int = game.save.gtp
+	for i: int in [5,5,0,0]:
+		var buy := page.entries[str(i)].action
+		_check(not buy.disabled, label + "independent purchase")
+		buy.pressed.emit()
+		await _settle()
+	_check(game.save.inventoryKeys.golden == 2 and game.save.inventoryChests.regular == 2 and game.save.gtp == before - 456, label + "repeat purchases debit exactly")
+	await _capture(label + "store")
 	app.queue_free()
 	await _settle()
 	for suffix: String in ["", ".bak", ".tmp"]:

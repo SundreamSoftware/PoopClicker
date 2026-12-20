@@ -225,6 +225,10 @@ func _screen(locale: String, size: Vector2i, path: String) -> void:
 	app.navigate("play")
 	await settle()
 	var panel := app.dashboard
+	if not app.wide:
+		check(panel.promo_tile.is_visible_in_tree(), "compact offer")
+		panel.promo_tile.pressed.emit()
+		await settle()
 	check(panel.offer.is_visible_in_tree() and panel.offer_title.text.contains("9,99") and s.offers.starter_pack,"localized price")
 	check(panel.field.size.y==y and panel.dismiss.get_global_rect().end.x<=app.size.x and panel.dismiss.size.y>=44,"stable, accessible card")
 	var tag := locale+"-"+str(size.x)
@@ -238,6 +242,15 @@ func _screen(locale: String, size: Vector2i, path: String) -> void:
 		game.advance(1100)
 		check(title!=shop.entries.starter_pack.note.text,"live clock")
 		await capture(tag+"-shop")
+		app.navigate("store")
+		await settle()
+		var tile := app.panels.page.find_child("ShowPremium",true,false) as Button
+		check(tile != null and tile.accessibility_name.contains("9,99 zł") and tile.accessibility_name.contains("Starter Pack"), "featured live catalog card")
+		await capture(tag+"-featured")
+		if tile:
+			tile.pressed.emit()
+			await settle()
+			check(app.tab=="packages" and bridge.last!="buy", "premium details without payment")
 	else:
 		panel.dismiss.pressed.emit()
 	app.navigate("play")
@@ -262,6 +275,7 @@ func _screen(locale: String, size: Vector2i, path: String) -> void:
 	game.progress.journey.rotate(game.now)
 	app.navigate("play")
 	await settle()
+	if panel.promo_tile.visible: panel.promo_tile.pressed.emit()
 	check(s.offers.passSeason==s.journey.season and panel.offer_note.text.contains(ContextOffers.end_date(s.journey.season)) and panel.offer.is_visible_in_tree(),"visible season deadline")
 	await capture(tag+"-pass")
 	if size.x==320:

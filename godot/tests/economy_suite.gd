@@ -203,7 +203,25 @@ func _compare_reference() -> void:
 		_check(s.totalPlayTimeMs == dt_ms, "active time %dh" % row.hours)
 
 
+func _bulk_upgrades() -> void:
+	var state := SaveSchema.fresh(_now)
+	state.flushCount = 1
+	var eco := Economy.new(state, _catalog)
+	var id := "more_fiber"
+	var quote := eco.cost(id, 10)
+	state.currentPP = quote.sub(1).data()
+	_check(not eco.buy(id,10) and eco.level(id)==0, "bulk debit atomic")
+	_check(eco.upgrade_quantity(id,3)==9, "MAX below boundary")
+	state.currentPP = quote.data()
+	_check(eco.upgrade_quantity(id,3)==10, "MAX at boundary")
+	_check(eco.buy(id,10) and eco.level(id)==10 and Big.of(state.currentPP).m==0, "pay quoted total")
+	state.currentPP = Big.of(1e12).data()
+	_check(eco.upgrade_quantity(id,2)==15, "clamp 25 to remaining levels")
+	_check(eco.buy(id,25) and eco.level(id)==25 and not eco.buy(id), "level cap")
+
+
 func _regressions() -> void:
+	_bulk_upgrades()
 	_check(Big.of(NAN).m == 0 and Big.of(INF).m == 0, "finite inputs")
 	_check(Big.of("1e1000").gt("1e999") and is_finite(Big.of("1e1000").num()), "finite number projection")
 	_check(Big.of("1e500").div("1e499").num() == 10.0, "extreme division")

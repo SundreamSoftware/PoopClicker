@@ -61,7 +61,8 @@ func _caption(key: String) -> Button:
 func _rooms() -> void:
 	if not app.dashboard.visible:
 		await _press(app.buttons.play, "return to play")
-	await _press(app.dashboard.rooms_button, "open tasks")
+	await _press(app.buttons.rewards, "open rewards")
+	await _press(app.panels.page.entries.rooms.action, "open tasks")
 	_check(app.tab == "rooms" and app.panels.page is RoomPage, "rooms route")
 
 
