@@ -73,7 +73,7 @@ func build() -> void:
 		segments(tabs, "upgrades" if area == "locked" else area, _change_area)
 		upgrade_tab = bar.find_child("Segment_upgrades", true, false)
 	match area:
-		"locked": text_line(body, tr("V_unlock_upgrade"))
+		"locked": state_card(MenuArt.upgrade("more_fiber"),tr("P_upgrades"),tr("V_unlock_upgrade"))
 		"production", "upgrades":
 			var line := HBoxContainer.new()
 			line.add_theme_constant_override("separation", 5)
@@ -118,9 +118,11 @@ func build() -> void:
 			entry("remove", tr("P_remove"), tr("P_active" if save.removeAds else "P_unowned"))
 			offers = store_offers()
 			if offers.is_empty():
-				text_line(body, tr("P_no_products"))
+				state_card(MenuArt.icon("boosts"),tr("P_no_products"),tr("V_products_hint"))
 			for product: Dictionary in offers:
-				var row := entry(product.id, product.title, product.description)
+				var details: String = product.description
+				if product.id in ["starter_pack","mega_bundle"]: details += "\n" + tr("V_bundle")
+				var row := entry(product.id, product.title, details)
 				row.button(dispatch.bind("purchase", product.id), product.price)
 				if product.id.begins_with("gtp_") and not save.journey.first.has(product.id): row.highlight(tr("EX_first_buy"))
 				if product.id=="plumber_pass": row.highlight(tr("P_pass_until")%ContextOffers.end_date(save.journey.season))
@@ -352,7 +354,7 @@ func _add_inventory() -> void:
 		shelf = "chests"
 	if tab == "inventory" and shelf == "effects":
 		if save.activeBoosts.is_empty() and maxi(save.journey.starterBoost,save.journey.boostUntil) <= game.now and not save.journey.get("stock", {}) and not save.journey.passBoosts and not save.removeAds and not save.autoBuyUnlocked:
-			text_line(body, tr("V_empty"))
+			state_card(MenuArt.icon("boosts"),tr("V_empty"),tr("V_fill_bag"))
 		if save.removeAds: entry("remove", tr("P_remove"), tr("P_active"))
 		if save.autoBuyUnlocked: entry("auto", tr("P_auto"), tr("P_on" if save.autoBuyEnabled else "P_off"))
 	vault = VaultPanel.new(self)
@@ -391,14 +393,14 @@ func _add_effects() -> void:
 		entry("coupon",tr("EX_coupon")%j.passBoosts).button(dispatch.bind("coupon","",0),tr("P_use")).disabled = book.active_boost(game.now) or book.capped("boost") or game.production.pps.m<=0
 	for kind: String in ["skip","timed"]:
 		var cap := "boost" if kind == "timed" else "skip"
-		for i: int in 3:
+		for i: int in ([3,4,0,1,2] if kind == "skip" else [0,1,2]):
 			var units := book.units(kind, i)
 			if units == 0: continue
-			var duration: int = book.rules.skipHours[i] if kind == "skip" else book.rules.boostMinutes[i]
-			var row := entry(kind+str(i), tr("EX_"+kind)%duration, tr("V_units")%units)
+			var row := entry(kind+str(i), book.stock_title(kind,i), tr("V_units")%units)
 			row.button(dispatch.bind("stock_use",kind,i), tr("P_use"))
 			row.action.disabled = book.capped(cap) or game.production.pps.m <= 0 or (kind == "timed" and book.active_boost(game.now))
-			if game.production.pps.m <= 0: row.highlight(tr("V_need_pps"))
+			if book.capped(cap): row.highlight(tr("V_tomorrow"))
+			elif game.production.pps.m <= 0: row.highlight(tr("V_need_pps"))
 	if not save.activeBoosts.is_empty() or maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
 		section("running_boosts")
 		if maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:

@@ -217,6 +217,9 @@ func act(action: String, id: String = "", amount: int = 1) -> bool:
 		return false
 	if action == "reroll" and (not id.is_valid_int() or not progress.can_reroll(id.to_int(), now)):
 		return false
+	if Journey.REWARD_ITEMS.has(action):
+		if not can_reward(action): return false
+		return platform.request_reward(action, _authorized.bind(action, "", _generation, ChallengeCalendar.date_key(now)))
 	if action in ["boost", "reroll", "double_offline","double_chest","ad_gtp","chest_repeat"]:
 		if action == "double_offline" and (save.offlineReward == null or progress.journey.capped(action)): return false
 		if action in ["double_chest","ad_gtp","chest_repeat"] and not can_reward(action,id): return false
@@ -272,7 +275,11 @@ func _offline(doubled: bool = false) -> bool:
 	return true
 
 func can_reward(action: String, id: String="") -> bool:
-	if progress.journey.capped(action): return false
+	if progress.journey.capped(Journey.reward_key(action)): return false
+	if Journey.REWARD_ITEMS.has(action):
+		var slot: String = Journey.REWARD_ITEMS[action]
+		var counts: Dictionary = save.inventoryChests if slot == "regular" else save.journey.stock
+		return counts.get(slot, 0) < ChestInventory.MAX_COUNTER
 	match action:
 		"ad_gtp": return not Expansion.premium(save) and save.journey.freeGtp <= Expansion.RULES.data.dailyLimit-5
 		"double_chest": return save.journey.dailyChest > 0 and save.journey.freeGtp+save.journey.dailyChest<=Expansion.RULES.data.dailyLimit
@@ -284,6 +291,10 @@ func _authorized(placement: String, id: String, generation: int, request_day: St
 		return false
 	var granted: bool
 	match placement:
+		"ad_x2", "ad_skip", "ad_regular":
+			if request_day != ChallengeCalendar.date_key(now) or not can_reward(placement): return false
+			granted = Journey.grant_item(save, Journey.REWARD_ITEMS[placement])
+			if granted: progress.journey.use(Journey.reward_key(placement))
 		"double_offline": granted = _offline(true)
 		"double_chest","ad_gtp","chest_repeat":
 			if request_day != ChallengeCalendar.date_key(now) or not can_reward(placement,id): return false

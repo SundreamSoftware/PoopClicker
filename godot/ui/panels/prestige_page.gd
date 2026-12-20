@@ -52,7 +52,7 @@ func build() -> void:
 	else:
 		section("royal")
 		if not game.progress.journey.reached(10):
-			entry("locked", tr("P_royal_hint"))
+			state_card(MenuArt.icon("rewards"),tr("P_royal"),tr("P_royal_hint"))
 			return
 		royal_balance = text_line(body, "", 14, PanelEntry.MUTED)
 		var next: Dictionary = {}

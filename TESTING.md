@@ -159,3 +159,8 @@ cold restart. It does not purchase anything or exercise a live billing account.
 ### Independent chest shop and premium card
 - Exercise key-first, chest-first and repeated purchases, exact debits, insufficient funds, save round-trip and counter overflow in the vault and progression tests.
 - Check the featured card with the test catalog in retention. Navigation must not request payment. Production prices require a connected store with eligible products.
+
+### Flush strip and stock rewards
+- Panel UX checks progress, exact preview FP and non-destructive navigation to confirmation.
+- Retention simulates cancelled, completed and duplicate rewarded callbacks, per-item limits, persisted inventory, the shared immediate ×2 cap and UTC rollover.
+- Expansion checks both short-skip payouts and bundle replay protection. Real rewarded ad delivery and Play purchases require separate device testing.

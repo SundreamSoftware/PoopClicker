@@ -213,6 +213,8 @@ static func _grant(state: Dictionary, item: Dictionary, known: bool, digest: Str
 			j.extras[digest] = amount
 			amount *= 2
 		if amount: GtpBalance.add(state,amount,"iap",false)
+		for slot: String in grants.get("shopItems", []):
+			Journey.grant_item(state, slot)
 		if item.id == "starter_pack":
 			j.noAdsUntil = now + Expansion.DAY
 			j.starterBoost = now + 7200000

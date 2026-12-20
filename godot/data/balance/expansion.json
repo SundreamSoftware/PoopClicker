@@ -30,12 +30,16 @@
   "skipPrices": [
     100,
     350,
-    900
+    900,
+    25,
+    50
   ],
   "skipHours": [
     1,
     4,
-    12
+    12,
+    0.25,
+    0.5
   ],
   "starterFp": 1.5,
   "postCap": 0.035,
@@ -464,6 +468,7 @@
       "kind": "bundle",
       "displayPrice": "$1.99",
       "grants": {
+        "shopItems": ["timed0", "skip3", "skip4", "regular"],
         "gtp": 150,
         "skinIds": [
           "king_poop"
@@ -517,6 +522,7 @@
       "kind": "bundle",
       "displayPrice": "$19.99",
       "grants": {
+        "shopItems": ["timed0", "skip3", "skip4", "regular"],
         "productionMultiplier": 1.25,
         "offlineCapHours": 4,
         "removeAds": true,

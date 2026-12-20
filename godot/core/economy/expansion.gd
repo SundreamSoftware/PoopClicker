@@ -71,9 +71,9 @@ static func valid(value: Variant) -> bool:
 	var stock: Variant = j.get("stock", {})
 	if not stock is Dictionary: return false
 	for slot: Variant in stock:
-		if slot not in ["skip0","skip1","skip2","timed0","timed1","timed2"]: return false
+		if slot not in ["skip0","skip1","skip2","skip3","skip4","timed0","timed1","timed2"]: return false
 		var units: Variant = stock[slot]
-		if not (units is int or units is float) or not is_finite(units) or units < 0 or units > 6 or floorf(units) != units: return false
+		if not (units is int or units is float) or not is_finite(units) or units < 0 or units > 9007199254740991 or floorf(units) != units: return false
 	for key: String in schema:
 		if schema[key] is int:
 			var number: Variant = j[key]

@@ -160,7 +160,7 @@ func _skin_list() -> void:
 		section("available_now" if group == available else ("skin_owned" if group == owned else "later"))
 		for item: Dictionary in group: _skin(item)
 	if visible_defs.is_empty():
-		text_line(body, tr("P_skin_empty"), 15, PanelEntry.MUTED)
+		state_card(MenuArt.icon(area), tr("P_skin_empty"), tr("V_filter_hint"))
 
 
 func _filter_skins(index: int) -> void:

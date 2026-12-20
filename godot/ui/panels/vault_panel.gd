@@ -45,6 +45,7 @@ func build_store() -> void:
 			row.button(_page.dispatch.bind("chest_buy", str(index)), "%d GTP" % offer.gtpCost)
 			row.action.accessibility_name = row.heading.text + " · " + row.action.text
 			if not key:
+				if tier == "regular": _page.ad_item(stack, "ad_regular")
 				var divider := ColorRect.new()
 				divider.color = Color("#2c4657")
 				divider.custom_minimum_size.y = 1
@@ -80,7 +81,7 @@ func build_chests() -> void:
 
 
 	if _page.entries.is_empty() and not _page.save.inventoryChests.values().any(func(n: Variant) -> bool: return n > 0):
-		_page.text_line(_page.body, tr("V_no_chests"))
+		_page.state_card(GameCatalog.texture(_page.data.CHEST_ASSET.regular),tr("V_chests"),tr("V_no_chests"))
 
 
 func _preview(tier: String) -> void:
@@ -157,7 +158,7 @@ func _item(id: String) -> PanelEntry:
 
 func build_collection() -> void:
 	if _vault.owned.is_empty():
-		_page.text_line(_page.body, tr("VAULT_empty"), 16)
+		_page.state_card(MenuArt.icon("decor"),tr("VAULT_tab_decor"),tr("VAULT_empty"))
 		_page.button(_page.body, tr("VAULT_tab_chests"), _page.switch_to.bind("chests"), &"Accent")
 		return
 	_page.text_line(_page.body, tr("VAULT_slots"), 14, GameStyle.MUTED)

@@ -279,7 +279,7 @@ P_running_boosts,Active boosts,Aktywne premie
 P_current_bonus,Tap ×%s · Idle ×%s,Klik ×%s · Produkcja ×%s
 VAULT_collection,Chest rewards,Nagrody ze skrzyń
 VAULT_tab_chests,Chests,Skrzynie
-VAULT_tab_decor,Decor,Wystrój
+VAULT_tab_decor,Decorations,Dekoracje
 VAULT_tab_effects,Boosts,Dopalacze
 VAULT_choose,Choose,Wybierz
 VAULT_hint_regular,Choose a decoration for Castle Keep and later rooms.,Wybierz dekorację do Zamkowej baszty i kolejnych lokacji.
@@ -287,7 +287,7 @@ VAULT_hint_silver,Choose one animated decoration.,Wybierz jedną animowaną deko
 VAULT_hint_golden,Choose a lighting theme with a Flush animation.,Wybierz motyw światła z animacją spłukania.
 VAULT_missing_golden,A key unlocks one theme with lighting and a Flush animation.,Klucz odblokuje motyw ze światłem i animacją spłukania.
 VAULT_missing,Buy a key below to choose one reward.,Kup klucz poniżej i wybierz jedną nagrodę.
-VAULT_updated,Decor updated,Wystrój zmieniony
+VAULT_updated,Decorations updated,Zmieniono dekoracje
 VAULT_busy,Finish the event before opening.,Przed otwarciem zakończ wydarzenie.
 VAULT_complete,All items collected,Komplet nagród
 VAULT_rule_regular,Finish 2 goals in a room. Free key for the first room and every third one.,Wykonaj 2 cele w łazience. Darmowy klucz za pierwszą i co trzecią łazienkę.
@@ -304,9 +304,9 @@ VAULT_boost,2× production for %d min,Produkcja ×2 przez %d min
 VAULT_start,Buy a generator to claim.,Kup generator i odbierz nagrodę.
 VAULT_redeem,Claim at the current production rate.,Odbierz według obecnego tempa produkcji.
 VAULT_claim,Claim,Odbierz
-VAULT_deployed,Equipped · Change in Decor,W użyciu · Zmienisz w zakładce Wystrój
+VAULT_deployed,Equipped · Change in Decorations,W użyciu · Zmienisz w zakładce Dekoracje
 VAULT_home,Visible from Castle Keep onward,Widoczne od Zamkowej baszty
-VAULT_empty,Open a chest to choose your first decoration. This is where you can change it later.,Otwórz skrzynię i wybierz pierwszą dekorację. Tutaj można ją później zmienić.
+VAULT_empty,Complete two goals in your first room. Open the earned chest and choose a decoration.,Wykonaj dwa cele w pierwszej łazience. Otwórz zdobytą skrzynię i wybierz dekorację.
 VAULT_slots,Equip one item per category. Decorations appear from Castle Keep onward.,Wybierz po jednym przedmiocie z każdej kategorii. Dekoracje widać od Zamkowej baszty.
 VAULT_declined,Missed choices,Pominięte nagrody
 VAULT_market,Buy a previous choice with GTP or wait for it to appear again. No key needed.,Kup pominiętą nagrodę za GTP bez klucza lub poczekaj na nią w kolejnej skrzyni.
@@ -572,3 +572,14 @@ V_need_pps,Buy a generator to use this boost.,Kup generator aby użyć boosta.
 V_no_chests,No chests or keys yet. Buy them in the shop or earn them in rooms.,Nie masz jeszcze skrzyń ani kluczy. Kup je w sklepie lub zdobywaj w lokacjach.
 V_featured,PREMIUM OFFER,OFERTA PREMIUM
 V_pay_gtp,FOR GOLDEN TOILET PAPER,ZA ZŁOTY PAPIER
+EX_skip_minutes,%d min of production,%d min produkcji
+V_get,Claim,Odbierz
+V_added,Added to inventory,Dodano do ekwipunku
+V_left,%d/5 left today,Dziś zostało %d/5
+V_tomorrow,Daily limit · resets at 00:00 UTC,Limit dzienny · reset o 00:00 UTC
+V_no_ad,Ad unavailable,Brak reklamy
+V_bundle,Includes ×2 for 15 min + 15 and 30 min skips + a regular chest.,W zestawie ×2 na 15 min + przeskoki 15 i 30 min + zwykła skrzynia.
+V_fill_bag,Visit the shop to buy a boost or claim a daily reward.,Kup boost w sklepie lub odbierz dzienną nagrodę.
+V_progress,Flush,Spłukanie
+V_filter_hint,Select All or change the filter to see other items.,Wybierz Wszystkie lub zmień filtr aby zobaczyć inne przedmioty.
+V_products_hint,Connect to the store to load eligible offers.,Połącz się ze sklepem aby wczytać dostępne oferty.

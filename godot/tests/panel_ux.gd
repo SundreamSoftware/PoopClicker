@@ -63,9 +63,13 @@ func _gates(game: GameSession) -> void:
 	_check(app.tab == "play" and not app.dashboard.prestige.visible, "early flush hidden")
 	var initial: Dictionary = game.save.runPPEarned
 	game.save.runPPEarned = game.economy.flush_requirement().data()
-	app.navigate("flush")
-	_check(app.tab == "flush", "first PP threshold")
+	app._refresh()
+	_check(app.flush_button.visible and not app.flush_meter.visible and app.flush_button.text.contains(Big.of(game.economy.flush_preview(game.now).flushPowerGain).fmt()+" FP"),"ready FP strip")
+	app.flush_button.pressed.emit()
+	_check(app.tab == "flush" and app.panels.page.confirming and game.save.flushCount == 0, "first PP threshold and safe confirmation")
 	game.save.runPPEarned = initial
+	app._refresh()
+	_check(app.flush_meter.visible and not app.flush_button.visible, "progress strip below threshold")
 	app.navigate("shop")
 	var shop := app.panels.page as ShopPage
 	_check(shop.upgrade_tab.visible and not shop.auto_button.visible, "early shop")

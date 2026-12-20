@@ -6,7 +6,8 @@ const CHECKPOINTS := [1,2,3,5,7,8,10,15,20,25,30,35,40,45,50,60,75,100,125,150,1
 signal tracked(event: String, data: Dictionary)
 const COUNTERS := ["taps","crit_taps","generator_levels","flush","upgrades","combo","tap_pp","idle_pp"]
 const COUNTS := [240,30,75,1,12,25,10000,50000]
-const LIMITS := {"skip":3,"boost":6,"ad_gtp":3,"income_boost":6,"double_offline":3,"chest_repeat":1}
+const REWARD_ITEMS := {"ad_x2":"timed0", "ad_skip":"skip3", "ad_regular":"regular"}
+const LIMITS := {"ad_skip":5,"ad_regular":5,"skip":3,"boost":6,"ad_gtp":3,"income_boost":5,"double_offline":3,"chest_repeat":1}
 var s: Dictionary
 var j: Dictionary:
 	get: return s.journey
@@ -153,6 +154,10 @@ func respec_amount() -> int:
 func long_target() -> int:
 	return [5,10,25,50,100][mini(4,j.longWon)] if j.longWon < 5 else 100+25*(j.longWon-4)
 
+static func reward_key(placement: String) -> String:
+	return "income_boost" if placement == "ad_x2" else placement
+
+
 func capped(key: String) -> bool:
 	return j.limits.get(key,0) >= LIMITS.get(key,1)
 
@@ -169,13 +174,25 @@ func units(kind: String, n: int) -> int:
 	return int(j.get("stock", {}).get(kind + str(n), 0))
 
 
+static func grant_item(state: Dictionary, slot: String) -> bool:
+	var regular := slot == "regular"
+	var counts: Dictionary = state.inventoryChests if regular else state.journey.stock
+	var current := int(counts.get(slot, 0))
+	if current >= ChestInventory.MAX_COUNTER: return false
+	counts[slot] = current + 1
+	return true
+
+
 func can_stock(kind: String, n: int) -> bool:
-	if kind not in ["skip","timed"] or n < 0 or n > 2 or s.offlineReward != null: return false
-	var cap := "boost" if kind == "timed" else "skip"
-	var reserved := int(j.limits.get(cap, 0))
-	for index: int in 3:
-		reserved += units(kind, index)
-	return reserved < LIMITS[cap] and s.gtp >= (rules.boostPrices[n] if kind == "timed" else rules.skipPrices[n])
+	if kind not in ["skip","timed"] or n < 0 or s.offlineReward != null: return false
+	var prices: Array = rules.boostPrices if kind == "timed" else rules.skipPrices
+	return n < prices.size() and units(kind,n) < ChestInventory.MAX_COUNTER and s.gtp >= prices[n]
+
+
+func stock_title(kind: String, n: int) -> String:
+	if kind == "timed": return tr("EX_timed") % rules.boostMinutes[n]
+	var hours: float = rules.skipHours[n]
+	return tr("EX_skip_minutes") % roundi(hours * 60) if hours < 1 else tr("EX_skip") % int(hours)
 
 
 func act(action: String, id: String, n: int, now: int) -> bool:
@@ -284,8 +301,7 @@ func act(action: String, id: String, n: int, now: int) -> bool:
 			var boost := id == "timed"
 			var price := int(rules.boostPrices[n] if boost else rules.skipPrices[n])
 			GtpBalance.spend(s, price, "boost" if boost else "skip")
-			if not j.has("stock"): j.stock = {}
-			j.stock[id + str(n)] = units(id, n) + 1
+			grant_item(s, id + str(n))
 		"stock_use","skip","timed","coupon":
 			var owned := action == "stock_use"
 			if owned:
@@ -293,7 +309,7 @@ func act(action: String, id: String, n: int, now: int) -> bool:
 				action = id
 			var boost := action!="skip"
 			var key := "boost" if boost else "skip"
-			if n<0 or n>2 or capped(key) or s.offlineReward != null: return false
+			if n<0 or n >= (rules.boostPrices.size() if boost else rules.skipPrices.size()) or capped(key) or s.offlineReward != null: return false
 			var price := int(rules.boostPrices[n] if boost else rules.skipPrices[n])
 			if boost and active_boost(now): return false
 			if eco.production(now).pps.m <= 0: return false

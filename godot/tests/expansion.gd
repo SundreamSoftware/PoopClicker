@@ -151,6 +151,7 @@ func _billing() -> void:
 				s.journey.xp=100
 				_check(book.act("pass","paid",0,NOW),"verified paid tier")
 			"mega_bundle": _check(s.gtp==659 and Expansion.premium(s),"bundle")
+	_check(s.journey.stock == {"timed0":2,"skip3":2,"skip4":2} and s.inventoryChests.regular==2,"both bundles grant stock exactly once")
 	_check(not SaveMigration.decode(s,NOW).is_empty(),"new product ledger roundtrip")
 	for id: String in ["mega_bundle","plumber_premium","starter_pack","auto_buy_2","auto_buy_1","plumber_pass"]:
 		billing._revoke(_verified(id))
@@ -165,6 +166,16 @@ func _billing() -> void:
 
 
 func _limits() -> void:
+	_reset(10)
+	s.generators.fiber_farmer = 1
+	s.gtp = 75
+	for index: int in [3,4]:
+		var before_skip := Big.of(s.currentPP)
+		var seconds := 900 if index == 3 else 1800
+		var expected := before_skip.add(IncomeModel.reward_rate(eco.production(NOW)).mul(seconds))
+		_check(book.act("stock_buy","skip",index,NOW) and book.act("stock_use","skip",index,NOW),"short skip purchase and use")
+		_check(expected.cmp(Big.of(s.currentPP))==0,"short skip exact reward")
+	_check(s.gtp==0,"short skip prices")
 	_reset(10)
 	s.gtp = 120
 	_check(book.act("stock_buy","timed",0,NOW) and s.gtp == 100 and not book.active_boost(NOW), "store without activation")
