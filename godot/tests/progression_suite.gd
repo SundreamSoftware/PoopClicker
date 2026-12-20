@@ -392,16 +392,17 @@ func _collections() -> void:
 
 func _inventory() -> void:
 	_load(SaveSchema.fresh(_start), _start)
-	_state.gtp = 345
+	_state.gtp = 418
 	for i: int in 3:
 		var tier: String = _catalog.CHEST_SHOP_OFFERS[i].tier
-		_expect(not _progress.act("chest_buy", str(i), _start, _prod), "no chest for sale " + tier)
-		_expect(not _progress.act("chest_buy", str(i + 3), _start, _prod), "no key without chest " + tier)
-		_state.inventoryChests[tier] = 1
-		_expect(not _progress.act("chest_open", tier, _start, _prod), "requires key " + tier)
-		_expect(_progress.act("chest_buy", str(i + 3), _start, _prod), "legacy key " + tier)
-		_expect(not _progress.act("chest_buy", str(i + 3), _start, _prod), "no spare key sale " + tier)
-	_expect(_state.gtp == 0, "original three key prices")
+		if i == 0:
+			_expect(_progress.act("chest_buy", str(i+3), _start, _prod), "buy key before chest")
+			_expect(not _progress.act("chest_open", tier, _start, _prod), "requires chest")
+		_expect(_progress.act("chest_buy", str(i), _start, _prod), "buy chest " + tier)
+		if i != 0:
+			_expect(not _progress.act("chest_open", tier, _start, _prod), "requires key " + tier)
+			_expect(_progress.act("chest_buy", str(i+3), _start, _prod), "buy key " + tier)
+	_expect(_state.gtp == 0 and not _progress.act("chest_buy", "0", _start, _prod), "all six prices and insufficient funds")
 	_progress.spawn_event("golden_poop", _start)
 	_expect(not _progress.act("chest_open", "regular", _start, _prod), "busy event")
 	_state.activeEvent = null

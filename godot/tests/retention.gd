@@ -242,6 +242,15 @@ func _screen(locale: String, size: Vector2i, path: String) -> void:
 		game.advance(1100)
 		check(title!=shop.entries.starter_pack.note.text,"live clock")
 		await capture(tag+"-shop")
+		app.navigate("store")
+		await settle()
+		var tile := app.panels.page.find_child("ShowPremium",true,false) as Button
+		check(tile != null and tile.accessibility_name.contains("9,99 zł") and tile.accessibility_name.contains("Starter Pack"), "featured live catalog card")
+		await capture(tag+"-featured")
+		if tile:
+			tile.pressed.emit()
+			await settle()
+			check(app.tab=="packages" and bridge.last!="buy", "premium details without payment")
 	else:
 		panel.dismiss.pressed.emit()
 	app.navigate("play")

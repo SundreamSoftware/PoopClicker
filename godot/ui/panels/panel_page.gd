@@ -118,22 +118,52 @@ func link_row(item: PanelEntry, callback: Callable) -> void:
 	hit.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
 
 
+func store_offers() -> Array[Dictionary]:
+	var offers := game.platform.products(game.now)
+	for i: int in offers.size():
+		if offers[i].id == "starter_pack":
+			offers.push_front(offers.pop_at(i))
+			break
+	return offers
+
+
 func boost_tabs(section_id: String) -> void:
 	headline("boosts")
+	var chests := section_id in ["chests", "chest_store"]
+	var bag := section_id in ["inventory", "chests"]
+	var rail := PanelContainer.new()
+	rail.add_theme_stylebox_override("panel", GameStyle.box(Color("#071723"), 16, 4))
+	bar.add_child(rail)
 	var top := HBoxContainer.new()
-	bar.add_child(top)
-	var chests := section_id in ["chests","chest_store"]
-	var bag_selected := section_id in ["inventory","chests"]
-	var main := button(top,tr("V_boosts"),switch_to.bind("store"),&"" if chests else &"Accent")
-	var boxes := button(top,tr("V_chests"),switch_to.bind("chest_store"),&"Accent" if chests else &"")
-	main.size_flags_horizontal = SIZE_EXPAND_FILL
-	boxes.size_flags_horizontal = SIZE_EXPAND_FILL
+	rail.add_child(top)
+	_boost_tab(top, "V_boosts", "store", not chests, false)
+	_boost_tab(top, "V_chests", "chest_store", chests, false)
 	var parts := HBoxContainer.new()
+	parts.add_theme_constant_override("separation", 3)
 	bar.add_child(parts)
-	var shop := button(parts,tr("P_shop"),switch_to.bind("chest_store" if chests else "store"),&"Current" if not bag_selected else &"")
-	var bag := button(parts,tr("P_inventory"),switch_to.bind("chests" if chests else "inventory"),&"Current" if bag_selected else &"")
-	shop.size_flags_horizontal = SIZE_EXPAND_FILL
-	bag.size_flags_horizontal = SIZE_EXPAND_FILL
+	_boost_tab(parts, "P_shop", "chest_store" if chests else "store", not bag, true)
+	_boost_tab(parts, "P_inventory", "chests" if chests else "inventory", bag, true)
+
+
+func _boost_tab(parent: HBoxContainer, title: String, route: String, selected: bool, secondary: bool) -> void:
+	var btn := button(parent, tr(title), switch_to.bind(route))
+	btn.name = "Tab_" + route
+	btn.size_flags_horizontal = SIZE_EXPAND_FILL
+	btn.add_theme_font_size_override("font_size", 14)
+	var ink := Color("#afc3d6")
+	var style := GameStyle.box(Color.TRANSPARENT, 0 if secondary else 12, 0)
+	if secondary:
+		style.border_width_bottom = 3 if selected else 1
+		style.border_color = Color("#ffda70") if selected else Color("#2d4758")
+		style.content_margin_top = 3
+		if selected: ink = style.border_color
+	elif selected:
+		style.bg_color = Color("#75e2c4")
+		ink = Color("#092030")
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		btn.add_theme_stylebox_override(state, style)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(state, ink)
 
 
 func headline(key: String) -> HBoxContainer:

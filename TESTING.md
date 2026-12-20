@@ -155,3 +155,7 @@ cold restart. It does not purchase anything or exercise a live billing account.
 - [x] Verify stored boosts charge once, preserve stock on failed use and consume once on success (expansion suite).
 - [x] Check both chest routes and both boost routes on six sizes in Polish and English (UI smoke).
 - [ ] Review the new Android tab captures and verify real store flows separately.
+
+### Independent chest shop and premium card
+- Exercise key-first, chest-first and repeated purchases, exact debits, insufficient funds, save round-trip and counter overflow in the vault and progression tests.
+- Check the featured card with the test catalog in retention. Navigation must not request payment. Production prices require a connected store with eligible products.

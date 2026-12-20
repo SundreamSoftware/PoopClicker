@@ -295,7 +295,7 @@ VAULT_rule_silver,Finish all goals in two rooms. Every second silver chest inclu
 VAULT_rule_golden,Finish all 9 goals in one chapter. Every second gold chest includes a key.,Wykonaj 9 celów jednego rozdziału. Co druga złota skrzynia zawiera klucz.
 VAULT_key,Buy one matching key.,Kup pasujący klucz.
 VAULT_refund,Trade one spare key for GTP.,Wymień zapasowy klucz na GTP.
-VAULT_legacy,Previous collection · original odds,Dawne skrzynie · pierwotne szanse
+VAULT_legacy,Reward chests,Skrzynie z nagrodami
 VAULT_defer,Production minutes and boosts can be claimed after buying a generator.,Po zakupie generatora odbierzesz minuty produkcji i mnożniki.
 VAULT_saved,%d min saved,%d min w zapasie
 VAULT_bank,Saved production,Zapas produkcji
@@ -567,7 +567,8 @@ V_boosts,Boosts,Boosty
 V_offer,Offer,Oferta
 P_history,Purchase history,Historia zakupów
 V_unlock_upgrade,Upgrades unlock after your first flush.,Ulepszenia odblokujesz po pierwszym spłukaniu.
-V_key_rule,Available with a chest and no matching key.,Kupisz po zdobyciu skrzyni bez pasującego klucza.
 V_units,In inventory ×%d,W ekwipunku ×%d
 V_need_pps,Buy a generator to use this boost.,Kup generator aby użyć boosta.
-V_no_chests,No chests or keys yet. See the shop for unlock requirements.,Nie masz jeszcze skrzyń ani kluczy. Sprawdź warunki odblokowania w sklepie.
+V_no_chests,No chests or keys yet. Buy them in the shop or earn them in rooms.,Nie masz jeszcze skrzyń ani kluczy. Kup je w sklepie lub zdobywaj w lokacjach.
+V_featured,PREMIUM OFFER,OFERTA PREMIUM
+V_pay_gtp,FOR GOLDEN TOILET PAPER,ZA ZŁOTY PAPIER

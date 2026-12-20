@@ -116,7 +116,7 @@ func build() -> void:
 		"powerups": _add_inventory()
 		"premium":
 			entry("remove", tr("P_remove"), tr("P_active" if save.removeAds else "P_unowned"))
-			offers = game.platform.products(game.now)
+			offers = store_offers()
 			if offers.is_empty():
 				text_line(body, tr("P_no_products"))
 			for product: Dictionary in offers:
@@ -448,26 +448,35 @@ func _toggle_odds(tier: String) -> void:
 		reveal_after_layout(label)
 
 
+func reward_percent(tier: String, index: int, percent: float) -> String:
+	if save.journey.previewTier == tier:
+		return "100" if index == save.journey.previewRoll else "0"
+	return number(percent)
+
+
+func reward_text(option: Dictionary, amounts: Variant = null) -> String:
+	var reward := ""
+	match option.kind:
+		"gtp": reward = "%d GTP" % option.gtp
+		"pp_minutes", "combo":
+			var amount := ChestInventory.production_reward(IncomeModel.reward_rate(game.production), option.ppMinutes)
+			var converted := tr("VAULT_saved") % option.ppMinutes
+			if amount.m > 0:
+				converted = "%d min ≈ %s PP" % [option.ppMinutes, amount.fmt()]
+				if amounts != null and converted not in amounts:
+					amounts.append(converted)
+			reward = ("%d GTP + " % option.gtp if option.gtp else "") + converted
+		"idle_boost": reward = tr("P_income_boost") % Progression.RULES.data.chestIdle + " · %d min" % option.idleBoostMinutes
+		"golden_shower": reward = tr("P_golden_spawn")
+	return reward
+
+
 func _update_odds(tier: String) -> void:
 	var results := PackedStringArray()
 	var amounts := PackedStringArray()
 	for option: Dictionary in game.progress.chest_odds(tier):
-		var reward := ""
-		match option.kind:
-			"gtp": reward = "%d GTP" % option.gtp
-			"pp_minutes", "combo":
-				var amount := ChestInventory.production_reward(IncomeModel.reward_rate(game.production), option.ppMinutes)
-				var converted := tr("VAULT_saved") % option.ppMinutes
-				if amount.m > 0:
-					converted = "%d min ≈ %s PP" % [option.ppMinutes, amount.fmt()]
-					if converted not in amounts:
-						amounts.append(converted)
-				reward = ("%d GTP + " % option.gtp if option.gtp else "") + converted
-			"idle_boost": reward = tr("P_income_boost") % Progression.RULES.data.chestIdle + " · %d min" % option.idleBoostMinutes
-			"golden_shower": reward = tr("P_golden_spawn")
-		var selected: bool = save.journey.previewTier==tier and results.size()==save.journey.previewRoll
-		var pct := (100.0 if selected else 0.0) if save.journey.previewTier==tier else float(option.percent)
-		results.append("%s%%   %s" % [number(pct), reward])
+		var reward := reward_text(option, amounts)
+		results.append("%s%%   %s" % [reward_percent(tier, results.size(), option.percent), reward])
 	odds_labels[tier].text = "\n".join(results)
 	if game.production.pps.m == 0:
 		entries["legacy_" + tier].highlight(tr("VAULT_defer"), GameStyle.MINT)
