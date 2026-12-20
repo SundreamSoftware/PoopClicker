@@ -16,10 +16,18 @@ var j: Dictionary:
 
 
 func build() -> void:
+	if tab == "store":
+		area = "supply"
+		boost_tabs("store")
+		if game.platform.billing_available():
+			MenuArt.decorate(button(body,tr("P_premium"),switch_to.bind("premium"),&"Accent"),"boosts")
+		_supply()
+		stamp = _fingerprint()
+		return
 	var top := headline("journey")
 	wallet = GameStyle.label(top,14,GameStyle.HONEY)
 	wallet.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	for group: Array in [["jobs", "album", "crew"], ["season", "pipes", "supply"]]:
+	for group: Array in [["jobs", "album", "crew"], ["season", "pipes"]]:
 		var tabs := group.filter(_available)
 		if not tabs.is_empty(): segments(tabs, area, _select)
 	if not book.reached(5):
@@ -250,7 +258,7 @@ func _supply() -> void:
 			var row := entry(type+str(i),tr("EX_"+type)%[r.skipHours[i] if type=="skip" else r.boostMinutes[i]])
 			row.button(dispatch.bind(type,"",i),"%d GTP"%price)
 			row.action.disabled = save.gtp<price or book.capped(cap) or game.production.pps.m<=0 or (type=="timed" and book.active_boost(game.now))
-	if game.platform.billing_available(): button(body,tr("P_premium"),switch_to.bind("premium"),&"Accent")
+	if tab != "store" and game.platform.billing_available(): button(body,tr("P_premium"),switch_to.bind("premium"),&"Accent")
 
 
 func refresh() -> void:
@@ -258,5 +266,5 @@ func refresh() -> void:
 		if confirm and not book.gp_gain() and confirm=="breakthrough": confirm=""
 		clear(true)
 		build()
-	wallet.text = "%d ◆   %d ◉"%[j.fragments,j.tokens]
+	if wallet: wallet.text = "%d ◆   %d ◉"%[j.fragments,j.tokens]
 	if area=="jobs": _refresh_jobs()

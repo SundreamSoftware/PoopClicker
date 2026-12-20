@@ -194,7 +194,7 @@ func _rewards_and_collection() -> void:
 func _navigation_and_settings() -> void:
 	for language: String in ["pl", "en"]:
 		_game.act("language", language)
-		for key: String in ["shop", "quick", "daily", "achieve", "collection", "flush", "boosts", "settings", "stats"]:
+		for key: String in ["shop", "quick", "daily", "achieve", "collection", "flush", "boosts", "settings", "stats", "store", "inventory", "rewards", "more", "preferences", "audio", "display", "privacy", "save", "about"]:
 			_panels.open(key)
 			_panels.refresh()
 			_expect(_panels.get_child_count() == 1 and _panels.page.tab == key, "one active page " + key)

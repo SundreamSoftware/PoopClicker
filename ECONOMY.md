@@ -166,3 +166,13 @@ Historical pre-campaign measurements on headless Godot 4.7.2, Linux x86-64, AMD 
 | Shop advice, changed generator level | 100 | 1,638 / 1,813 | 8,299 / 10,765 |
 
 The initial late-game advisor took 32,077 µs median for unchanged levels. Reusing the baseline generator projections and skipping idle recalculation for tap-only effects reduced the median to 5,095 µs. Advice should be refreshed on relevant changes.
+
+### Manual upgrade quantities (menu v5)
+
+The single-level quote still uses the original Big multiplication. For n > 1 the
+manual quote and debit share ShopRules.series over baseCost, costGrowth and
+the current level. No generator discount applies. The requested count is capped
+at maxLevel. MAX uses a bounded search against the actual quote. A shortfall
+rejects the entire upgrade order. Quick shop and automatic purchases retain their
+single-level calls. The upgrade selector is local to the panel, independent of
+the saved generator quantity. No save schema or tuning changes.

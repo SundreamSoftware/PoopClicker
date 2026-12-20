@@ -2,7 +2,7 @@ class_name CollectionPage extends PanelPage
 
 const SkinPortrait := preload("res://ui/skin_portrait.gd")
 const FILTERS := ["all", "tapping", "pp", "cps", "flush", "generators", "golden", "clogs", "events", "collection", "hidden"]
-const COUNTS := ["skins", "worlds", "events", "generators", "awards", "outfits", "accessories"]
+const COUNTS := ["skins", "outfits", "accessories", "worlds"]
 var category := "all"
 var area := "overview"
 var skin_filter := ""
@@ -57,7 +57,6 @@ func build() -> void:
 		"overview":
 			var plan := entry("plan", tr("MAP_focus"))
 			plan.button(switch_to.bind("rooms"), tr("P_repairs"), &"Accent")
-			button(body, tr("VAULT_collection"), switch_to.bind("decor"))
 			var id: String = save.equippedSkinId
 			var skin := entry("skin", find_name(data.SKINS, id), tr("P_equipped"))
 			var equipped: PackedStringArray = []
@@ -66,11 +65,11 @@ func build() -> void:
 			if equipped.size(): skin.describe(" · ".join(equipped))
 			SkinPortrait.preview(skin, id, save.equippedCostumeId, save.equippedAccessoryId)
 			for title: String in COUNTS:
-				var counter := entry(title, tr("P_" + title))
-				if title in ["skins", "worlds", "outfits", "accessories"]:
-					counter.button(_select.bind(title), tr("P_open_list"))
-				elif title == "awards":
-					counter.button(switch_to.bind("achieve"), tr("P_open_list"))
+				var counter := PanelEntry.new(tr("P_" + title), "", MenuArt.icon(title))
+				body.add_child(counter)
+				entries[title] = counter
+				counter.button(_select.bind(title), tr("P_open_list"))
+			MenuArt.decorate(button(body, tr("VAULT_collection"), switch_to.bind("decor")), "decor")
 		"skins", "outfits", "accessories":
 			_skin_list()
 		"worlds":
@@ -266,17 +265,11 @@ func refresh() -> void:
 			var rooms := game.progress.rooms
 			entries.plan.describe(tr(rooms.status().intro))
 			entries.plan.highlight(tr("MAP_progress") % [rooms.parts(), rooms.completed()])
-			var unlocked := [0, save.unlockedWorlds.size(), 0, 0, 0, 0, 0]
+			var unlocked := [0, 0, 0, save.unlockedWorlds.size()]
 			for id: String in save.ownedSkins:
 				if data.MATERIAL_BY_SKIN.has(id): unlocked[COUNTS.find(_category(id))] += 1
-			for event: Dictionary in data.EVENTS:
-				unlocked[2] += int(save.eventCompletions.get(event.id, 0) > 0)
-			for value: int in save.generators.values():
-				unlocked[3] += int(value > 0)
-			for state: Dictionary in save.achievements.values():
-				unlocked[4] += int(state.completed)
-			var totals := [data.COLLECTION_SKINS.size(), data.WORLDS.size(), data.EVENTS.size(), data.GENERATORS.size(), data.ACHIEVEMENTS.size(),
-				data.SKINS.size() - data.COLLECTION_SKINS.size() - SkinPerks.ACCESSORIES.size(), SkinPerks.ACCESSORIES.size()]
+			var totals := [data.COLLECTION_SKINS.size(), data.SKINS.size() - data.COLLECTION_SKINS.size() - SkinPerks.ACCESSORIES.size(),
+				SkinPerks.ACCESSORIES.size(), data.WORLDS.size()]
 			entries.skin.highlight(tr("P_collection") + " %d%%" % game.progress.collection_percent())
 			for index: int in COUNTS.size():
 				var row := entries[String(COUNTS[index])]

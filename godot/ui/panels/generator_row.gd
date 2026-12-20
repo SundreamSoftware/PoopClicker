@@ -65,7 +65,7 @@ func _init(id: String, caption: String, callback: Callable) -> void:
 
 func _fit() -> void:
 	# Leave more space for the translated title on portrait screens.
-	emblem.visible = size.x >= 365
+	mark.custom_minimum_size = Vector2(54,50) if size.x >= 365 else Vector2(36,36)
 	action.custom_minimum_size.x = 110 if size.x >= 420 else 92
 	action.add_theme_font_size_override("font_size",16 if size.x >= 420 else 14)
 	heading.text = title if emblem.visible else title + " · " + rank.text

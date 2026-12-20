@@ -23,7 +23,7 @@ func _stamp() -> int:
 
 func build() -> void:
 	if tab == "stats":
-		button(headline("stats"), tr("P_settings"), switch_to.bind("settings"))
+		headline("stats")
 		for stat: String in COUNTERS:
 			entry(stat, tr("P_" + stat))
 		section("events")
@@ -42,7 +42,22 @@ func build() -> void:
 			button(body, tr("P_cancel"), _show.bind(""))
 		return
 	var conf: Dictionary = save.settings
-	button(headline("settings"), tr("P_stats"), switch_to.bind("stats"))
+	if tab == "settings":
+		headline("settings")
+	else:
+		var header := headline("settings")
+		(header.get_child(1) as Label).text = tr("V_" + tab)
+	if tab in ["settings", "display"]: _display(conf)
+	if tab in ["settings", "audio"]: _audio(conf)
+	if tab in ["settings", "privacy"]: _privacy(conf)
+	if tab in ["settings", "save"]: _account()
+	if tab in ["settings", "about"]:
+		entry("version", ProjectSettings.get_setting("application/config/name"), tr("V_version") % ProjectSettings.get_setting("application/config/version"), "P4_skins/_thumbnails/basic_192.png")
+		entry("studio", "SundreamSoftware", "Godot Engine")
+		MenuArt.decorate(button(body, tr("P_licenses"), _show.bind("licenses")), "licenses")
+
+
+func _display(conf: Dictionary) -> void:
 	section("language")
 	segments(["en", "pl"], conf.language, _language, body)
 	section("display")
@@ -67,10 +82,16 @@ func build() -> void:
 	if not OS.has_feature("mobile"):
 		toggle("fullscreen", conf.fullscreen, "setting")
 	toggle("reducedMotion", conf.reducedMotion, "setting")
+
+
+func _audio(conf: Dictionary) -> void:
 	section("audio" if OS.has_feature("mobile") else "sound")
 	if OS.has_feature("mobile"):
 		toggle("haptics", conf.haptics, "setting")
 	AudioControls.build(self)
+
+
+func _privacy(conf: Dictionary) -> void:
 	if game.platform.has_notifications():
 		toggle("notifications", conf.notifications, "setting")
 	toggle("hideOffers", conf.hideOffers, "setting")
@@ -80,6 +101,9 @@ func build() -> void:
 		button(body, tr("P_privacy_policy"), OS.shell_open.bind(game.platform.policy.privacy_url))
 	if game.platform.has_privacy():
 		button(body, tr("P_privacy"), dispatch.bind("privacy"))
+
+
+func _account() -> void:
 	if game.platform.billing_available():
 		button(body, tr("P_restore"), dispatch.bind("restore"))
 	section("save")
@@ -91,7 +115,6 @@ func build() -> void:
 	button(body, tr("P_export"), dispatch.bind("export"))
 	button(body, tr("P_import"), dispatch.bind("import"))
 	button(body, tr("P_reset"), _show.bind("reset"), &"Danger")
-	button(body, tr("P_licenses"), _show.bind("licenses"))
 
 
 func _language(language: String) -> void:
@@ -140,7 +163,7 @@ func _restore_scroll(target: Control, offset: int) -> void:
 
 
 func refresh() -> void:
-	if tab == "settings":
+	if tab != "stats":
 		if _stamp() != signature:
 			_rebuild()
 		return

@@ -140,3 +140,13 @@ The [playtest ledger](docs/godot/UX_FIXES.md) records the display and audio meas
 - [ ] Verify native Android gestures and rendered costume alignment on a physical device. The Linux display run used Mesa llvmpipe.
 - [x] Check PP, Auto-Buy, upgrade, trial, helper, album, season, Royal and pipe visibility. Panel UX passed 63 checks.
 - [x] Verify 404 skin checks and 129 income checks including snapshot and material purchase cases. Render Wood, Pirate and Coffee together at 414×896. Inspect the accessory list and requirements.
+
+### Menu v5 review
+
+- [x] Inspect portrait navigation, store and wardrobe on the 4.7.2 compatibility renderer (408×850, Polish, isolated fixture).
+- [ ] Inspect Android smoke artifacts (808×1680) for Play, Shop, Boosts, Rewards, Collection and More.
+- [ ] Check the platform store, restore and rewarded placements against a licensed device before release.
+
+Use tests/economy_suite.gd for upgrade quotes and tests/panels_suite.gd for EN/PL
+routes. The Android launch smoke captures the navigation rail after checking the
+cold restart. It does not purchase anything or exercise a live billing account.

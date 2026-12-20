@@ -83,5 +83,13 @@ adb shell am force-stop "$package"
 launch_game
 adb exec-out screencap -p > "$out/reopened.png"
 check_save 2
+# Portrait fixture above is fixed to 808x1680. Only use the navigation
+# rail, so the capture never authorizes a purchase or modifies a save.
+for item in shop:202 boosts:337 rewards:471 collection:606 more:741 play-return:67; do
+    adb shell input tap "${item#*:}" 1570
+    sleep 2
+    adb shell pidof "$package"
+    adb exec-out screencap -p > "$out/${item%:*}.png"
+done
 adb logcat -d -s godot:V AndroidRuntime:E > "$out/game.log"
 if grep -Eq 'SCRIPT ERROR:|ERROR:|FATAL EXCEPTION' "$out/game.log"; then exit 1; fi

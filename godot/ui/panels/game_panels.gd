@@ -21,13 +21,14 @@ func open(tab: String) -> void:
 		page.queue_free()
 		page = null
 	match tab:
-		"shop", "quick", "boosts": page = ShopPage.new()
-		"journey": page = JourneyPage.new()
+		"more", "preferences", "rewards": page = MenuPage.new()
+		"shop", "quick", "boosts", "packages", "inventory": page = ShopPage.new()
+		"journey", "store": page = JourneyPage.new()
 		"daily": page = DailyPage.new()
 		"rooms": page = RoomPage.new()
 		"achieve", "collection": page = CollectionPage.new()
 		"flush": page = PrestigePage.new()
-		"stats", "settings": page = OptionsPage.new()
+		"stats", "settings", "display", "audio", "privacy", "save", "about": page = OptionsPage.new()
 		_: return
 	locale = TranslationServer.get_locale()
 	state = game.save
@@ -39,7 +40,8 @@ func open(tab: String) -> void:
 func refresh() -> void:
 	if not page or not is_visible_in_tree():
 		return
-	if not is_same(state, game.save) or (locale != TranslationServer.get_locale() and page.tab != "settings"):
+	var handles_locale := page is OptionsPage and page.tab != "stats"
+	if not is_same(state, game.save) or (locale != TranslationServer.get_locale() and not handles_locale):
 		open(page.tab)
 	else:
 		# Settings restore focus by stable control name across a locale switch.

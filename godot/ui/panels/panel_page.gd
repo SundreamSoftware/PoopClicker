@@ -90,11 +90,39 @@ func section(key: String) -> Label:
 	return text_line(body, tr("P_" + key), 17, PanelEntry.MINT)
 
 
+func go_back() -> void:
+	match tab:
+		"daily","achieve","flush": switch_to("rewards")
+		"journey": switch_to("daily")
+		"preferences","settings","stats": switch_to("more")
+		"display","audio","privacy","save","about": switch_to("preferences")
+		"inventory","packages": switch_to("store")
+		_: switch_to("play")
+
+
+func boost_tabs(section_id: String) -> void:
+	headline("boosts")
+	var top := HBoxContainer.new()
+	bar.add_child(top)
+	var chests := section_id == "chests"
+	var main := button(top,tr("V_boosts"),switch_to.bind("store"),&"" if chests else &"Accent")
+	var boxes := button(top,tr("V_chests"),switch_to.bind("chests"),&"Accent" if chests else &"")
+	main.size_flags_horizontal = SIZE_EXPAND_FILL
+	boxes.size_flags_horizontal = SIZE_EXPAND_FILL
+	if chests: return
+	var parts := HBoxContainer.new()
+	bar.add_child(parts)
+	var shop := button(parts,tr("P_shop"),switch_to.bind("store"),&"Current" if section_id != "inventory" else &"")
+	var bag := button(parts,tr("P_inventory"),switch_to.bind("inventory"),&"Current" if section_id == "inventory" else &"")
+	shop.size_flags_horizontal = SIZE_EXPAND_FILL
+	bag.size_flags_horizontal = SIZE_EXPAND_FILL
+
+
 func headline(key: String) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	bar.add_child(line)
 	if tab != "play":
-		var back := button(line, "←", switch_to.bind("play"))
+		var back := button(line, "←", go_back)
 		back.name = "BackToPlay"
 		back.tooltip_text = tr("P_back")
 		back.accessibility_name = tr("P_back")

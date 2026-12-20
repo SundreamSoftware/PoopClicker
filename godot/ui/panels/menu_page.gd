@@ -1,0 +1,42 @@
+class_name MenuPage extends PanelPage
+## Routes only. All controls that change state belong to the owning game page.
+
+func build() -> void:
+	headline(tab)
+	match tab:
+		"rewards":
+			_link("daily", "V_tasks", "V_task_detail")
+			_link("rooms", "MAP_focus", "P_repairs", "res://assets/P4_misc/regular_chest.png")
+			_link("achieve", "P_awards", "V_award_detail")
+			_link("flush", "U_flush", "", "res://assets/P1_ui/currency/icon_flush_power.svg")
+		"more":
+			_link("settings", "P_settings", "V_settings_detail")
+			_link("stats", "P_stats", "V_stats_detail")
+		"preferences":
+			for key: String in ["display","audio","privacy","save","about"]:
+				_link(key, "V_" + key, "V_" + key + "_detail")
+
+
+func _link(route: String, title: String, hint: String, art: String = "") -> void:
+	var image := GameCatalog.texture(art) if art else MenuArt.icon(route)
+	var item := PanelEntry.new(tr(title), tr(hint) if hint else "", image)
+	body.add_child(item)
+	entries[route] = item
+	var open := item.button(switch_to.bind(route), "›", &"")
+	open.add_theme_font_size_override("font_size", 22)
+	open.accessibility_name = tr(title)
+	open.custom_minimum_size.x = 44
+	item.mouse_filter = MOUSE_FILTER_STOP
+	item.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	item.gui_input.connect(_open.bind(route))
+
+
+func _open(event: InputEvent, route: String) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		switch_to(route)
+
+
+func refresh() -> void:
+	if tab == "rewards":
+		entries.flush.visible = game.flush_visible()
+		entries.flush.describe(tr("V_flushes") % [save.flushCount, Big.of(save.flushPower).fmt()])

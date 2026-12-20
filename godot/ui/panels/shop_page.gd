@@ -4,6 +4,7 @@ const VaultPanel := preload("res://ui/panels/vault_panel.gd")
 const GeneratorRow := preload("res://ui/panels/generator_row.gd")
 const BOOSTS := ["income_boost", "instant_pps", "golden_spawn", "event_retry"]
 var area := "production"
+var upgrade_index := 0
 var shelf := ""
 var vault: VaultPanel
 var expanded := ""
@@ -40,41 +41,59 @@ func build() -> void:
 	auto_id = data.AUTO_BUY_SPEED_NODE_ID
 	quick = tab == "quick"
 	billing_ready = game.platform.billing_available()
-	if not billing_ready and area == "premium":
+	if not billing_ready and area == "premium" and tab == "shop":
 		area = "production"
 	if quick:
 		area = "quick"
 		headline("quick")
-	elif tab == "boosts":
-		area = "powerups"
-		button(headline("inventory"),tr("P_supply"),switch_to.bind("supply"),&"Accent")
+	elif tab in ["boosts","inventory","packages"]:
+		area = "premium" if tab == "packages" else "powerups"
+		if tab == "packages":
+			boost_tabs("store")
+		elif shelf == "decor":
+			headline("collection")
+		else:
+			if tab == "inventory": shelf = "effects"
+			elif not shelf:
+				shelf = "effects" if save.activeBoosts or save.journey.boostUntil > game.now else "chests"
+			boost_tabs("inventory" if shelf == "effects" else "chests")
 	else:
 		var header := headline("shop")
 		auto_button = button(header, tr("P_auto"), _change_area.bind("production" if area == "auto" else "auto"))
 		auto_button.custom_minimum_size.x = 78
 		auto_button.theme_type_variation = &"Accent" if area == "auto" else &""
-		var tabs := ["production", "upgrades", "powerups"]
-		if billing_ready:
-			tabs.append("premium")
+		var tabs := ["production", "upgrades"]
 		segments(tabs, area, _change_area)
 		upgrade_tab = bar.find_child("Segment_upgrades", true, false)
 	match area:
-		"production":
+		"production", "upgrades":
 			var line := HBoxContainer.new()
 			line.add_theme_constant_override("separation", 5)
 			bar.add_child(line)
 			for index: int in range(data.ECONOMY.buyMultipliers.size() + 1):
 				var caption := tr("P_max") if index == data.ECONOMY.buyMultipliers.size() else "×%d" % data.ECONOMY.buyMultipliers[index]
-				var btn := button(line, caption, dispatch.bind("multiplier", "", index))
+				var btn := button(line, caption, _quantity_selected.bind(index))
 				btn.size_flags_horizontal = SIZE_EXPAND_FILL
 				btn.add_theme_font_size_override("font_size", 14)
 				tab_buttons.append(btn)
+			if area == "upgrades":
+				_add_upgrades()
+				versions = _fingerprint()
+				_update_badges()
+				return
 			if eco.level("run_bulk")>0:
 				button(bar,tr("EX_next_bulk"),_bulk,&"Accent" if save.buyMultiplierIndex==4 else &"")
+			var ready: Array[Dictionary] = []
+			var future: Array[Dictionary] = []
 			for gen: Dictionary in eco.visible_generators():
+				if eco.unlocked(gen.id) and Big.of(save.currentPP).gte(eco.cost(gen.id,eco.quantity(gen.id))):
+					ready.append(gen)
+				else:
+					future.append(gen)
+			# Partition once on entry. Reordering under a finger risks buying a different item.
+			for gen: Dictionary in ready + future:
 				_add_item(gen)
-		"upgrades":
-			_add_upgrades()
+			button(body, tr("U_quick"), switch_to.bind("quick"))
 		"quick":
 			entry("next_goal", "")
 			var shortcuts := HBoxContainer.new()
@@ -101,6 +120,20 @@ func build() -> void:
 			button(body, tr("P_restore"), dispatch.bind("restore"))
 	versions = _fingerprint()
 	_update_badges()
+
+
+func _quantity_selected(index: int) -> void:
+	if area == "upgrades":
+		upgrade_index = index
+		refresh()
+	else:
+		dispatch("multiplier", "", index)
+
+
+func _buy_item(id: String) -> void:
+	var amount := 0 if area == "production" else 1
+	if area == "upgrades": amount = eco.upgrade_quantity(id, upgrade_index)
+	dispatch("buy", id, amount)
 
 
 func _bulk() -> void:
@@ -133,13 +166,19 @@ func _choose_group(id: String) -> void:
 
 func _add_item(item: Dictionary) -> void:
 	stock.append(item)
-	var buy := dispatch.bind("buy", item.id, 0 if area == "production" else 1)
+	var buy := _buy_item.bind(item.id)
 	if item.has("milestones"):
 		var generator := GeneratorRow.new(item.id, tr(item.name), buy)
 		body.add_child(generator)
 		entries[item.id] = generator
 		return
-	var row := entry(item.id, tr(item.name))
+	var row := PanelEntry.new(tr(item.name), "", MenuArt.upgrade(item.id))
+	var art := row.line.get_child(0) as TextureRect
+	art.custom_minimum_size = Vector2(36,36)
+	if MenuArt.UPGRADE.get(item.id, -1) >= 0:
+		art.modulate = {"tap": GameStyle.HONEY, "idle": GameStyle.MINT, "combo": Color("#bf9aff"), "critical": Color("#ff9673")}.get(item.category, Color.WHITE)
+	body.add_child(row)
+	entries[item.id] = row
 	var purchase := row.button(buy)
 	purchase.add_theme_constant_override("icon_max_width", 21)
 	purchase.size_flags_vertical = SIZE_SHRINK_BEGIN
@@ -277,23 +316,19 @@ func _show_view(key: String) -> void:
 func _add_inventory() -> void:
 	previous_pps = null
 	odds_labels.clear()
-	var available: bool = game.platform.rewards_available() or not save.activeBoosts.is_empty()
+	var available: bool = game.platform.rewards_available() or not save.activeBoosts.is_empty() or save.journey.boostUntil > game.now
 	if shelf.is_empty():
 		shelf = "effects" if available else "chests"
 		for tier: String in ChestInventory.TIERS:
 			if game.progress.inventory.stock(tier) > 0 or save.inventoryChests[tier] > 0:
 				shelf = "chests"
-	if not available and shelf == "effects":
+	if tab != "inventory" and not available and shelf == "effects":
 		shelf = "chests"
-	var tabs := HBoxContainer.new()
-	bar.add_child(tabs)
-	for id: String in ["chests", "decor", "effects"]:
-		if id == "effects" and not available:
-			continue
-		var btn := button(tabs, tr("VAULT_tab_" + id), _show_view.bind(id), &"Current" if shelf == id else &"")
-		btn.name = "VaultTab_" + id
-		btn.size_flags_horizontal = SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 14)
+	if tab == "inventory":
+		if not available and save.journey.boostUntil <= game.now:
+			text_line(body, tr("V_empty"))
+		if save.removeAds: entry("remove", tr("P_remove"), tr("P_active"))
+		if save.autoBuyUnlocked: entry("auto", tr("P_auto"), tr("P_active"))
 	vault = VaultPanel.new(self)
 	if shelf == "decor":
 		vault.build_collection()
@@ -429,7 +464,7 @@ func refresh() -> void:
 			_change_area("production")
 			return
 	var updated := _fingerprint()
-	if tab == "shop" and billing_ready != game.platform.billing_available():
+	if tab in ["shop","packages"] and billing_ready != game.platform.billing_available():
 		clear(true)
 		build()
 	elif updated != versions:
@@ -464,10 +499,10 @@ func refresh() -> void:
 		_update_inventory()
 	elif area == "upgrades":
 		_update_groups()
-	elif area == "production":
+	if area in ["production", "upgrades"]:
 		for index: int in tab_buttons.size():
 			var btn := tab_buttons[index]
-			var selected: bool = index == save.buyMultiplierIndex
+			var selected: bool = index == (upgrade_index if area == "upgrades" else save.buyMultiplierIndex)
 			if not btn.has_meta(&"selected") or btn.get_meta(&"selected") != selected:
 				btn.set_meta(&"selected", selected)
 				_quantity_style(btn, selected)
@@ -542,17 +577,24 @@ func _update_item(item: Dictionary) -> void:
 	var id: String = item.id
 	var row := entries[id]
 	var amount := eco.quantity(id) if area == "production" else 1
+	if area == "upgrades": amount = eco.upgrade_quantity(id, upgrade_index)
 	var level := eco.level(id)
 	var cost := eco.cost(id, amount)
 	var allowed := eco.unlocked(id)
 	var maxed: bool = item.has("maxLevel") and level >= item.maxLevel
 	var affordable := Big.of(save.currentPP).gte(cost)
 	row.action.disabled = not allowed or not affordable or maxed
+	if allowed and not maxed:
+		row.action.tooltip_text = "" if affordable else tr("V_missing") % cost.sub(save.currentPP).fmt()
 	if counts.get(id) == amount:
 		return
 	counts[id] = amount
 	row.action.text = tr("P_max") if maxed else (cost.fmt() if allowed else tr("P_locked"))
+	if area == "upgrades" and allowed and not maxed:
+		row.action.text = tr("P_buy") + " ×%d\n%s" % [amount,cost.fmt()]
 	row.action.icon = null if maxed else (pp_icon if allowed else lock_icon)
+	if allowed and not maxed and area == "production" and save.buyMultiplierIndex < data.ECONOMY.buyMultipliers.size():
+		row.action.text = tr("P_buy") + " ×%d\n%s" % [amount,cost.fmt()]
 	var tag := eco.badge(id, badge_map)
 
 	var highlights := PackedStringArray()
@@ -571,7 +613,7 @@ func _update_item(item: Dictionary) -> void:
 			var delta := eco.generator_pps(id, level + amount, game.now).sub(base)
 			row.describe("%s PP/s  ·  +%s PP/s" % [base.fmt(), delta.fmt()])
 			if area == "production" and save.buyMultiplierIndex >= data.ECONOMY.buyMultipliers.size():
-				row.action.text += "\n×%d" % amount
+				row.action.text = tr("P_buy") + " ×%d\n%s" % [amount,cost.fmt()]
 		else:
 			row.describe(_lock(item))
 		var generator := row as GeneratorRow
