@@ -130,7 +130,7 @@ var _player := ""
 var _pending: Array[String] = []
 var _sending: Array[String] = []
 
-func bind_session(game: GameSession) -> void:
+func bind_session(game: RefCounted) -> void:
 	_session = weakref(game)
 	sync_now(false, false)
 
@@ -153,7 +153,7 @@ func tick(ms: int) -> void:
 
 func sync_now(write: bool, manual: bool) -> bool:
 	if not _session or _busy or (write and not ready): return false
-	var game: GameSession = _session.get_ref()
+	var game: RefCounted = _session.get_ref()
 	if not game: return false
 	_serial += 1
 	var input := {"id": _serial, "base": game.save.cloudRevision,
@@ -173,7 +173,7 @@ func sync_now(write: bool, manual: bool) -> bool:
 func reply(data: Dictionary) -> void:
 	if not _busy or data.get("id") != _serial: return
 	_busy = false
-	var game: GameSession = _session.get_ref()
+	var game: RefCounted = _session.get_ref()
 	if not game: return
 	var result: Dictionary = data.get("result",{})
 	var player: String = result.get("player","")
@@ -207,7 +207,7 @@ func reply(data: Dictionary) -> void:
 		sync_now(true,_manual)
 		return
 	var blob: String = result.get("blob","")
-	var remote := game.store.preview_import(blob,game.now)
+	var remote: Dictionary = game.store.preview_import(blob,game.now)
 	if remote.is_empty() or remote.cloudRevision+1 != rev or remote.cloudPlayer != player:
 		failed.emit("invalid")
 		return
