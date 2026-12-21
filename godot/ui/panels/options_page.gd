@@ -113,7 +113,7 @@ func _account() -> void:
 		MenuArt.decorate(button(body, tr("P_cloud_upload"), _show.bind("cloud_upload")), "save", 26)
 		MenuArt.decorate(button(body, tr("P_cloud_download"), dispatch.bind("cloud_download")), "save", 26)
 	MenuArt.decorate(button(body, tr("P_export"), dispatch.bind("export")), "save", 26)
-	MenuArt.decorate(button(body, tr("P_import"), dispatch.bind("import")), "save", 26)
+	if not game.platform.cloud.native: MenuArt.decorate(button(body, tr("P_import"), dispatch.bind("import")), "save", 26)
 	MenuArt.decorate(button(body, tr("P_reset"), _show.bind("reset"), &"Danger"), "settings", 26)
 
 

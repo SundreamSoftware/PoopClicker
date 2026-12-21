@@ -65,6 +65,7 @@ run_engine --fixed-fps 60 --script tests/facial_motion.gd
 run_engine --script tests/flush_curve.gd
 run_engine --script tests/expansion.gd
 run_engine --fixed-fps 60 --script tests/retention.gd
+run_engine --fixed-fps 60 --script tests/cloud_sync.gd
 run_engine --fixed-fps 24 --script tests/journey_display.gd
 run_engine --script tests/room_campaign.gd
 run_engine --script tests/vault.gd

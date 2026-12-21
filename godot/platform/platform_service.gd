@@ -66,6 +66,9 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 		add_child(refresh)
 		refresh.start()
 	billing.start()
+	if bridge and policy.android_cloud and policy.android_iap:
+		cloud.native = bridge
+		billing.cloud = cloud
 
 func _refresh_ads() -> void:
 	if _suspended:
@@ -80,6 +83,7 @@ func _event(event: String, payload: String) -> void:
 	if not data is Dictionary:
 		return
 	match event:
+		"cloud": cloud.reply(data)
 		"consent": ads.consent(data)
 		"ad": ads.on_ad(data)
 		"ads_error": ads.consent({"allowed": false})

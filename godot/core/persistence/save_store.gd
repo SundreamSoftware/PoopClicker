@@ -138,6 +138,10 @@ func import_json(text: String, now_ms: int, paid_source: Dictionary = {}, local:
 
 func reset(state: Dictionary, now_ms: int) -> Dictionary:
 	var fresh := SaveSchema.fresh(now_ms)
+	fresh.cloudPlayer = state.cloudPlayer
+	fresh.cloudRevision = state.cloudRevision
+	fresh.cloudEarned = state.cloudEarned
+	fresh.cloudSpent = state.cloudSpent + state.gtp
 	fresh.settings = state.settings.duplicate(true)
 	fresh.offers = state.offers.duplicate()
 	for key: String in ["first","extras","paidPass","starter","created"]:
