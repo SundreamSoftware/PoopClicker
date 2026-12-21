@@ -50,7 +50,12 @@ func products(at_ms: int = 0) -> Array[Dictionary]:
 			continue
 		if item.kind != "consumable" and item.id in state.ownedIapProducts:
 			continue
-		list.append(_offers[item.id].duplicate())
+		var offer: Dictionary = _offers[item.id].duplicate()
+		if item.id.begins_with("gtp_"):
+			var base := int(item.grants.gtp)
+			offer.gtp_base = base
+			offer.gtp_total = base if j.first.has(item.id) else base * 2
+		list.append(offer)
 	return list
 
 func purchase(id: String, at_ms: int = 0) -> bool:
@@ -96,6 +101,8 @@ func handle(event: String, data: Dictionary) -> void:
 			_busy = false
 			var result := _apply_verified(data)
 			if result != "saved":
+				if _client and data.has("digest"):
+					_client.call("request", "delivery_failed", JSON.stringify({"digest": data.digest}))
 				failed.emit(result)
 				return
 			_client.call("request", "settle", JSON.stringify({"digest": data.digest}))
@@ -104,6 +111,8 @@ func handle(event: String, data: Dictionary) -> void:
 		"refunds":
 			for record: Dictionary in data.get("revoked", []):
 				_revoke(record)
+		"delivery_duplicate":
+			_busy = false
 		"restored":
 			_busy = false
 			restored.emit()

@@ -21,6 +21,7 @@ final class Billing implements BillingClientStateListener {
     private final Set<String> skus = new HashSet<>();
     private final Map<String, ProductDetails> offers = new HashMap<>();
     private final Map<String, JSONObject> pending = new HashMap<>();
+    private final PurchaseGate gate = new PurchaseGate();
     private final String owner;
     private boolean closed;
 
@@ -131,10 +132,17 @@ final class Billing implements BillingClientStateListener {
             }
             String sku = p.getProducts().get(0);
             String digest = hash(p.getPurchaseToken());
+            // Explicit restores must still re-check durable items after a local reset.
+            boolean durableRestore = manual && !sku.contains(".gtp_") && !sku.endsWith(".plumber_pass");
+            if (!gate.begin(digest, durableRestore)) {
+                if (manual) plugin.send("delivery_duplicate", object());
+                continue;
+            }
             JSONObject request = object("token", p.getPurchaseToken(), "sku", sku, "owner", owner);
             api.post("verify", request, response -> {
                 if (response == null || !digest.equals(response.optString("digest"))
                         || !sku.equals(response.optString("sku")) || !response.optBoolean("verified")) {
+                    gate.retryLater(digest);
                     failed("unavailable");
                     return;
                 }
@@ -145,11 +153,20 @@ final class Billing implements BillingClientStateListener {
         }
     }
 
+    void deliveryFailed(String digest) {
+        if (pending.remove(digest) != null) gate.retryLater(digest);
+    }
+
     void settle(String digest) {
         JSONObject request = pending.remove(digest);
         if (request == null) return;
         api.post("settle", request, response -> {
-            if (response == null || !response.optBoolean("settled")) failed("unavailable");
+            if (response != null && response.optBoolean("settled")) {
+                gate.complete(digest);
+            } else {
+                gate.retryLater(digest);
+                failed("unavailable");
+            }
         });
     }
 

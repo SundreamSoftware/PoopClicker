@@ -384,7 +384,10 @@ func _action(action: String, id: String) -> void:
 		"buy":
 			_toast(tr("U_BOUGHT_RATE") % game.last_buy_increase.fmt() if game.last_buy_increase.gt(0) else "U_BOUGHT")
 		"restored": _toast("U_SYNCHRONIZED")
-		"buy_auto","buy_skin","chest_buy","purchased": _toast("U_BOUGHT")
+		"purchased":
+			if tab in ["store", "packages"]: panels.refresh()
+			_toast("U_BOUGHT")
+		"buy_auto","buy_skin","chest_buy": _toast("U_BOUGHT")
 		"achievement","streak","bathroom","daily","mission","daily_chest","dump_claim","instant_pps","income_boost": _toast("U_COLLECTED")
 		"breakthrough": navigate.call_deferred("play")
 		"world": navigate.call_deferred("play")

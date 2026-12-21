@@ -264,15 +264,18 @@ func _premium_tile() -> void:
 	labels.size_flags_vertical = SIZE_SHRINK_CENTER
 	labels.add_theme_constant_override("separation", 1)
 	line.add_child(labels)
-	GameStyle.label(labels, 11, Color("#ffde99")).text = tr("V_featured")
+	var doubled: bool = featured.get("gtp_total", 0) > featured.get("gtp_base", 0)
+	var badge := GameStyle.label(labels, 11, Color("#ffde99"))
+	badge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	badge.text = tr("EX_first_buy" if doubled else "V_featured")
 	var title := GameStyle.label(labels, 18, Color.WHITE)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.text = featured.title
+	title.text = tr("EX_gtp_total") % featured.gtp_total if featured.has("gtp_total") else featured.title
 	GameStyle.label(labels, 13, Color.WHITE).text = featured.price
 	GameStyle.label(line, 19, Color.WHITE).text = "›"
 	var hit := button(tile, "", switch_to.bind("premium"))
 	hit.name = "ShowPremium"
-	hit.accessibility_name = tr("V_featured") + " · " + featured.title + " · " + featured.price
+	hit.accessibility_name = badge.text + " · " + title.text + " · " + featured.price
 	for state: String in ["normal", "hover", "pressed"]:
 		hit.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 
