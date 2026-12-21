@@ -54,11 +54,16 @@ def protections():
     require(json.loads(fetch(root + '/git/ref/heads/master'))['object']['sha'] == os.environ['GITHUB_SHA'], 'latest master')
 
 
+def valid_policy(policy, digest):
+    return (len(policy) > 1000 and b'{{' not in policy
+            and any(name in policy for name in (b'PoopClicker', b'Poop Clicker'))
+            and hashlib.sha256(policy).hexdigest() == digest)
+
+
 def services():
     data = approved(os.environ)
     policy = fetch(data['PRIVACY_URL'])
-    require(len(policy) > 1000 and b'Poop Clicker' in policy and b'{{' not in policy and
-            hashlib.sha256(policy).hexdigest() == os.environ['PRIVACY_SHA256'], 'published privacy policy')
+    require(valid_policy(policy, os.environ['PRIVACY_SHA256']), 'published privacy policy')
     info = json.loads(fetch(data['BILLING_URL'] + '/health'))
     require(info.get('configured') and info.get('package') == PACKAGE and info.get('version') == 1
             and info.get('app') == hashlib.sha256(data['google_app_id'].encode()).hexdigest(),

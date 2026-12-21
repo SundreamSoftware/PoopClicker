@@ -36,6 +36,27 @@ jobs:
       - run: |
           tools/godot/ci_install.sh editor
           tools/godot/ci_install.sh templates
+      - name: Report configuration digest for independent review (no upload)
+        if: vars.PRIVACY_URL != '' && vars.BILLING_URL != ''
+        env:
+          ADMOB_APP_ID: ${{ secrets.PLAY_ADMOB_APP_ID }}
+          ADMOB_REWARDED_ID: ${{ secrets.PLAY_ADMOB_REWARDED_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.PLAY_ADMOB_INTERSTITIAL_ID }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.PLAY_FIREBASE_ANDROID_B64 }}
+          ADMOB_PUBLISHER_ID: ${{ vars.ADMOB_PUBLISHER_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          PRIVACY_URL: ${{ vars.PRIVACY_URL }}
+          BILLING_URL: ${{ vars.BILLING_URL }}
+        working-directory: tools/play
+        run: |
+          python3 - <<'PYCODE'
+          import os
+          from prepare import config, fingerprint
+          data = config(os.environ)
+          if data["google_app_id"] != "1:98121133899:android:c020262f93d7a544c6c2ce":
+              raise SystemExit("Unexpected Firebase Android client")
+          print("Configuration SHA256:", fingerprint(data))
+          PYCODE
       - name: Export offline test AAB without store configuration
         run: |
           tools/godot/export.sh aab
