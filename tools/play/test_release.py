@@ -8,7 +8,7 @@ from unittest import TestCase
 from unittest.mock import patch, Mock
 
 from prepare import APP, REWARD, INTER, PACKAGE, admob, approved, config, fingerprint, interstitial_config, admob_test_config
-from publish import release, protections
+from publish import release, protections, valid_policy
 
 
 class ReleaseGuards(TestCase):
@@ -27,6 +27,15 @@ class ReleaseGuards(TestCase):
                     'BILLING_URL': 'https://offline-fixture.run.app', 'FIREBASE_PROJECT_ID': project,
                     'GOOGLE_SERVICES_JSON_BASE64': base64.b64encode(json.dumps(firebase).encode()).decode()}
         self.env['PLAY_CONFIG_SHA256'] = fingerprint(config(self.env))
+
+    def test_policy_brand_and_digest(self):
+        for name in (b'PoopClicker', b'Poop Clicker'):
+            page = name + b' ' * 1100
+            digest = hashlib.sha256(page).hexdigest()
+            self.assertTrue(valid_policy(page, digest))
+            self.assertFalse(valid_policy(page + b'!', digest))
+        for page in (b'PoopClicker', b'Other' + b' ' * 1100, b'PoopClicker {{' + b' ' * 1100):
+            self.assertFalse(valid_policy(page, hashlib.sha256(page).hexdigest()))
 
     def test_required_and_pinned(self):
         self.assertTrue(approved(self.env))
