@@ -81,6 +81,7 @@ public final class StorePlugin extends GodotPlugin {
                     case "resume": billing.connect(); break;
                     case "restore": billing.refresh(true); break;
                     case "buy": billing.buy(input.getString("sku")); break;
+                    case "delivery_failed": billing.deliveryFailed(input.getString("digest")); break;
                     case "settle": billing.settle(input.getString("digest")); break;
                     case "sync": billing.sync(input.getJSONArray("hashes")); break;
                     case "privacy": ads.consent(true); break;

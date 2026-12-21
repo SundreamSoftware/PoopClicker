@@ -237,6 +237,8 @@ jobs:
           java-version: '17'
       - name: Verify native ad timing and dismissal recovery
         run: |
+          javac -d "$RUNNER_TEMP/ad-tests" tools/play/native/PurchaseGate.java tools/play/PurchaseGateTest.java
+          java -ea -cp "$RUNNER_TEMP/ad-tests" pl.sundreamsoftware.store.PurchaseGateTest
           javac -d "$RUNNER_TEMP/ad-tests" tools/play/native/ShowGate.java tools/play/native/InterstitialLifecycle.java tools/play/ShowGateTest.java tools/play/InterstitialLifecycleTest.java
           java -ea -cp "$RUNNER_TEMP/ad-tests" pl.sundreamsoftware.store.ShowGateTest
           java -ea -cp "$RUNNER_TEMP/ad-tests" pl.sundreamsoftware.store.InterstitialLifecycleTest

@@ -120,15 +120,34 @@ func build() -> void:
 			if offers.is_empty():
 				state_card(MenuArt.icon("boosts"),tr("P_no_products"),tr("V_products_hint"))
 			for product: Dictionary in offers:
+				if product.has("gtp_total"):
+					_gtp_offer(product)
+					continue
 				var details: String = product.description
 				if product.id in ["starter_pack","mega_bundle"]: details += "\n" + tr("V_bundle")
 				var row := entry(product.id, product.title, details)
 				row.button(dispatch.bind("purchase", product.id), product.price)
-				if product.id.begins_with("gtp_") and not save.journey.first.has(product.id): row.highlight(tr("EX_first_buy"))
 				if product.id=="plumber_pass": row.highlight(tr("P_pass_until")%ContextOffers.end_date(save.journey.season))
 			button(body, tr("P_restore"), dispatch.bind("restore"))
 	versions = _fingerprint()
 	_update_badges()
+
+
+func _gtp_offer(product: Dictionary) -> void:
+	# Play descriptions are static and can still mention a bonus after redemption.
+	var total: int = product.gtp_total
+	var base: int = product.gtp_base
+	var row := entry(product.id, tr("EX_gtp_total") % total)
+	row.button(dispatch.bind("purchase", product.id), product.price)
+	if total <= base:
+		return
+	row.add_theme_stylebox_override("panel", GameStyle.box(Color("#302640"), 16, 12, PanelEntry.HONEY))
+	row.heading.add_theme_font_size_override("font_size", 25)
+	row.heading.add_theme_color_override("font_color", PanelEntry.HONEY)
+	row.highlight(tr("EX_first_buy"), PanelEntry.MINT)
+	row.column.move_child(row.note, 0)
+	row.describe(tr("EX_gtp_split") % [base, total - base])
+	row.detail.add_theme_color_override("font_color", Color.WHITE)
 
 
 func _add_list(ready: Array[Dictionary], future: Array[Dictionary]) -> void:

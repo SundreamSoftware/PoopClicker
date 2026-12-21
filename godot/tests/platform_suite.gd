@@ -82,6 +82,7 @@ func _billing() -> void:
 	_check(state.gtp == 0 and bridge.settled == 0, "pending or invalid must never grant")
 	writable = false
 	service.handle("verified", _verified("gtp_small"))
+	_check(bridge.last == "delivery_failed" and service.products()[0].gtp_total == 100, "retry with bonus after failed save")
 	_check(state.gtp == 0 and state.purchaseLedger.is_empty() and bridge.settled == 0, "write before settlement")
 	writable = true
 	var amounts := {"gtp_small": 50, "gtp_medium": 180, "gtp_large": 350, "gtp_huge": 800, "gtp_mega": 2000}
@@ -90,6 +91,7 @@ func _billing() -> void:
 		service.handle("verified", _verified(id))
 		service.handle("verified", _verified(id))
 		_check(state.gtp == before + 2*amounts[id], "one grant " + id)
+	_check(service.products()[0].gtp_total == 50, "repeat price grants base amount")
 	_check(bridge.settled == 10 and state.ownedIapProducts.is_empty(), "settlement retry")
 	_check(not str(state).contains("fixture-"), "no plaintext tokens")
 	service.handle("verified", _verified("remove_ads"))

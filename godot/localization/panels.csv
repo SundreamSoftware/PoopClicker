@@ -494,7 +494,9 @@ EX_coupon,15 min ×2 · tickets %d,15 min ×2 · kupony %d
 EX_used,Used today · %d / %d,Użyto dziś · %d / %d
 EX_skip,%d h production,%d godz. produkcji
 EX_timed,×2 for %d min,×2 przez %d min
-EX_first_buy,First purchase · double GTP,Pierwszy zakup · podwójne GTP
+EX_first_buy,First purchase ×2,Pierwszy zakup ×2
+EX_gtp_split,%d GTP + %d bonus,%d GTP + %d gratis
+EX_gtp_total,%d GTP,%d GTP
 EX_starter_pack,"150 GTP, king skin, 2 h ×2, 24 h without interstitials","150 GTP, król, 2 h ×2, 24 h bez reklam po spłukaniu"
 EX_auto2,Upgrade queue and automatic upgrades,Kolejka zakupów i automatyczne ulepszenia
 EX_add,Add to queue,Dodaj do kolejki

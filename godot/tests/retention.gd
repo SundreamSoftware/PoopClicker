@@ -331,7 +331,41 @@ func _screen(locale: String, size: Vector2i, path: String) -> void:
 	app.queue_free()
 	await settle()
 
+func _gtp_screen(locale: String) -> void:
+	root.size = Vector2i(320,568)
+	app = (load("res://main/main.tscn") as PackedScene).instantiate()
+	app.storage_path = "user://gtp-ui-%d.json" % Time.get_ticks_usec()
+	root.add_child(app)
+	app.clock.stop()
+	app.dialogs._ack("skip")
+	game = app.game
+	game.act("language",locale)
+	var bill := game.platform.billing
+	bill.setup(game._get_save,game.persist,game.catalog.IAP_PRODUCTS,bridge)
+	var sku := PurchaseService.PACKAGE + ".gtp_small"
+	bill.handle("catalog",{"products":[{"sku":sku,"price":"5,09 zł","title":"50 GTP","description":"First purchase · double GTP"}]})
+	app.navigate("packages")
+	await settle()
+	var page := app.panels.page as ShopPage
+	var row: PanelEntry = page.entries.gtp_small
+	check(row.heading.text=="100 GTP" and row.note.visible and row.detail.text.contains("+ 50"),"first purchase split "+locale)
+	check(row.action.text=="5,09 zł" and row.action.get_global_rect().end.x <= app.size.x+1,"price accessible "+locale)
+	var record := {"digest":"first".sha256_text(),"sku":sku,"credit":true}
+	bill.handle("verified",record)
+	await settle()
+	row = page.entries.gtp_small
+	check(game.save.gtp==100 and row.heading.text=="50 GTP" and not row.note.visible and not row.detail.visible,"live bonus removal "+locale)
+	record.digest = "second".sha256_text()
+	bill.handle("verified",record)
+	await settle()
+	check(game.save.gtp==150,"second purchase "+locale)
+	app.queue_free()
+	await settle()
+
+
 func _run() -> void:
+	await _gtp_screen("pl")
+	await _gtp_screen("en")
 	var args := OS.get_cmdline_user_args()
 	if args.size() and DisplayServer.get_name()!="headless":
 		folder = args[0]
