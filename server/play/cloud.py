@@ -1,0 +1,117 @@
+"""One authoritative revision per verified Play Games player. No OAuth tokens at rest."""
+import json
+import os
+
+import requests
+
+from ledger import DIGEST, PREFIX, require, token_hash
+
+GRANTS = dict(gtp_small=50, gtp_medium=180, gtp_large=350, gtp_huge=800,
+              gtp_mega=2000, starter_pack=150, toilet_tycoon_pack=250, mega_bundle=500)
+
+
+def identity(code):
+    require(isinstance(code, str) and 1 <= len(code) <= 4096)
+    response = requests.post('https://oauth2.googleapis.com/token', data={
+        'client_id': os.environ['PGS_CLIENT_ID'], 'client_secret': os.environ['PGS_SECRET'],
+        'code': code, 'grant_type': 'authorization_code', 'redirect_uri': ''
+    }, timeout=8, allow_redirects=False)
+    require(response.status_code == 200)
+    verified = requests.get('https://games.googleapis.com/games/v1/applications/98121133899/verify',
+                            headers={'Authorization': 'Bearer ' + response.json()['access_token']},
+                            timeout=8, allow_redirects=False)
+    require(verified.status_code == 200)
+    player = verified.json().get('player_id')
+    require(isinstance(player, str) and player)
+    return token_hash('pgs:' + player)
+
+
+def decode(blob):
+    require(isinstance(blob, str) and 0 < len(blob.encode()) <= 512000)
+    envelope = json.loads(blob)
+    require(envelope['format'] == 'poop-clicker' and
+            token_hash(envelope['payload']) == envelope['sha256'])
+    state = json.loads(envelope['payload'])
+    require(state['schemaVersion'] == 5 and 'currentPP' in state and 'lastSaveTimestamp' in state)
+    for field in ('gtp', 'cloudEarned', 'cloudSpent', 'cloudRevision'):
+        require(type(state[field]) is int and 0 <= state[field] < 2**53)
+    require(isinstance(state['purchaseLedger'], dict))
+    return state
+
+
+def advance(old, state, lookup):
+    # The migration baseline is a local balance, never a new Play entitlement.
+    previous = old.get('receipts', {})
+    receipts = state['purchaseLedger']
+    require(previous.keys() <= receipts.keys())
+    first = set(old.get('first', []))
+    require(first <= state['journey']['first'].keys())
+    grant = 0
+    claimed = []
+    # Godot serializes dictionary keys alphabetically, not in purchase order.
+    bonus = state['journey']['extras']
+    for digest in sorted(receipts, key=lambda key: key not in bonus):
+        entry = receipts[digest]
+        require(DIGEST.fullmatch(digest))
+        if previous.get(digest) == entry and digest in previous:
+            continue
+        row = lookup(digest)
+        require(row)
+        if entry == 'revoked':
+            require(row.get('revoked'))
+            continue
+        require(not row.get('revoked'))
+        if digest in previous:
+            require(entry == previous[digest] + ':restored')
+        sku = entry.removesuffix(':restored')
+        require(row['sku'] == PREFIX + sku)
+        if entry != sku:
+            continue
+        require(digest not in previous)
+        claimed.append(digest)
+        value = GRANTS.get(sku, 0)
+        if sku.startswith('gtp_'):
+            extra = state['journey']['extras'].get(digest, 0)
+            require(extra in (0, value) and (not extra or sku not in first))
+            if old and sku not in first:
+                require(extra == value)
+            first.add(sku)
+            value += extra
+        grant += value
+    require(first <= state['journey']['first'].keys())
+    earned, spent = state['cloudEarned'], state['cloudSpent']
+    if old:
+        require(earned >= old['earned'] and spent >= old['spent'])
+        require(state['gtp'] == old['balance'] + grant + earned - old['earned'] - spent + old['spent'])
+    return dict(balance=state['gtp'], earned=earned, spent=spent, receipts=receipts,
+                first=list(state['journey']['first']), revision=old.get('revision', 0)+1), claimed
+
+
+def exchange(db, rows, firestore, data):
+    player = identity(data['code'])
+    require(data.get('player', '') in ('', player))
+    doc = db.collection('pc_saves_v1').document(player)
+
+    @firestore.transactional
+    def commit(tx):
+        old = doc.get(transaction=tx).to_dict() or {}
+        version = old.get('revision', 0)
+        if 'blob' not in data or data['base'] != version:
+            return dict(player=player, revision=version, blob=old.get('blob', ''))
+        state = decode(data['blob'])
+        require(state['cloudRevision'] == version)
+        require(state['cloudPlayer'] == player or (not version and not state['cloudPlayer']))
+
+        def lookup(key):
+            row = rows.document(key).get(transaction=tx).to_dict()
+            if row and row.get('player') != player:
+                require('player' not in row and row['owner'] == data['owner'])
+            return row
+
+        record, claimed = advance(old, state, lookup)
+        for key in claimed:
+            tx.update(rows.document(key), {'player': player})
+        tx.set(doc, dict(record, blob=data['blob']))
+        return dict(player=player, revision=version+1, saved=True)
+
+    return commit(db.transaction())

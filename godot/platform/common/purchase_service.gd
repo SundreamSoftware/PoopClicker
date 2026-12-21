@@ -15,6 +15,7 @@ var _offers: Dictionary[String, Dictionary] = {}
 var _client: Object
 var _connected := false
 var _busy := false
+var cloud: CloudSaveService
 
 func setup(get_save: Callable, persist: Callable, catalog: Array, plugin: Object) -> void:
 	_save = get_save
@@ -29,7 +30,7 @@ func start() -> void:
 		reconcile()
 
 func available() -> bool:
-	return _client != null and _connected
+	return _client != null and _connected and (not cloud or cloud.ready)
 
 func products(at_ms: int = 0) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
@@ -99,13 +100,19 @@ func handle(event: String, data: Dictionary) -> void:
 			changed.emit()
 		"verified":
 			_busy = false
+			if cloud and not cloud.ready:
+				_client.call("request", "delivery_failed", JSON.stringify({"digest": data.digest}))
+				return
 			var result := _apply_verified(data)
 			if result != "saved":
 				if _client and data.has("digest"):
 					_client.call("request", "delivery_failed", JSON.stringify({"digest": data.digest}))
 				failed.emit(result)
 				return
-			_client.call("request", "settle", JSON.stringify({"digest": data.digest}))
+			if cloud:
+				cloud.queue_settle(data.digest)
+			else:
+				_client.call("request", "settle", JSON.stringify({"digest": data.digest}))
 			if data.get("manual", false):
 				restored.emit()
 		"refunds":

@@ -35,6 +35,7 @@ static func fresh(now_ms: int) -> Dictionary:
 		"flushPower": 0.0,
 		"royalFlushLevels": {},
 		"gtp": 0,
+		"cloudRevision": 0, "cloudPlayer": "", "cloudEarned": 0, "cloudSpent": 0,
 		"inventoryChests": {"regular": 0, "silver": 0, "golden": 0},
 		"inventoryKeys": {"regular": 0, "silver": 0, "golden": 0},
 		"removeAds": false,

@@ -24,6 +24,7 @@ public final class StorePlugin extends GodotPlugin {
     private final ShowGate gate = new ShowGate();
     private Ads ads;
     private Billing billing;
+    private Cloud cloud;
     private FirebaseAnalytics analytics;
     private boolean collecting;
     private volatile boolean closed;
@@ -77,6 +78,10 @@ public final class StorePlugin extends GodotPlugin {
                                 PlayIntegrityAppCheckProviderFactory.getInstance());
                         billing = new Billing(activity, this, input.getJSONArray("skus"));
                         billing.connect();
+                        break;
+                    case "cloud":
+                        if (cloud == null) cloud = new Cloud(getActivity(), this, billing.owner);
+                        cloud.sync(input);
                         break;
                     case "resume": billing.connect(); break;
                     case "restore": billing.refresh(true); break;
@@ -142,5 +147,6 @@ public final class StorePlugin extends GodotPlugin {
         closed = true;
         if (ads != null) runOnUiThread(() -> ads.destroy());
         if (billing != null) billing.close();
+        if (cloud != null) cloud.close();
     }
 }

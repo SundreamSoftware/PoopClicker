@@ -39,11 +39,13 @@ static func add(s: Dictionary, value: int, source: String, daily := true) -> int
 		value = clampi(value,0,Expansion.RULES.data.dailyLimit-j.freeGtp)
 		j.freeGtp += value
 	s.gtp += value
+	if source != "iap": s.cloudEarned += value
 	j.flows[source] = j.flows.get(source,0)+value
 	return value
 
 
 static func spend(s: Dictionary, value: int, sink: String) -> void:
 	s.gtp -= value
+	s.cloudSpent += value
 	var key := "spend_"+sink
 	s.journey.flows[key] = s.journey.flows.get(key,0)+value

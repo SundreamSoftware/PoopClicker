@@ -51,6 +51,8 @@ func start(storage: SaveStore, services: PlatformService, timestamp: int) -> voi
 	platform.ads.interstitial.watched.connect(_ad_watched)
 	platform.setup(_get_save, persist, catalog)
 	_install(save, true)
+	if platform.cloud.native:
+		platform.cloud.bind_session(self)
 	if store.recovered:
 		problem.emit("recovered")
 
@@ -185,6 +187,7 @@ func advance(elapsed_ms: int) -> void:
 	if paused or elapsed_ms <= 0:
 		return
 	now += elapsed_ms
+	if platform.cloud.native: platform.cloud.tick(elapsed_ms)
 	_unsaved_ms += elapsed_ms
 	economy.tick(now, elapsed_ms)
 	if _collecting:
@@ -391,13 +394,19 @@ func _clear_consent() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://analytics.optin"))
 
 func import_text(value: String) -> bool:
-	var imported: Dictionary = store.import_json(value, now, save if OS.has_feature("android") else {},save)
+	var cloud := platform.cloud
+	if cloud.native and not cloud.can_restore(value):
+		problem.emit("invalid")
+		return false
+	var paid: Dictionary = save if OS.has_feature("android") and not cloud.native else {}
+	var imported: Dictionary = store.import_json(value, now, paid,save)
 	if imported.is_empty():
 		problem.emit("invalid")
 		return false
 	if OS.has_feature("android"):
 		_clear_consent()
 	platform.analytics.enable(false)
+	if cloud.native: cloud.accept(imported)
 	_install(imported, false)
 	platform.billing.resume()
 	completed.emit("imported", "")
@@ -413,6 +422,7 @@ func persist() -> bool:
 		return false
 	for key: String in flows:
 		if flows[key]>0: platform.track("gtp_flow",{"type":key,"count":flows[key],"balance":save.gtp,"day":save.journey.day})
+	if platform.cloud.native and not flows.is_empty(): platform.cloud.dirty = true
 	_unsaved_ms = 0
 	if progress:
 		progress.urgent_save = false
@@ -421,6 +431,7 @@ func persist() -> bool:
 
 func suspend() -> void:
 	if paused: return
+	if platform.cloud.native: platform.cloud.sync_now(true, false)
 	_activity("leave")
 	platform.track("session_end")
 	platform.on_leave()

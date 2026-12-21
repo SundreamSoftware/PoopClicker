@@ -170,6 +170,7 @@ jobs:
         run: python3 tools/play/publish.py version
       - name: Stage validated configuration
         env:
+          PGS_WEB_CLIENT: ${{ vars.PGS_WEB_CLIENT }}
           ADMOB_APP_ID: ${{ secrets.PLAY_ADMOB_APP_ID }}
           ADMOB_REWARDED_ID: ${{ secrets.PLAY_ADMOB_REWARDED_ID }}
           ADMOB_INTERSTITIAL_ID: ${{ secrets.PLAY_ADMOB_INTERSTITIAL_ID }}

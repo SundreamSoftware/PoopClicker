@@ -59,7 +59,7 @@ final class ReceiptClient {
                 byte[] chunk = new byte[2048];
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 for (int n; (n = input.read(chunk)) != -1;) {
-                    if (bytes.size() + n > 32768) return null;
+                    if (bytes.size() + n > ("cloud".equals(path) ? 1200000 : 32768)) return null;
                     bytes.write(chunk, 0, n);
                 }
                 return new JSONObject(bytes.toString("UTF-8"));

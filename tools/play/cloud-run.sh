@@ -45,7 +45,7 @@ if [[ $1 == deploy || $1 == deploy-cloud || $1 == deploy-locked ]]; then
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
   mkdir "$work/context" "$work/docker"
-  cp server/play/{Dockerfile,app.py,ledger.py,requirements.txt} "$work/context/"
+  cp server/play/{Dockerfile,app.py,cloud.py,ledger.py,requirements.txt} "$work/context/"
   host=$region-docker.pkg.dev
   image=$host/$project/$repo/orders:$(git rev-parse --short=12 HEAD)-$(date +%s)
   if [[ $1 != deploy ]]; then
@@ -89,7 +89,7 @@ EOF
   fi
   gc run deploy "$service" "${common[@]}" --min=0 --max=3 --concurrency=2 --cpu-throttling \
     --no-invoker-iam-check --timeout=45s \
-    --set-env-vars="$env_vars"
+    --update-env-vars="$env_vars"
 fi
 url=$(gc run services describe "$service" --region="$region" --format='value(status.url)')
 [[ $url =~ ^https://[a-z0-9.-]+\.run\.app$ ]] || fail 'Invalid service URL'

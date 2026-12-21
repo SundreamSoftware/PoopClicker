@@ -22,7 +22,7 @@ final class Billing implements BillingClientStateListener {
     private final Map<String, ProductDetails> offers = new HashMap<>();
     private final Map<String, JSONObject> pending = new HashMap<>();
     private final PurchaseGate gate = new PurchaseGate();
-    private final String owner;
+    final String owner;
     private boolean closed;
 
     Billing(Activity activity, StorePlugin plugin, JSONArray ids) {

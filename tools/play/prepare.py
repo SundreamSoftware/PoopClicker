@@ -141,6 +141,15 @@ def stage(data, code, *, ads_only=False):
     ET.SubElement(app, 'provider', {ANDROID+'name': 'com.google.firebase.provider.FirebaseInitProvider',
                                    ANDROID+'authorities': PACKAGE + '.firebaseinitprovider', TOOLS+'node': 'remove'})
     resources = ET.Element('resources')
+    client = os.getenv('PGS_WEB_CLIENT', '') if data and not ads_only else ''
+    if client:
+        require(re.fullmatch(r'98121133899-[a-z0-9]+\.apps\.googleusercontent\.com', client), 'PGS web client')
+        flags['com.google.android.gms.games.APP_ID'] = '@string/pgs_project'
+        ET.SubElement(resources, 'string', name='pgs_project', translatable='false').text = '98121133899'
+        ET.SubElement(resources, 'string', name='pgs_web_client', translatable='false').text = client
+    else:
+        ET.SubElement(app, 'provider', {ANDROID+'name': 'com.google.android.gms.games.provider.PlayGamesInitProvider',
+                                       ANDROID+'authorities': PACKAGE + '.playgamesinitprovider', TOOLS+'node': 'remove'})
     if data:
         flags['org.godotengine.plugin.v2.SundreamStore'] = 'pl.sundreamsoftware.store.StorePlugin'
         flags['com.google.android.gms.ads.APPLICATION_ID'] = data[APP]
@@ -153,6 +162,8 @@ def stage(data, code, *, ads_only=False):
             f.write(f'android_interstitial_unit = "{data[INTER]}"\n')
             if REWARD in data:
                 f.write(f'android_rewarded_unit = "{data[REWARD]}"\n')
+            if client:
+                f.write('android_cloud = true\n')
             if not ads_only:
                 f.write(f'privacy_url = "{data["PRIVACY_URL"]}"\n')
     else:

@@ -1,5 +1,6 @@
 """Cloud Run. Use runtime identity only. Never log Play URLs, headers or payloads."""
 import os
+import cloud
 import sys
 import hashlib
 from datetime import datetime, timezone
@@ -18,7 +19,7 @@ from werkzeug.exceptions import HTTPException
 from ledger import PACKAGE, Rejected, poll, sync, transact
 
 app = Flask(__name__)
-app.config['MAX_CONTENT_LENGTH'] = 16384
+app.config['MAX_CONTENT_LENGTH'] = 1200000
 # urllib3 retry warnings may contain the request path, including a purchase token.
 logging.getLogger('urllib3').disabled = True
 logging.getLogger('urllib3.connectionpool').setLevel(logging.CRITICAL)
@@ -101,7 +102,9 @@ def health():
 
 @app.post('/<op>')
 def handle(op):
-    if op not in ('verify', 'settle', 'sync'):
+    if op != "cloud":
+        request.max_content_length = 16384
+    if op not in ('verify', 'settle', 'sync', 'cloud'):
         return {}, 404
     if not billing_enabled():
         return {'error': 'billing_disabled'}, 503
@@ -119,6 +122,13 @@ def handle(op):
         data = request.get_json()
         if not isinstance(data, dict):
             return {}, 400
+        if op == 'cloud':
+            if not os.getenv('PGS_SECRET') or not os.getenv('PGS_CLIENT_ID'):
+                return {}, 503
+            try:
+                return cloud.exchange(store().db, store().rows, firestore, data)
+            except (ValueError, KeyError, TypeError, AttributeError):
+                return {}, 400
         if op == 'sync':
             return sync(data, store())
         return transact(op, data, play, store())
