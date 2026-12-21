@@ -1,0 +1,45 @@
+name: Store demo APK
+on:
+  push:
+    branches: [qa/store-demo]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.1.0'
+      - run: |
+          tools/godot/ci_install.sh editor
+          tools/godot/ci_install.sh templates
+      - name: Test and export offline demo
+        run: |
+          set -euo pipefail
+          python3 tools/store-demo/install.py
+          godot --headless --path godot --import
+          timeout 45 godot --headless --path godot --script ../tools/store-demo/test.gd 2>&1 | tee /tmp/demo.log
+          grep -Fx 'DEMO OK' /tmp/demo.log
+          ! grep -E 'SCRIPT ERROR:|^ERROR:' /tmp/demo.log || exit 1
+          sed -i '/^\[preset.2.options\]/,/^\[preset.3\]/ s/poopclicker"/poopclicker.storedemo"/' godot/export_presets.cfg
+          sed 's/^            package=pl.sundreamsoftware.poopclicker$/            package=pl.sundreamsoftware.poopclicker.storedemo/' tools/godot/export.sh > tools/godot/locked-export.sh
+          bash tools/godot/locked-export.sh apk
+          aapt="$ANDROID_HOME/build-tools/36.1.0/aapt2"
+          "$aapt" dump permissions artifacts/godot/apk/PoopClicker.apk > "$RUNNER_TEMP/perms"
+          if grep -F com.android.vending.BILLING "$RUNNER_TEMP/perms"; then exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PoopClicker-store-demo
+          path: artifacts/godot/apk/PoopClicker.apk
+          if-no-files-found: error
+          retention-days: 7
