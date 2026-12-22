@@ -64,7 +64,8 @@ Use the approved AdMob publisher, two real units and registered test devices. Th
 
 - UMP must complete and allow ad requests through canRequestAds(). Errors leave advertising disabled. A required privacy options form is reachable from Settings.
 - Only a matching earned callback authorizes a reward. Dismissal, failed load, stale IDs and duplicate callbacks cannot grant progress. Earned callbacks received during suspension resume after the game state is active.
-- Interstitials require a preloaded ad and explicit confirmation of the Flush result. Skip, Back and reduced motion suppress the attempt. Require four flushes, 20 minutes of play and session time, a 10 minute gap, 120 seconds after a reward and at most two per session. Active events, Frenzy and Remove Ads suppress them.
+- Rewarded ads grant one inventory item per view. Each of the three slots (15-minute ×2, 15 minutes of production, regular chest) has an independent 60-second timer and five grants per UTC day. Premium actions bypass the ad SDK.
+- Interstitials require a preloaded ad and explicit confirmation of the Flush result. Skip, Back and reduced motion suppress the attempt. Start at the first Flush and count up to three impressions per session. Active events, Frenzy and Remove Ads suppress them.
 - Firebase App Check protects the purchase API. Analytics collection defaults to disabled and requires a separate user opt-in and the UMP gate. Ad-related analytics permissions remain denied. A manual import resets opt-in. Verify cold starts, revocation and DebugView on device.
 
 ### Play Games and reminders

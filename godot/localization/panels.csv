@@ -580,6 +580,7 @@ V_added,Added to inventory,Dodano do ekwipunku
 V_left,%d/5 left today,Dziś zostało %d/5
 V_tomorrow,Daily limit · resets at 00:00 UTC,Limit dzienny · reset o 00:00 UTC
 V_no_ad,Ad unavailable,Brak reklamy
+V_loading_ad,Loading ad…,Ładowanie reklamy…
 V_bundle,Includes ×2 for 15 min + 15 and 30 min skips + a regular chest.,W zestawie ×2 na 15 min + przeskoki 15 i 30 min + zwykła skrzynia.
 V_fill_bag,Visit the shop to buy a boost or claim a daily reward.,Kup boost w sklepie lub odbierz dzienną nagrodę.
 V_progress,Flush,Spłukanie

@@ -128,24 +128,23 @@ func _ads() -> void:
 	var ad := AdvertisementService.new()
 	state = SaveSchema.fresh(NOW)
 	ad.setup(preload("res://platform/policy.tres"))
-	ad.session_start = 0
-	_check(not ad.eligible(state,false,1200000),"locked before fourth flush")
-	state.flushCount=4
-	state.totalPlayTimeMs=1200000
-	_check(not ad.eligible(state, false, 1199999) and ad.eligible(state, false, 1200000), "20min session minimum")
-	ad.last_reward_ms = 1200000
-	_check(not ad.eligible(state, false, 1319999) and ad.eligible(state, false, 1320000), "120s after reward")
-	ad.last_interstitial_ms = 1320000
-	_check(not ad.eligible(state, false, 1919999) and ad.eligible(state, false, 1920000), "600s gap")
+	_check(not ad.eligible(state, false), "no flush yet")
+	state.flushCount = 1
+	_check(ad.eligible(state, false), "first flush without session delay")
+	state.journey.noAdsUntil = NOW + 1
+	_check(not ad.eligible(state, false), "temporary ad removal")
+	state.journey.noAdsUntil = 0
 	state.removeAds = true
-	_check(not ad.eligible(state, false, 1920000), "ad removal")
+	_check(not ad.eligible(state, false), "ad removal")
 	state.removeAds = false
 	state.activeEvent = {"defId": "golden_poop"}
-	_check(not ad.eligible(state, false, 1920000), "event suppresses interstitial")
+	_check(not ad.eligible(state, false), "event suppresses interstitial")
 	state.activeEvent = null
-	_check(not ad.eligible(state, true, 1920000), "frenzy suppresses interstitial")
-	ad.session_count = 2
-	_check(not ad.eligible(state, false, 1920000), "two per session")
+	_check(not ad.eligible(state, true), "frenzy suppresses interstitial")
+	for count in 3:
+		_check(ad.eligible(state, false), "eligible impression %d" % (count + 1))
+		ad._record_impression()
+	_check(not ad.eligible(state, false), "three per session")
 	var slot := AdSlot.new()
 	var sdk := TestBridge.new()
 	slot.bind(sdk, "unit", true)

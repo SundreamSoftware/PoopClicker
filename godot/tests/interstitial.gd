@@ -15,9 +15,7 @@ func _run() -> void:
 	root.add_child(app)
 	app.clock.stop()
 	app.dialogs._ack("skip")
-	app.platform.ads.session_start = -1300000
-	app.game.save.flushCount = 4
-	app.game.save.totalPlayTimeMs = 1300000
+	app.game.save.flushCount = 1
 	var policy := app.platform.policy.duplicate() as PlatformPolicy
 	policy.desktop_premium = false
 	policy.android_rewarded_unit = "reward-fixture"
@@ -118,7 +116,9 @@ func _run() -> void:
 	_check(not slot.showing() and app.platform.ads.available(), "confirmed dismissal restores Rewarded")
 	_check(app.platform.ads.session_count == 1, "replayed impression preserves cap")
 	_check(sdk.displayed == 7 and grants == 0, "recovery does not show or award")
-	_check(app.platform.request_reward("daily_reroll", _grant), "Rewarded available after recovery")
+	for blocked in ["daily_reroll","double_chest","ad_gtp","chest_repeat","double_offline","income_boost","instant_pps","golden_spawn","event_retry"]:
+		_check(not app.platform.request_reward(blocked, _grant), "blocked " + blocked)
+	_check(app.platform.request_reward("ad_regular", _grant), "Rewarded available after recovery")
 	rewarded.receive("earned", 1)
 	rewarded.receive("earned", 1)
 	rewarded.receive("closed", 1)
@@ -127,6 +127,14 @@ func _run() -> void:
 	slot.receive("closed", 7)
 	slot.receive("impression", 7)
 	_check(slot.ready_id() == 8 and app.platform.ads.session_count == 1, "late terminal cannot corrupt next slot")
+	for uid in [8, 9]:
+		app.platform.after_flush(false)
+		_check(app.platform.confirm_flush(), "show after next flush")
+		slot.receive("impression", uid)
+		slot.receive("closed", uid)
+		slot.receive("loaded", uid + 1)
+	app.platform.after_flush(false)
+	_check(app.platform.ads.session_count == 3 and not app.platform.confirm_flush() and slot.ready(), "fourth impression blocked")
 	app.queue_free()
 	await process_frame
 	print("Interstitial checks completed, failures = ", failures)

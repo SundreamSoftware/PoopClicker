@@ -4,10 +4,7 @@
 
 [resource]
 script = ExtResource("1_policy")
-interstitial_session_age_ms = 1200000
-interstitial_interval_ms = 600000
-interstitial_after_reward_ms = 120000
-interstitial_session_limit = 2
+interstitial_session_limit = 3
 boost_cooldown_ms = 1800000
 income_duration_ms = 900000
 income_multiplier = 2

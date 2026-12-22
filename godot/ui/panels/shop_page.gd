@@ -363,7 +363,7 @@ func _show_view(key: String) -> void:
 func _add_inventory() -> void:
 	previous_pps = null
 	odds_labels.clear()
-	var available: bool = game.platform.rewards_available() or not save.activeBoosts.is_empty() or maxi(save.journey.starterBoost,save.journey.boostUntil) > game.now
+	var available: bool = game.platform.premium() or not save.activeBoosts.is_empty() or maxi(save.journey.starterBoost,save.journey.boostUntil) > game.now
 	if shelf.is_empty():
 		shelf = "effects" if available else "chests"
 		for tier: String in ChestInventory.TIERS:
@@ -439,7 +439,7 @@ func _add_legacy() -> void:
 			text_line(body, tr("VAULT_legacy"), 17, PanelEntry.MINT)
 		var row := vault.stock_row("legacy_" + tier, tr("P_" + tier), data.CHEST_ASSET[tier])
 		row.button(dispatch.bind("chest_open", tier), tr("P_open"))
-		if game.platform.rewards_available() and game.can_reward("chest_repeat",tier):
+		if game.platform.premium() and game.can_reward("chest_repeat",tier):
 			button(body,tr("EX_reroll" if game.platform.premium() else "EX_reroll_ad"),dispatch.bind("chest_repeat",tier))
 		var odds := button(body, tr("P_odds"), _toggle_odds.bind(tier))
 		odds.add_theme_font_size_override("font_size", 14)
@@ -510,7 +510,7 @@ func _fingerprint() -> int:
 	match area:
 		"auto": return hash([Expansion.auto_level(save),save.journey.queue,save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
 		"powerups":
-			return hash([game.progress.journey.active_boost(game.now),save.journey.get("stock",{}),save.journey.passBoosts,game.production.pps.m>0,save.purchaseLedger if tab == "inventory" else {},save.autoBuyUnlocked,save.autoBuyEnabled,save.removeAds,maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.rewards_available(), save.activeBoosts, save.inventoryChests,
+			return hash([game.progress.journey.active_boost(game.now),save.journey.get("stock",{}),save.journey.passBoosts,game.production.pps.m>0,save.purchaseLedger if tab == "inventory" else {},save.autoBuyUnlocked,save.autoBuyEnabled,save.removeAds,maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.premium(), save.activeBoosts, save.inventoryChests,
 				save.inventoryKeys, save.vault.stars, save.vault.owned, save.vault.declined,
 				save.vault.bankMinutes, save.vault.bankBoost])
 		"premium": return hash([game.platform.products(game.now), save.removeAds,save.journey.season])
@@ -532,6 +532,7 @@ func _update_badges() -> void:
 
 
 func refresh() -> void:
+	refresh_stock_ads()
 	if quick: flush_shortcut.visible = game.flush_visible()
 	if tab == "shop":
 		upgrade_tab.visible = true

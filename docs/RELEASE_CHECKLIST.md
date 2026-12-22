@@ -9,7 +9,10 @@ Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or 
 - [ ] Inspect the installed launcher icon on a physical Android device (including alternate launcher shapes) and the exported Windows executable icon.
 - [ ] Upload the reviewed Play listing icon and Steam shortcut/app icons in their respective consoles; verify the listings before publication.
 
-## Android interstitial
+## Android ads
+
+- [ ] On a registered test device earn each of the three inventory rewards five times. Check independent 1:00 countdowns, remaining counts, restart, UTC rollover and unavailable inventory. Cancel before earning and verify no debit.
+- [ ] Confirm the first four Flush results with ads loaded. Expect three impressions at most, none on the fourth or outside the Flush flow. Verify ad removal and a fresh session.
 
 Repeat for the current build. The store-check workflow runs both plain JVM ad tests.
 

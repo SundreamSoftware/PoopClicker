@@ -80,6 +80,9 @@ func warm() -> void:
 	_requested_at = Time.get_ticks_msec()
 	_sdk.call("request", "load", JSON.stringify({"rewarded": _rewarded, "unit": _unit, "id": _uid}))
 
+func loading() -> bool:
+	return _allowed and _uid >= 0 and not _loaded and not _started
+
 func ready() -> bool:
 	return _allowed and _loaded and not _started and Time.get_ticks_msec() - _loaded_at < MAX_AGE_MS
 

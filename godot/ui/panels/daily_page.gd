@@ -10,7 +10,7 @@ var bathroom_buttons: Array[Button] = []
 
 func build() -> void:
 	date = str(save.dailyChallengeDate)
-	reroll_visible = game.platform.rewards_available()
+	reroll_visible = game.platform.premium()
 	rerolls.clear()
 	goals.clear()
 	bathroom_buttons.clear()
@@ -56,7 +56,7 @@ func _copy() -> void:
 
 
 func refresh() -> void:
-	if date != str(save.dailyChallengeDate) or reroll_visible != game.platform.rewards_available():
+	if date != str(save.dailyChallengeDate) or reroll_visible != game.platform.premium():
 		clear(true)
 		build()
 	var day := game.progress.streak_day(game.now)
