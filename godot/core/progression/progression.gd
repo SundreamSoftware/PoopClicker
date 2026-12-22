@@ -65,6 +65,7 @@ func tick(now: int, dt_ms: int, cps: float, prod: Dictionary) -> void:
 	if _calendar.refresh(now, prod):
 		urgent_save = true
 		_collection_changed = true
+	progress("active_seconds", dt_ms / 1000.0)
 	# Plumber Premium replaces the optional 5 GTP ad. No backfill on resume.
 	if Expansion.premium(_state) and now >= _state.journey.adAt and not journey.capped("ad_gtp") and _state.journey.freeGtp+5<=journey.rules.dailyLimit:
 		GtpBalance.add(_state,5,"premium_ad_bonus")

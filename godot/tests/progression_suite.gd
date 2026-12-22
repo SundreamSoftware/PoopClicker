@@ -17,6 +17,7 @@ static func run() -> Array[String]:
 	var suite := ProgressionSuite.new()
 	suite._calendar_reference()
 	suite._calendar_integrations()
+	suite._daily_budget()
 	suite._missions()
 	suite._trials()
 	suite._event_rewards()
@@ -58,26 +59,23 @@ func _calendar_reference() -> void:
 		var goals := calendar.generate(row.now, prod)
 		var excluded: Array = []
 		for i: int in goals.size():
-			_expect(goals[i].templateId == row.tasks[i][0] and goals[i].target == row.tasks[i][1],
-				"TS challenge %d / %s / %d" % [row.now, row.pps, i])
+			_expect(goals[i].metric == ["taps","tap_pp","active_seconds"][i] and goals[i].target > 0, "reachable daily goal")
 			excluded.append(goals[i].templateId)
 		var rerolled := calendar.generate(row.now, prod, excluded)
 		for i: int in rerolled.size():
-			_expect(rerolled[i].templateId == row.rerolled[i], "TS reroll %d / %s / %d" % [row.now, row.pps, i])
+			_expect(rerolled[i].templateId not in excluded, "native reroll %d / %s / %d" % [row.now, row.pps, i])
 	_load(SaveSchema.fresh(_start), _start)
-	# TS stores cumulative totals. Apply the rate to each grant independently.
-	var previous_total := 0
+	_state.journey.freeGtp = 150
 	var balance := 0
 	for i: int in REFERENCE.data.streak.size():
 		var reference: Array = REFERENCE.data.streak[i]
-		balance += _free_gtp(int(reference[3]) - previous_total)
-		previous_total = int(reference[3])
+		balance += [2,5,10,15,20,25,50][i % 7]
 		var now := _start + i * DAY
 		_expect(_progress.act("streak", "", now, _prod), "claim day %d" % i)
 		_expect(not _progress.act("streak", "", now, _prod), "reject duplicate streak")
 		_expect(_state.dailyStreak == reference[0] and _state.dailyStreakCycle == reference[1]
 			and _state.streakSaverCharges == reference[2] and _state.gtp == balance,
-			"TS streak and saver payout day %d" % i)
+			"fixed streak and saver payout day %d" % i)
 	_expect(not _progress.act("streak", "", _start, _prod), "streak clock rollback")
 
 # Independent oracle for the 1.3.0 adjustment to legacy reward vectors.
@@ -105,11 +103,11 @@ func _calendar_integrations() -> void:
 		_progress.progress(task.metric, task.target)
 	_expect(_progress.next_goals(_start)[0].kind == "claim", "claim is top goal")
 	_expect(_progress.act("daily", "0", _start, _prod), "claim completed")
-	_expect(_state.gtp == 5, "daily challenge 8 base grants 5")
+	_expect(_state.gtp == 15, "first daily grants 15")
 	_expect(not _progress.act("daily", "0", _start, _prod), "reject duplicate daily")
 	_expect(not _progress.act("daily_chest", "", _start, _prod), "chest needs three")
 	_progress.tick(_start + DAY, 100, 0, _prod)
-	_expect(_state.gtp == 53 and _state.dailyChallengesCompletedTotal == 3, "auto-settle 5+7+12+29")
+	_expect(_state.gtp == 80 and _state.dailyChallengesCompletedTotal == 3, "auto-settle 15+20+25+20")
 	_expect(_state.activeBoosts.size() == 1 and _state.activeBoosts[0].expiresAt == _start + DAY + 600000,
 		"event challenge boost expiry")
 	_expect(_state.dailyRerollsUsed == 0 and not _state.dailyChestClaimed, "daily reset")
@@ -129,6 +127,24 @@ func _calendar_integrations() -> void:
 	_state.paidBathroomChargeBonus = 1
 	_progress.bootstrap(_start + 30 * DAY + 12 * HOUR)
 	_expect(_state.bathroomBreakCharges == 3, "extra slot from pack")
+
+func _daily_budget() -> void:
+	_load(SaveSchema.fresh(_start), _start)
+	var expected := 0
+	for i: int in 14:
+		var now := _start + DAY * i
+		_progress.bootstrap(now)
+		_state.journey.freeGtp = 150
+		_expect(_progress.act("streak", "", now, _prod), "daily login")
+		_progress.progress("taps", 300)
+		_progress.progress("tap_pp", 750)
+		_progress.tick(now + 300000, 300000, 0, _prod)
+		for index: int in 3:
+			_expect(_progress.act("daily", str(index), now + 300000, _prod), "reachable task")
+		_expect(_progress.act("daily_chest", "", now + 300000, _prod), "complete daily set")
+		_expect(not _progress.act("daily_chest", "", now + 300000, _prod), "no repeated chest")
+		expected += 80 + [2,5,10,15,20,25,50][i % 7]
+		_expect(_state.gtp == expected and _state.journey.freeGtp == 150, "independent daily budgets")
 
 func _missions() -> void:
 	_load(SaveSchema.fresh(_start), _start)

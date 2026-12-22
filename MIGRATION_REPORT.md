@@ -218,3 +218,7 @@ Local icon format, synchronization and preset tests: 2 passed (`python3 -m unitt
 ### Native field events following 2f4ebb8
 
 Godot 4.7.2 headless. All six GUT suites passed. After updating the interaction fixture to force a winning roll with a producing generator, the interaction test and remaining display and gameplay suites passed. Final event suite passed 2,977 checks including the boss boundary, inspection restore, rain positions and one-time pickup credits. Seeded bonus hits in 20,000 draws each were 414 single, 414 rain, 803 inspection and 1,021 boss. Boss rewards split into 260 GTP awards, 272 keys, 260 chests and 229 timed boosts. The test resets the daily budget between draws. Actual touch difficulty at 500 taps per minute and rain visibility still need Android device validation.
+
+### Daily rewards and existing Play pack IDs
+
+The final same-SKU pass covered six Godot 4.7.2 GUT suites, 125 expansion checks, 247 retention checks, cloud sync and 22 Python tests. Two seven-day cycles paid exactly 1,374 GTP from tasks and streaks with the event budget already exhausted. Fourteen separate new saves at four taps per second for five minutes completed every daily set for 1,120 GTP in total. Android Billing and live prices require on-device and Play Console verification. Deploy the new verifier before the client.

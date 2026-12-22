@@ -132,7 +132,7 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		save.journey.starter = now_ms if save.flushCount in [2,3] else 0
 		save.journey.runStart = save.totalPlayTimeMs
 		for product: String in save.purchaseLedger.values():
-			if product.begins_with("gtp_"): save.journey.first[product.trim_suffix(":restored")] = true
+			if product.begins_with("gtp_"): save.journey.first[product.trim_suffix(":restored").trim_suffix("_v2")] = true
 		if save.flushCount > 0 and save.generators.is_empty():
 			save.generators = {"plunger_intern":1,"fiber_farmer":1}
 	return save
@@ -280,7 +280,12 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 		save[key] = ids.keys()
 	for digest: Variant in save.purchaseLedger:
 		var id: Variant = save.purchaseLedger[digest]
-		if digest not in save.redeemedPurchaseHashes or not id is String or (id != "revoked" and not products.has(id.trim_suffix(":restored"))):
+		if digest not in save.redeemedPurchaseHashes or not id is String:
+			return false
+		var product: String = id.trim_suffix(":restored")
+		if product.begins_with("gtp_"):
+			product = product.trim_suffix("_v2")
+		if id != "revoked" and not products.has(product):
 			return false
 	if save.autoBuyUnlocked and Expansion.paid_auto(save) == 0:
 		save.autoBuyEarned = true

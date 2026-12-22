@@ -63,7 +63,7 @@ func _authorize() -> bool:
 	return true
 
 func _verified(id: String, credit := true) -> Dictionary:
-	return {"digest": ("fixture-" + id).sha256_text(), "sku": PurchaseService.PACKAGE + "." + id, "credit": credit}
+	return {"digest": ("fixture-" + id).sha256_text(), "sku": PurchaseService.PACKAGE + "." + id, "credit": credit, "packVersion": 2}
 
 func _billing() -> void:
 	var service := PurchaseService.new()
@@ -73,7 +73,7 @@ func _billing() -> void:
 	service.setup(_get_save, _persist, catalog.IAP_PRODUCTS, bridge)
 	service.start()
 	service.handle("catalog", {"products": [{"sku": PurchaseService.PACKAGE + ".gtp_small",
-		"price": "4,99 zł", "title": "GTP", "description": "50"}]})
+		"price": "4,99 zł", "title": "GTP", "description": "30"}]})
 	_check(service.products().size() == 1 and service.products()[0].price == "4,99 zł", "live price only")
 	_check(service.purchase("gtp_small") and not service.purchase("gtp_small"), "one concurrent flow")
 	service.handle("failure", {"reason": "pending"})
@@ -82,16 +82,16 @@ func _billing() -> void:
 	_check(state.gtp == 0 and bridge.settled == 0, "pending or invalid must never grant")
 	writable = false
 	service.handle("verified", _verified("gtp_small"))
-	_check(bridge.last == "delivery_failed" and service.products()[0].gtp_total == 100, "retry with bonus after failed save")
+	_check(bridge.last == "delivery_failed" and service.products()[0].gtp_total == 35, "retry with bonus after failed save")
 	_check(state.gtp == 0 and state.purchaseLedger.is_empty() and bridge.settled == 0, "write before settlement")
 	writable = true
-	var amounts := {"gtp_small": 50, "gtp_medium": 180, "gtp_large": 350, "gtp_huge": 800, "gtp_mega": 2000}
+	var amounts := {"gtp_small": 35, "gtp_medium": 92, "gtp_large": 207, "gtp_huge": 437, "gtp_mega": 920}
 	for id: String in amounts:
 		var before := int(state.gtp)
 		service.handle("verified", _verified(id))
 		service.handle("verified", _verified(id))
-		_check(state.gtp == before + 2*amounts[id], "one grant " + id)
-	_check(service.products()[0].gtp_total == 50, "repeat price grants base amount")
+		_check(state.gtp == before + amounts[id], "one grant " + id)
+	_check(service.products()[0].gtp_total == 30, "repeat price grants base amount")
 	_check(bridge.settled == 10 and state.ownedIapProducts.is_empty(), "settlement retry")
 	_check(not str(state).contains("fixture-"), "no plaintext tokens")
 	service.handle("verified", _verified("remove_ads"))
@@ -110,7 +110,7 @@ func _billing() -> void:
 	service.handle("refunds", refunds)
 	service.handle("refunds", refunds)
 	service.handle("verified", _verified("gtp_small"))
-	_check(state.gtp == gtp - 100 and "toilet_tycoon" not in state.ownedSkins, "revoke once")
+	_check(state.gtp == gtp - 35 and "toilet_tycoon" not in state.ownedSkins, "revoke once")
 	state.autoBuyEarned = true
 	service.handle("refunds", {"revoked": [_verified("convenience_pack")]})
 	_check(state.autoBuyUnlocked and state.removeAds and state.paidOfflineCapHours == 0, "keep independent grant")

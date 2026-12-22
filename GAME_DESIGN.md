@@ -35,9 +35,9 @@ All calendar boundaries use UTC. Local time zones and daylight saving do not aff
 
 | Activity | Rules and reward |
 | --- | --- |
-| Daily challenges | Activity, economy and event slots pay 5, 7 and 12 GTP. The event slot adds 2× tap and 1.5× idle for 10 minutes. A supported reward grant can replace one unfinished challenge per UTC day. A delayed grant must still match the active day and unfinished task. |
-| Daily Toilet Chest | Claim all three tasks to earn the converted value of 40 + 5 per streak cycle. Completed but unclaimed tasks and an eligible chest settle before replacement at rollover. |
-| Streak | Days 1–7 start at 5, 8, 0, 12, 0, 20 and 50 GTP, floored after a 15% increase per additional cycle up to cycle 5. Day 3 grants 2× tap for 15 minutes. Day 5 adds 15 after scaling. Apply the [free GTP conversion](ECONOMY.md#free-gtp) once to the total. Day 7 adds one saver up to two. |
+| Daily challenges | 100/200/300 taps for 15 GTP, 300/500/750 PP from taps for 20 GTP and 180/240/300 seconds of play for 25 GTP. The time slot retains 2× tap and 1.5× idle for 10 minutes. One supported reroll per UTC day. |
+| Daily Toilet Chest | Claim all three tasks for another 20 GTP (80 total). Completed unclaimed tasks and an eligible chest settle before replacement at rollover. |
+| Streak | Days 1–7 pay 2, 5, 10, 15, 20, 25 and 50 GTP, then repeat. Day 3 also grants 2× tap for 15 minutes. Day 7 adds one saver up to two. |
 | Missed days | A single missed day consumes an available saver. A longer gap or missing saver resets the day to 1 without advancing the cycle. |
 | Bathroom Break | One charge every four hours, up to two plus the paid bonus. Spend a charge on 15 minutes of current PPS or 2× tap for 10 minutes. Excess complete intervals are discarded in one step so repeated claims cannot bypass capacity after a long absence. |
 | Session missions | Make 50 taps, land three critical taps and finish an event for 1, 2 and 3 GTP. A new session resets mission progress. The three actions consume 2, 3 and 5 points of the daily 20-point quota. |

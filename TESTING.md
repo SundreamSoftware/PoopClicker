@@ -164,3 +164,9 @@ cold restart. It does not purchase anything or exercise a live billing account.
 - Panel UX checks progress, exact preview FP and non-destructive navigation to confirmation.
 - Retention simulates cancelled, completed and duplicate rewarded callbacks, per-item limits, persisted inventory, the shared immediate ×2 cap and UTC rollover.
 - Expansion checks both short-skip payouts and bundle replay protection. Real rewarded ad delivery and Play purchases require separate device testing.
+
+### Daily rewards and pack migration checklist
+
+- [x] Two streak cycles, full event budget, daily settlement, duplicate prevention and reroll.
+- [x] Old and current grants using the same product IDs, shared bonus eligibility, ledger reload, refunds and cloud validation.
+- [ ] Android sandbox purchase and pending-order recovery across versions, Play price and metadata validation.

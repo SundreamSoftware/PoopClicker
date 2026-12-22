@@ -60,7 +60,8 @@ func refresh() -> void:
 		clear(true)
 		build()
 	var day := game.progress.streak_day(game.now)
-	entries.streak.describe(tr("P_streak_day") % [maxi(save.dailyStreak, 1), save.streakSaverCharges])
+	var current_day := day if day > 0 else clampi(save.dailyStreak, 1, 7)
+	entries.streak.describe(tr("P_streak_day") % [current_day, save.streakSaverCharges] + " · +%d GTP" % Progression.RULES.data.streak.gtp[current_day-1])
 	entries.streak.action.text = tr("P_day") % day if day > 0 else tr("P_claimed")
 	entries.streak.action.disabled = day <= 0
 	entries["break"].describe(tr("P_charges") % [save.bathroomBreakCharges, data.ECONOMY.bathroomBreakMaxCharges + save.paidBathroomChargeBonus, number(data.ECONOMY.bathroomBreakIntervalMs / 3600000.0)])
@@ -72,12 +73,12 @@ func refresh() -> void:
 		var row := entries[str(index)]
 		row.heading.text = tr(task.name)
 		row.describe(tr(task.description))
-		_task(row, task, GtpBalance.quote(save,task.rewardGtp))
+		_task(row, task, int(Progression.RULES.data.dailyGtp[index]))
 		if index < rerolls.size():
 			rerolls[index].disabled = not game.progress.can_reroll(index, game.now)
 			rerolls[index].visible = not task.completed and not task.claimed
 		claimed += int(task.claimed)
-	entries.chest.describe(tr("P_claim_count") % [claimed, save.dailyChallenges.size()])
+	entries.chest.describe(tr("P_claim_count") % [claimed, save.dailyChallenges.size()] + " · +%d GTP" % Progression.RULES.data.dailyChestBase)
 	entries.chest.action.text = tr("P_claimed" if save.dailyChestClaimed else "P_open")
 	entries.chest.action.disabled = save.dailyChestClaimed or claimed < save.dailyChallenges.size()
 	var cap := game.progress.mission_cap()

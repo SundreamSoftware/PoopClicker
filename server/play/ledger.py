@@ -52,15 +52,20 @@ def transact(op, data, api, ledger):
     encoded = quote(token, safe='')
     body = api('GET', f'{ROOT}/productsv2/tokens/{encoded}')
     acknowledged = validate(body, sku, owner)
+    version = 1
+    if sku.startswith(PREFIX + 'gtp_') and body.get('obfuscatedExternalProfileId'):
+        require(body['obfuscatedExternalProfileId'] == token_hash(owner + ':gtp2'))
+        version = 2
     if op == 'verify':
         ledger.reserve(digest, {'sku': sku, 'owner': owner, 'settled': acknowledged,
-                                'test': 'testPurchaseContext' in body})
+                                'packVersion': version, 'test': 'testPurchaseContext' in body})
     row = ledger.get(digest)
     require(row and row.get('sku') == sku and not row.get('revoked'))
     require(row['owner'] == owner or (acknowledged and sku in DURABLES))
     if op == 'verify':
         require(not (row['settled'] and sku in CONSUMABLES))
-        return dict(verified=True, digest=digest, sku=sku, credit=not acknowledged and not row['settled'])
+        require(row.get('packVersion', 1) == version)
+        return dict(verified=True, digest=digest, sku=sku, packVersion=version, credit=not acknowledged and not row['settled'])
     require(op == 'settle')
     if not row['settled']:
         method = 'consume' if sku in CONSUMABLES else 'acknowledge'

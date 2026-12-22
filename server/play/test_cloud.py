@@ -139,3 +139,42 @@ class CloudTests(unittest.TestCase):
                 self.s[field] = -1
                 decode(self.envelope())
             self.s[field] = 0
+
+    def test_packs_v2(self):
+        for size, base, total in [('small', 30, 35), ('medium', 80, 92), ('large', 180, 207),
+                                  ('huge', 380, 437), ('mega', 800, 920)]:
+            with self.subTest(size=size):
+                self.setUp()
+                family = 'gtp_' + size
+                sku = family + '_v2'
+                self.row.update(sku=PREFIX + family, packVersion=2)
+                self.s['purchaseLedger'][self.key] = sku
+                self.s['journey']['first'][family] = True
+                self.s['journey']['extras'][self.key] = base
+                self.s.update(gtp=2*base)
+                with self.assertRaises(Rejected):
+                    self.put(self.empty)
+                self.s['journey']['extras'][self.key] = total - base
+                self.s.update(gtp=total)
+                old = self.put(self.empty)
+                self.s['purchaseLedger']['c'*64] = sku
+                self.s.update(gtp=total + base)
+                old = self.put(old)
+                self.row['revoked'] = True
+                self.s['purchaseLedger'][self.key] = 'revoked'
+                self.s['journey']['extras'].clear()
+                self.s.update(gtp=base, cloudSpent=total)
+                self.assertEqual(self.put(old)['balance'], base)
+
+    def test_old_pack_consumes_new_bonus(self):
+        old = self.buy()
+        self.row.update(sku=PREFIX + 'gtp_small', packVersion=2)
+        key = 'c'*64
+        self.s['purchaseLedger'][key] = 'gtp_small_v2'
+        self.s['journey']['extras'][key] = 5
+        self.s.update(gtp=135)
+        with self.assertRaises(Rejected):
+            self.put(old)
+        del self.s['journey']['extras'][key]
+        self.s.update(gtp=130)
+        self.assertEqual(self.put(old)['balance'], 130)

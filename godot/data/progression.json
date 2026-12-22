@@ -1,24 +1,27 @@
 {
   "categories": ["activity", "economy", "event"],
-  "dailyGtp": [8, 10, 18],
+  "dailyGtp": [15, 20, 25],
   "dailyBoostMinutes": [0, 0, 10],
   "dailyTap": 2,
   "dailyIdle": 1.5,
-  "dailyChestBase": 40,
-  "dailyChestPerCycle": 5,
+  "dailyChestBase": 20,
   "dailyRerolls": 1,
-  "target": {
-    "ppsCap": 1e12, "spendMinutes": 2, "earnMinutes": 1.5,
-    "tapsBase": 150, "tapsPerFlush": 40, "tapsPerCps": 20,
-    "generatorBase": 3, "levelsPerTarget": 20, "flushesPerTarget": 10,
-    "cpsBase": 4, "cpsMin": 5, "cpsMax": 15, "cpsFactor": 0.5,
-    "comboMin": 10, "comboMax": 40
-  },
+  "dailyPool": [
+    {"id": "day_taps_100", "category": "activity", "metric": "taps", "baseTarget": 100, "scaling": "fixed", "name": "D_taps", "description": "D_taps_info"},
+    {"id": "day_taps_200", "category": "activity", "metric": "taps", "baseTarget": 200, "scaling": "fixed", "name": "D_taps", "description": "D_taps_info"},
+    {"id": "day_taps_300", "category": "activity", "metric": "taps", "baseTarget": 300, "scaling": "fixed", "name": "D_taps", "description": "D_taps_info"},
+    {"id": "day_tap_pp_300", "category": "economy", "metric": "tap_pp", "baseTarget": 300, "scaling": "fixed", "name": "D_tap_pp", "description": "D_tap_pp_info"},
+    {"id": "day_tap_pp_500", "category": "economy", "metric": "tap_pp", "baseTarget": 500, "scaling": "fixed", "name": "D_tap_pp", "description": "D_tap_pp_info"},
+    {"id": "day_tap_pp_750", "category": "economy", "metric": "tap_pp", "baseTarget": 750, "scaling": "fixed", "name": "D_tap_pp", "description": "D_tap_pp_info"},
+    {"id": "day_active_seconds_180", "category": "event", "metric": "active_seconds", "baseTarget": 180, "scaling": "fixed", "name": "D_active_seconds", "description": "D_active_seconds_info"},
+    {"id": "day_active_seconds_240", "category": "event", "metric": "active_seconds", "baseTarget": 240, "scaling": "fixed", "name": "D_active_seconds", "description": "D_active_seconds_info"},
+    {"id": "day_active_seconds_300", "category": "event", "metric": "active_seconds", "baseTarget": 300, "scaling": "fixed", "name": "D_active_seconds", "description": "D_active_seconds_info"}
+  ],
   "streak": {
-    "gtp": [5, 8, 0, 12, 0, 20, 50],
-    "boostDay": 3, "extraDay": 5, "extraGtp": 15,
+    "gtp": [2, 5, 10, 15, 20, 25, 50],
+    "boostDay": 3,
     "boostMinutes": 15, "tap": 2, "maxSavers": 2,
-    "maxCycle": 5, "bonusPerCycle": 0.15
+    "maxCycle": 5
   },
   "bathroom": { "ppMinutes": 15, "boostMinutes": 10, "tap": 2 },
   "missions": [

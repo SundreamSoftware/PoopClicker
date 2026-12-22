@@ -32,6 +32,9 @@ func start() -> void:
 func available() -> bool:
 	return _client != null and _connected and (not cloud or cloud.ready)
 
+static func _bonus(base: int) -> int:
+	return ceili(base * 15 / 100.0)
+
 func products(at_ms: int = 0) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	if not available():
@@ -55,7 +58,7 @@ func products(at_ms: int = 0) -> Array[Dictionary]:
 		if item.id.begins_with("gtp_"):
 			var base := int(item.grants.gtp)
 			offer.gtp_base = base
-			offer.gtp_total = base if j.first.has(item.id) else base * 2
+			offer.gtp_total = base if j.first.has(item.id) else base + _bonus(base)
 		list.append(offer)
 	return list
 
@@ -149,7 +152,7 @@ func _apply_verified(record: Dictionary) -> String:
 	var state: Dictionary = _save.call()
 	var known: bool = digest in state.redeemedPurchaseHashes
 	var previous: String = state.purchaseLedger.get(digest, item.id)
-	if previous.trim_suffix(":restored") != item.id:
+	if previous.trim_suffix(":restored").trim_suffix("_v2") != item.id:
 		return "invalid"
 	var durable: bool = item.kind != "consumable"
 	var owned: bool = item.id in state.ownedIapProducts
@@ -157,14 +160,19 @@ func _apply_verified(record: Dictionary) -> String:
 		return "invalid"
 	if known and (not durable or owned) and digest in state.purchaseLedger:
 		return "saved"
+	var version: int = record.get("packVersion", 1)
+	if item.has("legacyGtp") and version not in [1,2]:
+		return "invalid"
+	var current_pack := item.has("legacyGtp") and version == 2
 	var before := state.duplicate(true)
 	if not known:
 		state.redeemedPurchaseHashes.append(digest)
 	# A second device restores the durable perks, never the consumable bonus.
 	var credited: bool = not known and record.credit and not owned
-	state.purchaseLedger[digest] = item.id if credited else str(item.id) + ":restored"
+	var ledger_id := str(item.id) + ("_v2" if current_pack else "")
+	state.purchaseLedger[digest] = ledger_id if credited else ledger_id + ":restored"
 	if not owned:
-		_grant(state, item, known or not record.credit,digest)
+		_grant(state, item, known or not record.credit, digest, current_pack)
 	if not _write(state, before):
 		return "save_error"
 	if credited and not record.get("manual", false):
@@ -178,12 +186,14 @@ func _revoke(record: Dictionary) -> void:
 		return
 	var item: Dictionary = _by_sku[record.sku]
 	var previous: String = state.purchaseLedger.get(digest, item.id)
-	if previous.trim_suffix(":restored") != item.id:
+	if previous.trim_suffix(":restored").trim_suffix("_v2") != item.id:
 		return
 	var before := state.duplicate(true)
 	state.purchaseLedger[digest] = "revoked"
-	if previous == item.id:
+	if not previous.ends_with(":restored"):
 		var amount := int(item.grants.get("gtp",0))
+		if item.has("legacyGtp") and not previous.ends_with("_v2"):
+			amount = int(item.legacyGtp)
 		if item.id.begins_with("gtp_"):
 			amount += int(state.journey.extras.get(digest,0))
 		GtpBalance.spend(state,amount,"refund")
@@ -218,16 +228,18 @@ static func _rebuild(state: Dictionary) -> void:
 	if not state.autoBuyUnlocked: state.autoBuyEnabled = false
 
 
-static func _grant(state: Dictionary, item: Dictionary, known: bool, digest: String="") -> void:
+static func _grant(state: Dictionary, item: Dictionary, known: bool, digest: String="", current_pack := false) -> void:
 	var grants: Dictionary = item.grants
 	var j: Dictionary = state.journey
 	var now := maxi(state.lastActiveTimestamp,j.lastTime)
 	if not known:
 		var amount := int(grants.get("gtp",0))
+		if item.has("legacyGtp") and not current_pack:
+			amount = int(item.legacyGtp)
 		if item.id.begins_with("gtp_") and not j.first.has(item.id):
 			j.first[item.id] = true
-			j.extras[digest] = amount
-			amount *= 2
+			j.extras[digest] = _bonus(amount) if current_pack else amount
+			amount += int(j.extras[digest])
 		if amount: GtpBalance.add(state,amount,"iap",false)
 		for slot: String in grants.get("shopItems", []):
 			Journey.grant_item(state, slot)

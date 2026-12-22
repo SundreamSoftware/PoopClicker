@@ -50,7 +50,7 @@ Register one-time single-quantity products by appending the IDs below to pl.sund
 | Local ID | Type | Grant |
 | --- | --- | --- |
 | `remove_ads` | Durable | Disable interstitials |
-| `gtp_small`, `gtp_medium`, `gtp_large`, `gtp_huge`, `gtp_mega` | Consumable | 50, 180, 350, 800 and 2,000 GTP respectively |
+| `gtp_small`, `gtp_medium`, `gtp_large`, `gtp_huge`, `gtp_mega` | Consumable | 30, 80, 180, 380 and 800 GTP. The first grant per size adds 15% rounded up. Previous orders use their original amounts. |
 | `toilet_tycoon_pack` | Durable bundle | Remove interstitials, 250 GTP and the `toilet_tycoon` skin |
 | `convenience_pack` | Durable bundle | Available after one Flush. Auto-Buy, remove interstitials, four extra offline hours within the existing cap and one extra Bathroom Break slot. A previous 2× multiplier survives. New grants leave production unchanged |
 

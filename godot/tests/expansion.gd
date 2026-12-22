@@ -164,7 +164,15 @@ func _billing() -> void:
 	billing._apply_verified(small)
 	small.digest="second".sha256_text()
 	billing._apply_verified(small)
-	_check(s.gtp==159,"double first pack only")
+	_check(s.gtp==159,"legacy double first pack only")
+	var updated := _verified("gtp_small")
+	updated.digest = "updated".sha256_text()
+	updated.packVersion = 2
+	billing._apply_verified(updated)
+	_check(s.gtp==189,"old purchase consumes new pack bonus")
+	_check(not SaveMigration.decode(s.duplicate(true), NOW).is_empty(), "versioned ledger restore")
+	billing._revoke(updated)
+	_check(s.gtp==159,"exact updated refund")
 
 
 func _limits() -> void:

@@ -46,11 +46,17 @@ class Verification(unittest.TestCase):
         catalog = Path(__file__).parents[2] / 'godot/data/catalog.json'
         items = json.loads(catalog.read_text())['IAP_PRODUCTS']
         items += json.loads((catalog.parent / "balance/expansion.json").read_text())["offers"]
+        packs = json.loads((catalog.parent / "balance/gtp_packs.json").read_text())
+        from cloud import GRANTS
+        for sku, pack in packs.items():
+            self.assertIn(PREFIX + sku, CONSUMABLES)
+            self.assertEqual(GRANTS[sku + '_v2'], pack['gtp'])
         self.assertEqual(CONSUMABLES, {x['storeId'] for x in items if x['kind'] == 'consumable'})
         self.assertEqual(DURABLES, {x['storeId'] for x in items if x['kind'] != 'consumable'})
 
     def test_expansion_product_delivery(self):
-        for suffix in ('plumber_pass', 'mega_bundle', 'plumber_premium',
+        for suffix in ('gtp_small', 'gtp_medium', 'gtp_large', 'gtp_huge', 'gtp_mega',
+                       'plumber_pass', 'mega_bundle', 'plumber_premium',
                        'auto_buy_1', 'auto_buy_2', 'starter_pack'):
             with self.subTest(sku=suffix):
                 self.calls.clear()
@@ -58,12 +64,20 @@ class Verification(unittest.TestCase):
                 self.data['token'] = 'offline-order-' + suffix
                 self.assertTrue(self.call()['credit'])
                 self.call('settle')
-                method = ':consume' if suffix == 'plumber_pass' else ':acknowledge'
+                method = ':consume' if PREFIX + suffix in CONSUMABLES else ':acknowledge'
                 self.assertTrue(self.calls[-1][1].endswith(method))
                 self.call('settle')
                 self.assertEqual(sum(m == 'POST' for m, _ in self.calls), 1)
                 self.db.mark(token_hash(self.data['token']), 'revoked')
                 self.assertRaises(Rejected, self.call)
+
+    def test_pack_version_from_play(self):
+        self.body['obfuscatedExternalProfileId'] = token_hash(self.owner + ':gtp2')
+        self.assertEqual(self.call()['packVersion'], 2)
+        self.body.pop('obfuscatedExternalProfileId')
+        self.assertRaises(Rejected, self.call)
+        self.data['token'] = 'old-pending'
+        self.assertEqual(self.call()['packVersion'], 1)
 
     def test_verify_then_settle_only_once(self):
         self.assertRaises(Rejected, self.call, 'settle')
