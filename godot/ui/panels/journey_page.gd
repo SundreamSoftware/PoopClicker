@@ -63,7 +63,7 @@ func _fingerprint() -> int:
 	return hash([save.flushCount,save.gtp,j.block,j.day,j.claimed,j.team,j.helpers,j.fragments,
 		j.perks,j.cards.size(),j.shortWon,j.dailyWon,j.longWon,j.short,j.gp,j.tokens,j.eventScore,
 		j.xp,j.season,j.event,j.paidTier,j.freeTier,j.paidPass,book.slots(),j.limits,j.get("stock",{}),j.passBoosts,
-		confirm,book.active_boost(game.now),game.platform.rewards_available(),game.platform.products(game.now)])
+		confirm,book.active_boost(game.now),game.platform.premium(),game.platform.products(game.now)])
 
 
 func _heading(title: String, subtitle: String, icon: int) -> PanelEntry:
@@ -303,7 +303,7 @@ func _supply() -> void:
 				ad_item(line,"ad_x2" if type=="timed" else "ad_skip")
 	text_line(body, tr("EX_supplies_info"), 14, GameStyle.MUTED)
 	text_line(body, tr("EX_budget") % [j.freeGtp,r.dailyLimit], 14, GameStyle.HONEY)
-	if game.platform.rewards_available():
+	if game.platform.premium():
 		for key: String in ["ad_gtp","double_chest"]:
 			if key=="ad_gtp" and Expansion.premium(save):
 				entry(key,tr("EX_auto_reward"),tr("EX_used")%[j.limits.get(key,0),Journey.LIMITS[key]])
@@ -316,6 +316,7 @@ func _supply() -> void:
 
 
 func refresh() -> void:
+	refresh_stock_ads()
 	if stamp != _fingerprint():
 		if confirm and not book.gp_gain() and confirm=="breakthrough": confirm=""
 		clear(true)

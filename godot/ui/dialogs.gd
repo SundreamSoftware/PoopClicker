@@ -129,7 +129,7 @@ func refresh() -> void:
 	if kind == "dump" and run == null: close()
 	if kind == "offline":
 		if reward == null: close()
-		else: double_claim.visible = game.platform.rewards_available() and not game.progress.journey.capped("double_offline")
+		else: double_claim.visible = game.platform.premium() and not game.progress.journey.capped("double_offline")
 	if kind == "dump":
 		_update_dump(run)
 		return
@@ -142,7 +142,7 @@ func refresh() -> void:
 			_offline_tween.tween_property(_offline_meter, "value", 1.0, 0.55)
 		_option("U_CLAIM",_claim.bind("offline"),true)
 		double_claim = _option("U_DOUBLE" if game.platform.premium() else "U_AD_DOUBLE",_claim.bind("double_offline"))
-		double_claim.visible = game.platform.rewards_available() and not game.progress.journey.capped("double_offline")
+		double_claim.visible = game.platform.premium() and not game.progress.journey.capped("double_offline")
 	elif run != null:
 		_open("dump","U_DUMP","")
 		dump_button = _option("U_HIT",hit,true)

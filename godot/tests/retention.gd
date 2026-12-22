@@ -96,17 +96,55 @@ func _reward_stock(path: String) -> void:
 	slot.receive("loaded",1)
 	check(game.act("ad_x2"),"open reward")
 	slot.receive("closed",1)
-	check(game.save.journey.stock.is_empty() and not game.save.journey.limits.has("ad_x2"),"cancel costs no quota")
-	var serial := 2
-	for placement: String in Journey.REWARD_ITEMS:
-		for i: int in 5:
+	check(game.stock_ad_wait("ad_x2") == 0 and game.save.journey.stock.is_empty() and not game.save.journey.limits.has("ad_x2"),"cancel costs no quota")
+	var store := JourneyPage.new()
+	var chests := ShopPage.new()
+	chests.shelf = "chest_store"
+	root.add_child(store)
+	root.add_child(chests)
+	store.setup(game, "store")
+	chests.setup(game, "boosts")
+	check(store._reward_buttons.ad_x2.text.contains(store.tr("V_loading_ad")), "separate loading state")
+	slot.receive("failed", 2)
+	store.refresh()
+	check(store._reward_buttons.ad_x2.text.contains(store.tr("V_no_ad")), "unavailable after failed load")
+	service._refresh_ads()
+	var serial := 3
+	for round_index in 5:
+		for placement: String in Journey.REWARD_ITEMS:
 			slot.receive("loaded",serial)
 			check(game.act(placement),"independent reward " + placement)
 			slot.receive("earned",serial)
 			slot.receive("earned",serial)
 			slot.receive("closed",serial)
 			serial += 1
+			check(game.stock_ad_wait(placement) == 60_000, "one minute after earned")
+			if serial == 4:
+				var reload_save := SaveStore.new(path).restore(game.now)
+				check(reload_save.rewardedCooldowns.stockReadyAt.ad_x2 == game.now + 60_000, "cooldown persisted")
+				check(reload_save.rewardedCooldowns.stockReadyAt.ad_regular == 0, "independent on restore")
+				var legacy := reload_save.duplicate(true)
+				legacy.rewardedCooldowns.erase("stockReadyAt")
+				check(SaveMigration.decode(legacy,game.now).rewardedCooldowns.stockReadyAt.ad_x2 == 0, "previous save")
+			if round_index == 0:
+				store.refresh()
+				chests.refresh()
+				var page: PanelPage = chests if placement == "ad_regular" else store
+				var claim: Button = page._reward_buttons[placement]
+				check(claim.disabled and claim.text.contains("1:00"),"visible countdown " + placement)
+			game.now += 1000
+		game.now += 56_999
+		slot.receive("loaded",serial)
+		check(not game.act("ad_x2"), "blocked at 59.999 s")
+		game.now += 1
+		store.refresh()
+		check(game.stock_ad_wait("ad_x2") == 0 and game.stock_ad_wait("ad_skip") == 1000, "separate expiry")
+		check(store._reward_buttons.ad_x2.disabled == (round_index == 4), "button updates at expiry")
+		game.now += 2000
+	for placement: String in Journey.REWARD_ITEMS:
 		check(game.save.journey.limits.get(Journey.reward_key(placement))==5 and not game.can_reward(placement),"five rewards maximum")
+	store.free()
+	chests.free()
 	check(not service.can_apply("income_boost",game.now), "direct reward shares daily cap")
 	var restored := SaveStore.new(path).restore(game.now)
 	check(restored.journey.stock.get("timed0")==5 and restored.journey.stock.get("skip3")==5 and restored.inventoryChests.regular==5,"stock survives restart")

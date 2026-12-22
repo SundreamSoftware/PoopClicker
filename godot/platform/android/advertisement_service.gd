@@ -8,9 +8,6 @@ signal consent_updated(allowed: bool)
 
 var rewarded := AdSlot.new()
 var interstitial := AdSlot.new()
-var session_start := Time.get_ticks_msec()
-var last_reward_ms := -1
-var last_interstitial_ms := -1
 var session_count := 0
 var _policy: PlatformPolicy
 var _bridge: Object
@@ -55,12 +52,7 @@ func available() -> bool:
 	return rewarded.ready() and not interstitial.showing()
 
 func show_rewarded(grant: Callable) -> bool:
-	return available() and rewarded.show(_grant.bind(grant))
-
-func _grant(grant: Callable) -> void:
-	last_reward_ms = Time.get_ticks_msec()
-	if grant.is_valid():
-		grant.call()
+	return available() and rewarded.show(grant)
 
 func _closed(is_rewarded: bool, earned: bool) -> void:
 	if is_rewarded and not earned:
@@ -68,19 +60,13 @@ func _closed(is_rewarded: bool, earned: bool) -> void:
 	changed.emit()
 
 func _record_impression() -> void:
-	last_interstitial_ms = Time.get_ticks_msec()
 	session_count += 1
 
-func eligible(save: Dictionary, frenzy: bool, now: int) -> bool:
-	if save.get("flushCount",0)<4 or save.get("totalPlayTimeMs",0)<1200000: return false
-	if save.lastActiveTimestamp < save.journey.noAdsUntil or save.lastActiveTimestamp-save.journey.lastAd<600000: return false
-	if not _policy.interstitial_enabled or save.removeAds or frenzy or save.activeEvent:
-		return false
-	if now - session_start < _policy.interstitial_session_age_ms or session_count >= _policy.interstitial_session_limit:
-		return false
-	if last_reward_ms >= 0 and now - last_reward_ms < _policy.interstitial_after_reward_ms:
-		return false
-	return last_interstitial_ms < 0 or now - last_interstitial_ms >= _policy.interstitial_interval_ms
+func eligible(save: Dictionary, frenzy: bool) -> bool:
+	return _policy.interstitial_enabled and save.flushCount > 0 \
+		and session_count < _policy.interstitial_session_limit \
+		and save.lastActiveTimestamp >= save.journey.noAdsUntil \
+		and not save.removeAds and not frenzy and not save.activeEvent
 
 func resume() -> void:
 	rewarded.warm()

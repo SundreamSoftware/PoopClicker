@@ -36,7 +36,6 @@ func setup(get_save: Callable, persist: Callable, catalog: Dictionary) -> void:
 	ads.rewarded.impression.connect(track.bind("ad_impression", {"type": "rewarded"}))
 	ads.interstitial.impression.connect(track.bind("ad_impression", {"type": "interstitial"}))
 	ads.rewarded.watched.connect(track.bind("rewarded_view"))
-	ads.interstitial.impression.connect(_record_interstitial)
 	ads.interstitial.closed.connect(_record_close)
 	ads.interstitial.presented.connect(_resolve_flush)
 	ads.interstitial.impression.connect(_resolve_flush)
@@ -89,10 +88,6 @@ func _event(event: String, payload: String) -> void:
 		"ads_error": ads.consent({"allowed": false})
 		_: billing.handle(event, data)
 
-func _record_interstitial() -> void:
-	var s: Dictionary = _save.call()
-	s.journey.lastAd = s.lastActiveTimestamp
-
 func _record_close(rewarded: bool, _success: bool) -> void:
 	_resolve_flush()
 	if not rewarded and _success: track("interstitial_close")
@@ -110,6 +105,7 @@ func request_reward(placement: String, grant: Callable) -> bool:
 		return false
 	if premium():
 		return grant.call() != false
+	if not Journey.REWARD_ITEMS.has(placement): return false
 	return ads.show_rewarded(_earned.bind(placement, grant))
 
 func _earned(placement: String, grant: Callable) -> void:
@@ -133,7 +129,7 @@ func cancel_interstitial() -> void:
 
 func after_flush(frenzy: bool) -> void:
 	cancel_interstitial()
-	if _suspended or not ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()):
+	if _suspended or not ads.eligible(_save.call(), frenzy):
 		return
 	_flush_ad_id = ads.interstitial.ready_id()
 	if _flush_ad_id < 0:
@@ -147,7 +143,7 @@ func confirm_flush() -> bool:
 	if loaded_id != ads.interstitial.ready_id():
 		return false
 	var frenzy: bool = frenzy_check.is_valid() and frenzy_check.call()
-	if not ads.eligible(_save.call(), frenzy, Time.get_ticks_msec()) or not ads.interstitial.show():
+	if not ads.eligible(_save.call(), frenzy) or not ads.interstitial.show():
 		return false
 	_waiting_for_show = loaded_id
 	get_tree().create_timer(3.0).timeout.connect(_show_timeout.bind(loaded_id))

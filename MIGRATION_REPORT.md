@@ -1,5 +1,9 @@
 # Poop Clicker migration report
 
+## Android ad placement checks (base 897820c)
+
+Godot 4.7.2 headless with an isolated SDK double passed the retention suite (247 checks) and the Flush interstitial suite. The tests cover three independent inventory timers, 15 daily grants, cancellation, delayed loading, duplicate callbacks, persisted cooldowns and a fourth blocked interstitial. Confirm actual inventory availability and gestures with a registered Android test device. A timer only gates eligibility and cannot guarantee AdMob fill.
+
 ## Historical Android checks before the change to explicit confirmation (base 5117fb7)
 
 On the base revision the SDK double received a show request 1.2 seconds after Flush even when the reward dialog had already closed. With the new guard the same reproduction records no show. A loaded interstitial still reaches the SDK during a qualifying uninterrupted Flush.

@@ -11,6 +11,7 @@ var tab: String
 var bar := VBoxContainer.new()
 var scroller := ScrollContainer.new()
 var body := VBoxContainer.new()
+var _reward_buttons: Dictionary[String, Button] = {}
 var entries: Dictionary[String, PanelEntry] = {}
 var save: Dictionary:
 	get: return game.save
@@ -44,6 +45,7 @@ func setup(session: GameSession, route: String) -> void:
 
 
 func clear(keep_position: bool = false) -> void:
+	_reward_buttons.clear()
 	entries.clear()
 	for container: Control in [bar, body]:
 		for child: Node in container.get_children():
@@ -104,15 +106,31 @@ func state_card(icon: Texture2D, title: String, hint: String) -> void:
 
 
 func ad_item(parent: Control, placement: String) -> void:
-	var key := Journey.reward_key(placement)
-	var remaining: int = Journey.LIMITS[key] - save.journey.limits.get(key, 0)
-	var label := tr("V_get" if game.platform.premium() else "P_watch")
-	var claim := button(parent, "▶  " + label + "   ·   " + tr("V_left") % maxi(remaining,0), dispatch.bind(placement), &"Accent")
+	var claim := button(parent, "", dispatch.bind(placement), &"Accent")
 	claim.name = "Reward_" + placement
 	claim.add_theme_font_size_override("font_size", 13)
-	claim.disabled = not game.platform.rewards_available() or not game.can_reward(placement)
-	if remaining <= 0: claim.text = tr("V_tomorrow")
-	elif not game.platform.rewards_available(): claim.text = tr("V_no_ad") + "   ·   " + tr("V_left") % remaining
+	_reward_buttons[placement] = claim
+	_refresh_stock_button(placement, claim)
+
+
+func refresh_stock_ads() -> void:
+	for placement: String in _reward_buttons:
+		_refresh_stock_button(placement, _reward_buttons[placement])
+
+
+func _refresh_stock_button(placement: String, claim: Button) -> void:
+	var key := Journey.reward_key(placement)
+	var remaining: int = Journey.LIMITS[key] - save.journey.limits.get(key, 0)
+	var wait_ms := game.stock_ad_wait(placement)
+	var ready := game.platform.rewards_available()
+	claim.disabled = not ready or not game.can_reward(placement)
+	var label := "▶  " + tr("V_get" if game.platform.premium() else "P_watch")
+	if wait_ms > 0:
+		label = _clock(wait_ms)
+	elif not ready:
+		label = tr("V_loading_ad" if game.platform.ads.rewarded.loading() else "V_no_ad")
+	claim.text = tr("V_tomorrow") if remaining <= 0 else label + "   ·   " + tr("V_left") % remaining
+	claim.accessibility_name = claim.text
 
 
 func section(key: String) -> Label:
@@ -371,7 +389,7 @@ func _clock(milliseconds: int) -> String:
 
 
 func add_reward_offers() -> void:
-	if game.platform.rewards_available():
+	if game.platform.premium():
 		if tab != "boosts" or not save.activeBoosts.is_empty():
 			section("boosts")
 		for placement: String in BOOSTS:

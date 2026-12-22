@@ -277,9 +277,17 @@ func _offline(doubled: bool = false) -> bool:
 	progress.rooms.offline(amount.mul(2) if doubled else amount)
 	return true
 
+const STOCK_AD_INTERVAL_MS := 60_000
+
+func stock_ad_wait(placement: String) -> int:
+	if platform.premium(): return 0
+	return clampi(int(save.rewardedCooldowns.stockReadyAt[placement]) - now, 0, STOCK_AD_INTERVAL_MS)
+
+
 func can_reward(action: String, id: String="") -> bool:
 	if progress.journey.capped(Journey.reward_key(action)): return false
 	if Journey.REWARD_ITEMS.has(action):
+		if stock_ad_wait(action) > 0: return false
 		var slot: String = Journey.REWARD_ITEMS[action]
 		var counts: Dictionary = save.inventoryChests if slot == "regular" else save.journey.stock
 		return counts.get(slot, 0) < ChestInventory.MAX_COUNTER
@@ -297,7 +305,10 @@ func _authorized(placement: String, id: String, generation: int, request_day: St
 		"ad_x2", "ad_skip", "ad_regular":
 			if request_day != ChallengeCalendar.date_key(now) or not can_reward(placement): return false
 			granted = Journey.grant_item(save, Journey.REWARD_ITEMS[placement])
-			if granted: progress.journey.use(Journey.reward_key(placement))
+			if granted:
+				progress.journey.use(Journey.reward_key(placement))
+				if not platform.premium():
+					save.rewardedCooldowns.stockReadyAt[placement] = now + STOCK_AD_INTERVAL_MS
 		"double_offline": granted = _offline(true)
 		"double_chest","ad_gtp","chest_repeat":
 			if request_day != ChallengeCalendar.date_key(now) or not can_reward(placement,id): return false

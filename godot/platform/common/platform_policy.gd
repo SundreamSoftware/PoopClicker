@@ -18,9 +18,6 @@ extends Resource
 @export var steam_stats: Dictionary[String, String] = {}
 @export var steam_cloud := false
 @export var interstitial_enabled := true
-@export var interstitial_session_age_ms: int
-@export var interstitial_interval_ms: int
-@export var interstitial_after_reward_ms: int
 @export var interstitial_session_limit: int
 @export var boost_cooldown_ms: int
 @export var income_duration_ms: int

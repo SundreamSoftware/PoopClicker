@@ -77,6 +77,7 @@ static func fresh(now_ms: int) -> Dictionary:
 		},
 		"sessionMissions": {"dateKey": null, "sessionId": 0, "dailyClaimedGtp": 0, "missions": []},
 		"rewardedCooldowns": {
+		"stockReadyAt": {"ad_x2": 0, "ad_skip": 0, "ad_regular": 0},
 			"incomeBoostAt": 0, "instantPpsAt": 0, "eventRetryAt": 0, "goldenSpawnAt": 0,
 		},
 		"activeBoosts": [],
