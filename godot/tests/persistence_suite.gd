@@ -9,6 +9,7 @@ static func run() -> Array[String]:
 	var errors: Array[String] = []
 	var path := "user://persistence-test-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	_legacy(errors)
+	_before_inspection(path + ".inspection", errors)
 	_campaign_backup(path + ".campaign", errors)
 	_local_files(path, errors)
 	_settings_export(path, errors)
@@ -286,3 +287,31 @@ static func _store_import(path: String, errors: Array[String]) -> void:
 		errors, "restored bonus survives disk roundtrip")
 	imported.purchaseLedger[digest] = "unlisted_sku"
 	_expect(not store.write(imported, NOW + 4), errors, "unknown ledger identifiers rejected")
+
+
+static func _before_inspection(path: String, errors: Array[String]) -> void:
+	var store := SaveStore.new(path)
+	var old := SaveSchema.fresh(NOW)
+	old.erase("lastInspectionMin")
+	old.gtp = 52
+	old.tapCount = 74
+	old.cloudRevision = 7
+	old.cloudPlayer = "a".repeat(64)
+	var blob := store.export_json(old)
+	var preview := store.preview_import(blob, NOW)
+	_expect(preview.get("lastInspectionMin") == 0 and preview.get("cloudRevision") == 7 and preview.get("cloudPlayer") == old.cloudPlayer, errors, "pre-inspection cloud preview")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(blob)
+	file.close()
+	var restored := store.restore(NOW)
+	_expect(restored.gtp == 52 and restored.tapCount == 74, errors, "pre-inspection local save")
+	var backup := FileAccess.open(path + ".bak", FileAccess.WRITE)
+	backup.store_string(blob)
+	backup.close()
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("{}")
+	file.close()
+	restored = store.restore(NOW)
+	_expect(store.recovered and restored.gtp == 52, errors, "pre-inspection backup")
+	old.erase("tapCount")
+	_expect(store.preview_import(store.export_json(old), NOW).is_empty() and restored.tapCount == 74, errors, "still reject missing required fields without mutation")
