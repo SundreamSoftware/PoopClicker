@@ -356,7 +356,7 @@ func refresh(detail: bool) -> void:
 	var save := game.save
 	pp.text = Big.of(save.currentPP).fmt() + " PP"
 	pps.text = game.production.pps.fmt() + (" PP/s" if wide else " /s")
-	gtp.text = Big.of(save.gtp).fmt() + " GTP"
+	gtp.text = GtpBalance.format_balance(save.gtp) + " GTP"
 	fp.text = Big.of(save.flushPower).fmt() + " FP"
 	mult.text = "×" + Big.of(game.production.globalMultiplier).fmt()
 	if not visible: return

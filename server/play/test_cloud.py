@@ -89,3 +89,53 @@ class CloudTests(unittest.TestCase):
         get.return_value.status_code = 403
         with self.assertRaises(Rejected):
             identity('code')
+
+    def test_refund_debt_and_repayment(self):
+        old = self.buy()
+        second = 'c'*64
+        self.s['purchaseLedger'][second] = 'gtp_small'
+        self.s.update(gtp=27, cloudSpent=123)
+        old = self.put(old)
+        self.s['purchaseLedger'][second] = 'revoked'
+        self.row['revoked'] = True
+        self.s.update(gtp=0, cloudSpent=150)
+        with self.assertRaises(Rejected):
+            self.put(old)
+        self.s.update(gtp=-23, cloudSpent=173)
+        old = self.put(old)
+        self.assertEqual(self.put(old)['balance'], -23)
+        self.s.update(gtp=-13, cloudEarned=10)
+        old = self.put(old)
+        self.assertEqual(old['balance'], -13)
+        self.row['revoked'] = False
+        self.s['purchaseLedger']['d'*64] = 'gtp_small'
+        self.s.update(gtp=37)
+        self.assertEqual(self.put(old)['balance'], 37)
+
+    def test_no_debt_from_normal_spending(self):
+        self.s.update(gtp=-1, cloudSpent=1)
+        with self.assertRaises(Rejected):
+            self.put(self.empty)
+
+    def envelope(self):
+        payload = json.dumps(self.s)
+        return json.dumps(dict(format='poop-clicker', payload=payload, sha256=token_hash(payload)))
+
+    def test_legacy_first_bonus_and_negative_snapshot(self):
+        old = self.buy()
+        old.pop('packExtras')
+        old['blob'] = self.envelope()
+        self.s['journey']['extras'].clear()
+        self.s['purchaseLedger'][self.key] = 'revoked'
+        self.row['revoked'] = True
+        self.s.update(gtp=50, cloudSpent=50)
+        with self.assertRaises(Rejected):
+            self.put(old)
+        self.s.update(gtp=-73, cloudSpent=173)
+        self.assertEqual(self.put(old)['balance'], -73)
+        self.assertEqual(decode(self.envelope())['gtp'], -73)
+        for field in ('cloudEarned', 'cloudSpent', 'cloudRevision'):
+            with self.subTest(field=field), self.assertRaises(Rejected):
+                self.s[field] = -1
+                decode(self.envelope())
+            self.s[field] = 0

@@ -49,3 +49,7 @@ static func spend(s: Dictionary, value: int, sink: String) -> void:
 	s.cloudSpent += value
 	var key := "spend_"+sink
 	s.journey.flows[key] = s.journey.flows.get(key,0)+value
+
+
+static func format_balance(value: int) -> String:
+	return ("-" if value < 0 else "") + Big.of(absi(value)).fmt()

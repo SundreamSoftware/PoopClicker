@@ -186,7 +186,7 @@ func _revoke(record: Dictionary) -> void:
 		var amount := int(item.grants.get("gtp",0))
 		if item.id.begins_with("gtp_"):
 			amount += int(state.journey.extras.get(digest,0))
-		GtpBalance.spend(state,mini(state.gtp,amount),"refund")
+		GtpBalance.spend(state,amount,"refund")
 		if item.id=="plumber_pass" and state.journey.paidPass == state.journey.extras.get(digest,0):
 			state.journey.paidPass = 0
 		state.journey.extras.erase(digest)

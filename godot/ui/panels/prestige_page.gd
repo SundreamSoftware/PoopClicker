@@ -116,7 +116,7 @@ func refresh() -> void:
 		return
 	if area == "permanent":
 		if game.progress.journey.reached(10):
-			royal_balance.text = tr("P_royal_rules") % [Big.of(save.flushPower).fmt(), Big.of(save.gtp).fmt()]
+			royal_balance.text = tr("P_royal_rules") % [Big.of(save.flushPower).fmt(), GtpBalance.format_balance(save.gtp)]
 		for item: Dictionary in visible_nodes:
 			refresh_royal(item)
 		return
