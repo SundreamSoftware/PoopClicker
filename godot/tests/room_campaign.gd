@@ -129,7 +129,7 @@ func _optional(index: int) -> void:
 		3, 10:
 			for n: int in (3 if index == 10 else 1):
 				_check(game.progress.spawn_event("mega_clog", game.now), "clog")
-				for tap: int in 120:
+				for tap: int in 500:
 					game.tap()
 		4:
 			for tap: int in 30:

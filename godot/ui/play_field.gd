@@ -42,15 +42,12 @@ var burst_pp: Array[Big] = [Big.new(), Big.new()]
 var expressions: Array[Texture2D] = []
 var targets: Array[TextureButton] = []
 var catch_ids: Array[String] = []
-var movement: Array[Tween] = []
-var destinations: Array[Vector2] = []
 # Existing gold sprites have different transparent margins. Trim for
 # singles, so the art and its input area cross the bottom edge together.
 const GOLD_BOUNDS := [
 	Rect2(30,4,69,75), Rect2(30,4,68,76), Rect2(30,4,69,73),
 	Rect2(29,2,71,80), Rect2(27,3,76,78), Rect2(12,7,103,110),
 ]
-var target_layout := Vector2.ZERO
 var _gold_clock := -1
 var _gold_offset_ms := 0.0
 var pointer: int = 0
@@ -108,8 +105,6 @@ func setup(session: GameSession) -> void:
 		add_child(target)
 		targets.append(target)
 		catch_ids.append("")
-		movement.append(null)
-		destinations.append(Vector2.ZERO)
 	for i: int in 2:
 		var item := GameStyle.label(self,25,GameStyle.INK if i == 0 else GameStyle.HONEY,true)
 		item.add_theme_constant_override("outline_size",5)
@@ -357,30 +352,22 @@ func _track_margin() -> float:
 	return minf(size.x * 0.32, character.position.x + character.size.x * 0.09)
 
 func _rain_rect(i: int, point: Dictionary) -> Rect2:
-	# One full-height track on the right, two half-height tracks on the left.
-	# Map the same simulated fall into each track without altering its lifetime.
-	var right := i == 1
-	var top := 72.0
-	var height := maxf(0.0, tip.position.y - top)
-	if not right:
-		height = maxf(0.0, (height - 6.0) * 0.5)
-		if i == 2: top += height + 6.0
-	var margin := _track_margin()
-	var diameter := minf(minf(margin - 6.0, height), game.catalog.GOLDEN_SHOWER.targetSizePx)
-	diameter = maxf(0, diameter)
-	var x := 3.0 + maxf(0, margin - diameter - 6.0) * clampf(point.x * 0.01, 0, 1)
+	# Stable, separate full-height lanes, including the third pickup.
+	var lane := size.x / targets.size()
+	var diameter := clampf(minf(lane, size.y) * 0.46, 44.0, game.catalog.GOLDEN_SHOWER.targetSizePx)
+	var x := lane * i + (lane - diameter) * clampf(point.x * 0.01, 0, 1)
 	var travel := maxf(1.0, game.catalog.GOLDEN_SHOWER.despawnY - point.originY)
-	var descent := clampf((point.y - point.originY) / travel, 0, 1)
-	var y := top + descent * (height - diameter)
-	return Rect2(size.x - x - diameter if right else x, y, diameter, diameter)
+	var extra := _gold_offset_ms if game.now == _gold_clock and not game.save.settings.reducedMotion else 0.0
+	var descent := clampf((point.y - point.originY + point.vy * extra) / travel, 0, 1)
+	return Rect2(x, descent * (size.y - diameter), diameter, diameter)
 
-# Advance only the visible single pickup between simulation samples. A purchase,
+# Advance visible pickups between simulation samples. A purchase,
 # tap, or resize can refresh the field multiple times within one sample.
 func _process(delta: float) -> void:
 	if game.paused or not is_visible_in_tree():
 		return
 	var current: Variant = game.save.activeEvent
-	if current == null or current.type != "golden_poop" or current.targets.is_empty():
+	if current == null or current.type not in ["golden_poop","golden_rain"] or current.targets.is_empty():
 		set_process(false)
 		return
 	if current.has("fieldCoveredAt"):
@@ -390,7 +377,13 @@ func _process(delta: float) -> void:
 	else:
 		_gold_clock = game.now
 		_gold_offset_ms = 0.0
-	_draw_single(current, current.targets[0])
+	if current.type == "golden_poop":
+		_draw_single(current, current.targets[0])
+	elif not game.save.settings.reducedMotion:
+		for point: Dictionary in current.targets:
+			var lane := catch_ids.find(point.id)
+			if lane >= 0:
+				targets[lane].position = _rain_rect(lane, point).position
 
 func _draw_single(run: Dictionary, point: Dictionary) -> void:
 	var target := targets[0]
@@ -429,7 +422,7 @@ func _show_event(run: Dictionary) -> void:
 				item.hide()
 	var live: Array = run.get("targets", [])
 	var single: bool = run.get("type") == "golden_poop" and not live.is_empty()
-	set_process(single and not run.has("fieldCoveredAt"))
+	set_process(not live.is_empty() and not run.has("fieldCoveredAt"))
 	# Keep survivors in their assigned slots even when the first target is
 	# caught and the simulation compacts the array.
 	for i: int in targets.size():
@@ -440,9 +433,6 @@ func _show_event(run: Dictionary) -> void:
 				break
 		if not found:
 			targets[i].hide()
-			if movement[i]:
-				movement[i].kill()
-				movement[i] = null
 			targets[i].rotation = 0
 			catch_ids[i] = ""
 	for point: Dictionary in live:
@@ -471,13 +461,4 @@ func _show_event(run: Dictionary) -> void:
 			continue
 		var rect := _rain_rect(i,point)
 		target.size = rect.size
-		var snap: bool = fresh or game.save.settings.reducedMotion or target_layout != size
-		if not snap and destinations[i] == rect.position: continue
-		destinations[i] = rect.position
-		if movement[i]: movement[i].kill()
-		if snap:
-			target.position = rect.position
-		else:
-			movement[i] = create_tween()
-			movement[i].tween_property(target,"position",rect.position,0.10)
-	target_layout = size
+		target.position = rect.position

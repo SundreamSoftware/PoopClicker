@@ -100,9 +100,12 @@ final class Billing implements BillingClientStateListener {
                 BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(p);
         String offer = p.getOneTimePurchaseOfferDetailsList().get(0).getOfferToken();
         if (offer != null && !offer.isEmpty()) item.setOfferToken(offer);
-        BillingResult result = client.launchBillingFlow(activity, BillingFlowParams.newBuilder()
+        BillingFlowParams.Builder flow = BillingFlowParams.newBuilder()
             .setObfuscatedAccountId(owner)
-            .setProductDetailsParamsList(Collections.singletonList(item.build())).build());
+            .setProductDetailsParamsList(Collections.singletonList(item.build()));
+        // Play preserves this profile on pending purchases across app updates.
+        if (sku.contains(".gtp_")) flow.setObfuscatedProfileId(hash(owner + ":gtp2"));
+        BillingResult result = client.launchBillingFlow(activity, flow.build());
         if (result.getResponseCode() != 0) failed("unavailable");
     }
 
@@ -148,7 +151,8 @@ final class Billing implements BillingClientStateListener {
                 }
                 pending.put(digest, request);
                 plugin.send("verified", object("digest", digest, "sku", sku,
-                        "credit", response.optBoolean("credit"), "manual", manual));
+                        "credit", response.optBoolean("credit"), "manual", manual,
+                        "packVersion", response.optInt("packVersion", 1)));
             });
         }
     }

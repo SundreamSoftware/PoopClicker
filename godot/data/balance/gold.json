@@ -1,10 +1,31 @@
 {
-  "singleDurationMs": 4000,
   "singleAcceleration": 0.22,
-  "rainSteps": [
-    { "caught": 1, "percent": 25 },
-    { "caught": 5, "percent": 50 },
-    { "caught": 12, "percent": 75 },
-    { "caught": 20, "percent": 100 }
-  ]
+  "rainLifetimeMs": 1500,
+  "events": {
+    "golden_poop": {
+      "rewardGtp": 5,
+      "chancePercent": 2,
+      "rewardTaps": 40,
+      "durationMs": 4000
+    },
+    "plumber_inspection": {
+      "rewardGtp": 3,
+      "chancePercent": 4,
+      "rewardSeconds": 45
+    },
+    "mega_clog": {
+      "durationMs": 60000,
+      "rewardGtp": 3,
+      "chancePercent": 5,
+      "rewardSeconds": 45,
+      "tapTarget": 500
+    },
+    "golden_rain": {
+      "name": "Golden Poop Rain",
+      "description": "Each catch earns 3s of production and a 2% chance of 5 GTP.",
+      "rewardGtp": 5,
+      "chancePercent": 2,
+      "rewardSeconds": 3
+    }
+  }
 }

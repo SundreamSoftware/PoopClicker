@@ -54,7 +54,7 @@ func _audit_guards() -> void:
 	_panels.open("daily")
 	var daily := _panels.page as DailyPage
 	for index: int in 3:
-		_expect(daily.entries[str(index)].action.text == "+%d GTP" % [5, 7, 12][index],
+		_expect(daily.entries[str(index)].action.text == "+%d GTP" % [15, 20, 25][index],
 			"daily payout preview %d" % index)
 	var task: Dictionary = _game.save.dailyChallenges[0]
 	var before := task.duplicate()
@@ -163,7 +163,7 @@ func _rewards_and_collection() -> void:
 	_expect(_game.save.gtp == balance + 1 and _game.save.sessionMissions.dailyClaimedGtp == 2,
 		"mission grants displayed amount and consumes base points")
 	_press("streak")
-	_expect(_game.save.dailyStreak == 1 and _game.save.gtp == balance + 4, "streak day one grants 3")
+	_expect(_game.save.dailyStreak == 1 and _game.save.gtp == balance + 3, "streak day one grants 2")
 	_expect(_panels.page.entries.streak.action.disabled, "no double claim")
 	_panels.open("collection")
 	var collection := _panels.page as CollectionPage

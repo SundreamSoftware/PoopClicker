@@ -3,7 +3,10 @@ extends Label
 
 var _band: Dictionary = Progression.RULES.data.plumber
 var _speed := -1.0
-var _bonus := -1
+func _set_band(run: Dictionary) -> void:
+	var rules: Dictionary = Progression.RULES.data.plumber
+	var low: int = run.get("inspectionMin", rules.minCps)
+	_band = {"minCps": low, "maxCps": low + rules.maxCps - rules.minCps, "ratio": rules.ratio}
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -14,14 +17,11 @@ func _init() -> void:
 func update_event(run: Dictionary, now: int, cps: float) -> void:
 	var show_meter: bool = run.get("type") == "plumber_inspection"
 	var new_speed := cps if show_meter else -1.0
+	if show_meter and run.inspectionMin != _band.minCps:
+		_set_band(run)
+		queue_redraw()
 	if new_speed != _speed:
 		_speed = new_speed
-		queue_redraw()
-	var rain: bool = run.get("type") == "golden_rain"
-	var legacy: bool = run.get("legacyPayout", false)
-	var bonus := LiveEvents.rain_percent(run.caughtCount, legacy) if rain else -1
-	if _bonus != bonus:
-		_bonus = bonus
 		queue_redraw()
 	if run.is_empty():
 		text = ""
@@ -29,12 +29,8 @@ func update_event(run: Dictionary, now: int, cps: float) -> void:
 	var seconds := maxi(0, ceili((run.endsAt - run.get("fieldCoveredAt", now)) / 1000.0))
 	match run.type:
 		"golden_rain":
-			var goal := LiveEvents.rain_goal(run.caughtCount, legacy)
 			var time := tr("GEV_TIME") % seconds if seconds > 0 else tr("GEV_TAIL")
-			if goal > 0:
-				text = tr("GEV_NEXT") % [run.caughtCount, goal, LiveEvents.rain_percent(goal, legacy), time]
-			else:
-				text = tr("GEV_MAX") % [run.caughtCount, run.tapTarget, time]
+			text = tr("GEV_RAIN") % [run.caughtCount, run.tapTarget, time]
 		"golden_poop":
 			text = tr("U_GOLD") % seconds
 		"mega_clog":
@@ -51,29 +47,25 @@ func result(id: String, run: Dictionary, success: bool, gtp: int, pp: Big) -> St
 		"golden_rain":
 			description = tr("U_RAIN_MISSED")
 			if success:
-				description = tr("GEV_RESULT") % [run.caught, run.target, run.bonusPercent]
+				description = tr("U_RAIN_CAUGHT") % [run.caught, run.target]
 			pp = pp.add(run.caughtPP)
 		"mega_clog":
 			description = tr("U_CLOG_CLEARED" if success else "U_CLOG_TIMEOUT") % [run.taps,run.target]
 		"plumber_inspection":
+			_set_band(run)
 			description = tr("U_INSPECTION_PASSED" if success else "U_INSPECTION_FAILED") % [
 				_band.minCps, _band.maxCps, floori(run.bandScore * 100), roundi(_band.ratio * 100)]
 	if success and pp.gt(0):
 		description += "  ·  +%s PP" % pp.fmt()
 	if success and gtp > 0:
 		description += "  ·  +%d GTP" % gtp
+	match run.get("prize", ""):
+		"key": description += "  ·  +" + tr("GEV_KEY")
+		"regular": description += "  ·  +" + tr("P_regular")
+		"timed0": description += "  ·  +" + tr("EX_timed") % 15
 	return description
 
 func _draw() -> void:
-	if _bonus >= 0:
-		var steps: Array = LiveEvents.GOLD.data.rainSteps
-		var segment := minf(38.0, size.x * 0.14)
-		var left := (size.x - segment * steps.size()) * 0.5
-		for i: int in steps.size():
-			var color := GameStyle.HONEY if steps[i].percent <= _bonus else GameStyle.DARK
-			var start := Vector2(left + segment * i + 3.0, size.y - 10.0)
-			draw_line(start, start + Vector2(segment - 6, 0), color, 5)
-		return
 	if _speed < 0:
 		return
 	# Draw the inspection's live CPS marker just below the text. Keep the

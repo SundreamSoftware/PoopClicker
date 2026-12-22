@@ -87,7 +87,7 @@ P_income_boost,%d× idle,Produkcja ×%d
 P_info_income_boost,Duration · %s min,Czas działania · %s min
 P_instant_pps,Instant PP,Natychmiastowe PP
 P_info_instant_pps,%d s of idle PP,%d s produkcji
-P_golden_spawn,Golden shower,Deszcz złota
+P_golden_spawn,Golden Poop Rain,Deszcz złotych kup
 P_info_golden_spawn,%d Golden Poops in %d s,%d złotych kup w %d s
 P_event_retry,Event retry,Kolejne wydarzenie
 P_info_event_retry,Bring the next event forward,Przyspiesz następne wydarzenie
@@ -402,7 +402,7 @@ EX_m25,Throne room and the road to the sewers,Sala tronowa i droga do Kanałów
 EX_m30,New tap power and critical damage upgrades,Nowe ulepszenia siły kliknięć i premii za trafienia krytyczne
 EX_m35,Clog boss and a new generator,Boss Zatkana Rura i nowy generator
 EX_m40,Boost production during a combo,Zwiększ produkcję w trakcie combo
-EX_m45,Clog boss · win fragments and a key,Boss Zatkana Rura · zdobądź fragmenty i klucz
+EX_m45,Clog boss · win fragments and a chance at a bonus,Boss Zatkana Rura · zdobądź fragmenty i szansę na bonus
 EX_m50,New generator and critical chance upgrade,Nowy generator i ulepszenie szansy na trafienie krytyczne
 EX_m60,New tap multiplier upgrade,Nowe ulepszenie mnożnika kliknięć
 EX_m75,Clog boss and a new generator,Boss Zatkana Rura i nowy generator
@@ -494,7 +494,7 @@ EX_coupon,15 min ×2 · tickets %d,15 min ×2 · kupony %d
 EX_used,Used today · %d / %d,Użyto dziś · %d / %d
 EX_skip,%d h production,%d godz. produkcji
 EX_timed,×2 for %d min,×2 przez %d min
-EX_first_buy,First purchase ×2,Pierwszy zakup ×2
+EX_first_buy,First purchase +15%,Pierwszy zakup +15%
 EX_gtp_split,%d GTP + %d bonus,%d GTP + %d gratis
 EX_gtp_total,%d GTP,%d GTP
 EX_starter_pack,"150 GTP, king skin, 2 h ×2, 24 h without interstitials","150 GTP, król, 2 h ×2, 24 h bez reklam po spłukaniu"
@@ -586,3 +586,9 @@ V_fill_bag,Visit the shop to buy a boost or claim a daily reward.,Kup boost w sk
 V_progress,Flush,Spłukanie
 V_filter_hint,Select All or change the filter to see other items.,Wybierz Wszystkie lub zmień filtr aby zobaczyć inne przedmioty.
 V_products_hint,Connect to the store to load eligible offers.,Połącz się ze sklepem aby wczytać dostępne oferty.
+D_taps,Tap challenge,Wyzwanie kliknięć
+D_taps_info,Tap the character,Klikaj postać
+D_tap_pp,Tap earnings,Zarobki z kliknięć
+D_tap_pp_info,Earn PP from taps,Zdobądź PP z kliknięć
+D_active_seconds,Time in game,Czas w grze
+D_active_seconds_info,Play for the indicated number of seconds,Graj przez podaną liczbę sekund

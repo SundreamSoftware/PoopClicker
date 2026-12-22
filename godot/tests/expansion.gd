@@ -123,8 +123,9 @@ func _cycle() -> void:
 	_check(eco.flush(NOW) and s.journey.bossDue,"boss after Flush 15")
 	progression.tick(NOW+1000,1000,0,eco.production(NOW))
 	_check(s.activeEvent!=null and s.activeEvent.defId=="mega_clog","scheduled boss")
-	for i: int in 120: progression.tap(NOW+1100+i*100,eco.production(NOW))
-	_check(s.journey.bosses==1 and s.inventoryKeys.regular==1,"boss reward")
+	progression.events.rng.seed = 1234
+	for i: int in 500: progression.tap(NOW+1100+i*100,eco.production(NOW))
+	_check(s.journey.bosses==1 and s.inventoryKeys.regular==0,"no guaranteed boss key")
 
 
 func _verified(id: String) -> Dictionary:
@@ -163,7 +164,15 @@ func _billing() -> void:
 	billing._apply_verified(small)
 	small.digest="second".sha256_text()
 	billing._apply_verified(small)
-	_check(s.gtp==159,"double first pack only")
+	_check(s.gtp==159,"legacy double first pack only")
+	var updated := _verified("gtp_small")
+	updated.digest = "updated".sha256_text()
+	updated.packVersion = 2
+	billing._apply_verified(updated)
+	_check(s.gtp==189,"old purchase consumes new pack bonus")
+	_check(not SaveMigration.decode(s.duplicate(true), NOW).is_empty(), "versioned ledger restore")
+	billing._revoke(updated)
+	_check(s.gtp==159,"exact updated refund")
 
 
 func _limits() -> void:

@@ -1,0 +1,22 @@
+{
+  "gtp_small": {
+    "gtp": 30,
+    "pricePLNGrosz": 499
+  },
+  "gtp_medium": {
+    "gtp": 80,
+    "pricePLNGrosz": 1199
+  },
+  "gtp_large": {
+    "gtp": 180,
+    "pricePLNGrosz": 2499
+  },
+  "gtp_huge": {
+    "gtp": 380,
+    "pricePLNGrosz": 4999
+  },
+  "gtp_mega": {
+    "gtp": 800,
+    "pricePLNGrosz": 9999
+  }
+}

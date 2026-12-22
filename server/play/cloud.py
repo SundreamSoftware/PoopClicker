@@ -7,7 +7,9 @@ import requests
 from ledger import DIGEST, PREFIX, require, token_hash
 
 GRANTS = dict(gtp_small=50, gtp_medium=180, gtp_large=350, gtp_huge=800,
-              gtp_mega=2000, starter_pack=150, toilet_tycoon_pack=250, mega_bundle=500)
+              gtp_mega=2000,
+              gtp_small_v2=30, gtp_medium_v2=80, gtp_large_v2=180, gtp_huge_v2=380,
+              gtp_mega_v2=800, starter_pack=150, toilet_tycoon_pack=250, mega_bundle=500)
 
 
 def identity(code):
@@ -79,7 +81,9 @@ def advance(old, state, lookup):
         if digest in previous:
             require(entry == previous[digest] + ':restored')
         sku = entry.removesuffix(':restored')
-        require(row['sku'] == PREFIX + sku)
+        require(row['sku'] == PREFIX + sku.removesuffix('_v2'))
+        if sku.startswith('gtp_'):
+            require(row.get('packVersion', 1) == (2 if sku.endswith('_v2') else 1))
         if entry != sku:
             continue
         require(digest not in previous)
@@ -87,10 +91,13 @@ def advance(old, state, lookup):
         value = GRANTS.get(sku, 0)
         if sku.startswith('gtp_'):
             extra = state['journey']['extras'].get(digest, 0)
-            require(extra in (0, value) and (not extra or sku not in first))
-            if old and sku not in first:
-                require(extra == value)
-            first.add(sku)
+            require(sku in GRANTS)
+            family = sku.removesuffix('_v2')
+            expected = (value * 15 + 99) // 100 if sku.endswith('_v2') else value
+            require(extra in (0, expected) and (not extra or family not in first))
+            if old and family not in first:
+                require(extra == expected)
+            first.add(family)
             if extra:
                 extras[digest] = extra
             value += extra

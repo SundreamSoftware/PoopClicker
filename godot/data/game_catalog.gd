@@ -16,6 +16,14 @@ static func load_data() -> Dictionary:
 		var content: JSON = load(catalog.source) as JSON
 		_data = content.data.duplicate(true)
 		Expansion.configure(_data)
+		var packs: JSON = preload("res://data/balance/gtp_packs.json")
+		for item: Dictionary in _data.IAP_PRODUCTS:
+			if packs.data.has(item.id):
+				item.legacyGtp = item.grants.gtp
+				item.grants.gtp = packs.data[item.id].gtp
+				item.description = "%d GTP" % item.grants.gtp
+		LiveEvents.configure(_data)
+		_data.CHALLENGE_TEMPLATES.append_array(Progression.RULES.data.dailyPool)
 	return _data
 
 static func material(id: String) -> String:

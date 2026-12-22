@@ -15,11 +15,11 @@ Włącz płatności w profilu sprzedawcy, uzupełnij wymagane dane rozliczeniowe
 
 | Pełny identyfikator w Play Console | Zawartość | Rozliczenie |
 |---|---|---|
-| `pl.sundreamsoftware.poopclicker.gtp_small` | 50 GTP | zużywalny |
-| `pl.sundreamsoftware.poopclicker.gtp_medium` | 180 GTP | zużywalny |
-| `pl.sundreamsoftware.poopclicker.gtp_large` | 350 GTP | zużywalny |
-| `pl.sundreamsoftware.poopclicker.gtp_huge` | 800 GTP | zużywalny |
-| `pl.sundreamsoftware.poopclicker.gtp_mega` | 2000 GTP | zużywalny |
+| `pl.sundreamsoftware.poopclicker.gtp_small` | 30 GTP, pierwszy zakup 35 GTP | 4,99 zł, zużywalny |
+| `pl.sundreamsoftware.poopclicker.gtp_medium` | 80 GTP, pierwszy zakup 92 GTP | 11,99 zł, zużywalny |
+| `pl.sundreamsoftware.poopclicker.gtp_large` | 180 GTP, pierwszy zakup 207 GTP | 24,99 zł, zużywalny |
+| `pl.sundreamsoftware.poopclicker.gtp_huge` | 380 GTP, pierwszy zakup 437 GTP | 49,99 zł, zużywalny |
+| `pl.sundreamsoftware.poopclicker.gtp_mega` | 800 GTP, pierwszy zakup 920 GTP | 99,99 zł, zużywalny |
 | `pl.sundreamsoftware.poopclicker.remove_ads` | Wyłączenie reklam pełnoekranowych po Flush | trwały |
 | `pl.sundreamsoftware.poopclicker.toilet_tycoon_pack` | Wyłączenie reklam po Flush, skórka i jednorazowo 250 GTP | trwały |
 | `pl.sundreamsoftware.poopclicker.convenience_pack` | Przywracanie dotychczasowych uprawnień, w tym Auto-Buy II. Pozycja ukryta w nowym sklepie | trwały |
@@ -30,9 +30,9 @@ Włącz płatności w profilu sprzedawcy, uzupełnij wymagane dane rozliczeniowe
 | `pl.sundreamsoftware.poopclicker.mega_bundle` | Premium, obydwa poziomy Auto-Buy i jednorazowo 500 GTP | trwały |
 | `pl.sundreamsoftware.poopclicker.plumber_pass` | Płatna ścieżka bieżącego sezonu. Sprawdź datę końca przed zakupem. Bez automatycznego odnowienia | zużywalny |
 
-Wersja 1.4 dodaje ostatnie sześć identyfikatorów. Ceny z dokumentu służą planowaniu. Cenę wyświetlaną w grze musi zwrócić Play. Najpierw wdróż aktualny katalog weryfikatora. Sprawdź ponowne dostarczenie po awarii przed rozliczeniem i cofnięcie uprawnień po zwrocie.
+Zachowaj pięć obecnych identyfikatorów. Wdróż najpierw nowy backend, następnie klienta. W istniejących opcjach zakupu ustaw ceny dla Polski zgodne z tabelą bez przeliczania pozostałych regionów. Cena w grze pochodzi z Google Play. Zmiana obejmuje również starsze instalacje. Do czasu zakończenia migracji unikaj w metadanych sklepu obietnic kwot specyficznych dla jednej wersji. Usuń z tytułów i opisów stare liczby oraz informację o podwojeniu.
 
-Pierwszy zakup każdego pakietu GTP ma mnożnik ×2 w obrębie zapisu. Serwer weryfikuje zamówienia i ponowne użycie tokenu. Znacznik pierwszego zakupu i dostęp do wykorzystanego sezonu pozostają lokalne. Przed sprzedażą sprawdź zachowanie po reinstalacji, przy zmianie urządzenia i przejściu między sezonami. Uwzględnij ograniczenia w opisie produktu. Przywracanie stałych zakupów nie odtwarza już wypłaconej waluty.
+Pierwszy zakup rozmiaru daje dodatkowe 15% GTP zaokrąglone w górę. Zakup w starej wersji zużywa ten bonus. Nowy klient oznacza profil zakupu w Google Play. Backend rozróżnia warianty na podstawie zweryfikowanego zamówienia. Sufiks `_v2` dotyczy tylko wpisu w zapisie gry. Sprawdź na koncie testowym zakup, jego powtórzenie, synchronizację, zaległą transakcję ze starej wersji i oba rodzaje zwrotów.
 
 **Oddzielnie** dodaj konta do listy testów wewnętrznych aplikacji i do **Ustawienia konta → Testowanie licencji**. Sprawdź konto w oknie płatności i obecność testowej formy płatności. Sam udział w Internal Testing może oznaczać rzeczywiste obciążenia. Przerwij, jeżeli widać prawdziwą kartę. [Testy Billing](https://developer.android.com/google/play/billing/test)
 

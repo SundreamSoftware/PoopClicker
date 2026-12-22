@@ -381,22 +381,22 @@ func _gtp_screen(locale: String) -> void:
 	var bill := game.platform.billing
 	bill.setup(game._get_save,game.persist,game.catalog.IAP_PRODUCTS,bridge)
 	var sku := PurchaseService.PACKAGE + ".gtp_small"
-	bill.handle("catalog",{"products":[{"sku":sku,"price":"5,09 zł","title":"50 GTP","description":"First purchase · double GTP"}]})
+	bill.handle("catalog",{"products":[{"sku":sku,"price":"4,99 zł","title":"30 GTP","description":"30 GTP"}]})
 	app.navigate("packages")
 	await settle()
 	var page := app.panels.page as ShopPage
 	var row: PanelEntry = page.entries.gtp_small
-	check(row.heading.text=="100 GTP" and row.note.visible and row.detail.text.contains("+ 50"),"first purchase split "+locale)
-	check(row.action.text=="5,09 zł" and row.action.get_global_rect().end.x <= app.size.x+1,"price accessible "+locale)
-	var record := {"digest":"first".sha256_text(),"sku":sku,"credit":true}
+	check(row.heading.text=="35 GTP" and row.note.visible and row.detail.text.contains("+ 5") and row.note.text.contains("+15%"),"first purchase split "+locale)
+	check(row.action.text=="4,99 zł" and row.action.get_global_rect().end.x <= app.size.x+1,"price accessible "+locale)
+	var record := {"digest":"first".sha256_text(),"sku":sku,"credit":true,"packVersion":2}
 	bill.handle("verified",record)
 	await settle()
 	row = page.entries.gtp_small
-	check(game.save.gtp==100 and row.heading.text=="50 GTP" and not row.note.visible and not row.detail.visible,"live bonus removal "+locale)
+	check(game.save.gtp==35 and row.heading.text=="30 GTP" and not row.note.visible and not row.detail.visible,"live bonus removal "+locale)
 	record.digest = "second".sha256_text()
 	bill.handle("verified",record)
 	await settle()
-	check(game.save.gtp==150,"second purchase "+locale)
+	check(game.save.gtp==65,"second purchase "+locale)
 	app.queue_free()
 	await settle()
 

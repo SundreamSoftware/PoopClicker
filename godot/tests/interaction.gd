@@ -211,6 +211,9 @@ func _rain() -> void:
 	await _capture("09-return")
 	app.return_event.pressed.emit()
 	_check(not app.return_event.visible and app.tab == "play" and game.now - run.startedAt == 1700,"return resumes same deadline")
+	game.save.generators.plunger_intern = 10
+	game.advance(100)
+	game.progress.events.rng.seed = 34 # Force the optional 5 GTP roll.
 	app.dashboard.field.targets.front().pressed.emit()
 	game.advance(19000)
 	game.advance(4000)

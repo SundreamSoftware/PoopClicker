@@ -42,52 +42,13 @@ func _random() -> float:
 	n = (n ^ (n + _imul(n ^ (n >> 7), n | 61))) & MASK
 	return float(n ^ (n >> 14)) / 4294967296.0
 
-static func _pps_key(pps: float) -> String:
-	# JS uses scientific notation for integer values >= 1e21.
-	var digits := JSON.stringify(floorf(pps), "", true, true).trim_suffix(".0")
-	if pps >= 1e21 or not digits.contains("e"):
-		return digits
-	var parts := digits.split("e")
-	var coefficient := parts[0].replace(".", "")
-	return coefficient + "0".repeat(1 + int(parts[1]) - coefficient.length())
-
-func _scale(template: Dictionary, pps: float, crit: float, levels: int) -> float:
-	var t: Dictionary = rules.target
-	var base: float = template.baseTarget
-	var flushes: int = _save.flushCount
-	var cps: float = _save.highestCPS
-	match template.scaling:
-		"pps":
-			var minutes: float = t.spendMinutes if template.metric == "spend_pp" else t.earnMinutes
-			return maxf(base, floorf(clampf(pps, 1, t.ppsCap) * 60 * minutes))
-		"taps":
-			var taps := maxf(base, t.tapsBase + flushes * t.tapsPerFlush + floorf(cps * t.tapsPerCps))
-			return maxf(base, ceilf(taps * crit)) if template.metric == "crit_taps" else taps
-		"generators":
-			return maxf(base, t.generatorBase + floorf(levels / float(t.levelsPerTarget)) + flushes)
-		"flush":
-			return maxf(base, 1 + floorf(flushes / float(t.flushesPerTarget)))
-	match template.metric:
-		"cps":
-			return clampf(floorf(t.cpsBase + cps * t.cpsFactor), t.cpsMin, t.cpsMax)
-		"combo":
-			return minf(t.comboMax, t.comboMin + flushes)
-	return base
-
-func generate(now: int, prod: Dictionary, exclude: Array = []) -> Array:
-	var pps: float = prod.pps.num()
-	# The original takes the current PPS, but computes expected critical taps
-	# with combo zero. A reroll during Frenzy must not raise the crit target.
-	var crit: float = _economy.income.compute(_save, now).critChance
-	_seed = hash_seed("%s:%d:%s" % [date_key(now), _save.flushCount, _pps_key(pps)])
-	var levels := 0
-	for level: int in _save.generators.values():
-		levels += level
+func generate(now: int, _prod: Dictionary, exclude: Array = []) -> Array:
+	_seed = hash_seed(date_key(now))
 	var result: Array = []
 	for i: int in rules.categories.size():
 		var category: String = rules.categories[i]
 		var choices: Array[Dictionary] = []
-		for row: Dictionary in _catalog.CHALLENGE_TEMPLATES:
+		for row: Dictionary in rules.dailyPool:
 			if row.category == category and not exclude.has(row.id):
 				choices.append(row)
 		if choices.is_empty():
@@ -96,7 +57,7 @@ func generate(now: int, prod: Dictionary, exclude: Array = []) -> Array:
 		result.append({
 			"templateId": template.id, "category": category, "metric": template.metric,
 			"name": template.name, "description": template.description,
-			"target": _scale(template, pps, crit, levels), "progress": 0,
+			"target": int(template.baseTarget), "progress": 0,
 			"completed": false, "claimed": false, "rewardGtp": rules.dailyGtp[i],
 			"rewardBoostMinutes": rules.dailyBoostMinutes[i],
 		})
@@ -214,7 +175,7 @@ func claim(index: int, now: int) -> bool:
 	if task.claimed or not task.completed:
 		return false
 	task.claimed = true
-	GtpBalance.add(_save,GtpBalance.quote(_save,task.rewardGtp),"daily")
+	GtpBalance.add(_save, int(rules.dailyGtp[index]), "daily", false)
 	_save.dailyChallengesCompletedTotal += 1
 	if task.rewardBoostMinutes > 0:
 		_boost("daily_boost", now, task.rewardBoostMinutes, rules.dailyTap, rules.dailyIdle)
@@ -227,7 +188,7 @@ func claim_chest() -> bool:
 		if not task.claimed:
 			return false
 	_save.dailyChestClaimed = true
-	_save.journey.dailyChest = GtpBalance.add(_save,GtpBalance.quote(_save,rules.dailyChestBase + _save.dailyStreakCycle * rules.dailyChestPerCycle),"daily_chest")
+	_save.journey.dailyChest = GtpBalance.add(_save, int(rules.dailyChestBase), "daily_chest", false)
 	return true
 
 func _days_since_claim(now: int) -> int:
@@ -260,11 +221,7 @@ func claim_streak(now: int) -> bool:
 	var today := date_key(now)
 	_save.lastDailyClaim = today
 	_save.dailyStreak = day
-	var multiplier: float = 1.0 + (_save.dailyStreakCycle - 1) * config.bonusPerCycle
-	var reward := floori(config.gtp[day - 1] * multiplier)
-	if day == config.extraDay:
-		reward += int(config.extraGtp)
-	GtpBalance.add(_save,GtpBalance.quote(_save,reward),"streak")
+	GtpBalance.add(_save, int(config.gtp[day - 1]), "streak", false)
 	if day == config.boostDay:
 		_boost("streak_boost", now, config.boostMinutes, config.tap)
 	if day == config.gtp.size() and _save.lastStreakSaverEarnDate != today:

@@ -51,7 +51,7 @@ Purchased reward chests share the legacy inventory and weighted rolls. A timed p
 
 ## Events
 
-A single golden target falls continuously for four seconds. Its 180-second cooldown starts on completion, expiry or cancellation by Flush. The base is three minutes of production and 5 raw GTP, paying 3 GTP without bonuses. Rain catches pay 40 pre-perk taps each. The final rain bonus scales to 25%, 50%, 75% or 100% at 1, 5, 12 or 20 catches respectively. A perfect payout starts from two minutes of production and 15 raw GTP before event bonuses and the [free credit policy](ECONOMY.md#free-gtp). See [gold.json](godot/data/balance/gold.json).
+A single golden target falls continuously for four seconds. Its 180-second cooldown starts on completion, expiry or cancellation by Flush. A catch pays 40 taps. Golden Poop Rain pays three seconds of production per catch. Both roll independently for 5 GTP at 2% per catch. See [native event tuning](godot/data/balance/gold.json).
 
 ## Pacing in 1.3.0
 

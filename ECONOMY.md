@@ -87,11 +87,21 @@ GTP uses integers. Flush Power remains a binary64 value, matching JavaScript's i
 
 [Economy](godot/core/economy/economy.gd) advances by elapsed milliseconds. Active time splits at boost expiry, Frenzy expiry and Auto-Buy decisions. Combo production integrates only the portion above its threshold. This removes frame-dependent award boundaries. Background income uses the separate [offline policy](SAVE_SYSTEM.md).
 
+## Native field rewards
+
+[Live event rules](GAME_DESIGN.md) and [native tuning](godot/data/balance/gold.json) replace the TypeScript event reward vectors and the tiers used in 2f4ebb8. Each success or rain catch rolls once. Event GTP uses the fixed face amount with the standard daily ceiling, without multiplying or applying the free-credit ratio. At 30 catches the expected uncapped rain credit is 3 GTP and base PP is 90 seconds of production. Rain receipts are informational only. The other three base PP amounts are 40 times tap power, 45 seconds for inspection and 45 seconds for the boss. The production rate is taken before idle skin perks.
+
+## Daily and purchase amounts
+
+Daily tasks grant 15 + 20 + 25 GTP and a 20 GTP completion chest. The repeating seven-day login schedule grants 127 GTP per week, so completing both earns 687 GTP per week. Neither consumes the shared 150 GTP budget. Event caps and milestone payouts are unchanged. Existing daily targets survive until UTC rollover. No duplicate grants for claimed tasks.
+
+The [new pack catalog](godot/data/balance/gtp_packs.json) defines the planned Polish prices in grosz. Play remains the sole source of checkout prices. Each pack size earns a one-time bonus of ceil(15% of base), shared across versions of the same SKU. The first totals are 35, 92, 207, 437 and 920 GTP. Legacy receipts keep the original base and bonus for refunds.
+
 ## Free GTP
 
-[The credit policy](godot/data/balance/gtp.json) applies once to each free credit. Calculate the original positive integer amount after bonus multiplication, flooring and any quota, then pay `max(1, roundi(0.65 × amount))`. A zero stays zero. At an exact half, round up. The examples 5 → 3, 10 → 7 and 40 → 26 illustrate why a player's aggregate change can differ from 35%.
+[The credit policy](godot/data/balance/gtp.json) applies to eligible scaled credits. Calculate the original positive integer amount after bonus multiplication, flooring and any quota, then pay `max(1, roundi(0.65 × amount))`. A zero stays zero. At an exact half, round up. The examples 5 → 3, 10 → 7 and 40 → 26 illustrate why a player's aggregate change can differ from 35%.
 
-This includes achievements, daily tasks and chests, streaks, missions, live events, Daily Dump and historical chest rolls. All 86 achievement credits total 3,287 GTP, previously 5,035. The daily mission budget is still 20 raw points. Two complete sets of 2, 3 and 5 points pay 12 GTP in all. Existing balances, key exchanges, purchases and valid previously quoted trial prizes keep their full amounts. Keys, skins, Royal upgrades and Auto-Buy keep their prices.
+This includes achievements, session missions, Daily Dump and historical chest rolls. All 86 achievement credits total 3,287 GTP, previously 5,035. The daily mission budget is still 20 raw points. Two complete sets of 2, 3 and 5 points pay 12 GTP in all. Existing balances, key exchanges, purchases and valid previously quoted trial prizes keep their full amounts. Keys, skins, Royal upgrades and Auto-Buy keep their prices.
 
 ## Skin perks
 
@@ -102,11 +112,11 @@ This includes achievements, daily tasks and chests, streaks, missions, live even
 | tap | Manual taps ×1.05 |
 | idle | Active generator production ×1.03 |
 | offline | Capped offline award ×1.04 |
-| event | Successful final event PP ×1.04 |
+| event | Successful event PP including each rain catch ×1.04 |
 | hybrid | Manual taps ×1.025 and active generators ×1.015 |
 | shift | Active generators ×1.015 and offline ×1.02 |
 
-Derive tap-from-PPS and reward minutes before applying these factors. Active production affects the shop preview and the actual tick. A manual tap bonus precedes splash and critical effects. Rain pickups, starter PP, stored minutes, bathroom breaks, trial scores, FP formulas and GTP have no direct perk multiplier. The event profile is fixed at spawn. The offline award is fixed on return.
+Derive tap-from-PPS and reward minutes before applying these factors. Active production affects the shop preview and the actual tick. A manual tap bonus precedes splash and critical effects. Starter PP, stored minutes, bathroom breaks, trial scores, FP formulas and GTP have no direct perk multiplier. The event profile is fixed at spawn. The offline award is fixed on return.
 
 ## Purchases and prestige
 
