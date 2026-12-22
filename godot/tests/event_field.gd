@@ -53,8 +53,11 @@ func _rain() -> void:
 	events.set_field_available(true, game.now)
 	var rain: Dictionary = game.save.activeEvent
 	_check(rain.endsAt - game.now == 15_000 and rain.targets.size() == 3, "entire event after reveal")
-	_tick(1700)
+	_tick(700)
 	var id: String = rain.targets[0].id
+	events.rng.seed = 34 # Winning roll before the save.
+	game.production.pps = Big.of(10)
+	game.production.basePps = Big.of(10)
 	var birth: int = rain.targets[0].bornAt
 	events.set_field_available(false, game.now)
 	_tick(2000)
@@ -63,7 +66,7 @@ func _rain() -> void:
 	_check(not events.catch_target(id,game.now,game.production), "cannot catch under a modal")
 	events.set_field_available(true, game.now)
 	events.set_field_available(true, game.now)
-	_check(rain.targets[0].bornAt == birth + 32_000 and rain.endsAt - game.now == 13_300,
+	_check(rain.targets[0].bornAt == birth + 32_000 and rain.endsAt - game.now == 14_300,
 		"one shift for repeated cover/uncover")
 	_check(events.catch_target(id,game.now,game.production), "catch resumed target")
 	_check(not events.catch_target(id,game.now,game.production), "reject duplicate catch")
@@ -72,10 +75,10 @@ func _rain() -> void:
 	_check(field.catch_ids[1] == survivor, "a catch does not move the other targets")
 	_reload(0)
 	_tick(17_000)
-	_check(game.save.activeEvent == null and game.save.gtp == 2 and Big.of(game.save.currentPP).num() == 58,
+	_check(game.save.activeEvent == null and game.save.gtp == 5 and Big.of(game.save.currentPP).num() == 30,
 		"single rain reward")
 	var receipt := field.event_result("golden_rain", true, game.save.gtp, Big.new())
-	_check("+58 PP" in receipt and "+2 GTP" in receipt, "rain receipt includes both rewards after restore")
+	_check("+30 PP" in receipt and "+5 GTP" in receipt, "rain receipt includes both rewards after restore")
 
 func _single() -> void:
 	for fps: int in [30, 60]:
@@ -139,7 +142,7 @@ func _single_restore() -> void:
 	var id: String = game.save.activeEvent.targets[0].id
 	_check(game.progress.events.catch_target(id, game.now, game.production), "last visible millisecond")
 	_check(not game.progress.events.catch_target(id, game.now, game.production)
-		and game.save.gtp == 3 and game.save.goldenPoopsCaught == 1, "single pays once")
+		and game.save.gtp in [0,5] and game.save.goldenPoopsCaught == 1, "single pays once")
 
 func _rain_steps() -> void:
 	for count: int in [0,1,4,5,11,12,19,20,30]:
@@ -151,27 +154,15 @@ func _rain_steps() -> void:
 			var id: String = game.save.activeEvent.targets[0].id
 			_check(game.progress.events.catch_target(id, game.now, game.production), "rain pickup")
 			_tick(100)
-		var step := int(count >= 1) + int(count >= 5) + int(count >= 12) + int(count >= 20)
-		var goal := [1,5,12,20,30]
 		for locale: String in ["en","pl"]:
 			TranslationServer.set_locale(locale)
 			field.refresh()
-			var expected := "%d/%d" % [count, goal[step]]
-			_check(expected in field.event_label.text and "%" in field.event_label.text, "next step " + locale)
+			_check(("%d/30" % count) in field.event_label.text, "pickup count " + locale)
+		var balance: int = game.save.gtp
 		_tick(20_000)
-		# Floor [0, 3, 7, 11, 15] first, then round each tier at 65%.
-		_check(game.save.gtp == [0, 2, 5, 7, 10][step], "rain GTP floor " + str(count))
-		var expected_pp: Big = game.production.pps.mul(30 * step).add(game.production.tapPower.mul(40 * count))
-		_check(is_equal_approx(Big.of(game.save.currentPP).num(), expected_pp.num()),
-			"pickups plus one tier " + str(count))
-		_check(game.progress.events.last_result.bonusPercent == 25 * step, "receipt tier")
-	_load(SaveSchema.fresh(START), START)
-	game.progress.events.spawn("golden_rain", START)
-	game.save.activeEvent.legacyPayout = true
-	var legacy_id: String = game.save.activeEvent.targets[0].id
-	_check(game.progress.events.catch_target(legacy_id, game.now, game.production), "old rain pickup")
-	_tick(20_000)
-	_check(game.save.gtp == 10, "grandfather an in-progress legacy rain")
+		_check(game.save.gtp == balance and balance % 5 == 0 and balance <= count*5, "no final roll")
+		var expected_pp := IncomeModel.reward_rate(game.production).mul(3 * count)
+		_check(is_equal_approx(Big.of(game.save.currentPP).num(), expected_pp.num()), "production per pickup")
 
 func _geometry() -> void:
 	for extent: Vector2 in [Vector2(340,288),Vector2(384,568),Vector2(700,544)]:
@@ -181,12 +172,15 @@ func _geometry() -> void:
 			field.size = extent
 			field.refresh()
 			game.progress.events.spawn("golden_rain", START)
-			for i: int in 18:
+			field.refresh()
+			for button: TextureButton in field.targets:
+				_check(button.position.y == 0, "all lanes start at top")
+			for i: int in 14:
 				_tick(100)
 				for a: int in field.targets.size():
 					var r := field.targets[a].get_global_rect()
 					_check(field.get_global_rect().encloses(r) and r.size.x >= 44, "target hit area")
-					_check(not r.intersects(field.face.get_global_rect()), "outside face")
+					if reduced and i == 13: _check(r.end.y >= extent.y * 0.9, "reaches bottom")
 					for b: int in range(a + 1, field.targets.size()):
 						_check(not r.intersects(field.targets[b].get_global_rect()), "separate tracks")
 
@@ -204,7 +198,8 @@ func _inspection() -> void:
 	_tick(8000)
 	_check(game.save.activeEvent == null and game.save.gtp == 0, "missed golden target")
 	events.spawn("plumber_inspection", game.now)
-	_tick(6599, 5)
+	var low: int = game.save.activeEvent.inspectionMin
+	_tick(6599, low)
 	events.set_field_available(false, game.now)
 	_tick(12000, 5)
 	events.set_field_available(true, game.now)
@@ -212,13 +207,54 @@ func _inspection() -> void:
 	for language: String in ["pl", "en"]:
 		TranslationServer.set_locale(language)
 		var result := field.event_result("plumber_inspection", false, 0, Big.new())
-		_check("54%" in result and "55%" in result and "4–6 CPS" in result,
+		_check("54%" in result and "55%" in result and ("%d–%d CPS" % [low,low+2]) in result,
 			"just below threshold is not presented as a win " + language)
 	events.spawn("plumber_inspection", game.now)
-	_tick(6600, 5)
+	_check(game.save.activeEvent.inspectionMin != low, "different band")
+	_tick(6600, game.save.activeEvent.inspectionMin + 2)
 	_check("55%" in field.event_label.text, "success threshold visible")
 	_tick(5400, 0)
-	_check(game.save.gtp == 8, "exact threshold still pays")
+	_check(game.save.eventCompletions.plumber_inspection == 1, "exact threshold passes")
+
+func _boss_deadline() -> void:
+	_load(SaveSchema.fresh(START), START)
+	game.save.flushCount = 3
+	var events := game.progress.events
+	_check(events.spawn("mega_clog", START), "boss start")
+	var boss: Dictionary = game.save.activeEvent
+	_check(boss.tapTarget == 500 and boss.endsAt == START + 60000, "500 taps within 60 seconds")
+	for i: int in 499:
+		events.boss_tap(START + i*120, game.production)
+	_check(game.save.activeEvent != null and boss.taps == 499, "499 is insufficient")
+	events.boss_tap(START + 59999, game.production)
+	_check(game.save.activeEvent == null and game.save.clogsCompleted == 1, "last millisecond win")
+
+func _draws() -> void:
+	for id: String in ["golden_poop","golden_rain","plumber_inspection","mega_clog"]:
+		_load(SaveSchema.fresh(START), START)
+		var hits := 0
+		var amount := 5 if id.begins_with("golden") else 3
+		var seen := {}
+		for i: int in 20000:
+			game.save.journey.freeGtp = 0
+			var run := {"defId":id, "type":id}
+			var gtp := game.progress.events._roll_bonus(run)
+			if gtp != 0:
+				_check(gtp == amount and not run.has("prize"), "exact standalone payout")
+			if gtp or run.has("prize"):
+				hits += 1
+				var item: String = run.get("prize","gtp")
+				seen[item] = seen.get(item,0)+1
+		var expected := 400 if amount == 5 else 800 if id == "plumber_inspection" else 1000
+		_check(absi(hits-expected) < 150, "seeded bonus frequency " + id)
+		_check(game.save.gtp == seen.gtp * amount, "wallet total")
+		if id == "mega_clog":
+			_check(seen.size() == 4 and seen.key == game.save.inventoryKeys.regular
+				and seen.regular == game.save.inventoryChests.regular
+				and seen.timed0 == game.save.journey.stock.timed0, "inventory totals")
+			for tally: int in seen.values():
+				_check(absi(tally - 250) < 75, "equal boss odds")
+		print(id, " / 20000: ", seen)
 
 func _run() -> void:
 	_load(SaveSchema.fresh(START), START)
@@ -232,6 +268,8 @@ func _run() -> void:
 	_rain_steps()
 	_geometry()
 	_inspection()
+	_boss_deadline()
+	_draws()
 	game.tapped.emit({"gained":Big.of(2), "crit":false})
 	game.tapped.emit({"gained":Big.of(3), "crit":false})
 	game.tapped.emit({"gained":Big.of(7), "crit":true})

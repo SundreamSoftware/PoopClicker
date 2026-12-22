@@ -396,8 +396,10 @@ static func _validate_active(save: Dictionary, catalog: Dictionary) -> bool:
 		var event: Dictionary = save.activeEvent
 		var row := {"defId": "", "type": "", "skinPerk": "", "costume": "", "accessory": "", "startedAt": 0, "endsAt": 0, "taps": 0, "tapTarget": 0,
 			"completed": false, "failed": false, "rewardClaimed": false, "caughtCount": 0,
-			"spawnedCount": 0, "inBandMs": 0, "bandScore": 0.0}
+			"spawnedCount": 0, "caughtGtp": 0, "inspectionMin": 4, "inBandMs": 0, "bandScore": 0.0}
 		if not _apply(row, event) or not _indexed(catalog.EVENTS).has(row.type):
+			return false
+		if float(row.inspectionMin) not in Progression.RULES.data.plumber.starts or row.caughtGtp < 0 or row.caughtGtp > 150:
 			return false
 		if row.defId.is_empty():
 			row.defId = row.type

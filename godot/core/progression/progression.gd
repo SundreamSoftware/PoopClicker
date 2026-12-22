@@ -51,7 +51,6 @@ func _resolved(id: String, success: bool, gtp: int, pp: Big) -> void:
 	if success and id == "mega_clog" and journey.reached(15):
 		_state.journey.bosses += 1
 		journey.fragments(15)
-		_state.inventoryKeys.regular += 1
 	event_resolved.emit(id, success, gtp, pp)
 
 func bootstrap(now: int, away_ms: int = 0) -> void:

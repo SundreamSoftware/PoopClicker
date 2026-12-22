@@ -82,7 +82,7 @@ static func fresh(now_ms: int) -> Dictionary:
 		},
 		"activeBoosts": [],
 		"activeEvent": null,
-		"lastEventEndedAt": {},
+		"lastEventEndedAt": {}, "lastInspectionMin": 0,
 		"lastGoldenPoopAt": 0,
 		"nextGoldenPoopAt": now_ms + rng.randi_range(schedule.minIntervalMs, schedule.maxIntervalMs),
 		"nextRandomEventAt": now_ms + rng.randi_range(schedule.minIntervalMs, schedule.maxIntervalMs),

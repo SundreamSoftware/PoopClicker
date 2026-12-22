@@ -104,8 +104,8 @@ func _award(profile: String, event: float, outfit := "") -> void:
 	s.skinPerk = "idle" if profile == "event" else "event"
 	var id: String = s.activeEvent.targets[0].id
 	_check(progress.act("catch", id, NOW + 1000, eco.production(NOW + 1000)), profile + " catch")
-	_expect(s.currentPP, 130.5 * event, profile + " frozen prize")
-	_check(s.gtp == 4, profile + " GTP independent of profile")
+	_expect(s.currentPP, eco.production(NOW + 1000).tapPower.num() * 40 * event, profile + " frozen prize")
+	_check(s.gtp in [0,5], profile + " GTP independent of profile")
 
 
 func _shower(profile: String) -> void:
@@ -118,4 +118,4 @@ func _shower(profile: String) -> void:
 	_check(progress.spawn_event("golden_rain", NOW), profile + " shower spawn")
 	var id: String = s.activeEvent.targets[0].id
 	_check(progress.act("catch", id, NOW + 300, eco.production(NOW + 300)), profile + " pickup")
-	_expect(s.currentPP, 40.0*Expansion.pace(11), profile + " pickup excludes tap and event bonuses")
+	_expect(s.currentPP, IncomeModel.reward_rate(eco.production(NOW+300)).num()*3*1.1*SkinPerks.stacked(s,"event",profile,"",""), profile + " pickup production")

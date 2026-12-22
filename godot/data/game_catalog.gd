@@ -16,6 +16,7 @@ static func load_data() -> Dictionary:
 		var content: JSON = load(catalog.source) as JSON
 		_data = content.data.duplicate(true)
 		Expansion.configure(_data)
+		LiveEvents.configure(_data)
 	return _data
 
 static func material(id: String) -> String:

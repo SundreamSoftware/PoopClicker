@@ -31,7 +31,7 @@
     "curve": 280, "jitter": 0.06,
     "tiers": {"Diamond": 95, "Platinum": 85, "Gold": 70, "Silver": 50, "Bronze": 25, "Wood": 1}
   },
-  "plumber": { "minCps": 4, "maxCps": 6, "ratio": 0.55 },
+  "plumber": { "minCps": 4, "maxCps": 6, "starts": [3,4,5], "ratio": 0.55 },
   "bossPhases": 3,
   "chestIdle": 2
 }

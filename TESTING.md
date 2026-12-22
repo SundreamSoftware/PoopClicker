@@ -47,7 +47,7 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | [Interaction](godot/tests/interaction.gd) | Modal confinement, reset protection, Space, trial expiry, offline choices and import preview |
 | [Interstitial](godot/tests/interstitial.gd) | Confirm Flush result, skip, Back, reduced motion, focus, consent, expiry, failure and stale callbacks with a fake SDK. See [Android checks](PLAY_INTERNAL_PL.md#weryfikacja-reklamy-po-spłukaniu). |
 | [Reward motion](godot/tests/reward_motion.gd) | Three tiers, 27 outcomes, skipped and reduced animation, keyboard, touch and duplicate input |
-| [Event field](godot/tests/event_field.gd) | Covered time, rain targets, grouped gain labels and result receipts |
+| [Event field](godot/tests/event_field.gd) | Covered time, full-height drops, per-catch receipts, variable inspection bands, 20,000 seeded draws per event and boss inventory totals |
 | [Audio](godot/tests/audio.gd) | Loop selection, volumes, playback priorities, saved preferences, mute and suspend |
 | [Panel UX](godot/tests/panel_ux.gd) | Guided purchase, achievement filtering, Royal navigation, time and odds displays |
 | [Wallet layout](godot/tests/wallet_layout.gd) | Narrow windows, large values, text sizes and reachable controls |

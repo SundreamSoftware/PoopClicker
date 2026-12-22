@@ -66,9 +66,10 @@ func _event() -> void:
 	_expect(progress.spawn_event("golden_poop", NOW), "golden event")
 	var prod := economy.production(NOW)
 	prod.eventRewardBonus = 0.15
+	progress.events.rng.seed = 1234
 	var id: String = state.activeEvent.targets[0].id
 	_expect(progress.act("catch", id, NOW + 1000, prod), "golden catch")
-	_expect(state.gtp == 3, "floor 5 × 1.15 to 5 before applying 65%")
+	_expect(state.gtp == 0, "no guaranteed event GTP")
 
 
 func _trial() -> void:

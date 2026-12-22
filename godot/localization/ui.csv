@@ -23,7 +23,7 @@ U_STREAK,Claim streak,Odbierz serię
 U_TAP,+%s PP per tap,+%s PP za klik
 U_COMBO,Combo %d,Seria %d
 U_FRENZY,Frenzy,Szał
-U_RAIN,Golden rain  %d/30    ·    %ds,Złoty deszcz  %d/30    ·    %ds
+U_RAIN,Golden Poop Rain  %d/30    ·    %ds,Deszcz złotych kup  %d/30    ·    %ds
 U_GOLD,Catch the gold!    ·    %ds,Złap złoto!    ·    %ds
 U_CLOG,Clog %d    ·    %d/%d    ·    %ds,Zator %d    ·    %d/%d    ·    %ds
 U_BAND,Keep 4–6 CPS    ·    %d%%    ·    %ds,Utrzymaj 4–6 CPS    ·    %d%%    ·    %ds
@@ -102,11 +102,11 @@ P_audio_water,Still Water,Still Water
 P_sfx_volume,Effects volume,Głośność efektów
 P_music_volume,Music volume,Głośność muzyki
 U_SKIN_PREVIEW,Preview %s,Podgląd · %s
-U_SHOWER_SCORE,Golden rain  %d/%d  ·  %d s,Deszcz złota  %d/%d  ·  %d s
+U_SHOWER_SCORE,Golden Poop Rain  %d/%d  ·  %d s,Deszcz złotych kup  %d/%d  ·  %d s
 U_INSPECTION_SCORE,%d–%d CPS  ·  %d%%  ·  Goal %d%%  ·  %d s,%d–%d CPS  ·  %d%%  ·  Cel %d%%  ·  %d s
 U_GOLD_CAUGHT,Golden Poop caught!,Złota kupa złapana!
 U_GOLD_MISSED,Time ran out. You missed the Golden Poop.,Czas minął. Złota kupa uciekła.
-U_RAIN_CAUGHT,Golden rain · %d/%d caught,Deszcz złota · Złapano %d/%d
+U_RAIN_CAUGHT,Golden Poop Rain · %d/%d caught,Deszcz złotych kup · Złapano %d/%d
 U_RAIN_MISSED,Time ran out. Catch at least one Golden Poop.,Czas minął. Złap przynajmniej jedną złotą kupę.
 U_CLOG_CLEARED,Clog cleared · %d/%d taps,Usunięto zator · %d/%d kliknięć
 U_CLOG_TIMEOUT,Time ran out · %d/%d taps to clear the clog,Czas minął · Nie usunięto zatoru · %d/%d kliknięć
@@ -140,11 +140,10 @@ P_explain_tap,Favour tap upgrades.,Priorytet dla ulepszeń kliknięć.
 P_explain_smart,Choose the highest estimated gain per PP.,Największy szacowany przyrost za wydane PP.
 P_scale_limit,Maximum for this window,Maksimum dla tego okna
 U_CHOOSE,Choose which reward to claim.,Wybierz nagrodę do odebrania.
-GEV_NEXT,Gold · %d/%d → %d%%  ·  %s,Złoto · %d/%d → %d%%  ·  %s
-GEV_MAX,Gold · %d/%d · 100%%  ·  %s,Złoto · %d/%d · 100%%  ·  %s
+GEV_RAIN,Golden Poop Rain · %d/%d · %s,Deszcz złotych kup · %d/%d · %s
+GEV_KEY,Regular key,Zwykły klucz
 GEV_TAIL,Last drops,Ostatnie
 GEV_TIME,%d s,%d s
-GEV_RESULT,Golden rain · %d/%d caught · %d%% bonus,Deszcz złota · Złapano %d/%d · premia %d%%
 U_HOME_CLEAN,Fresh Bathroom,Czysta łazienka
 U_HOME_EMERALD,Emerald Bathroom,Szmaragdowa łazienka
 U_rewards,Rewards,Nagrody

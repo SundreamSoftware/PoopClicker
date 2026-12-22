@@ -497,8 +497,8 @@ Plumber Inspection,Plumber Inspection,Kontrola hydraulika
 Hold a steady CPS.,Hold a steady CPS.,Utrzymuj stałe tempo kliknięć.
 Mega Clog,Mega Clog,Wielki zator
 Mini-boss of the pipes.,Mini-boss of the pipes.,Miniboss kanalizacji.
-Golden Poop Shower,Golden Poop Shower,Deszcz złota
-30 golden poops in 15s — each catch is worth 40 taps.,30 golden poops in 15s — each catch is worth 40 taps.,30 złotych kup w 15 s. Każda złapana kupa jest warta 40 kliknięć.
+Golden Poop Rain,Golden Poop Rain,Deszcz złotych kup
+Each catch earns 3s of production and a 2% chance of 5 GTP.,Each catch earns 3s of production and a 2% chance of 5 GTP.,Każde złapanie daje 3 s produkcji i 2% szans na 5 GTP.
 Pressure,Pressure,Ciśnienie
 Plumbing,Plumbing,Hydraulika
 Combo,Combo,Seria
@@ -617,7 +617,7 @@ ROOM_03_PART,Silver trim,Srebrna listwa
 ROOM_03_TROPHY,Mirror ghost,Duch w lustrze
 ROOM_03_1,Generators at level 10,Generatory na poziomie 10
 ROOM_03_2,Reach production in PP/s,Produkcja w PP/s
-ROOM_03_3,Catches in Golden Poop Showers,Łupy z deszczu złota
+ROOM_03_3,Catches in Golden Poop Rain,Łupy z deszczu złotych kup
 ROOM_04_INTRO,Start the machinery,Uruchom maszynownię
 ROOM_04_PART,Brass valve,Mosiężny zawór
 ROOM_04_TROPHY,Steam whistle,Gwizdek parowy

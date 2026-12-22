@@ -65,12 +65,14 @@ The executable baseline has **four** active definitions. The historical nine-eve
 
 | Event | Unlock | Duration | Condition | Base GTP | Base PP |
 | --- | --- | ---: | --- | ---: | --- |
-| Golden Poop | Start | 4 s | Catch the target on its uninterrupted descent | 5 | 3 min PPS |
-| Golden Poop Shower | Start | 15 s | Catch 1, 5, 12 or 20 of up to 30 targets | Up to 15 | Up to 2 min PPS |
-| Plumber Inspection | 1 Flush | 12 s | Maintain 4–6 rolling CPS for at least 55% of the event | 12 | 4 min PPS |
-| Mega Clog | 3 Flushes | 25 s | Make 120 taps across three phases | 20 | 10 min PPS |
+| Golden Poop | Start | 4 s | Catch once | 2% for 5 | 40 × tap power |
+| Golden Poop Rain | Start | 15 s | Up to 30 individual catches | 2% for 5 per catch | 3 s production per catch |
+| Plumber Inspection | 1 Flush | 12 s | Maintain the displayed CPS for at least 55% of the event | 4% for 3 | 45 s production |
+| Mega Clog | 3 Flushes | 60 s | Finish 500 taps before expiry | 5% shared bonus pool | 45 s production |
 
-Event rewards multiply by `1 + event reward upgrades + highest unlocked event milestone bonus`. Floor the resulting GTP and then apply the free GTP conversion. With no upgrades the four full payouts are 3, 10, 8 and 13 GTP. Each shower catch separately grants 40 times pre-perk tap power. Up to three targets can be live at once. Empty slots refill until the deadline or spawn cap. Falling leftovers remain catchable until they pass the lower boundary. Rain awards 25%, 50%, 75% or 100% of the final bonus at the four thresholds. The single golden target exits through the bottom of the field at expiry. Its gaze tracking and facial reactions respect reduced motion. The native save keeps positions and birth times, preserving remaining trajectories after a restart.
+Plumber selects 3–5, 4–6 or 5–7 CPS without immediate repeats. A saved inspection keeps its band. Mega Clog rolls once on victory. The four equally likely results are 3 GTP, one regular key, one regular chest or a stored 15-minute ×2 production boost. Late bosses still grant fragments, without a guaranteed key.
+
+PP retains event upgrades, the highest unlocked milestone bonus and the event perk recorded on spawn. Event GTP is a fixed draw subject to the daily free limit. Up to three rain targets descend in separate full-height lanes in 1.5 s. Empty slots refill until the deadline or spawn cap. Falling leftovers remain catchable until they reach the bottom. Each pickup pays immediately, with no end bonus.
 
 The original scheduler ignores the computed `goldenChanceBonus`. The two Royal Flush nodes that contribute to it retain their prerequisite and stat behavior. Any change to golden spawn odds requires a separate balance decision.
 
@@ -97,7 +99,7 @@ The old store prices of 8, 20 and 45 GTP remain in the reference catalog. Sales 
 | PP based on current production | 20% |
 | Combined PP and GTP | 8% |
 | 2× idle for five minutes | 8% |
-| Golden Poop Shower | 4% |
+| Golden Poop Rain | 4% |
 
 Collection → Perks allows a single optional [income profile](ECONOMY.md#skin-perks). Changing appearance never selects a perk. The collection includes 59 gameplay skin IDs sharing 15 P4 materials and 12 worlds sharing 10 backdrops. Material aliases preserve purchases and earned costumes. Equipping the legacy Corny Poop ID matters for its hidden Flush achievement. Selecting a world changes local goals and visuals. Production uses the best unlocked bonus once.
 
