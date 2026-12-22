@@ -182,3 +182,7 @@ GTP purchases in the supply shop reserve a time skip or production boost in the 
 
 ### Short skips and rewarded stock
 Existing skip IDs 0–2 retain their durations. Slots 3 and 4 pay 900 and 1800 seconds of the same PP reward rate for 25 and 50 GTP. The activation caps remain three skips and six production boosts per day. Completed rewarded views grant one stored 15-minute ×2, 15-minute skip or regular chest without a key. Each has five claims per UTC day. The old immediate ×2 placement shares its quota. Ad-free accounts use the existing free-claim policy. A newly credited Starter Pack or Mega Bundle includes one of each plus one 30-minute skip. Restoring entitlements does not replay consumables.
+
+## GTP refund debt
+
+The native game debits the entire credited grant on revocation, including the first-pack bonus. This replaces the balance cap in PurchaseService._revoke at 98cc3b4. The signed balance is the net wallet. A 50 GTP refund at 27 leaves −23. Earning 10 then buying 50 leaves 37. Ordinary GTP purchases require sufficient funds. Reset discards a positive balance and preserves debt. Already revoked receipts remain final and are never charged again.

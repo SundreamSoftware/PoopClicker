@@ -567,8 +567,8 @@ func refresh() -> void:
 					refresh_royal(node)
 		else:
 			entries.speed.action.disabled = save.gtp < data.ECONOMY.autoBuyGtpCost
-			entries.earn.highlight("%s / %d GTP" % [Big.of(save.gtp).fmt(), data.ECONOMY.autoBuyGtpCost])
-			entries.earn.progress(float(save.gtp) / data.ECONOMY.autoBuyGtpCost)
+			entries.earn.highlight("%s / %d GTP" % [GtpBalance.format_balance(save.gtp), data.ECONOMY.autoBuyGtpCost])
+			entries.earn.progress(float(maxi(0,save.gtp)) / data.ECONOMY.autoBuyGtpCost)
 	elif area == "quick":
 		_quick_goal()
 	elif area == "powerups":

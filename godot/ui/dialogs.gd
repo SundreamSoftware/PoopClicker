@@ -365,7 +365,9 @@ func confirm_import(text: String) -> void:
 	var stamp := Time.get_datetime_string_from_unix_time(floori(state.lastSaveTimestamp/1000.0),true)
 	var lines := PackedStringArray([tr("U_SAVE_AT") % stamp, tr("U_IMPORT_COMPARE")])
 	for key: String in ["currentPP","gtp","flushPower","flushCount","tapCount"]:
-		lines.append("%s   %s → %s" % [tr("U_VALUE_"+key),Big.of(game.save[key]).fmt(),Big.of(state[key]).fmt()])
+		var local := GtpBalance.format_balance(game.save.gtp) if key == "gtp" else Big.of(game.save[key]).fmt()
+		var remote := GtpBalance.format_balance(state.gtp) if key == "gtp" else Big.of(state[key]).fmt()
+		lines.append("%s   %s → %s" % [tr("U_VALUE_"+key),local,remote])
 	lines.append(tr("U_REPLACE"))
 	_open("confirm","U_IMPORT","\n".join(lines))
 	_option("U_CANCEL",close)

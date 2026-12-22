@@ -7,6 +7,7 @@ const SCREENS := [
 	Vector2i(960,540),Vector2i(1280,800),Vector2i(1366,768)
 ]
 const BALANCES := [
+	["0",-23,0.0], ["0",-SaveMigration.MAX_COUNTER,0.0],
 	["0",0,0.0], ["1.234e7",1234,1234.0], ["1.234e1321",1234567,123456789.0],
 	["9.99e999999999",SaveMigration.MAX_COUNTER,9.99e239]
 ]
@@ -30,6 +31,7 @@ func _verify() -> void:
 	layouts += 1
 	var area := app.get_global_rect()
 	var hud := app.dashboard
+	if app.game.save.gtp == -23: _check(hud.gtp.text == "-23 GTP","debt sign")
 	for item: Control in [hud.pp,hud.pps,hud.gtp,hud.fp,hud.mult]:
 		_check(area.encloses(item.get_global_rect()),"outside window " + item.text)
 	_check(hud.mult.size.x >= 44 and hud.mult.size.y >= 44,"small multiplier")

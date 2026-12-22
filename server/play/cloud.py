@@ -33,7 +33,8 @@ def decode(blob):
             token_hash(envelope['payload']) == envelope['sha256'])
     state = json.loads(envelope['payload'])
     require(state['schemaVersion'] == 5 and 'currentPP' in state and 'lastSaveTimestamp' in state)
-    for field in ('gtp', 'cloudEarned', 'cloudSpent', 'cloudRevision'):
+    require(type(state['gtp']) is int and abs(state['gtp']) < 2**53)
+    for field in ('cloudEarned', 'cloudSpent', 'cloudRevision'):
         require(type(state[field]) is int and 0 <= state[field] < 2**53)
     require(isinstance(state['purchaseLedger'], dict))
     return state
@@ -47,6 +48,16 @@ def advance(old, state, lookup):
     first = set(old.get('first', []))
     require(first <= state['journey']['first'].keys())
     grant = 0
+    refunded = 0
+    # Older revisions kept the credited pack bonus only in the saved envelope.
+    extras = old.get('packExtras')
+    if extras is None:
+        extras = {}
+        if old.get('blob'):
+            saved = decode(old['blob'])
+            extras = {key: value for key, value in saved['journey']['extras'].items()
+                      if previous.get(key, '').startswith('gtp_')}
+    extras = dict(extras)
     claimed = []
     # Godot serializes dictionary keys alphabetically, not in purchase order.
     bonus = state['journey']['extras']
@@ -59,6 +70,10 @@ def advance(old, state, lookup):
         require(row)
         if entry == 'revoked':
             require(row.get('revoked'))
+            # A restored entitlement never delivered currency on this save.
+            prior = previous.get(digest)
+            if prior in GRANTS:
+                refunded += GRANTS[prior] + extras.pop(digest, 0)
             continue
         require(not row.get('revoked'))
         if digest in previous:
@@ -76,14 +91,18 @@ def advance(old, state, lookup):
             if old and sku not in first:
                 require(extra == value)
             first.add(sku)
+            if extra:
+                extras[digest] = extra
             value += extra
         grant += value
     require(first <= state['journey']['first'].keys())
     earned, spent = state['cloudEarned'], state['cloudSpent']
     if old:
-        require(earned >= old['earned'] and spent >= old['spent'])
+        require(earned >= old['earned'] and spent >= old['spent'] + refunded)
+        # Ordinary purchases cannot create or deepen debt.
+        require(state['gtp'] >= min(0, old['balance']) - refunded)
         require(state['gtp'] == old['balance'] + grant + earned - old['earned'] - spent + old['spent'])
-    return dict(balance=state['gtp'], earned=earned, spent=spent, receipts=receipts,
+    return dict(balance=state['gtp'], packExtras=extras, earned=earned, spent=spent, receipts=receipts,
                 first=list(state['journey']['first']), revision=old.get('revision', 0)+1), claimed
 
 

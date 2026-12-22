@@ -66,6 +66,11 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 			return {}
 		save[key] = amount
 		data.erase(key)
+	# Only the native wallet is signed. Keep legacy and nested counters unsigned.
+	if version >= 5 and _number(data.get("gtp")) and data.gtp < 0:
+		if data.gtp < -MAX_COUNTER or data.gtp != floorf(data.gtp): return {}
+		save.gtp = int(data.gtp)
+		data.erase("gtp")
 	if not _apply(save, data) or not _valid_dates(save):
 		return {}
 	# Reject impossible multiplicative inputs instead of passing an overflow
