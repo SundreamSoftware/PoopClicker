@@ -1,14 +1,17 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-// The cropped body still samples full-skin UVs, even in a 192 px thumbnail.
+// The hat clips the same full-skin UVs, even in a 192 px thumbnail.
 uniform vec4 bounds;
+uniform float hat_cut;
 uniform sampler2D garment : filter_linear_mipmap, repeat_disable;
 uniform vec4 cell;
 #include "res://ui/collar_fit.gdshaderinc"
 #include "res://ui/wardrobe_fit.gdshaderinc"
 uniform sampler2D pattern : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 pattern_region;
+// Width and height of the source art and width of the bare skin on stage.
+uniform vec3 pattern_size;
 varying vec4 tint;
 
 void vertex() {
@@ -16,9 +19,10 @@ void vertex() {
 }
 
 void fragment() {
+	if (UV.y < hat_cut) discard;
 	vec2 p = bounds.xy + UV * bounds.zw;
-	// Continue the middle tier down to the neckline. The wide bottom tier
-	// belongs inside the clothes, not outside the shoulders.
+	// Tuck the lower coil inside the collar using only the silhouette.
+	// Sampling colour here would smear a few rows across the entire chin.
 	float below = max(0., p.y - 192.);
 	vec2 source = UV;
 	source.y -= (below - below / (1. + below * .012)) / bounds.w;
@@ -27,12 +31,9 @@ void fragment() {
 	float dx = p.x - 200.;
 	source.x += sign(dx) * smoothstep(66., 126., abs(dx)) * cheek_inset(p.y) / bounds.z;
 	source.x = clamp(source.x, 0., 1.);
-	vec4 skin = texture(TEXTURE, source);
-	if (profile_index >= 0) {
-		// Keep the original silhouette and sample colour from the chosen atlas.
-		vec3 mapped = fit_swirl(vec2(source.x * 320., p.y - bounds.y), 320., vec2(334.,381.));
-		skin.rgb = texture(pattern, pattern_region.xy + mapped.xy * pattern_region.zw).rgb;
-	}
+	vec3 mapped = fit_swirl(vec2(source.x * bounds.z, p.y - bounds.y), bounds.z, pattern_size.xy, pattern_size.z);
+	vec3 paint = texture(pattern, pattern_region.xy + mapped.xy * pattern_region.zw).rgb;
+	vec4 skin = vec4(paint, texture(TEXTURE, source).a);
 	float rim = smoothstep(.60, .97, textureLod(TEXTURE, source, 1.6).a);
 	// The same atlas cell casts the contact shadow under the brim and collar.
 	float shade;

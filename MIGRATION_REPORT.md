@@ -1,5 +1,15 @@
 # Poop Clicker migration report
 
+## Preserve skin detail at classic collars (base aa0239e)
+
+The classic costume shader sampled the paint using the same compressed coordinates as the silhouette. At the bottom of the face it spread one row of rock texture across roughly five rows. The new skin atlas also sampled a short range of rows at the chin. Both skin families now use their bare portrait coordinates for the central texture. Only the projected edges and mask adapt to the collar. The shader clips the hat without shifting the portrait. The collection and wardrobe render at the same integer art coordinates before scaling.
+
+On Godot 4.7.2 with Mesa llvmpipe the 32 new comparisons failed before the fix and passed afterward. On full-size Lava with Taco Poop, mean absolute RGB error against the bare skin fell from 0.1504 to 0.0021 on the left cheek and from 0.0840 to 0.0016 on the right. The full portrait test passed 6,994 checks.
+
+A separate diagnostic compared both cheeks on all 72 skins × 39 classic garments. With shadows, three right cheeks under Holographic Poop exceeded 0.02 (Milk Foam, Cow and Hologram, maximum 0.0230). Isolating the painted texture by suppressing the contact shadow in the diagnostic brought all 5,616 readings below 0.02. The game retains the collar shadow. The HTML fitting room passed all 2,808 pairs with shadows enabled.
+
+The six GUT tests, 29 headless scripts, display tests for wardrobe, facial motion and UI, and Linux release checks passed. The cadence run covered 1–20 CPS, 6,048 rendered pairs and all four accessory slots. I verified the rebuilt table byte for byte. I did not test a physical Android device.
+
 ## Mixing both wardrobe collections (base e5dea9c)
 
 The Godot fitting room only listed 145 new pieces. The original equipment screen supported one accessory. The v14 HTML reference combines both collections in six slots. Collection → Wardrobe now offers 72 skins, 84 costumes and 48 accessories. Glasses, neckwear, pins and held items have independent slots. Changing one part starts from the active look and preserves the other five parts.

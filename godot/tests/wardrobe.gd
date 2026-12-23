@@ -28,13 +28,15 @@ func _unique(id: String, images: Dictionary) -> void:
 
 func _covered(portrait: CostumePortrait, skin: Image, hat: Image) -> bool:
 	# A horizontal cut must be fully hidden by the headgear on every material.
-	var cut := portrait.body.texture as AtlasTexture
-	if not cut or not hat or hat.is_empty(): return false
-	var top := (portrait.body.position - portrait.costume.position) / portrait.costume.scale
-	var width := portrait.body.size.x / portrait.costume.scale.x
+	var mat := portrait.body.material as ShaderMaterial
+	if not mat or not hat or hat.is_empty(): return false
+	var cut: float = mat.get_shader_parameter("hat_cut")
+	if cut <= 0. or cut >= 1.: return false
+	var top := portrait.body.position + Vector2.DOWN * cut * portrait.body.size.y
+	var width := portrait.body.size.x
 	var samples := 0
 	for x: int in skin.get_width():
-		if skin.get_pixel(x, int(cut.region.position.y)).a < .2: continue
+		if skin.get_pixel(x, roundi(cut * skin.get_height())).a < .2: continue
 		var column := floori(top.x + (x + .5) * width / skin.get_width())
 		for offset: int in [-1,0,1]:
 			if hat.get_pixel(column, floori(top.y) + offset).a < .9: return false
@@ -66,7 +68,8 @@ func _run() -> void:
 		var is_skin: bool = skin.id in game.catalog.P4_COLLECTION_SKIN_IDS
 		_expect((layer.sprite == null) == is_skin, "collection layer "+skin.id)
 		var suited: bool = not is_skin and skin.id not in SkinPerks.ACCESSORIES and skin.id != "corny_poop"
-		var base := portrait.body.position + portrait.body.size * Vector2(.5,1)
+		var to_stage := portrait.stage.get_global_transform().affine_inverse() * portrait.body.get_global_transform()
+		var base := to_stage * (portrait.body.size * Vector2(.5,1))
 		var bottom := layer.position + Vector2(200,389) * layer.scale
 		_expect(bottom.is_equal_approx(Vector2(256,475)) and is_equal_approx(base.x, bottom.x), "anchor "+skin.id)
 		_expect(is_equal_approx(base.y, bottom.y + (-44 if suited else 6) * layer.scale.y), "body alignment "+skin.id)
