@@ -2,7 +2,7 @@
 class_name PanelPage extends VBoxContainer
 ## A fixed control strip over one scroll surface. Binding updates never steal focus.
 
-const BOOSTS := ["income_boost", "instant_pps", "golden_spawn", "event_retry"]
+const BOOSTS := ["instant_pps", "golden_spawn", "event_retry"]
 
 signal navigate(tab: String)
 
@@ -135,6 +135,19 @@ func _refresh_stock_button(placement: String, claim: Button) -> void:
 
 func section(key: String) -> Label:
 	return text_line(body, tr("P_" + key), 17, PanelEntry.MINT)
+
+
+func stock_section(kind: String) -> void:
+	var key := Journey.stock_limit(kind)
+	var line := HBoxContainer.new()
+	line.name = "Stock_" + kind
+	body.add_child(line)
+	var title := tr("P_skip" if kind == "skip" else "P_double_" + kind)
+	text_line(line, title, 17, PanelEntry.HONEY if kind == "production" else PanelEntry.MINT)
+	var usage := tr("EX_used") % [save.journey.limits.get(key, 0), Journey.LIMITS[key]]
+	var counter := text_line(line, usage, 13, PanelEntry.MUTED)
+	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
 func go_back() -> void:
@@ -270,7 +283,6 @@ func world_card(world: Dictionary) -> void:
 	row.line.add_child(art)
 	row.line.move_child(art, 0)
 	row.button(_visit.bind(world.id))
-	refresh_world(world, game.progress.rooms.status(world.id))
 
 
 func _visit(id: String) -> void:
@@ -280,20 +292,20 @@ func _visit(id: String) -> void:
 		dispatch("world", id)
 
 
-func refresh_world(world: Dictionary, info: Dictionary) -> void:
+func refresh_world(world: Dictionary) -> void:
 	var row := entries[String(world.id)]
 	var active: bool = world.id == save.currentWorldId
-	row.heading.text = tr(info.title)
-	row.action.disabled = not info.unlocked
-	row.action.text = tr("MAP_focus" if active else ("P_enter" if info.unlocked else "P_locked"))
+	var unlocked: bool = world.id in save.unlockedWorlds
+	row.heading.text = tr(game.progress.rooms.title_key(world.id))
+	row.action.disabled = not unlocked
+	row.action.mouse_default_cursor_shape = CURSOR_POINTING_HAND if unlocked else CURSOR_ARROW
+	row.action.text = tr("MAP_focus" if active else ("P_enter" if unlocked else "P_locked"))
 	row.action.theme_type_variation = &"Accent" if active else &"Primary"
-	if info.unlocked:
-		row.describe(tr("MAP_room_summary") % [tr(info.intro), info.count])
-		row.highlight(tr("MAP_room_bonus") % percent(eco.income.world_bonus(save.unlockedWorlds)) if active else tr("P_world_bonus") % percent(world.productionBonus), PanelEntry.MINT)
+	row.describe(tr("P_perk_equipped") if active else "")
+	if unlocked:
+		row.highlight(tr("P_world_bonus") % percent(world.productionBonus) if world.productionBonus else "", PanelEntry.MINT)
 	else:
-		var previous: Dictionary = data.WORLDS[data.WORLDS.find(world) - 1]
-		row.describe(tr(info.intro))
-		row.highlight(tr("EX_sewer_gate")%world.unlockFlushCount if world.has("sewer") else tr("MAP_requirement") % [tr(game.progress.rooms.title_key(previous.id)), world.unlockFlushCount])
+		row.highlight(tr("MAP_after") % [game.progress.rooms.flush_count(), world.unlockFlushCount])
 
 
 func percent(ratio: float) -> String:
@@ -393,13 +405,9 @@ func add_reward_offers() -> void:
 		if tab != "boosts" or not save.activeBoosts.is_empty():
 			section("boosts")
 		for placement: String in BOOSTS:
-			if tab == "store" and placement == "income_boost": continue
 			var name_key := tr("P_" + placement)
 			var info := tr("P_info_" + placement)
 			match placement:
-				"income_boost":
-					name_key = name_key % game.platform.policy.income_multiplier
-					info = info % number(game.platform.policy.income_duration_ms / 60000.0)
 				"instant_pps": info = info % game.platform.policy.instant_seconds
 				"golden_spawn": info = info % [data.GOLDEN_SHOWER.totalSpawns, data.GOLDEN_SHOWER.durationMs / 1000.0]
 			var row := entry(placement, name_key, info)

@@ -4,7 +4,8 @@ const TROPHIES := {
 	"home_bathroom":"duck", "office_toilet":"banner", "gas_station_restroom":"haunted_jade",
 	"stadium_loo":"whistle", "space_loo":"neon_sky", "quantum_bathroom":"chandelier",
 	"chrono_chamber":"house", "neon_arcade_stall":"song", "volcanic_spa_toilet":"mosaic",
-	"cloud_restroom":"robe", "void_washroom":"lock", "omni_throne":"crown"
+	"cloud_restroom":"robe", "void_washroom":"lock", "omni_throne":"crown",
+	"copper":"gear_amber", "reservoir":"glass_sky", "delta":"fountain_amber"
 }
 
 func preview_item(id: String, alt: int) -> void:

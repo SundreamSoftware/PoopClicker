@@ -368,7 +368,7 @@ func refresh(detail: bool) -> void:
 	prestige.text = tr("U_flush") + " %d%%" % floori(ratio * 100.0)
 	prestige.theme_type_variation = &"Primary" if ratio >= 1.0 else &""
 	boost.text = tr("U_boosts") + (" · %d" % save.activeBoosts.size() if save.activeBoosts else "")
-	_goal(game.progress.rooms.status(), ratio)
+	_goal(game.progress.rooms.status())
 	var j: Dictionary = save.journey
 	var jobs := game.progress.journey
 	var daily: int = j.dailyContracts if jobs.reached(5) else save.dailyChallenges.filter(func(d: Dictionary)->bool: return d.claimed).size()
@@ -383,26 +383,28 @@ func refresh(detail: bool) -> void:
 	if remaining>0: boost.text = "×2  %d:%02d"%[remaining/60000,(remaining/1000)%60]
 	streak.visible = game.progress.streak_day(game.now) > 0
 
-func _goal(room: Dictionary, ratio: float) -> void:
+func _goal(room: Dictionary) -> void:
 	rooms_button.text = "%d/3" % room.count
 	rooms_button.accessibility_name = tr("MAP_repairs") % room.count
 	goal_route = "rooms"
 	var title := tr(room.intro)
 	var info := tr("MAP_repairs") % room.count
 	var amount: float = room.count / 3.0
-	if room.repaired and not room.nextId.is_empty():
+	if not room.nextId.is_empty():
 		title = tr(room.nextName)
 		if room.nextUnlocked:
+			goal_route = "worlds"
 			info = tr("MAP_open")
 			amount = 1.0
 		else:
-			goal_route = "flush"
-			info = tr("MAP_after") % [game.save.flushCount, room.nextFlush]
-			amount = ratio
-	elif room.complete:
+			goal_route = "flush" if game.flush_visible() else "worlds"
+			info = tr("MAP_after") % [game.progress.rooms.flush_count(), room.nextFlush]
+			amount = float(game.progress.rooms.flush_count()) / room.nextFlush
+	elif room.repaired:
 		title = tr("MAP_coronation")
-		info = tr("MAP_ready") if game.progress.rooms.crowned() else tr("MAP_after") % [game.save.flushCount, 100]
-		amount = minf(1, game.save.flushCount / 100.0)
+		var flushes := game.progress.rooms.flush_count()
+		info = tr("MAP_ready") if game.progress.rooms.crowned() else tr("MAP_after") % [flushes, 100]
+		amount = minf(1, flushes / 100.0)
 	else:
 		for index: int in room.goals.size():
 			var task: Dictionary = room.goals[index]

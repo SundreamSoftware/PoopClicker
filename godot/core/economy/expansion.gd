@@ -25,11 +25,12 @@ static func configure(c: Dictionary) -> void:
 	c.FLUSH_MILESTONES[3].unlockRoyalFlush = true
 	for f: int in [125,150,175,200,225,250]:
 		c.FLUSH_MILESTONES.append({"id":"late_%d"%f,"flushCount":f,"name":"EX_m%d"%f,"description":"EX_m%d"%f})
-	for i: int in 3:
-		c.WORLDS[i+1].unlockFlushCount = 3+i
 	for w: Dictionary in r.worlds:
-		c.WORLDS.append(w)
+		c.WORLDS.append(w.duplicate())
 		c.BACKDROPS[w.id] = c.BACKDROPS[w.backdrop]
+	# Keep catalog positions stable for vault stars, translations and album pages.
+	for world: Dictionary in c.WORLDS:
+		world.unlockFlushCount = int(r.roomFlushes[world.id])
 	for g: Dictionary in r.generators:
 		var row := g.duplicate()
 		row.milestones = c.GENERATORS[0].milestones.duplicate(true)

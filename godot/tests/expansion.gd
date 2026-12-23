@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_refund_debt()
 	_limits()
 	_stock_boosters()
+	_paired_boosters()
 	_boost_expiry()
 	_boost_rewards()
 	_starter_pause()
@@ -194,17 +195,18 @@ func _limits() -> void:
 	_check(s.gtp==0,"short skip prices")
 	_reset(10)
 	s.gtp = 120
-	_check(book.act("stock_buy","timed",0,NOW) and s.gtp == 100 and not book.active_boost(NOW), "store without activation")
-	_check(not book.act("stock_use","timed",0,NOW) and book.units("timed",0)==1,"no production preserves stock")
+	_check(not book.act("stock_buy","timed",0,NOW) and s.gtp == 120, "cannot buy a pair for the price of one item")
+	_check(book.act("stock_buy","production",0,NOW) and s.gtp == 100 and not book.active_boost(NOW), "store without activation")
+	_check(not book.act("stock_use","production",0,NOW) and book.units("production",0)==1,"no production preserves stock")
 	s.generators.fiber_farmer = 1
 	_check(book.act("stock_buy","skip",0,NOW) and s.gtp == 0 and Expansion.valid(s.journey),"stock survives validation")
 	var restored := SaveMigration.decode(JSON.parse_string(JSON.stringify(s)), NOW)
-	_check(restored.journey.stock == {"timed0":1.0, "skip0":1.0}, "inventory survives JSON migration")
+	_check(restored.journey.stock == {"production0":1.0, "skip0":1.0}, "inventory survives JSON migration")
 	restored.journey.stock.skip0 = -1
 	_check(SaveMigration.decode(restored,NOW).is_empty(), "reject negative inventory")
 	restored.journey.erase("stock")
 	_check(SaveMigration.decode(restored,NOW).journey.stock.is_empty(), "existing v5 save without stock")
-	_check(book.act("stock_use","timed",0,NOW) and book.active_boost(NOW),"activate from stock")
+	_check(book.act("stock_use","production",0,NOW) and book.active_boost(NOW),"activate from stock")
 	_check(book.act("stock_use","skip",0,NOW) and not book.act("stock_use","skip",0,NOW),"consume once")
 	_reset(4)
 	s.generators.fiber_farmer=1
@@ -217,10 +219,13 @@ func _limits() -> void:
 	s.gtp=5000
 	for i: int in 3: _check(book.act("skip","",0,NOW),"time skip")
 	_check(not book.act("skip","",0,NOW) and s.gtp==4700,"skip cap")
+	_check(not book.act("timed", "", 0, NOW) and s.gtp == 4700, "combined purchase retired")
 	for i: int in 6:
-		_check(book.act("timed","",0,NOW+i*900000),"boost")
-		_check(not book.act("timed","",0,NOW+i*900000),"no stacking")
-	_check(not book.act("timed","",0,NOW+5400000) and s.gtp==4580,"boost cap")
+		var now := NOW + i * 900000
+		_check(book.act("stock_buy", "production", 0, now) and book.act("stock_use", "production", 0, now), "boost")
+		_check(not book.act("stock_use", "production", 0, now), "no additional activation")
+	_check(Journey.grant_item(s, "production0") and not book.act("stock_use", "production", 0, NOW + 5400000)
+			and s.gtp == 4580 and book.units("production", 0) == 1, "boost cap")
 	_reset(10)
 	s.ownedIapProducts.append("plumber_premium")
 	for i: int in 5:
@@ -273,6 +278,39 @@ func _stock_boosters() -> void:
 	_check(book.act("stock_use", "production", 0, NOW + DAY + 3_600_000), "tap quota allows production")
 
 
+func _paired_boosters() -> void:
+	for index: int in 3:
+		for first: String in ["tap", "production"]:
+			_reset()
+			var other := "tap" if first == "production" else "production"
+			var slot := "timed" + str(index)
+			s.journey.stock[slot] = 1
+			_check(not book.act("stock_use", "production", index, NOW) and s.journey.stock[slot] == 1, "preserve pair without generator")
+			s.generators.plunger_intern = 1
+			_check(book.units(first, index) == 1 and book.units(other, index) == 1, "separate counts for " + slot)
+			_check(book.act("stock_use", first, index, NOW) and not book.active_boost(NOW, other), "only " + first + " activated")
+			var restored := SaveMigration.decode(JSON.parse_string(JSON.stringify(s)), NOW)
+			var reloaded := Journey.new(restored, Economy.new(restored, catalog))
+			_check(reloaded.units(first, index) == 0 and reloaded.units(other, index) == 1
+					and not restored.journey.stock.has(slot), "one half remains after reload")
+			_check(reloaded.act("stock_use", other, index, NOW + 1000) and restored.journey.stock.is_empty(), "use second half once")
+			_check(restored.journey.limits.tap_boost == 1 and restored.journey.limits.boost == 1, "one use per counter")
+			var deadline := NOW + int(book.rules.boostMinutes[index]) * 60_000
+			_check(not reloaded.active_boost(deadline, first) and reloaded.active_boost(deadline, other)
+					and not reloaded.active_boost(deadline + 1000), "independent durations for " + slot)
+	_reset()
+	s.journey.passBoosts = 1
+	s.journey.stock = {"tap0": 1, "timed0": 1}
+	_check(book.units("tap", 0) == 3 and book.units("production", 0) == 2, "mixed purchase, pass and pair")
+	_check(book.act("stock_use", "tap", 0, NOW) and s.journey.stock == {"timed0":1}, "consume single before pair")
+	_check(book.act("stock_use", "tap", 0, NOW + 900_000) and s.journey.passBoosts == 1, "keep ticket")
+	_check(book.act("stock_use", "tap", 0, NOW + 1_800_000) and s.journey.passBoosts == 0
+			and s.journey.stock == {"production0":2}, "pass half converts once, preserving other products")
+	_reset()
+	s.journey.stock = {"timed0": 1, "production0": ChestInventory.MAX_COUNTER}
+	_check(not book.act("stock_use", "tap", 0, NOW) and s.journey.stock.timed0 == 1, "full opposite counter preserves pair")
+
+
 func _boost_expiry() -> void:
 	_reset()
 	s.generators.plunger_intern = 100
@@ -298,8 +336,8 @@ func _boost_expiry() -> void:
 	_check(prod.tapPower.cmp(manual) == 0 and prod.pps.cmp(base.pps) == 0, "only manual tap remains doubled")
 	eco.credit(eco.flush_requirement())
 	_check(eco.flush(NOW + 902_000) and book.active_boost(NOW + 902_000, "tap"), "retain inventory duration through flush")
-	_check(book.act("stock_use", "timed", 0, NOW + 905_000), "old combined item usable when both expire")
-	_check(book.active_boost(NOW + 905_000, "tap") and book.active_boost(NOW + 905_000, "production"), "combined timer occupies both channels")
+	_check(not book.act("stock_use", "timed", 0, NOW + 905_000), "legacy pair cannot bypass the split activation")
+	_check(book.act("stock_use", "tap", 0, NOW + 905_000) and not book.active_boost(NOW + 905_000, "production"), "tap half after flush")
 
 
 func _boost_rewards() -> void:
@@ -357,8 +395,8 @@ func _starter_pause() -> void:
 	s.journey.stock = {"tap0":1,"production0":1}
 	receipt = _verified("starter_pack")
 	_check(billing._apply_verified(receipt) == "saved" and not book.act("stock_use","tap",0,NOW)
-			and not book.act("stock_use","production",0,NOW) and book.units("tap",0) == 1
-			and book.units("production",0) == 1, "starter first blocks both without consumption")
+			and not book.act("stock_use","production",0,NOW) and book.units("tap",0) == 2
+			and book.units("production",0) == 2, "starter blocks both and preserves singles plus its own pair")
 
 
 func _migration() -> void:

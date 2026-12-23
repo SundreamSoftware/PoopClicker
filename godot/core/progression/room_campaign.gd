@@ -1,7 +1,6 @@
 class_name RoomCampaign
 extends RefCounted
-## Room-local high water marks survive a Flush. Parts, trophies and the
-## current objective are projections of the same three persistent counters.
+## Flush milestones unlock rooms. Optional objectives grant parts, chests and trophies.
 
 signal repaired(id: String, stars: int)
 signal unlocked(id: String)
@@ -12,6 +11,8 @@ const BASIC := 2
 const PERFECT := 3
 
 var pending := false
+var route: Array[Dictionary] = []
+var _next: Dictionary[String, Dictionary] = {}
 var _save: Dictionary
 var _economy: Economy
 var _worlds: Array
@@ -84,6 +85,12 @@ func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
 	_save = state
 	_economy = economy
 	_worlds = catalog.WORLDS
+	# Sort a separate route. The save and room objectives use the original catalog indices.
+	route.assign(_worlds)
+	route.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.unlockFlushCount < b.unlockFlushCount)
+	for i: int in range(1, route.size()):
+		_next[route[i - 1].id] = route[i]
 	_progress = state.campaign.progress
 	for i: int in _worlds.size():
 		var id: String = _worlds[i].id
@@ -142,8 +149,20 @@ func _repaired(id: String) -> bool:
 	return _stars[id] >= BASIC and (id != "omni_throne" or _built(id))
 
 
+func flush_count() -> int:
+	# A breakthrough resets the run but never takes away an earned destination.
+	return maxi(_save.flushCount, _save.journey.bestFlush)
+
+
+func next_locked() -> Dictionary:
+	for world: Dictionary in route:
+		if world.id not in _save.unlockedWorlds:
+			return world
+	return {}
+
+
 func crowned() -> bool:
-	return _save.flushCount >= 100 and _repaired("omni_throne")
+	return flush_count() >= 100 and _repaired("omni_throne")
 
 
 func _record(id: String, index: int, value: float) -> void:
@@ -269,20 +288,19 @@ func sync(now: int) -> bool:
 	if current in _save.unlockedWorlds:
 		_sample(current, now)
 	var changed := false
-	# Dependency order follows the map. A return visit can finish another
-	# room's trophy, but never gives credit for work in an unvisited room.
-	for index: int in _worlds.size():
-		var world: Dictionary = _worlds[index]
-		var id: String = world.id
-		if id not in _save.unlockedWorlds:
-			if world.has("sewer"):
-				if _save.journey.cycles == 0 or _save.flushCount < world.unlockFlushCount or (index > 12 and _stars[_worlds[index-1].id] < BASIC):
-					continue
-			elif index == 0 or _save.flushCount < world.unlockFlushCount or _stars[_worlds[index - 1].id] < BASIC:
-				continue
-			_save.unlockedWorlds.append(id)
-			unlocked.emit(id)
+	var flushes := flush_count()
+	for world: Dictionary in route:
+		if world.unlockFlushCount > flushes:
+			break
+		if world.id not in _save.unlockedWorlds:
+			_save.unlockedWorlds.append(world.id)
+			unlocked.emit(world.id)
 			changed = true
+	# Existing saves keep their destinations and reward history even below the new gates.
+	for index: int in _worlds.size():
+		var id: String = _worlds[index].id
+		if id not in _save.unlockedWorlds:
+			continue
 		if id == current or _progress.has(id):
 			for i: int in PERFECT:
 				var goal: Dictionary = RULES.data[id][i]
@@ -357,7 +375,7 @@ func status(world_id: String = "") -> Dictionary:
 		return {}
 	var index: int = _index[id]
 	var prefix := "ROOM_%02d_" % (index + 1)
-	var next: Dictionary = _worlds[index + 1] if index + 1 < _worlds.size() and (index != 11 or _save.journey.cycles > 0) else {}
+	var next: Dictionary = _next.get(id, {})
 	var can_place := false
 	var goals: Array[Dictionary] = []
 	for i: int in PERFECT:
@@ -378,7 +396,7 @@ func status(world_id: String = "") -> Dictionary:
 		"part": prefix + "PART", "trophy": prefix + "TROPHY",
 		"goals": goals, "count": _stars[id], "repaired": _repaired(id), "built": _built(id),
 		"complete": _stars[id] == PERFECT, "canPlace": can_place,
-		"unlocked": id in _save.unlockedWorlds,
+		"unlocked": id in _save.unlockedWorlds, "hasPart": index < 11,
 		"nextId": next.get("id", ""), "nextName": next.get("name", ""),
 		"nextFlush": int(next.get("unlockFlushCount", 0)),
 		"nextUnlocked": next.get("id", "") in _save.unlockedWorlds,

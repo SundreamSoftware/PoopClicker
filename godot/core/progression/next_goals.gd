@@ -56,10 +56,9 @@ func list(now: int) -> Array[Dictionary]:
 		var title := "GOAL_FLUSH_READY" if ratio >= 1 else "GOAL_FLUSH"
 		var gain := Big.of(_economy.flush_preview(now).flushPowerGain).fmt()
 		goals.append(_goal("flush", title, tr("GOAL_POWER") % gain, ratio))
-	# A Flush can only open the next destination once local repairs qualify.
-	var room := _rooms.status()
-	if room.get("repaired", false) and not room.nextUnlocked and room.nextFlush == _save.flushCount + 1:
-		var subtitle := tr("GOAL_WORLD_TARGET") % [tr(room.nextName), room.nextFlush]
+	var room := _rooms.next_locked()
+	if not room.is_empty() and room.unlockFlushCount == _save.flushCount + 1:
+		var subtitle := tr("GOAL_WORLD_TARGET") % [tr(room.name), room.unlockFlushCount]
 		goals.append(_goal("world", "GOAL_WORLD", subtitle, ratio))
 	if nearby.is_empty():
 		for item: Dictionary in _catalog.UPGRADES:
@@ -70,7 +69,7 @@ func list(now: int) -> Array[Dictionary]:
 	if ratio >= 1:
 		for row: Dictionary in _catalog.FLUSH_MILESTONES:
 			if row.flushCount > _save.flushCount:
-				var name := tr("MAP_coronation") if row.flushCount == 100 else tr(row.name)
+				var name := tr(row.name)
 				goals.append(_goal("flush", "GOAL_FLUSH_MILESTONE", name, float(_save.flushCount) / row.flushCount))
 				break
 	goals.resize(mini(3, goals.size()))

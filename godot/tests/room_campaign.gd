@@ -13,6 +13,8 @@ var opened: Array[String] = []
 func _initialize() -> void:
 	_start()
 	_gate()
+	_flush_route()
+	_existing_save()
 	_suggestions()
 	_route(false)
 	_route(true)
@@ -57,13 +59,12 @@ func _gate() -> void:
 	game.economy.credit(game.economy.flush_requirement())
 	_check(game.act("buy", "plunger_intern", 10), "first repair")
 	_check(rooms.status().count == 1, "one task")
-	_check(game.act("flush") and not rooms.status().nextUnlocked, "flush alone cannot advance")
+	_check(game.act("flush") and not rooms.status().nextUnlocked, "first flush is below the gate")
 	_check(rooms.status().goals[0].done, "first repair persisted")
 	_check(game.progress.spawn_event("golden_poop", game.now), "single target")
 	game.advance(500)
 	_check(game.act("catch", game.save.activeEvent.targets[0].id), "single catch")
-	_check(not rooms.status().nextUnlocked,"room two requires three flushes")
-	_flush()
+	_check(not rooms.status().nextUnlocked,"repairs do not bypass the two-flush gate")
 	_flush()
 	_check(rooms.parts() == 1 and rooms.status().nextUnlocked, "alternate two out of three")
 	_check(game.save.inventoryKeys.regular == 1 and game.progress.inventory.stock("regular") == 1, "free pair")
@@ -82,6 +83,59 @@ func _gate() -> void:
 	game.progress.sync(stamp)
 	_check(game.progress.rooms.status().count == 0, "failed event")
 	_check(not game.act("room_place", "chrono_chamber"), "reject placement in inactive room")
+
+
+func _flush_route() -> void:
+	_start()
+	var rooms := game.progress.rooms
+	var gates := [0, 2, 5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 85, 100]
+	var ids := ["home_bathroom", "office_toilet", "gas_station_restroom", "stadium_loo",
+		"space_loo", "quantum_bathroom", "chrono_chamber", "neon_arcade_stall",
+		"volcanic_spa_toilet", "cloud_restroom", "void_washroom", "copper", "reservoir",
+		"delta", "omni_throne"]
+	_check(rooms.route.size() == ids.size(), "all toilets in the route")
+	_check(rooms.status().title == "Grimy Bathroom", "start in the grimy bathroom")
+	# Stay in the starting room throughout. No repairs, purchases, visits or breakthrough.
+	for i: int in range(1, ids.size()):
+		var id: String = ids[i]
+		var previous := rooms.status(ids[i - 1])
+		_check(previous.nextId == id and previous.nextFlush == gates[i], "route " + id)
+		while game.save.flushCount < gates[i]:
+			_check(rooms.next_locked().id == id and not game.act("world", id), "locked " + id)
+			_flush()
+		_check(game.save.unlockedWorlds == ids.slice(0, i + 1), "only eligible rooms " + id)
+		_check(rooms.status(id).unlocked and opened == ids.slice(1, i + 1), "exact unlock " + id)
+	_check(rooms.parts() == 0 and repairs.is_empty(), "no automatic parts")
+	_check(game.progress.inventory.stock("regular") == 0, "no automatic repair rewards")
+	_check(game.save.flushCount == 100 and rooms.next_locked().is_empty(), "all toilets at 100")
+	_check(game.act("world", "omni_throne") and not rooms.crowned(), "enter without building the throne")
+	_check(rooms.status().nextId.is_empty() and not game.act("world", "coming_soon"), "royal is last")
+	_check(game.persist(), "persist unlocked route")
+	var restored := SaveStore.new(path).restore(game.now)
+	_check(restored.currentWorldId == "omni_throne" and restored.unlockedWorlds == ids, "route round trip")
+	_check(game.act("breakthrough") and game.save.flushCount == 0, "start another cycle")
+	_check(rooms.flush_count() == 100 and game.save.unlockedWorlds == ids, "keep all destinations")
+	_check(opened.size() == ids.size() - 1, "no duplicate notifications")
+
+
+func _existing_save() -> void:
+	_start()
+	var save := SaveSchema.fresh(NOW)
+	save.flushCount = 25
+	save.unlockedWorlds.append("omni_throne")
+	save.currentWorldId = "omni_throne"
+	save.campaign.progress.home_bathroom = [10, 3, 0]
+	_check(game.import_text(game.store.export_json(save)), "restore original 25-flush throne")
+	var rooms := game.progress.rooms
+	_check(rooms.status().id == "omni_throne" and rooms.status().unlocked, "keep previous selection")
+	_check(rooms.status("chrono_chamber").unlocked and not rooms.status("neon_arcade_stall").unlocked,
+			"fill missing rooms through 25")
+	_check(rooms.parts() == 1 and game.progress.inventory.stock("regular") == 1, "original rewards")
+	_check(game.act("world", "home_bathroom") and game.act("world", "omni_throne"), "keep earlier access")
+	_check(not rooms.crowned(), "access and coronation remain separate")
+	var before: Array = game.save.unlockedWorlds.duplicate()
+	game.progress.bootstrap(game.now)
+	_check(game.save.unlockedWorlds == before and game.progress.inventory.stock("regular") == 1, "idempotent restore")
 
 
 func _purchase(count: int, level: int, upgrades: int = 0) -> void:
@@ -187,7 +241,7 @@ func _route(perfect: bool) -> void:
 				_flush()
 				_check(not rooms.status().repaired and game.save.vault.stars[i] == 0, "assembly mandatory")
 				_place(11)
-				_check(rooms.status().built and not rooms.crowned(), "throne assembled")
+				_check(rooms.status().built and rooms.crowned(), "optional coronation after assembly")
 		if i == 7:
 			_purchase(1, 50)
 		_check(rooms.status().repaired, "two tasks " + world.id)
@@ -197,16 +251,13 @@ func _route(perfect: bool) -> void:
 		_check(RoomCampaign.valid(game.save.campaign), "valid campaign " + world.id)
 		_check(not SaveMigration.decode(JSON.parse_string(JSON.stringify(game.save)), game.now).is_empty(),
 				"save round trip " + world.id)
-	_check(opened.size() == 11 and rooms.parts() == 11, "all gates")
+	_check(opened.size() == rooms.route.size() - 1 and rooms.parts() == 11, "all gates")
 	_check(game.progress.inventory.stock("regular") == 12, "one regular per room")
 	if perfect:
 		_check(rooms.completed() == 12, "all optional trophies")
 		_check(game.progress.inventory.stock("silver") == 6 and game.progress.inventory.stock("golden") == 4,
 				"mastery and chapters")
-		game.save.flushCount = 99
-		_check(not rooms.crowned(), "before coronation")
-		_flush()
-		_check(rooms.crowned(), "coronation at 100")
+		_check(rooms.crowned() and game.save.flushCount >= 100, "coronation at or after 100")
 		var before: Dictionary = game.save.inventoryKeys.duplicate(true)
 		game.progress.bootstrap(game.now)
 		_check(game.save.inventoryKeys == before, "no duplicate campaign drop")

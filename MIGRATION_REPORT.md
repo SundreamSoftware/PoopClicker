@@ -1,5 +1,13 @@
 # Poop Clicker migration report
 
+## Flush-only toilet progression and boost inventory (base 06a3f3d)
+
+The native game previously overrode three archived gates, required two repairs and kept three more destinations behind a breakthrough. The route now reads the 15 thresholds from [expansion.json](godot/data/balance/expansion.json). Sorting leaves the original vault and album indices intact. Previously unlocked destinations remain accessible even below the revised thresholds. Room repairs still award cosmetics, parts and chests. The best unlocked bonus continues to apply. Golden Delta grants 120% at 85 and the Royal Bathroom has a 75% room bonus at 100. The separate permanent milestone at 100 still applies.
+
+The store and inventory group Double Tap and Double Production by effect and display independent counters and timers. A stored pair from a reward, coupon or earlier save retains its unused half. The player can use either effect first. The original ad placement and its quota are shared across the pair. Already running global bonuses keep their original deadline.
+
+Godot 4.7.2 on Linux passed 1,035 room checks, 2,078 Flush curve checks and 1,226 rendered campaign UI checks. A separate local fixture exercised a rewarded pair across six PL/EN viewport combinations with 588 checks. After starting Double Tap, the second item stayed available. Starting Double Production 65 seconds later left 13m55s and 15m on the two timers. Rendering used Mesa llvmpipe. These checks used private saves and a local reward path. Physical Android upgrades and live reward delivery remain unverified.
+
 ## Preserve skin detail at classic collars (base aa0239e)
 
 The classic costume shader sampled the paint using the same compressed coordinates as the silhouette. At the bottom of the face it spread one row of rock texture across roughly five rows. The new skin atlas also sampled a short range of rows at the chin. Both skin families now use their bare portrait coordinates for the central texture. Only the projected edges and mask adapt to the collar. The shader clips the hat without shifting the portrait. The collection and wardrobe render at the same integer art coordinates before scaling.

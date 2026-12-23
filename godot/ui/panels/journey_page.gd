@@ -294,21 +294,14 @@ func _supply() -> void:
 		text_line(body, tr("V_pay_gtp"), 12, GameStyle.MUTED)
 	else:
 		_heading(tr("EX_supplies"),tr("EX_supplies_info"),7)
-	section("timed")
-	text_line(body, tr("EX_used_boosts") % [
-		j.limits.get("tap_boost", 0), Journey.LIMITS.tap_boost,
-		j.limits.get("boost", 0), Journey.LIMITS.boost], 14, GameStyle.MUTED)
-	for i: int in r.boostMinutes.size():
-		_stock_offer("tap", i, r.boostPrices[i])
-		_stock_offer("production", i, r.boostPrices[i])
-		if i == 0:
-			# This ad still gives the original combined item, not either paid boost.
-			text_line(body, book.stock_title("timed", i), 15, GameStyle.HONEY)
-			ad_item(body, "ad_x2")
-	if tab == "store":
-		text_line(body, tr("EX_supplies_info"), 14, GameStyle.MUTED)
-	section("skip")
-	text_line(body, tr("EX_used") % [j.limits.get("skip", 0), Journey.LIMITS.skip], 14, GameStyle.MUTED)
+	for kind: String in ["tap", "production"]:
+		stock_section(kind)
+		for i: int in r.boostMinutes.size():
+			_stock_offer(kind, i, r.boostPrices[i])
+	# Keep one reward placement and its existing cooldown for both items.
+	var pair := entry("ad_pair", tr("EX_pair"), book.stock_title("tap", 0) + "\n" + book.stock_title("production", 0))
+	ad_item(pair.column, "ad_x2")
+	stock_section("skip")
 	for i: int in [3, 4, 0, 1, 2]:
 		_stock_offer("skip", i, r.skipPrices[i])
 		if i == 3:

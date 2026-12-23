@@ -56,12 +56,12 @@ func build() -> void:
 		wardrobe = WardrobePanel.new(self)
 		wardrobe.build()
 		return
-	var top := headline("collection")
+	var top := headline("worlds" if area == "worlds" else "collection")
 	if area == "overview":
 		var open := button(top, tr("P_wardrobe"), _select.bind("wardrobe"), &"Accent")
 		open.name = "OpenWardrobe"
 		open.add_theme_font_size_override("font_size", 14)
-	if area != "overview":
+	elif area != "worlds":
 		segments(["skins", "outfits", "accessories"], area, _select)
 		segments(["overview", "worlds"], area, _select)
 	perk_badge = text_line(bar, "", 13, PanelEntry.MINT)
@@ -100,18 +100,17 @@ func build() -> void:
 				text_line(body, tr("W_override"), 14, PanelEntry.HONEY)
 			_skin_list()
 		"worlds":
-			var current := tr(game.progress.rooms.status().title)
-			text_line(body, tr("P_current_world") % current, 16, PanelEntry.MINT)
-			button(body, tr("MAP_focus"), switch_to.bind("rooms"), &"Accent")
-			text_line(body, tr("MAP_chapter_info"), 14, PanelEntry.MUTED)
-			for index: int in data.WORLDS.size():
-				if index % 3 == 0:
-					text_line(body, "", 16, PanelEntry.MINT).name = "Chapter%d" % (index / 3)
-				world_card(data.WORLDS[index])
+			for world: Dictionary in game.progress.rooms.route:
+				world_card(world)
+			var soon := PanelEntry.new(tr("MAP_coming_soon"), "", MenuArt.icon("worlds"))
+			soon.add_theme_stylebox_override("panel", GameStyle.box(GameStyle.RAIL, 14, 12, GameStyle.LINE))
+			soon.heading.add_theme_color_override("font_color", PanelEntry.MUTED)
+			body.add_child(soon)
+			entries["coming_soon"] = soon
 
 
 func go_back() -> void:
-	if area == "wardrobe":
+	if area in ["wardrobe", "worlds"]:
 		_select("overview")
 	else:
 		super.go_back()
@@ -291,12 +290,23 @@ func refresh() -> void:
 					body.move_child(entries[item.id], first)
 					first += 1
 		return
+	if area == "worlds":
+		var rooms := game.progress.rooms
+		var version := hash([save.currentWorldId, save.unlockedWorlds, rooms.title_key("home_bathroom"), rooms.flush_count()])
+		if status_version == version: return
+		status_version = version
+		var best := eco.income.world_bonus(save.unlockedWorlds)
+		perk_badge.visible = best > 0
+		perk_badge.text = tr("MAP_room_bonus") % percent(best)
+		for world: Dictionary in rooms.route:
+			refresh_world(world)
+		return
 	var bonuses: PackedStringArray = []
 	for source: String in ["tap", "idle", "offline", "event"]:
 		var gain := SkinPerks.combined(save, source) - 1.0
 		if gain > 0: bonuses.append(tr("P_gain_" + source) % percent(gain))
 	perk_badge.text = " · ".join(bonuses)
-	perk_badge.visible = not bonuses.is_empty() and area != "worlds"
+	perk_badge.visible = not bonuses.is_empty()
 	match area:
 		"overview":
 			var rooms := game.progress.rooms
@@ -312,20 +322,6 @@ func refresh() -> void:
 				var row := entries[String(COUNTS[index])]
 				row.highlight("%d / %d" % [unlocked[index], totals[index]])
 				row.progress(float(unlocked[index]) / totals[index])
-		"worlds":
-			var version := hash([save.currentWorldId, save.unlockedWorlds, save.campaign.progress, save.flushCount])
-			if status_version == version: return
-			status_version = version
-			var trophies := 0
-			for i: int in data.WORLDS.size():
-				var world: Dictionary = data.WORLDS[i]
-				var info := game.progress.rooms.status(world.id)
-				trophies += int(info.complete)
-				if i % 3 == 2:
-					var title := body.get_node("Chapter%d" % (i / 3)) as Label
-					title.text = tr("MAP_chapter") % [1 + i / 3, trophies]
-					trophies = 0
-				refresh_world(world, info)
 		"skins", "outfits", "accessories":
 			var inventory := hash([save.ownedSkins, save.skinMaterialPurchases, save.flushCount, save.gtp])
 			var version := hash([inventory, save.skinPerk, save.gtp, save.equippedSkinId, save.equippedCostumeId, save.equippedAccessoryId,

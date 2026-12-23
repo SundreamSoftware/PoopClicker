@@ -31,10 +31,10 @@ func _expect(condition: bool, label: String) -> void:
 	if not condition:
 		_errors.append("Progression: " + label)
 
-func _load(state: Dictionary, now: int) -> void:
+func _load(state: Dictionary, now: int, best_flush: int = 2) -> void:
 	_state = state
 	state.journey.created = mini(state.journey.created,now-8*DAY)
-	state.journey.bestFlush = maxi(state.journey.bestFlush,2)
+	state.journey.bestFlush = maxi(state.journey.bestFlush, best_flush)
 	_economy = Economy.new(_state, _catalog)
 	_progress = Progression.new(_state, _catalog, _economy)
 	_progress.bootstrap(now)
@@ -120,7 +120,7 @@ func _calendar_integrations() -> void:
 	_progress.bootstrap(_start + 30 * DAY)
 	_expect(_state.bathroomBreakCharges == 2, "two-charge maximum")
 	_expect(_progress.act("bathroom", "pp", _start + 30 * DAY, _prod), "redeem bathroom idle")
-	_expect(is_equal_approx(Big.of(_state.currentPP).num(), 1305), "15 minutes PPS")
+	_expect(is_equal_approx(Big.of(_state.currentPP).num(), 1305 * 1.05), "15 minutes PPS with Castle Keep at best Flush 2")
 	_expect(_progress.act("bathroom", "tap_boost", _start + 30 * DAY, _prod), "redeem bathroom tap")
 	_progress.bootstrap(_start + 30 * DAY)
 	_expect(_state.bathroomBreakCharges == 0 and _state.activeBoosts[0].tapMultiplier == 2, "no stored excess charges")
@@ -335,7 +335,7 @@ func _passive_progress() -> void:
 	_expect(_state.achievements.pp_1000000.completed, "idle lifetime PP threshold")
 
 func _collections() -> void:
-	_load(SaveSchema.fresh(_start), _start)
+	_load(SaveSchema.fresh(_start), _start, 0)
 	_expect(_state.achievements.size() == 126, "all achievements")
 	_expect(not _state.achievements.flush_corny.discovered, "hidden badge")
 	_expect(not _progress.act("buy_skin", "coffee_poop", _start, _prod), "skin funds")
@@ -363,7 +363,7 @@ func _collections() -> void:
 	_economy.flush(_start)
 	_progress.sync(_start)
 	_expect(_state.achievements.flush_corny.completed, "flush with Corny")
-	_state.flushCount=3
+	_state.flushCount = 2
 	_progress.sync(_start)
 	_expect(_progress.act("world", "office_toilet", _start, _prod), "enter new world")
 	_expect(_state.achievements.session_taps_1k.completed and _state.achievements.taps_100.claimed,
