@@ -47,6 +47,7 @@ static func fresh(now_ms: int) -> Dictionary:
 		"equippedCostumeId": "",
 		"equippedAccessoryId": "",
 		"equippedSkinId": "classic_poop",
+		"wardrobe": WardrobeCatalog.EMPTY.duplicate(),
 		"skinPerk": "",
 		"skinMaterialPurchases": [],
 		"unlockedWorlds": ["home_bathroom"],

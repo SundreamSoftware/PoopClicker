@@ -30,7 +30,7 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 	if data.has("offers") and not ContextOffers.valid(data.offers): return {}
 	if version >= 3:
 		for key: String in save:
-			if key in ["lastInspectionMin","offers","cloudRevision","cloudPlayer","cloudEarned","cloudSpent"]: continue # Optional extension for existing v5 saves.
+			if key in ["wardrobe","lastInspectionMin","offers","cloudRevision","cloudPlayer","cloudEarned","cloudSpent"]: continue # Optional extension for existing v5 saves.
 			if key == "journey" and version < 5: continue
 			if key in SaveSchema.PERK_FIELDS or key in SaveSchema.STORE_FIELDS:
 				continue # Optional extension of native v4.
@@ -73,6 +73,10 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		data.erase("gtp")
 	if not _apply(save, data) or not _valid_dates(save):
 		return {}
+	# Existing saves have no override. Ignore unknown or unavailable looks on
+	# cloud restore, including a debug profile loaded by a release binary.
+	if not WardrobeCatalog.can_equip(save.wardrobe):
+		save.wardrobe = WardrobeCatalog.EMPTY.duplicate()
 	# Reject impossible multiplicative inputs instead of passing an overflow
 	# to the production model or silently discarding the player's progression.
 	if save.paidProductionMultiplier > 2 or save.permanentProductionBonus > 1:

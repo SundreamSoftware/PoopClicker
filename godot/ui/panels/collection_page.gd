@@ -1,6 +1,7 @@
 class_name CollectionPage extends PanelPage
 
 const SkinPortrait := preload("res://ui/skin_portrait.gd")
+const WardrobePanel := preload("res://ui/panels/wardrobe_panel.gd")
 const FILTERS := ["all", "tapping", "pp", "cps", "flush", "generators", "golden", "clogs", "events", "collection", "hidden"]
 const COUNTS := ["skins", "outfits", "accessories", "worlds"]
 var category := "all"
@@ -15,9 +16,11 @@ var ready_only := false
 var ready_button: Button
 var pending: Array[String] = []
 var secret_numbers: Dictionary[String, int] = {}
+var wardrobe: WardrobePanel
 
 
 func build() -> void:
+	wardrobe = null
 	visible_defs.clear()
 	skin_notes.clear()
 	status_version = -1
@@ -49,7 +52,15 @@ func build() -> void:
 		if ready_only and visible_defs.is_empty():
 			text_line(body, tr("P_no_pending"), 16, PanelEntry.MUTED)
 		return
-	headline("collection")
+	if area == "wardrobe":
+		wardrobe = WardrobePanel.new(self)
+		wardrobe.build()
+		return
+	var top := headline("collection")
+	if area == "overview":
+		var open := button(top, tr("P_wardrobe"), _select.bind("wardrobe"), &"Accent")
+		open.name = "OpenWardrobe"
+		open.add_theme_font_size_override("font_size", 14)
 	if area != "overview":
 		segments(["skins", "outfits", "accessories"], area, _select)
 		segments(["overview", "worlds"], area, _select)
@@ -63,8 +74,13 @@ func build() -> void:
 			var equipped: PackedStringArray = []
 			if save.equippedCostumeId: equipped.append(find_name(data.SKINS, save.equippedCostumeId))
 			if save.equippedAccessoryId: equipped.append(tr(SkinPerks.ACCESSORIES[save.equippedAccessoryId]))
-			if equipped.size(): skin.describe(" · ".join(equipped))
-			SkinPortrait.preview(skin, id, save.equippedCostumeId, save.equippedAccessoryId)
+			if save.wardrobe[0]:
+				equipped.insert(0, skin.heading.text)
+				skin.heading.text = tr(WardrobeCatalog.items()[save.wardrobe[0]].name)
+				skin.describe(tr("W_collection_set") % " · ".join(equipped))
+			elif equipped.size():
+				skin.describe(" · ".join(equipped))
+			SkinPortrait.preview(skin, id, save.equippedCostumeId, save.equippedAccessoryId, save.wardrobe)
 			for title: String in COUNTS:
 				var counter := PanelEntry.new(tr("P_" + title), "", MenuArt.icon(title))
 				body.add_child(counter)
@@ -75,6 +91,8 @@ func build() -> void:
 			entries["decor"] = decor
 			link_row(decor, switch_to.bind("decor"))
 		"skins", "outfits", "accessories":
+			if save.wardrobe[0]:
+				text_line(body, tr("W_override"), 14, PanelEntry.HONEY)
 			_skin_list()
 		"worlds":
 			var current := tr(game.progress.rooms.status().title)
@@ -85,6 +103,13 @@ func build() -> void:
 				if index % 3 == 0:
 					text_line(body, "", 16, PanelEntry.MINT).name = "Chapter%d" % (index / 3)
 				world_card(data.WORLDS[index])
+
+
+func go_back() -> void:
+	if area == "wardrobe":
+		_select("overview")
+	else:
+		super.go_back()
 
 
 func _select(value: String) -> void:
@@ -237,6 +262,9 @@ func _requirement(rule: Dictionary) -> String:
 
 
 func refresh() -> void:
+	if wardrobe:
+		wardrobe.refresh()
+		return
 	if tab == "achieve":
 		var version := hash(save.achievements)
 		if version != status_version:

@@ -1,0 +1,146 @@
+keys,en,pl
+W_item_s01,Classic,Klasyczna
+W_item_s02,Caramel,Karmel
+W_item_s03,Vanilla,Wanilia
+W_item_s04,Strawberry,Truskawka
+W_item_s05,Pistachio,Pistacja
+W_item_s06,Blueberry,Jagoda
+W_item_s07,Mint,Mięta
+W_item_s08,Lemon,Cytryna
+W_item_s09,Peach,Brzoskwinia
+W_item_s10,Raspberry,Malina
+W_item_s11,Cocoa,Kakao
+W_item_s12,Lime,Limonka
+W_item_s13,Bubble Gum,Guma balonowa
+W_item_s14,Sky Blue,Błękit
+W_item_s15,Plum,Śliwka
+W_item_s16,Sage,Szałwia
+W_item_s17,Tangerine,Mandarynka
+W_item_s18,Milk Foam,Mleczna pianka
+W_item_s19,Graphite,Grafit
+W_item_s20,Sea Breeze,Morska
+W_item_s21,Brick,Cegła
+W_item_s22,Lavender,Lawenda
+W_item_s23,Olive,Oliwka
+W_item_s24,Honey,Miód
+W_item_s25,Latte,Kawa z mlekiem
+W_item_s26,Ladybug,Biedronka
+W_item_s27,Zebra,Zebra
+W_item_s28,Watermelon,Arbuz
+W_item_s29,Tiger,Tygrys
+W_item_s30,Mint Chip,Miętowe chipsy
+W_item_s31,Frosting,Lukier
+W_item_s32,Cow,Krowa
+W_item_s33,Waves,Fale
+W_item_s34,Honeycomb,Plaster miodu
+W_item_s35,Fly Agaric,Muchomor
+W_item_s36,Panther,Pantera
+W_item_s37,Peppermint,Landrynka
+W_item_s38,Dragon Scales,Smocze łuski
+W_item_s39,Confetti,Konfetti
+W_item_s40,Magma,Magma
+W_item_s41,Glacier,Lodowiec
+W_item_s42,Supernova,Supernova
+W_item_s43,Toxic,Toksyczna
+W_item_s44,Circuit,Obwód
+W_item_s45,Amethyst,Ametyst
+W_item_s46,Storm,Burza
+W_item_s47,Koi,Koi
+W_item_s48,Hologram,Hologram
+W_item_s49,Pure Gold,Czyste złoto
+W_item_s50,Black Pearl,Czarna perła
+W_item_s51,Phoenix,Feniks
+W_item_s52,Atlantis,Atlantyda
+W_item_s53,Royal Jade,Królewski jadeit
+W_item_s54,Stardust,Gwiezdny pył
+W_item_s55,Eclipse,Zaćmienie
+W_item_s56,Prism,Pryzmat
+W_item_s57,Birth of a Galaxy,Narodziny galaktyki
+W_item_c01,Plumber,Hydraulik
+W_item_c02,Chef,Kucharz
+W_item_c03,Firefighter,Strażak
+W_item_c04,Doctor,Lekarz
+W_item_c05,Police Officer,Policjant
+W_item_c06,Builder,Budowlaniec
+W_item_c07,Gardener,Ogrodnik
+W_item_c08,Sailor,Marynarz
+W_item_c09,Courier,Kurier
+W_item_c10,Mechanic,Mechanik
+W_item_c11,Baker,Piekarz
+W_item_c12,Waiter,Kelner
+W_item_c13,Athlete,Sportowiec
+W_item_c14,Lifeguard,Ratownik
+W_item_c15,Angler,Wędkarz
+W_item_c16,Postman,Listonosz
+W_item_c17,Lumberjack,Drwal
+W_item_c18,Barista,Barista
+W_item_c19,Tourist,Turysta
+W_item_c20,Sleepyhead,Śpioch
+W_item_c21,Prisoner,Więzień
+W_item_c22,Student,Uczeń
+W_item_c23,Pirate,Pirat
+W_item_c24,Cowboy,Kowboj
+W_item_c25,Ninja,Ninja
+W_item_c26,Astronaut,Astronauta
+W_item_c27,Detective,Detektyw
+W_item_c28,Captain,Kapitan
+W_item_c29,Samurai,Samuraj
+W_item_c30,Viking,Wiking
+W_item_c31,Pilot,Pilot
+W_item_c32,Boxer,Bokser
+W_item_c33,Mummy,Mumia
+W_item_c34,Sorcerer,Czarnoksiężnik
+W_item_c35,Knight,Rycerz
+W_item_c36,Vampire,Wampir
+W_item_c37,Cyber Agent,Cyberagent
+W_item_c38,Pharaoh,Faraon
+W_item_c39,Forest Druid,Leśny druid
+W_item_c40,Sewer King,Król kanalizacji
+W_item_c41,Dragon Lord,Smoczy lord
+W_item_c42,Celestial Guardian,Niebiański strażnik
+W_item_c43,Lord of the Abyss,Władca otchłani
+W_item_c44,Cosmic Emperor,Kosmiczny imperator
+W_item_a01,Classic Black,Czarne klasyki
+W_item_a02,Aviators,Pilotki
+W_item_a03,Round Shades,Lenonki
+W_item_a04,Cat Eyes,Kocie oczy
+W_item_a05,Sport Shades,Sportowe
+W_item_a06,Hearts,Serca
+W_item_a07,Swim Goggles,Gogle pływackie
+W_item_a08,Mechanic Goggles,Gogle mechanika
+W_item_a09,Disco,Disco
+W_item_a10,Cyber Visor,Cyberwizjer
+W_item_a11,Galaxy,Galaktyka
+W_item_a12,Bow Tie,Mucha
+W_item_a13,Blue Bandana,Niebieska chusta
+W_item_a14,Scarf,Szalik
+W_item_a15,Pearls,Perły
+W_item_a16,Gold Chain,Złoty łańcuch
+W_item_a17,Dog Tag,Nieśmiertelnik
+W_item_a18,Red Bandana,Czerwona chusta
+W_item_a19,Gold Medal,Złoty medal
+W_item_a20,Emerald,Szmaragd
+W_item_a21,Royal Ruby,Królewski rubin
+W_item_a22,Heart of the Cosmos,Serce kosmosu
+W_item_a23,Bandage,Plaster
+W_item_a24,Daisy,Stokrotka
+W_item_a25,Heart,Serduszko
+W_item_a26,Button,Guzik
+W_item_a27,Clover,Koniczyna
+W_item_a28,Lightning,Błyskawica
+W_item_a29,Rubber Duck,Kaczuszka
+W_item_a30,Rose,Róża
+W_item_a31,Crescent,Półksiężyc
+W_item_a32,Sapphire Shield,Szafirowa tarcza
+W_item_a33,Phoenix,Feniks
+W_item_a34,Coffee,Kawa
+W_item_a35,Lemonade,Lemoniada
+W_item_a36,Lollipop,Lizak
+W_item_a37,Vanilla Ice Cream,Lody waniliowe
+W_item_a38,Soda Can,Puszka napoju
+W_item_a39,Strawberry Shake,Shake truskawkowy
+W_item_a40,Bubble Tea,Bubble tea
+W_item_a41,Forest Elixir,Eliksir leśny
+W_item_a42,Magic Elixir,Eliksir magii
+W_item_a43,Liquid Lava,Płynna lawa
+W_item_a44,Golden Chalice,Złoty kielich

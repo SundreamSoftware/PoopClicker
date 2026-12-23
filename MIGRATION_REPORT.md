@@ -1,5 +1,23 @@
 # Poop Clicker migration report
 
+## Wardrobe v12 (base 16c9bef)
+
+The v12 fitting room supplies 57 faceless skins, 44 costumes and 44 accessories. The 400 px costume frame uses separate rear and front artwork, a body mask and a per-costume face anchor. For mask atlases the channels store cheek shading, backing coverage, liner type and silhouette alpha in RGBA order. Rear layers for c41, c42 and c44 overlap the foreground by three source pixels to prevent filtering gaps. Only the eyewear and c37 visor follow the eyes. Existing collection gear continues to supply all perks.
+
+On Godot 4.7.2 stable, all six GUT suites and 29 standalone tests in `tools/godot/test.sh` passed. Additional X11 OpenGL compatibility checks used Mesa llvmpipe on Linux.
+
+| Run | Checks passed | Coverage |
+| --- | ---: | --- |
+| Debug cadence with captures | 1,765 | Royal Jade and Celestial Guardian at 1–20 CPS, peak switch, reduced motion, six poses × 44 mask and front layer checks |
+| Debug wardrobe UI | 3,036 | PL/EN at three sizes, preview, commit, save, reset and navigation |
+| Linux release wardrobe UI | 2,376 | Same languages and sizes, preview only in exported binary |
+| Policy in debug and release | 632 per build | All 145 items, slot validation, v5 restore, debug import, inventory, wallet and bonuses |
+| Rendered legacy checks | 606 / 219 / 33 / 61 | Skin UI, wardrobe, facial motion and portrait edges |
+
+The cadence fixture sends two seconds of evenly spaced taps per rate. It checks all pose transitions and the direct return to rest after 600 ms below 6 CPS or 350 ms otherwise. Pose ranges are 1, 2–5, 6–9, 10–12, 13–16 and 17–20 CPS. The face excludes taps exactly one second old to avoid crossing thresholds one tap early. The HUD still shows the smoothed economic rate, which may differ from the input rate in capture filenames. Reward thresholds, prices and payouts are unchanged.
+
+Coverage is deterministic engine input and selected rendered combinations. Physical Android performance and a visual review of every possible loadout in the exported game remain unverified. No new store products are enabled.
+
 ## Android ad placement checks (base 897820c)
 
 Godot 4.7.2 headless with an isolated SDK double passed the retention suite (247 checks) and the Flush interstitial suite. The tests cover three independent inventory timers, 15 daily grants, cancellation, delayed loading, duplicate callbacks, persisted cooldowns and a fourth blocked interstitial. Confirm actual inventory availability and gestures with a registered Android test device. A timer only gates eligibility and cannot guarantee AdMob fill.

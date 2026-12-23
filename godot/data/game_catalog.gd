@@ -8,7 +8,7 @@ static var _data: Dictionary = {}
 static func load_data() -> Dictionary:
 	if _data.is_empty():
 		# Register after import so the first editor launch needs no generated files.
-		for section: String in ["ui", "panels", "goals", "platform", "content"]:
+		for section: String in ["ui", "panels", "goals", "platform", "content", "wardrobe"]:
 			for locale: String in ["en","pl"]:
 				var path := "res://localization/%s.%s.translation" % [section,locale]
 				TranslationServer.add_translation(load(path) as Translation)

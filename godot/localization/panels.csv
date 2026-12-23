@@ -592,3 +592,25 @@ D_tap_pp,Tap earnings,Zarobki z kliknięć
 D_tap_pp_info,Earn PP from taps,Zdobądź PP z kliknięć
 D_active_seconds,Time in game,Czas w grze
 D_active_seconds_info,Play for the indicated number of seconds,Graj przez podaną liczbę sekund
+P_wardrobe,Wardrobe,Garderoba
+W_collection_set,Collection gear · %s,Zestaw z kolekcji · %s
+W_override,The wardrobe controls your appearance. Collection bonuses still apply.,Wygląd ustala garderoba. Bonusy z kolekcji nadal działają.
+W_clear,Use collection,Wróć do zestawu
+W_clear_hint,Restore the look from your collection,Przywróć wygląd z kolekcji
+W_revert,Undo,Cofnij
+W_active,Equipped,Na postaci
+W_preview,Preview,Podgląd
+W_preview_only,Preview only,Tylko podgląd
+W_empty,Empty slot,Puste miejsce
+W_classic,Collection gear,Zestaw z kolekcji
+W_rarity,Rarity,Rzadkość
+W_prev,Previous page,Poprzednia strona
+W_next,Next page,Następna strona
+W_eyes,Eyes,Oczy
+W_neck,Neck,Szyja
+W_pin,Pin,Przypinka
+W_treat,Treat,Smakołyk
+W_hint_skin,Changing the skin keeps the costume and accessories.,Zmiana skórki zachowuje kostium i akcesoria.
+W_hint_costume,Tap the selected costume again to remove it.,"Dotknij wybranego kostiumu ponownie, aby go zdjąć."
+W_hint_extra,Choose one item per slot. Tap it again to remove it.,"Wybierz po jednym dodatku na miejsce. Dotknij dodatku ponownie, aby go zdjąć."
+W_no_match,No matches · Show all,Brak wyników · Pokaż wszystkie

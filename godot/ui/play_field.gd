@@ -199,11 +199,11 @@ func _gui_input(event: InputEvent) -> void:
 
 func _bounce(result: Dictionary) -> void:
 	_last_press = game.now
-	_hold_ms = 600 if game.economy.instant_cps < 6 else 350
+	_hold_ms = 600 if game.economy.facial_cps(game.now) < 6 else 350
 	if game.save.settings.reducedMotion: return
 	if squish: squish.kill()
 	# Preserve the rhythm at high CPS without snapping the entire aura up and down.
-	var pressure := smoothstep(2.0,9.0,float(game.economy.instant_cps))
+	var pressure := smoothstep(2.0,9.0,float(game.economy.facial_cps(game.now)))
 	var travel := lerpf(.075,.019,pressure)
 	character.scale = Vector2(1.0+travel*.78,1.0-travel)
 	squish = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -313,12 +313,16 @@ func refresh() -> void:
 		location.text = title
 		_place_status()
 		_fit_text(location, 18)
-	var layer: String = save.equippedCostumeId if save.equippedCostumeId else save.equippedSkinId
-	if portrait.current_id != save.equippedSkinId or portrait.costume.id != layer or portrait.accessory.id != save.equippedAccessoryId:
-		portrait.dress(save.equippedSkinId, false, save.equippedCostumeId, save.equippedAccessoryId)
+	if OS.is_debug_build() and save.wardrobe[0] != "":
+		if portrait.look != save.wardrobe:
+			portrait.dress_look(save.wardrobe)
+	else:
+		var layer: String = save.equippedCostumeId if save.equippedCostumeId else save.equippedSkinId
+		if portrait.current_id != save.equippedSkinId or portrait.costume.id != layer or portrait.accessory.id != save.equippedAccessoryId:
+			portrait.dress(save.equippedSkinId, false, save.equippedCostumeId, save.equippedAccessoryId)
 	# Return directly to rest on release instead of replaying every speed tier
 	# backwards while taps slowly expire from the one-second economic window.
-	var cps := game.economy.instant_cps
+	var cps := game.economy.facial_cps(game.now)
 	var level := 1 if cps < 2 else 2 if cps < 6 else 3 if cps < 10 else 4 if cps < 13 else 5 if cps <= 16 else 6
 	var pause_ms := game.now - _last_press
 	if pause_ms >= _hold_ms:

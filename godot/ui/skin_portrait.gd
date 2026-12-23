@@ -2,6 +2,8 @@ class_name CostumePortrait
 extends Control
 ## Body coordinates share a 512-unit stage. A single rig drives thumbnails and play.
 const Wardrobe := preload("res://ui/costume.gd")
+const WardrobeExtras := preload("res://ui/wardrobe_extras.gd")
+const FIT := preload("res://ui/wardrobe_skin.gdshader")
 const Energy := preload("res://ui/energy.gd")
 const CLEAN_RIM := preload("res://ui/clean_rim.gdshader")
 # The ten hard-cut sprites have white residue in the ink line. The five
@@ -43,6 +45,13 @@ var current_id := ""
 var idle: Tween
 var rim: ShaderMaterial
 var idle_allowed := false
+var look: Array = []
+var extras: WardrobeExtras
+var _frame := Node2D.new()
+var _rear: TextureRect
+var _fitted: TextureRect
+var _front: TextureRect
+var _cutout: ShaderMaterial
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -55,7 +64,8 @@ func _init() -> void:
 	body = GameStyle.picture(stage)
 	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stage.add_child(costume)
-	stage.add_child(face)
+	stage.add_child(_frame)
+	_frame.add_child(face)
 	stage.add_child(accessory)
 	face.size = Vector2(374,249)
 	face.position = Vector2(69,147)
@@ -69,7 +79,87 @@ func _fit() -> void:
 	pivot_offset = Vector2.ZERO
 	stage.position = (size / maxf(.001,ratio) - Vector2.ONE * 512) * .5
 
+func _create_layers() -> void:
+	# Keep the same live rig in the tree. Reparenting it mid-tap restarts its tween.
+	_rear = GameStyle.picture(_frame)
+	_fitted = GameStyle.picture(_frame)
+	_frame.move_child(_rear, 0)
+	_frame.move_child(_fitted, 1)
+	_front = GameStyle.picture(_frame)
+	for layer: TextureRect in [_rear, _fitted, _front]:
+		layer.size = Vector2(400, 400)
+		layer.stretch_mode = TextureRect.STRETCH_SCALE
+		layer.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	extras = WardrobeExtras.new(_front)
+	_frame.add_child(extras)
+	_cutout = ShaderMaterial.new()
+	_cutout.shader = FIT
+
+
+func _fit_body(skin: AtlasTexture, fit: Dictionary) -> void:
+	if not fit.id:
+		_fitted.material = null
+		_fitted.texture = skin
+		_fitted.position = Vector2(33, 9)
+		_fitted.size = Vector2(334, 381)
+		return
+	var number := str(fit.id).trim_prefix("c")
+	var rect: Array = fit.rect
+	var atlas := skin.atlas.get_size()
+	var uv := Rect2(skin.region.position / atlas, skin.region.size / atlas)
+	_cutout.set_shader_parameter("skin", skin.atlas)
+	_cutout.set_shader_parameter("region", Vector4(uv.position.x, uv.position.y, uv.size.x, uv.size.y))
+	_cutout.set_shader_parameter("bounds", Vector4(rect[0], rect[1], rect[2], rect[3]))
+	_cutout.set_shader_parameter("costume", int(number))
+	_fitted.texture = WardrobeCatalog.texture("m" + number)
+	_fitted.size = Vector2(400, 400)
+	_fitted.position = Vector2.ZERO
+	_fitted.material = _cutout
+
+
+func dress_look(selection: Array) -> void:
+	if not extras:
+		_create_layers()
+	look = selection.duplicate()
+	current_id = look[0]
+	body.hide()
+	costume.hide()
+	accessory.hide()
+	_frame.scale = Vector2.ONE * 1.17
+	_frame.position = Vector2(256,475) - Vector2(200,389) * _frame.scale
+	var fit: Dictionary = WardrobeCatalog.items().get(look[1], {
+		"id":"", "face":WardrobeCatalog.DATA.data.defaultFace,
+	})
+	_rear.texture = WardrobeCatalog.texture(fit.rear) if fit.has("rear") else null
+	_fit_body(WardrobeCatalog.texture(current_id), fit)
+	_front.texture = WardrobeCatalog.texture(fit.id) if fit.id else null
+	face.size = Vector2(512, 1024.0/3.0) * fit.face.scale
+	face.position = Vector2(fit.face.x, fit.face.y) - face.size * 0.5
+	if not face.texture:
+		face.texture = GameCatalog.texture("P4_expressions/expr_01.png")
+	extras.dress(fit, look.slice(2), face)
+	aura.tint(current_id, Color.WHITE)
+
+
+func _restore_legacy() -> void:
+	look = []
+	extras.clear()
+	_rear.texture = null
+	_front.texture = null
+	_fitted.texture = null
+	_fitted.material = null
+	_cutout.set_shader_parameter("skin", null)
+	_frame.scale = Vector2.ONE
+	_frame.position = Vector2.ZERO
+	face.size = Vector2(374,249)
+	face.position = Vector2(69,147)
+	body.show()
+	costume.show()
+	accessory.show()
+
+
 func dress(id: String, thumbnail: bool = false, outfit: String = "", extra: String = "") -> void:
+	if not look.is_empty(): _restore_legacy()
 	current_id = id
 	var texture_id := GameCatalog.material(id)
 	var path := "P4_skins/_thumbnails/%s_192.png" if thumbnail else "P4_skins/%s.png"
@@ -114,7 +204,7 @@ func _motion() -> void:
 	idle.tween_property(stage,"scale",Vector2(.992,1.017),1.95)
 	idle.tween_property(stage,"scale",Vector2.ONE,2.1)
 
-static func preview(row: PanelEntry, id: String, outfit: String = "", extra: String = "") -> void:
+static func preview(row: PanelEntry, id: String, outfit: String = "", extra: String = "", selection: Array = []) -> void:
 	var toggle := Button.new()
 	toggle.custom_minimum_size = Vector2(54,58)
 	toggle.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -124,7 +214,7 @@ static func preview(row: PanelEntry, id: String, outfit: String = "", extra: Str
 	toggle.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	row.line.add_child(toggle)
 	row.line.move_child(toggle,0)
-	_mount(toggle,id,46,true,outfit,extra)
+	_mount(toggle,id,46,true,outfit,extra,selection)
 	var zoom := GameStyle.label(toggle,15,GameStyle.MINT)
 	zoom.text = "+"
 	zoom.position = Vector2(41,37)
@@ -144,7 +234,7 @@ static func preview(row: PanelEntry, id: String, outfit: String = "", extra: Str
 		var frame := Control.new()
 		frame.mouse_filter = MOUSE_FILTER_IGNORE
 		enlarged.add_child(frame)
-		_mount(frame,id,144,false,outfit,extra)
+		_mount(frame,id,144,false,outfit,extra,selection)
 		var scroll := row.get_parent().get_parent() as ScrollContainer
 		if scroll: _reveal.call_deferred(scroll,enlarged)
 	)
@@ -153,11 +243,14 @@ static func _reveal(scroll: ScrollContainer, enlarged: PanelContainer) -> void:
 	if is_instance_valid(scroll) and is_instance_valid(enlarged) and enlarged.is_visible_in_tree():
 		scroll.ensure_control_visible(enlarged)
 
-static func _mount(parent: Control, id: String, diameter: int, thumbnail: bool, outfit: String, extra: String) -> void:
+static func _mount(parent: Control, id: String, diameter: int, thumbnail: bool, outfit: String, extra: String, selection: Array) -> void:
 	var portrait := CostumePortrait.new()
 	parent.add_child(portrait)
 	portrait.size = Vector2.ONE * diameter
 	portrait.set_anchors_preset(PRESET_CENTER,true)
 	portrait.position = (parent.size - portrait.size) * .5 + Vector2.DOWN * diameter * .05
+	if not selection.is_empty() and selection[0]:
+		portrait.dress_look(selection)
+		return
 	portrait.dress(id,thumbnail,outfit,extra)
 	portrait.face.texture = GameCatalog.texture("P4_expressions/expr_01.png")

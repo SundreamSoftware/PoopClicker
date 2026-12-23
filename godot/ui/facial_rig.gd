@@ -2,6 +2,8 @@ extends TextureRect
 ## Pose targets follow the cadence. Each channel starts from its last drawn
 ## value, so a change of tempo never queues poses or swaps a moving face.
 
+signal anchors_changed
+
 const RIG := preload("res://ui/facial_rig.gdshader")
 # Measured from the six P4 expressions at 512 px. Angles are in radians.
 const BROW := [
@@ -27,6 +29,10 @@ var _movement: Tween
 var _blink: Tween
 var _looking := Vector2.ZERO
 var _reduced := true
+var _art: Array[Texture2D] = []
+var _wardrobe := false
+var _hide_eyes := false
+var _drop_end := 1.0
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -36,23 +42,54 @@ func _init() -> void:
 	visibility_changed.connect(_visibility)
 
 func _ready() -> void:
-	# Godot enables _process on entry. Static previews have no rig material.
+	# Only gaze tracking needs per-frame updates, even on a preview with glasses.
 	set_process(false)
 
-func drive(level: int, reduced: bool, look: Vector2, art: Array[Texture2D]) -> void:
-	if _reduced != reduced or not texture:
-		_reduced = reduced
-		pose = level
-		if not reduced and not _material:
+func set_wardrobe(enabled: bool, hide_eyes := false, drop_end := 1.0) -> void:
+	if _wardrobe == enabled and _hide_eyes == hide_eyes and _drop_end == drop_end:
+		return
+	_wardrobe = enabled
+	_hide_eyes = hide_eyes
+	_drop_end = drop_end
+	_set_surface()
+
+func _set_surface() -> void:
+	# All wardrobe previews use the same fitted coordinates as live play.
+	# The original stills with baked eyes remain available for legacy portraits.
+	var use_rig := not _reduced or _wardrobe
+	if not _art.is_empty():
+		texture = _art[0 if use_rig else pose - 1]
+	if use_rig:
+		if not _material:
 			_material = ShaderMaterial.new()
 			_material.shader = RIG
-		material = null if reduced else _material
-		texture = art[level-1 if reduced else 0]
+		_material.set_shader_parameter("hide_eyes", _hide_eyes)
+		_material.set_shader_parameter("drop_end", _drop_end)
+		_material.set_shader_parameter("still", _reduced)
+	material = _material if use_rig else null
+	if _reduced:
+		brow = BROW[pose - 1]
+		eyes = EYES[pose - 1]
+		lips = LIPS[pose - 1]
+		if use_rig:
+			_material.set_shader_parameter("brow", brow)
+			_material.set_shader_parameter("eyes", eyes)
+			_material.set_shader_parameter("lips", lips)
+			_material.set_shader_parameter("gaze", Vector2.ZERO)
+			_material.set_shader_parameter("blink", 0.0)
+		anchors_changed.emit()
+
+func drive(level: int, reduced: bool, look: Vector2, art: Array[Texture2D]) -> void:
+	if _reduced != reduced or not texture or _art.is_empty():
+		_art = art
+		_reduced = reduced
+		pose = level
+		_set_surface()
 		_visibility()
 	if reduced:
 		if level != pose:
 			pose = level
-			texture = art[level-1]
+			_set_surface()
 		return
 	if level != pose:
 		var release := level == 1 and pose > 2
@@ -101,10 +138,12 @@ func _brow(value: Vector4) -> void:
 func _eyes(value: Vector4) -> void:
 	eyes = value
 	_material.set_shader_parameter("eyes",value)
+	anchors_changed.emit()
 
 func _lips(value: Vector4) -> void:
 	lips = value
 	_material.set_shader_parameter("lips",value)
+	anchors_changed.emit()
 
 # Only enabled for tracking a moving golden target and settling back to centre.
 func _process(delta: float) -> void:
