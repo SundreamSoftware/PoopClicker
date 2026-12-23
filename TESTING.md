@@ -155,6 +155,7 @@ CAPTURE_DIR="$out/release" tools/godot/test_wardrobe_release.sh "$out/PoopClicke
 
 - [x] Run `tests/wardrobe.gd` on a display. Check 59 unique appearances, 44 distinct atlas cells, 2,400 three-layer selections and 600 headgear cut lines.
 - [x] On a display, run `godot --path godot --fixed-fps 60 --script tests/portrait_edges.gd -- --all-skins`. Inspect the rendered shoulder boundaries and neckline on all 600 skin and outfit pairs, with full textures and thumbnails. Without the flag the collar check uses Pearl.
+- [x] In the same test, hide the skin and check the front edge of the vampire cape and nuclear neck seal at the centre and three mirrored pairs of points. Require transparency above the edge and opaque cloth or metal below it. Verify the mask clears on unequip.
 - [x] Check the wizard, devil, vampire and nuclear collars at rest and at peak tapping speed. In `tests/skin_ui.gd`, verify the diver appears under the original inventory ID in both languages with its 450 GTP price and offline perk.
 - [x] Run `tests/wardrobe_cps.gd`. Check 37 brow, eye and mouth samples for each of the 15 original bodies, 40 costumes and six poses, in addition to the v12 cases.
 - [x] Exercise the six GTP offers and both orders of activation. Check duplicate use, separate daily limits, expiry, partial offline income, refunds, a Starter Pack arriving mid-boost, restore and both resets in `tests/expansion.gd`.

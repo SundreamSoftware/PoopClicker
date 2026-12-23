@@ -4,6 +4,12 @@ extends SceneTree
 var checks := 0
 var failures := 0
 var rendered := DisplayServer.get_name() != "headless"
+# Expected lip heights at the clasp, under each cheek and near the shoulders.
+# These are measurements in the art frame, independent of the shader equations.
+const COLLAR_EDGES := {
+	"vampire_poop": [Vector2(0,293), Vector2(54,300), Vector2(88,286), Vector2(100,279)],
+	"nuclear_poop": [Vector2(0,295), Vector2(54,289), Vector2(88,278), Vector2(100,272)],
+}
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -54,6 +60,20 @@ func _neckline(image: Image, origin: Vector2, factor: Vector2, dressed: bool) ->
 			if image.get_pixelv(Vector2i(sample)).a < .90: return false
 	return true
 
+func _front_lip(preview: SubViewport, portrait: CostumePortrait) -> void:
+	# Hide the skin. A fully opaque composite can still hide a misplaced lining.
+	var garment := portrait.costume
+	portrait.body.hide()
+	var layer := await _capture(preview)
+	portrait.body.show()
+	for point: Vector2 in COLLAR_EDGES[garment.id]:
+		for side: int in [-1, 1]:
+			if point.x == 0 and side == 1: continue
+			var edge := garment.position + Vector2(200 + side * point.x, point.y) * garment.scale
+			var above := layer.get_pixelv(Vector2i(edge + Vector2.UP * 4))
+			var below := layer.get_pixelv(Vector2i(edge + Vector2.DOWN * 4))
+			_expect(above.a < .05 and below.a > .95, "%s front lip at %s" % [garment.id, edge])
+
 func _collars(preview: SubViewport, portrait: CostumePortrait, skin: String) -> void:
 	portrait.size = Vector2.ONE * 512
 	portrait.position = Vector2.ZERO
@@ -74,9 +94,12 @@ func _collars(preview: SubViewport, portrait: CostumePortrait, skin: String) -> 
 				var image := await _capture(preview)
 				_expect(_neckline(image, garment.position, garment.scale, dressed),
 					"%s %s neckline, thumbnail=%s dressed=%s" % [skin,outfit,small,dressed])
+			if outfit in COLLAR_EDGES:
+				await _front_lip(preview, portrait)
 	_expect(count == 40, "all collection collars checked")
 	portrait.dress(skin)
 	_expect(portrait.body.material == portrait.rim, "unequip restores the full silhouette")
+	_expect(garment.material == null, "unequip removes the collar mask")
 
 func _run() -> void:
 	var preview := SubViewport.new()

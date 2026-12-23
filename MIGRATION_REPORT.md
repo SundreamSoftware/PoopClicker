@@ -1,5 +1,13 @@
 # Poop Clicker migration report
 
+## Vampire cape and nuclear suit neck seal (base 65452bb)
+
+The front edge and its shadow follow the same curve. The vampire's lining now sits behind the cheeks and the clasp sits lower. The nuclear suit closes around the neck without changing the belt. The other outfits use their existing geometry. No atlas, catalog or inventory changes were needed.
+
+On Godot 4.7.2 with Mesa llvmpipe, the added checks failed at all 28 collar samples on 65452bb and passed after the fix. The full `portrait_edges.gd -- --all-skins` run passed 4,142 assertions. A pixel comparison of three 480 px renders for each of the 59 original appearances found changes only in the six targeted images.
+
+Separate playfield runs passed at every integer rate from 1 to 20 CPS with 420 taps per outfit. The display tests passed for wardrobe (3,382), facial motion (33), wardrobe CPS (5,350), skin UI (618) and wardrobe UI (2,988). The exported Linux release passed 632 policy checks and 2,376 UI checks. Physical Android performance was not measured.
+
 ## Collection collar fit and deep-sea diver (base 6662df5)
 
 The original wardrobe now fits the lower cheeks to the garment, keeps the bottom tier inside the shoulders and shades the contact with the brim and collar. The wizard, devil, vampire and nuclear outfits have new lower layers. Santa and Multiverse have adjusted headgear. The diver replaces the original astronaut artwork and display text. Existing saves still use `astronaut_poop` with its 450 GTP unlock and offline perk. The v12 astronaut remains `c26`.

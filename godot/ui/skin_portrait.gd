@@ -7,6 +7,7 @@ const FIT := preload("res://ui/wardrobe_skin.gdshader")
 const Energy := preload("res://ui/energy.gd")
 const CLEAN_RIM := preload("res://ui/clean_rim.gdshader")
 const COLLECTION_FIT := preload("res://ui/collection_fit.gdshader")
+const COLLAR_FRONT := preload("res://ui/collar_front.gdshader")
 const FacialRig := preload("res://ui/facial_rig.gd")
 # Most brims cover the top quarter of the body. Align the cut inside the
 # opaque band even on the thin headset, open rings and asymmetric top hats.
@@ -16,8 +17,10 @@ const HAT_CUT := {
 }
 const BASE := Rect2(29,3,342,392)
 const CLOTHED := Rect2(40,11,320,334)
+# The two raised collars have a lining behind the cheek and a lip in front.
+const RAISED_COLLARS := {"vampire_poop": 1, "nuclear_poop": 2}
 const COLLAR_TAPER := {
-	"vampire_poop": .015, "nuclear_poop": .011, "samurai_poop": .011,
+	"vampire_poop": .008, "nuclear_poop": .007, "samurai_poop": .011,
 	"devil_poop": .006, "wizard_poop": .0065, "ghost_poop": .009,
 }
 
@@ -148,6 +151,32 @@ func _restore_legacy() -> void:
 	accessory.show()
 
 
+func _fit_collar(style: String) -> void:
+	if not _collar:
+		_collar = ShaderMaterial.new()
+		_collar.shader = COLLECTION_FIT
+		_collar.set_shader_parameter("bounds", Vector4(CLOTHED.position.x, CLOTHED.position.y, CLOTHED.size.x, CLOTHED.size.y))
+	var sheet := costume.sprite.atlas
+	var uv := costume.sprite.region.position / sheet.get_size()
+	var profile: int = RAISED_COLLARS.get(style, 0)
+	var taper: float = COLLAR_TAPER.get(style, .0075)
+	_collar.set_shader_parameter("garment", sheet)
+	_collar.set_shader_parameter("cell", Vector4(uv.x, uv.y, 1.0 / sheet.get_width(), 1.0 / sheet.get_height()))
+	_collar.set_shader_parameter("taper", taper)
+	_collar.set_shader_parameter("collar_type", profile)
+	body.material = _collar
+	if profile == 0:
+		costume.material = null
+		return
+	var front := costume.material as ShaderMaterial
+	if not front:
+		front = ShaderMaterial.new()
+		front.shader = COLLAR_FRONT
+		costume.material = front
+	front.set_shader_parameter("collar_type", profile)
+	front.set_shader_parameter("taper", taper)
+
+
 func dress(id: String, thumbnail: bool = false, outfit: String = "", extra: String = "") -> void:
 	if not look.is_empty(): _restore_legacy()
 	current_id = id
@@ -172,25 +201,14 @@ func dress(id: String, thumbnail: bool = false, outfit: String = "", extra: Stri
 	body.size = bounds.size * Wardrobe.FACTOR
 	body.position = Wardrobe.ORIGIN + bounds.position * Wardrobe.FACTOR
 	if suited:
-		if not _collar:
-			_collar = ShaderMaterial.new()
-			_collar.shader = COLLECTION_FIT
-			_collar.set_shader_parameter("bounds", Vector4(CLOTHED.position.x, CLOTHED.position.y, CLOTHED.size.x, CLOTHED.size.y))
-		var sheet := costume.sprite.atlas
-		var uv := costume.sprite.region.position / sheet.get_size()
-		_collar.set_shader_parameter("garment", sheet)
-		_collar.set_shader_parameter("cell", Vector4(uv.x, uv.y, 1.0 / sheet.get_width(), 1.0 / sheet.get_height()))
-		_collar.set_shader_parameter("taper", COLLAR_TAPER.get(style,.0075))
-		body.material = _collar
-	elif not thumbnail:
-		_collar = null
-		if not rim:
-			rim = ShaderMaterial.new()
-			rim.shader = CLEAN_RIM
-		body.material = rim
+		_fit_collar(style)
 	else:
 		_collar = null
-		body.material = null
+		costume.material = null
+		if not thumbnail and not rim:
+			rim = ShaderMaterial.new()
+			rim.shader = CLEAN_RIM
+		body.material = null if thumbnail else rim
 	var center := Vector2(200, 216 if suited else 222)
 	var unit := .44 if suited else .564
 	if style == "gamer_poop":
