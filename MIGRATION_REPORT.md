@@ -1,5 +1,13 @@
 # Poop Clicker migration report
 
+## Corn kernels on the full skin (base 886f05d)
+
+Corny Poop now adds 13 pieces of corn to the selected skin. The transparent overlay replaces the cob and leaves in the same atlas cell. Equipping it preserves the full swirl and face geometry. The costume slot, achievement and bonus stay the same. The sheet uses lossless compression to preserve neighbouring tiles.
+
+On Godot 4.7.2 with Mesa llvmpipe the updated Pearl test detected eight issues with the old cob. The new layer passed 535/535 checks on Pearl and 6,962/6,962 across the collection. All 15 skins kept their silhouette and face bounds at both texture sizes. Only the three Corny Poop renders changed in a comparison of 177 images. The playfield passed 420 taps at 1–20 CPS, rotating the skins and four accessories.
+
+The six GUT suites, 29 headless scripts and display runs for wardrobe, facial motion, CPS, skin UI and wardrobe UI passed. The Linux release passed 632 policy checks and 2,376 UI checks. I did not run the build on a physical Android device.
+
 ## New Multiverse and Toilet Tycoon collars (base f4ec9c6)
 
 The previous shoulder adjustments left a flat band beneath the cheeks. Both outfits now have new painted lower halves with raised sides, a visible inner fold and a lower front edge. The two replacement frames use the original headgear. Only these two inventory IDs use the new two-cell sheet. The body samples each new neckline directly for its contact shadow. I removed the obsolete suit mask and the two shoulder offsets.

@@ -195,7 +195,8 @@ func dress(id: String, thumbnail: bool = false, outfit: String = "", extra: Stri
 	var style := outfit if outfit else id
 	costume.dress(style)
 	accessory.dress(extra if extra != style else "")
-	var suited := costume.sprite != null and style not in SkinPerks.ACCESSORIES
+	# Individual kernels use the full skin outline and its normal facial rig.
+	var suited := costume.sprite != null and style not in SkinPerks.ACCESSORIES and style != "corny_poop"
 	var bounds := CLOTHED if suited else BASE
 	if suited:
 		var cropped := AtlasTexture.new()

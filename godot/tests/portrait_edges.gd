@@ -97,6 +97,38 @@ func _front_lip(preview: SubViewport, portrait: CostumePortrait) -> void:
 			var below := layer.get_pixelv(Vector2i(edge + Vector2.DOWN * 4))
 			_expect(above.a < .05 and below.a > .95, "%s front lip at %s" % [garment.id, edge])
 
+func _kernels(preview: SubViewport, portrait: CostumePortrait, skin: String, small: bool) -> void:
+	# Corn is embedded in the bare skin. Neither a hat cut nor a collar applies.
+	portrait.dress(skin, small)
+	var texture := portrait.body.texture
+	var material := portrait.body.material
+	var body := portrait.body.get_rect()
+	var face := portrait.face.get_rect()
+	var label := "%s kernels, thumbnail=%s" % [skin, small]
+	portrait.dress(skin, small, "corny_poop")
+	_expect(portrait.body.texture == texture and portrait.body.material == material
+		and portrait.body.get_rect().is_equal_approx(body), label + " preserve skin")
+	_expect(portrait.face.get_rect().is_equal_approx(face), label + " preserve face")
+	_expect(portrait.costume.sprite != null and portrait.costume.material == null, label + " overlay")
+	if not rendered: return
+	portrait.costume.hide()
+	var base := await _capture(preview)
+	portrait.costume.show()
+	portrait.body.hide()
+	var layer := await _capture(preview)
+	portrait.body.show()
+	var covered := 0
+	var outside := 0
+	for y: int in layer.get_height():
+		for x: int in layer.get_width():
+			if layer.get_pixel(x,y).a < .20: continue
+			covered += 1
+			if base.get_pixel(x,y).a < .90: outside += 1
+	_expect(outside == 0, "%s outside silhouette: %d" % [label, outside])
+	# A solid cob or a broad band of leaves would cover much of the portrait.
+	_expect(covered > 100 and covered < layer.get_width() * layer.get_height() * .15,
+		"%s sparse coverage: %d" % [label, covered])
+
 func _collars(preview: SubViewport, portrait: CostumePortrait, skin: String) -> void:
 	portrait.size = Vector2.ONE * 512
 	portrait.position = Vector2.ZERO
@@ -106,6 +138,9 @@ func _collars(preview: SubViewport, portrait: CostumePortrait, skin: String) -> 
 		if outfit in SkinPerks.ACCESSORIES: continue
 		count += 1
 		for small: bool in [false, true]:
+			if outfit == "corny_poop":
+				await _kernels(preview, portrait, skin, small)
+				continue
 			portrait.dress(skin, small, outfit)
 			var mat := portrait.body.material as ShaderMaterial
 			_expect(mat != null and mat.shader == CostumePortrait.COLLECTION_FIT
@@ -122,7 +157,7 @@ func _collars(preview: SubViewport, portrait: CostumePortrait, skin: String) -> 
 					"%s %s neckline, thumbnail=%s dressed=%s" % [skin,outfit,small,dressed])
 			if outfit in COLLAR_EDGES or outfit in WRAPPED_EDGES:
 				await _front_lip(preview, portrait)
-	_expect(count == 40, "all collection collars checked")
+	_expect(count == 40, "all collection outfits checked")
 	portrait.dress(skin)
 	_expect(portrait.body.material == portrait.rim, "unequip restores the full silhouette")
 	_expect(garment.material == null, "unequip removes the collar mask")

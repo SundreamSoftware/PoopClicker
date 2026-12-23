@@ -65,7 +65,7 @@ func _run() -> void:
 		var layer := portrait.costume
 		var is_skin: bool = skin.id in game.catalog.P4_COLLECTION_SKIN_IDS
 		_expect((layer.sprite == null) == is_skin, "collection layer "+skin.id)
-		var suited: bool = not is_skin and skin.id not in SkinPerks.ACCESSORIES
+		var suited: bool = not is_skin and skin.id not in SkinPerks.ACCESSORIES and skin.id != "corny_poop"
 		var base := portrait.body.position + portrait.body.size * Vector2(.5,1)
 		var bottom := layer.position + Vector2(200,389) * layer.scale
 		_expect(bottom.is_equal_approx(Vector2(256,475)) and is_equal_approx(base.x, bottom.x), "anchor "+skin.id)
@@ -85,12 +85,16 @@ func _run() -> void:
 	_expect(tiles.size() == 44, "40 costumes and 4 accessories")
 	for id: String in game.catalog.P4_COLLECTION_SKIN_IDS:
 		portrait.dress(id)
-		var skin := portrait.body.texture.get_image() if rendered else null
+		var full_skin := portrait.body.texture
+		var skin := full_skin.get_image() if rendered else null
 		for outfit: String in tiles.values():
 			if outfit in SkinPerks.ACCESSORIES: continue
 			if rendered:
 				portrait.dress(id,false,outfit)
-				_expect(_covered(portrait,skin,hats[outfit]), "visible cut on %s with %s" % [id,outfit])
+				if outfit == "corny_poop":
+					_expect(portrait.body.texture == full_skin, "kernels preserve the full skin "+id)
+				else:
+					_expect(_covered(portrait,skin,hats[outfit]), "visible cut on %s with %s" % [id,outfit])
 			for extra: String in SkinPerks.ACCESSORIES:
 				portrait.dress(id,false,outfit,extra)
 				_expect(portrait.body.texture != null and portrait.costume.sprite != null
