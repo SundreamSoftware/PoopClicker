@@ -19,10 +19,6 @@ const BASE := Rect2(29,3,342,392)
 const CLOTHED := Rect2(40,11,320,334)
 # The two raised collars have a lining behind the cheek and a lip in front.
 const RAISED_COLLARS := {"vampire_poop": 1, "nuclear_poop": 2}
-const COLLAR_TAPER := {
-	"vampire_poop": .008, "nuclear_poop": .007, "samurai_poop": .011,
-	"devil_poop": .006, "wizard_poop": .0065, "ghost_poop": .009,
-}
 
 var body: TextureRect
 var face := FacialRig.new()
@@ -159,10 +155,8 @@ func _fit_collar(style: String) -> void:
 	var sheet := costume.sprite.atlas
 	var uv := costume.sprite.region.position / sheet.get_size()
 	var profile: int = RAISED_COLLARS.get(style, 0)
-	var taper: float = COLLAR_TAPER.get(style, .0075)
 	_collar.set_shader_parameter("garment", sheet)
 	_collar.set_shader_parameter("cell", Vector4(uv.x, uv.y, 1.0 / sheet.get_width(), 1.0 / sheet.get_height()))
-	_collar.set_shader_parameter("taper", taper)
 	_collar.set_shader_parameter("collar_type", profile)
 	body.material = _collar
 	if profile == 0:
@@ -174,7 +168,6 @@ func _fit_collar(style: String) -> void:
 		front.shader = COLLAR_FRONT
 		costume.material = front
 	front.set_shader_parameter("collar_type", profile)
-	front.set_shader_parameter("taper", taper)
 
 
 func dress(id: String, thumbnail: bool = false, outfit: String = "", extra: String = "") -> void:

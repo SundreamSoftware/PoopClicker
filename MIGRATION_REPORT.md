@@ -1,5 +1,13 @@
 # Poop Clicker migration report
 
+## Cheek contour on the original 40 outfits (base a610b1f)
+
+The previous mask cut into the painted outline at eye level and exposed the background above some collars. The shader now follows the skin's own transparent edge. It bends only the outer cheeks and trims the lower tier behind the shoulders. The face centre, costume art and v12 rendering path are unchanged.
+
+On Godot 4.7.2 with Mesa llvmpipe the updated display test on Pearl reproduced 80 cheek-width failures and 18 neckline failures on the base commit. After the fix, `portrait_edges.gd -- --all-skins` passed 5,342 assertions across 15 skins and 40 outfits in both texture sizes. Visual inspection covered 120 pairs of 480 × 480 renders at rest, on Pearl and with a peak expression plus an accessory. A pixel comparison confirmed that the 57 other renders of bare skins and standalone accessories were unchanged.
+
+The king, chef, samurai, vampire and nuclear suit passed separate playfield runs at 1–20 CPS, 420 taps each. All six GUT suites and 29 headless scripts passed. Display checks passed for wardrobe (3,382), facial motion (33), wardrobe CPS (5,350), skin UI (618) and wardrobe UI (2,988). The exported Linux release passed 632 policy checks and 2,376 UI checks. No physical Android device was tested.
+
 ## Vampire cape and nuclear suit neck seal (base 65452bb)
 
 The front edge and its shadow follow the same curve. The vampire's lining now sits behind the cheeks and the clasp sits lower. The nuclear suit closes around the neck without changing the belt. The other outfits use their existing geometry. No atlas, catalog or inventory changes were needed.

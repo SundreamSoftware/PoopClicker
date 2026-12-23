@@ -42,6 +42,15 @@ func _capture(preview: SubViewport) -> Image:
 	await RenderingServer.frame_post_draw
 	return preview.get_texture().get_image()
 
+func _cheeks(image: Image, origin: Vector2, factor: Vector2) -> bool:
+	# Check both painted edges just inside their silhouette. The old mask
+	# cut across the cheek at eye level and pulled away from the shoulders.
+	for side: int in [-1, 1]:
+		for point: Vector2 in [Vector2(136,220), Vector2(133,245), Vector2(127,260)]:
+			var sample := origin + Vector2(200 + side * point.x, point.y) * factor
+			if image.get_pixelv(Vector2i(sample)).a < .90: return false
+	return true
+
 func _neckline(image: Image, origin: Vector2, factor: Vector2, dressed: bool) -> bool:
 	# In 400 px costume coordinates, the chin must reach the collar while
 	# the lower roll stays inside both shoulders. Test actual shader output.
@@ -54,7 +63,7 @@ func _neckline(image: Image, origin: Vector2, factor: Vector2, dressed: bool) ->
 	# The open mouth sits above y=285. With the outfit on, inspect the
 	# entire join for holes that a body-only silhouette check would miss.
 	for y: int in range(260, 312 if dressed else 285):
-		var half := 78 if dressed else 52
+		var half := 116 if dressed else 52
 		for x: int in range(200 - half, 201 + half):
 			var sample := origin + Vector2(x,y) * factor
 			if image.get_pixelv(Vector2i(sample)).a < .90: return false
@@ -92,6 +101,9 @@ func _collars(preview: SubViewport, portrait: CostumePortrait, skin: String) -> 
 			for dressed: bool in [false,true]:
 				garment.visible = dressed
 				var image := await _capture(preview)
+				if not dressed:
+					_expect(_cheeks(image, garment.position, garment.scale),
+						"%s %s cheek width, thumbnail=%s" % [skin,outfit,small])
 				_expect(_neckline(image, garment.position, garment.scale, dressed),
 					"%s %s neckline, thumbnail=%s dressed=%s" % [skin,outfit,small,dressed])
 			if outfit in COLLAR_EDGES:
