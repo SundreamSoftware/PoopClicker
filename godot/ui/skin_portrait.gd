@@ -19,10 +19,10 @@ const BASE := Rect2(29,3,342,392)
 const CLOTHED := Rect2(40,11,320,334)
 # Match the lining types in collar_fit.gdshaderinc. A raised shoulder can
 # use the painted edge directly or tuck a separate lining behind the cheek.
-enum Lining { NONE, CAPE, SEAL, HOOD, BOX, SUIT }
+enum Lining { NONE, CAPE, SEAL, HOOD, BOX }
 const LININGS := {
 	"vampire_poop": Lining.CAPE, "nuclear_poop": Lining.SEAL,
-	"gamer_poop": Lining.HOOD, "schrodingers_poop": Lining.BOX, "toilet_tycoon": Lining.SUIT,
+	"gamer_poop": Lining.HOOD, "schrodingers_poop": Lining.BOX,
 }
 # Width added per side, shoulder rise and correction for uneven inner seams.
 const WRAPPED_COLLARS := {
@@ -30,9 +30,7 @@ const WRAPPED_COLLARS := {
 	"ceo_poop": Vector3(19, 26, 0),
 	"gamer_poop": Vector3(24, 18, 0),
 	"holographic_poop": Vector3(22, 23, -3),
-	"multiverse_poop": Vector3(23, 28, 2),
 	"schrodingers_poop": Vector3(24, 16, 0),
-	"toilet_tycoon": Vector3(23, 28, 0),
 }
 
 var body: TextureRect

@@ -16,9 +16,9 @@ const WRAPPED_EDGES := {
 	"ceo_poop": [Vector2(0,299), Vector2(100,277), Vector2(120,264), Vector2(148,244)],
 	"gamer_poop": [Vector2(0,297), Vector2(100,282), Vector2(120,272), Vector2(148,234)],
 	"holographic_poop": [Vector2(0,295), Vector2(100,268), Vector2(120,256), Vector2(148,239)],
-	"multiverse_poop": [Vector2(0,291), Vector2(100,274), Vector2(120,261), Vector2(148,244)],
+	"multiverse_poop": [Vector2(0,295), Vector2(35,305), Vector2(100,280), Vector2(115,266), Vector2(148,221)],
 	"schrodingers_poop": [Vector2(0,295), Vector2(100,278), Vector2(120,267), Vector2(148,235)],
-	"toilet_tycoon": [Vector2(0,291), Vector2(100,278), Vector2(120,267), Vector2(148,246)],
+	"toilet_tycoon": [Vector2(0,299), Vector2(54,291), Vector2(100,272), Vector2(115,260), Vector2(148,216)],
 }
 
 func _initialize() -> void:

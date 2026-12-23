@@ -1,6 +1,6 @@
 // In the 400 px garment frame, the raised edges sit behind the cheeks.
 // The same boundary controls the visible front lip and its contact shadow.
-uniform int collar_type : hint_enum("None", "Cape", "Seal", "Hood", "Box", "Suit") = 0;
+uniform int collar_type : hint_enum("None", "Cape", "Seal", "Hood", "Box") = 0;
 const int CAPE = 1;
 const int SEAL = 2;
 const int HOOD = 3;
@@ -50,11 +50,7 @@ float wrapped_lip(vec2 p) {
 		float side = max(0., x - 69.);
 		return 296.5 - .00092 * x * x - .0045 * side * side;
 	}
-	if (collar_type == BOX) {
-		float side = max(0., x - 58.);
-		return 294. - .0009 * x * x - .004 * side * side;
-	}
-	// The suit has a straight shirt collar between the green lapels.
-	float side = max(0., x - 68.);
-	return 287. - .004 * side * side;
+	// Box collar.
+	float side = max(0., x - 58.);
+	return 294. - .0009 * x * x - .004 * side * side;
 }

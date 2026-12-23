@@ -35,12 +35,12 @@ const TILES := {
 	"king_poop": Vector2i(3, 3),
 	"black_hole_poop": Vector2i(3, 4),
 	"holographic_poop": Vector2i(3, 5),
-	"multiverse_poop": Vector2i(3, 6),
+	"multiverse_poop": Vector2i(5, 0),
 	"void_poop": Vector2i(3, 7),
 	"ceo_poop": Vector2i(3, 8),
 	"schrodingers_poop": Vector2i(4, 0),
 	"the_final_poop": Vector2i(4, 1),
-	"toilet_tycoon": Vector2i(4, 2),
+	"toilet_tycoon": Vector2i(5, 1),
 	"vampire_poop": Vector2i(4, 3),
 	"coffee_poop": Vector2i(4, 4),
 	"time_traveller_poop": Vector2i(4, 5),
@@ -71,7 +71,8 @@ func dress(item: String) -> void:
 		var tile: Vector2i = TILES[item]
 		var region := AtlasTexture.new()
 		region.atlas = GameCatalog.texture("collection/outfits_%d.webp" % tile.x)
-		# Each sheet holds 3 × 3 frames with 8 px of surrounding gutter.
+		# Three columns per full sheet. The two replacement frames use just
+		# the first two slots of a short sheet, with the same 8 px gutter.
 		var cell := Vector2(tile.y % 3, floori(tile.y / 3.0))
 		region.region = Rect2(cell * 416 + Vector2(8,8), FRAME.size)
 		region.filter_clip = true

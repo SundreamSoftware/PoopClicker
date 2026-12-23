@@ -1,5 +1,13 @@
 # Poop Clicker migration report
 
+## New Multiverse and Toilet Tycoon collars (base f4ec9c6)
+
+The previous shoulder adjustments left a flat band beneath the cheeks. Both outfits now have new painted lower halves with raised sides, a visible inner fold and a lower front edge. The two replacement frames use the original headgear. Only these two inventory IDs use the new two-cell sheet. The body samples each new neckline directly for its contact shadow. I removed the obsolete suit mask and the two shoulder offsets.
+
+On Godot 4.7.2 with Mesa llvmpipe the updated Pearl test failed 36 checks on f4ec9c6 and passed 533/533 on this revision. The full display run passed 6,932 checks on 600 skin and outfit pairs at both texture sizes. Of 177 collection renders at 480 × 480, only the six renders of these two outfits changed. I inspected both at rest, on Pearl and at peak expression with an accessory.
+
+Both outfits passed playfield runs at every integer rate from 1 to 20 CPS (840 taps total). Six GUT suites, 29 headless scripts and the wardrobe, facial motion, CPS, skin UI and wardrobe UI display tests passed. The Linux release passed 632 policy checks and 2,376 UI checks. I did not test a physical Android device.
+
 ## Shoulder fit on seven collection outfits (base 089bb5d)
 
 The Void, CEO, Gamer, Holographic, Multiverse, Schrödinger and Toilet Tycoon outfits now wrap around the sides of the cheeks. Each uses its own shoulder width and rise. The hood, box and green suit have separate front edges that hide the lining behind the skin. The shoulder transform also positions the contact shadow. It leaves the headgear, mouth position, centre fastenings and hem in place.
