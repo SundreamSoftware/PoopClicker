@@ -31,6 +31,53 @@ func _inspect(image: Image, material: String, diameter: int) -> void:
 	_expect(samples > diameter / 2.0 and bright == 0,
 		"%s at %d px had %d white samples in %d" % [material, diameter, bright, samples])
 
+func _capture(preview: SubViewport) -> Image:
+	preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	return preview.get_texture().get_image()
+
+func _neckline(image: Image, origin: Vector2, factor: Vector2, dressed: bool) -> bool:
+	# In 400 px costume coordinates, the chin must reach the collar while
+	# the lower roll stays inside both shoulders. Test actual shader output.
+	if not dressed:
+		for side: int in [-1, 1]:
+			for point: Vector2 in [Vector2(120,278), Vector2(104,298), Vector2(82,320)]:
+				point.x *= side
+				var sample := origin + (Vector2(200,0) + point) * factor
+				if image.get_pixelv(Vector2i(sample)).a > .05: return false
+	# The open mouth sits above y=285. With the outfit on, inspect the
+	# entire join for holes that a body-only silhouette check would miss.
+	for y: int in range(260, 312 if dressed else 285):
+		var half := 78 if dressed else 52
+		for x: int in range(200 - half, 201 + half):
+			var sample := origin + Vector2(x,y) * factor
+			if image.get_pixelv(Vector2i(sample)).a < .90: return false
+	return true
+
+func _collars(preview: SubViewport, portrait: CostumePortrait, skin: String) -> void:
+	portrait.size = Vector2.ONE * 512
+	portrait.position = Vector2.ZERO
+	var garment := portrait.costume
+	var count := 0
+	for outfit: String in garment.TILES:
+		if outfit in SkinPerks.ACCESSORIES: continue
+		count += 1
+		for small: bool in [false, true]:
+			portrait.dress(skin, small, outfit)
+			var mat := portrait.body.material as ShaderMaterial
+			_expect(mat != null and mat.shader == CostumePortrait.COLLECTION_FIT
+				and mat.get_shader_parameter("garment") == garment.sprite.atlas,
+				"%s %s fit, thumbnail=%s" % [skin,outfit,small])
+			if not rendered: continue
+			for dressed: bool in [false,true]:
+				garment.visible = dressed
+				var image := await _capture(preview)
+				_expect(_neckline(image, garment.position, garment.scale, dressed),
+					"%s %s neckline, thumbnail=%s dressed=%s" % [skin,outfit,small,dressed])
+	_expect(count == 40, "all collection collars checked")
+	portrait.dress(skin)
+	_expect(portrait.body.material == portrait.rim, "unequip restores the full silhouette")
+
 func _run() -> void:
 	var preview := SubViewport.new()
 	preview.transparent_bg = true
@@ -50,12 +97,17 @@ func _run() -> void:
 			for diameter: int in [205, 336, 650]:
 				portrait.size = Vector2.ONE * diameter
 				portrait.position = (Vector2(preview.size) - portrait.size) * 0.5
-				preview.render_target_update_mode = SubViewport.UPDATE_ONCE
-				await RenderingServer.frame_post_draw
-				_inspect(preview.get_texture().get_image(), material, diameter)
+				_inspect(await _capture(preview), material, diameter)
 		portrait.dress(id, true)
 		_expect(portrait.body.material == null and portrait.body.texture.get_size() == Vector2(192,192), "preserve thumbnail " + material)
 	_expect(checked.size() == 15, "all materials covered")
+	preview.size = Vector2i(512,512)
+	if "--all-skins" in OS.get_cmdline_user_args():
+		_expect(rendered, "--all-skins requires a rendering display")
+		for id: String in GameCatalog.load_data().P4_COLLECTION_SKIN_IDS:
+			await _collars(preview, portrait, id)
+	else:
+		await _collars(preview, portrait, "pearl")
 	preview.queue_free()
 	await process_frame
 	print("Portrait edge checks: ", checks, " failures: ", failures)

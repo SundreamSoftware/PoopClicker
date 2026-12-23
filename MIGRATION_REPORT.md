@@ -1,5 +1,22 @@
 # Poop Clicker migration report
 
+## Collection collar fit and deep-sea diver (base 6662df5)
+
+The original wardrobe now fits the lower cheeks to the garment, keeps the bottom tier inside the shoulders and shades the contact with the brim and collar. The wizard, devil, vampire and nuclear outfits have new lower layers. Santa and Multiverse have adjusted headgear. The diver replaces the original astronaut artwork and display text. Existing saves still use `astronaut_poop` with its 450 GTP unlock and offline perk. The v12 astronaut remains `c26`.
+
+Godot 4.7.2 on Linux with the Mesa llvmpipe compatibility renderer passed the following checks.
+
+| Test | Result |
+| --- | --- |
+| Portrait edges with `--all-skins` | 3,707 assertions including 600 combinations at both texture sizes, checking the rendered body alone and with the collar |
+| Collection | 3,382 assertions including 600 headgear checks and 2,400 accessory combinations |
+| Facial motion and wardrobe CPS | 33 and 5,350 assertions, including 37 points per expression for 3,600 legacy poses |
+| Additional local playfield run | 420 taps at 1–20 CPS, rotating the five redesigned outfits, 15 materials and four accessories |
+| Collection and wardrobe UI | 618 and 2,988 assertions across PL and EN |
+| Exported Linux release | 632 access policy checks and 2,376 wardrobe UI checks |
+
+The neckline tests sample the sides of the body and check opacity across the chin and the central join. They do not measure artistic quality. Physical Android performance and real purchases remain unverified in this pass.
+
 ## Original collection and independent boost activation (base 4f88c60)
 
 The original collection now uses 15 faceless textures at 320 px with matching 192 px previews. Five WebP atlases replace the procedural costumes and seven unused prop images. Each of the 40 outfits and four accessories has its own 400 px cell with an eight-pixel gutter on each side. Both catalogs share a stage origin and face rig. The original items still use their existing unlock and perk rules. The 145 v12 items remain preview-only in release.
