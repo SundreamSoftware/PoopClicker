@@ -1,5 +1,24 @@
 # Poop Clicker migration report
 
+## Original collection and independent boost activation (base 4f88c60)
+
+The original collection now uses 15 faceless textures at 320 px with matching 192 px previews. Five WebP atlases replace the procedural costumes and seven unused prop images. Each of the 40 outfits and four accessories has its own 400 px cell with an eight-pixel gutter on each side. Both catalogs share a stage origin and face rig. The original items still use their existing unlock and perk rules. The 145 v12 items remain preview-only in release.
+
+Godot 4.7.2 stable on Linux, using the compatibility renderer with Mesa llvmpipe for display runs. The final run of `tools/godot/test.sh` passed all six GUT suites and 29 standalone scripts. All checks below passed.
+
+| Test | Result |
+| --- | --- |
+| Collection on a display | 3,382 assertions including 59 distinct appearances, 2,400 layer combinations and 600 cut lines |
+| Portrait edges and facial motion | 76 and 33 checks respectively |
+| Wardrobe CPS with captures | 5,371 checks, including 3,600 original collection poses with 37 samples each |
+| Additional local cadence run | 420 taps at 1–20 CPS, rotating five original outfits, four accessories and 15 materials |
+| Collection and wardrobe UI | 606 and 3,036 checks respectively, PL and EN |
+| Exported Linux release | 632 access policy checks and 2,376 wardrobe UI checks |
+| Independent timers and rewards | 210 expansion checks and 204 panel checks, including existing cases |
+| Additional local inventory walkthrough | 690 layout and interaction checks across two languages and three window sizes |
+
+The coverage test samples the actual imported textures. It cannot certify every edge or every frame of an animation. I reviewed stills for all 59 original appearances and selected in-game captures. Device performance, real Play purchases and Android restore remain outside these desktop tests.
+
 ## Wardrobe v12 (base 16c9bef)
 
 The v12 fitting room supplies 57 faceless skins, 44 costumes and 44 accessories. The 400 px costume frame uses separate rear and front artwork, a body mask and a per-costume face anchor. For mask atlases the channels store cheek shading, backing coverage, liner type and silhouette alpha in RGBA order. Rear layers for c41, c42 and c44 overlap the foreground by three source pixels to prevent filtering gaps. Only the eyewear and c37 visor follow the eyes. Existing collection gear continues to supply all perks.

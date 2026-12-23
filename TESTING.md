@@ -73,7 +73,7 @@ godot --path godot --script tests/portrait_edges.gd
 godot --path godot --fixed-fps 60 --script tests/purchase_stability.gd
 ```
 
-[Portrait edges](godot/tests/portrait_edges.gd) checks shader assignment for 15 bases and inspects edge samples on the ten affected portraits at three sizes with a renderer. [Purchase stability](godot/tests/purchase_stability.gd) drives mouse presses through the actual viewport and compares playfield, navigation, scroll, purchase target and focus on every frame. Run with a fixed time step for reproducible receipt durations.
+[Portrait edges](godot/tests/portrait_edges.gd) checks 15 full textures and their thumbnails. The renderer inspects all 15 silhouettes at 205, 336 and 650 px. [Purchase stability](godot/tests/purchase_stability.gd) drives mouse presses through the actual viewport and compares playfield, navigation, scroll, purchase target and focus on every frame. Run with a fixed time step for reproducible receipt durations.
 
 The Windows job runs the unmodified export once headless. Its second launch uses a temporary override and the [capture script](tools/godot/desktop_capture.gd) to load the exported main scene with an isolated save. Inspect the render log and four PNG files in the windows-smoke artifact. A driver warning alone does not establish a successful visual test.
 
@@ -150,6 +150,14 @@ godot --path godot --fixed-fps 60 --script tests/wardrobe_ui.gd -- --capture "$o
 godot --headless --path godot --export-release Linux "$out/PoopClicker.x86_64"
 CAPTURE_DIR="$out/release" tools/godot/test_wardrobe_release.sh "$out/PoopClicker.x86_64"
 ```
+
+## Updated collection and timed inventory boosts
+
+- [x] Run `tests/wardrobe.gd` on a display. Check 59 unique appearances, 44 distinct atlas cells, 2,400 three-layer selections and 600 headgear cut lines.
+- [x] Run `tests/wardrobe_cps.gd`. Check 37 brow, eye and mouth samples for each of the 15 original bodies, 40 costumes and six poses, in addition to the v12 cases.
+- [x] Exercise the six GTP offers and both orders of activation. Check duplicate use, separate daily limits, expiry, partial offline income, refunds, a Starter Pack arriving mid-boost, restore and both resets in `tests/expansion.gd`.
+- [x] Verify PL/EN inventory actions, separate counters, paused timers, independent expiry and combined rewards in `tests/panels_suite.gd`. Confirm layout in a rendered run at 320×568, 360×800 and 1280×800.
+- [ ] Check texture memory, interaction and frame pacing on a physical Android device.
 
 ## Wardrobe and navigation regression
 
