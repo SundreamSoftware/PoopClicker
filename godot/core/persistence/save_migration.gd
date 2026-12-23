@@ -30,7 +30,7 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 	if data.has("offers") and not ContextOffers.valid(data.offers): return {}
 	if version >= 3:
 		for key: String in save:
-			if key in ["offers","cloudRevision","cloudPlayer","cloudEarned","cloudSpent"]: continue # Optional extension for existing v5 saves.
+			if key in ["lastInspectionMin","offers","cloudRevision","cloudPlayer","cloudEarned","cloudSpent"]: continue # Optional extension for existing v5 saves.
 			if key == "journey" and version < 5: continue
 			if key in SaveSchema.PERK_FIELDS or key in SaveSchema.STORE_FIELDS:
 				continue # Optional extension of native v4.
