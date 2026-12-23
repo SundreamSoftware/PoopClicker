@@ -21,7 +21,7 @@ func cooldown(save: Dictionary, placement: String, now: int) -> int:
 
 func can_apply(save: Dictionary, placement: String, now: int) -> bool:
 	if placement=="income_boost":
-		if save.journey.limits.get(placement,0)>=Journey.LIMITS.income_boost or maxi(save.journey.starterBoost,save.journey.boostUntil)>now: return false
+		if save.journey.limits.get(placement,0)>=Journey.LIMITS.income_boost or Journey.boost_in_use(save, now): return false
 	if not COOLDOWN_KEYS.has(placement) or cooldown(save, placement, now) > 0:
 		return false
 	return not save.activeEvent or placement not in ["event_retry", "golden_spawn"]
@@ -34,7 +34,8 @@ func apply(save: Dictionary, placement: String, now: int, economy: Economy, prog
 			save.journey.boostUntil = now+policy.income_duration_ms
 			progress.journey.use(placement)
 		"instant_pps":
-			economy.credit(economy.production(now).pps.mul(policy.instant_seconds))
+			var prod := economy.production(now)
+			economy.credit(prod.get("ppsBeforeStock", prod.pps).mul(policy.instant_seconds))
 		"golden_spawn":
 			if not progress.spawn_event("golden_rain", now):
 				return false

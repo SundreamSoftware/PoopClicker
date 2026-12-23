@@ -19,6 +19,12 @@ func _initialize() -> void:
 	_billing()
 	_refund_debt()
 	_limits()
+	_stock_boosters()
+	_boost_expiry()
+	_boost_rewards()
+	_starter_pause()
+	_boost_isolation()
+	_offline_stock()
 	_migration()
 	for message: String in errors: push_error(message)
 	print("Expansion: %d checks, %d failures"%[checks,errors.size()])
@@ -223,6 +229,138 @@ func _limits() -> void:
 	_check(s.gtp==15 and book.capped("ad_gtp"),"premium cooldown and daily cap")
 
 
+func _stock_boosters() -> void:
+	_reset()
+	s.gtp = 340
+	for kind: String in ["tap", "production"]:
+		for i: int in 3:
+			_check(book.act("stock_buy", kind, i, NOW) and book.units(kind, i) == 1, "buy %s%d" % [kind,i])
+	_check(s.gtp == 0 and s.cloudSpent == 340 and s.activeBoosts.is_empty(), "store six units without activation")
+	_check(not book.act("stock_buy", "tap", 0, NOW), "insufficient funds")
+	_check(not book.act("stock_use", "production", 0, NOW) and book.units("production", 0) == 1, "no generator preserves production boost")
+	_check(book.act("stock_use", "tap", 1, NOW) and is_equal_approx(eco.production(NOW).tapPower.num(), 2.9), "tap boost on first run")
+	_check(not book.act("stock_use", "tap", 2, NOW) and book.units("tap", 2) == 1, "overlap across durations denied")
+	s.generators.plunger_intern = 1
+	_check(book.act("stock_use", "production", 1, NOW + 100), "production can overlap tap")
+	_check(s.journey.limits.boost == 1 and s.journey.limits.tap_boost == 1 and s.gtp == 0 and s.cloudSpent == 340, "one use per counter")
+	var store := SaveStore.new("user://boost-%d.json" % Time.get_ticks_usec())
+	var restored := store.preview_import(store.export_json(s), NOW + 200)
+	_check(not restored.is_empty(), "stock and timers import")
+	if restored.is_empty(): return
+	_check(restored.journey.stock == {"tap0":1.0,"tap2":1.0,"production0":1.0,"production2":1.0}, "remaining stock after import")
+	var imported := Journey.new(restored, Economy.new(restored, catalog))
+	_check(imported.active_boost(NOW + 1_799_999, "tap") and not imported.active_boost(NOW + 1_800_000, "tap")
+			and imported.active_boost(NOW + 1_800_000, "production") and not imported.active_boost(NOW + 1_800_100), "independent deadlines after import")
+	var bad := restored.duplicate(true)
+	bad.journey.stock.tap3 = 1
+	_check(SaveMigration.decode(bad, NOW).is_empty(), "reject unknown duration")
+	bad = restored.duplicate(true)
+	bad.activeBoosts[0].idleMultiplier = 2
+	_check(SaveMigration.decode(bad, NOW).is_empty(), "reject mislabeled multiplier")
+	bad = restored.duplicate(true)
+	bad.activeBoosts.append(bad.activeBoosts[0].duplicate())
+	_check(SaveMigration.decode(bad, NOW).is_empty(), "reject duplicate stock timers")
+	_check(book.active_boost(NOW + 1_799_999, "tap") and not book.active_boost(NOW + 1_800_000, "tap"), "tap expiry")
+	_check(book.active_boost(NOW + 1_800_000, "production") and not book.active_boost(NOW + 1_800_100), "independent production expiry")
+	s.journey.limits.boost = Journey.LIMITS.boost
+	_check(book.act("stock_use", "tap", 0, NOW + 1_800_000), "tap restarts at exact boundary despite production limit")
+	_check(not SaveMigration.decode(s, NOW + 1_800_000).is_empty(), "renewal before tick keeps valid timers")
+	_check(not book.act("stock_use", "production", 2, NOW + 1_800_100) and book.units("production", 2) == 1, "production quota")
+	_check(book.act("stock_use", "production", 2, NOW + DAY) and book.active_boost(NOW + DAY + 3_599_999, "production"), "new UTC day, one hour duration")
+	_check(not book.capped("tap_boost") and s.journey.limits.boost == 1, "reset both quotas at UTC rollover")
+	s.journey.limits.tap_boost = Journey.LIMITS.tap_boost
+	_check(not book.act("stock_use", "tap", 2, NOW + DAY) and book.units("tap", 2) == 1, "tap quota")
+	_check(book.act("stock_use", "production", 0, NOW + DAY + 3_600_000), "tap quota allows production")
+
+
+func _boost_expiry() -> void:
+	_reset()
+	s.generators.plunger_intern = 100
+	s.purchasedRunUpgrades.reinforced_toilet_seat = 5
+	var base := eco.production(NOW)
+	_check(base.dividend.m > 0, "test includes tap_from_pps")
+	s.journey.stock = {"tap0":1,"production0":1,"timed0":1}
+	s.journey.passBoosts = 1
+	_check(book.act("stock_use", "production", 0, NOW), "production first")
+	var prod := eco.production(NOW)
+	_check(prod.tapPower.cmp(base.tapPower) == 0 and prod.pps.cmp(base.pps.mul(2)) == 0, "only PPS doubles")
+	_check(prod.parts.boost == 2 and is_equal_approx(prod.globalMultiplier, 2 * base.globalMultiplier), "wallet shows production boost")
+	_check(not book.act("stock_use", "timed", 0, NOW) and book.units("timed", 0) == 1, "preserve combined unit")
+	_check(not book.act("coupon", "", 0, NOW) and s.journey.passBoosts == 1, "preserve combined coupon")
+	_check(book.act("stock_use", "tap", 0, NOW + 5_000), "tap second")
+	prod = eco.production(NOW + 5_000)
+	var manual: Big = base.tapPower.add(base.tapPower.sub(base.dividend))
+	_check(prod.tapPower.cmp(manual) == 0 and prod.dividend.cmp(base.dividend) == 0 and prod.pps.cmp(base.pps.mul(2)) == 0, "both axes double excluding dividend")
+	eco.tick(NOW + 901_000, 2_000)
+	_check(is_equal_approx(Big.of(s.currentPP).num(), base.pps.num() * 3), "split tick at production deadline")
+	prod = eco.production(NOW + 901_000)
+	_check(prod.parts.boost == 1 and prod.globalMultiplier == base.globalMultiplier, "tap boost never changes production display")
+	_check(prod.tapPower.cmp(manual) == 0 and prod.pps.cmp(base.pps) == 0, "only manual tap remains doubled")
+	eco.credit(eco.flush_requirement())
+	_check(eco.flush(NOW + 902_000) and book.active_boost(NOW + 902_000, "tap"), "retain inventory duration through flush")
+	_check(book.act("stock_use", "timed", 0, NOW + 905_000), "old combined item usable when both expire")
+	_check(book.active_boost(NOW + 905_000, "tap") and book.active_boost(NOW + 905_000, "production"), "combined timer occupies both channels")
+
+
+func _boost_rewards() -> void:
+	_reset(100)
+	var ads := RewardRules.new(preload("res://platform/policy.tres"), 60_000)
+	s.generators.plunger_intern = 1
+	_check(ads.can_apply(s, "income_boost", NOW), "combined ad available initially")
+	_check(Journey.grant_item(s, "tap1") and Journey.grant_item(s, "production1"), "grant inventory rewards")
+	_check(book.act("stock_use", "tap", 1, NOW) and not ads.can_apply(s, "income_boost", NOW), "combined ad cannot override tap timer")
+	_check(book.act("stock_use", "production", 1, NOW), "both inventory rewards activate")
+	s.activeBoosts.append({"label":"daily_boost","expiresAt":NOW+1_000,"tapMultiplier":2,"idleMultiplier":1})
+	_check(book.breakthrough() and s.activeBoosts.size() == 2, "breakthrough keeps stock timers and clears run bonuses")
+	_check(not ads.can_apply(s, "income_boost", NOW + 1_799_999) and ads.can_apply(s, "income_boost", NOW + 1_800_000), "ad eligibility at expiry")
+
+
+func _starter_pause() -> void:
+	_reset()
+	var billing := PurchaseService.new()
+	billing.setup(func()->Dictionary: return s,func()->bool: return writable,catalog.IAP_PRODUCTS,null)
+	var receipt := _verified("starter_pack")
+	s.generators.plunger_intern = 1
+	s.journey.stock = {"tap0":1,"production1":1}
+	var base := eco.production(NOW)
+	_check(book.act("stock_use", "tap", 0, NOW) and book.act("stock_use", "production", 1, NOW), "stock before purchase")
+	var store := SaveStore.new("user://starter-timers-%d.json" % Time.get_ticks_usec())
+	var before := store.export_json(s)
+	book.rotate(NOW + 1_000)
+	var end := NOW + 1_000 + 7_200_000
+	_check(billing._apply_verified(receipt) == "saved" and s.journey.starterBoost == end, "starter takes priority on delivery")
+	var during := eco.production(end - 1)
+	_check(during.tapPower.cmp(base.tapPower.mul(2)) == 0 and during.pps.cmp(base.pps.mul(2)) == 0, "starter remains x2, not x4")
+	var paid := s.duplicate(true)
+	var delivery := store.export_json(s)
+	s = store.preview_import(delivery, NOW + 2_000)
+	_check(not s.is_empty(), "reload during starter")
+	if s.is_empty(): return
+	eco = Economy.new(s, catalog)
+	receipt.manual = true
+	receipt.credit = false
+	_check(billing._apply_verified(receipt) == "saved" and s.activeBoosts[0].expiresAt == end + 899_000
+			and s.activeBoosts[1].expiresAt == end + 1_799_000, "restore cannot extend paused clocks twice")
+	var resumed := eco.production(end)
+	_check(resumed.tapPower.cmp(base.tapPower.mul(2)) == 0 and resumed.pps.cmp(base.pps.mul(2)) == 0, "resume both at starter expiry")
+	resumed = eco.production(end + 899_000)
+	_check(resumed.tapPower.cmp(base.tapPower) == 0 and resumed.pps.cmp(base.pps.mul(2)) == 0, "resume preserves independent durations")
+	_check(eco.production(end + 1_799_000).pps.cmp(base.pps) == 0, "resumed boost ends exactly once")
+	s.journey.lastTime = NOW + 2_000
+	billing._revoke(receipt)
+	_check(s.journey.starterBoost == 0 and s.activeBoosts[0].expiresAt == NOW + 901_000
+			and s.activeBoosts[1].expiresAt == NOW + 1_801_000, "refund preserves only elapsed pause")
+	var local := store.import_json(before, NOW + 2_000, paid)
+	_check(not local.is_empty() and local.activeBoosts[0].expiresAt == end + 898_000, "defer imported split under local starter")
+	_reset()
+	s.generators.plunger_intern = 1
+	s.journey.stock = {"tap0":1,"production0":1}
+	receipt = _verified("starter_pack")
+	_check(billing._apply_verified(receipt) == "saved" and not book.act("stock_use","tap",0,NOW)
+			and not book.act("stock_use","production",0,NOW) and book.units("tap",0) == 1
+			and book.units("production",0) == 1, "starter first blocks both without consumption")
+
+
 func _migration() -> void:
 	_reset(150)
 	s.erase("journey")
@@ -289,3 +427,70 @@ func _refund_debt() -> void:
 	_check(s.gtp == -73,"first refund includes bonus")
 	var fresh := store.reset(s,NOW)
 	_check(fresh.get("gtp",0)==-73 and fresh.cloudSpent==273,"reset preserves debt")
+
+
+func _boost_isolation() -> void:
+	_reset(2)
+	s.generators.plunger_intern = 20
+	s.purchasedRunUpgrades = {"run_pump":1, "reinforced_toilet_seat":5}
+	s.journey.stock = {"tap1":1, "production1":1, "skip4":1}
+	var base := eco.production(NOW)
+	var quoted := eco.generator_pps("plunger_intern", 20, NOW)
+	_check(book.act("stock_use", "tap", 1, NOW) and book.act("stock_use", "production", 1, NOW), "activate both split items")
+	var prod := eco.production(NOW)
+	_check(eco.generator_pps("plunger_intern", 20, NOW).cmp(quoted.mul(2)) == 0, "double generator quote")
+	_check(eco.generator_pps("plunger_intern", 20, NOW + 1_800_000).cmp(quoted) == 0, "quote expires with boost")
+	eco.tick(NOW + 1_000, 1_000)
+	var per_second: Big = base.tapPower.mul(base.autoTaps).add(base.pps.mul(2))
+	_check(base.autoTaps > 0 and Big.of(s.currentPP).cmp(per_second) == 0, "automatic taps never use Double Tap")
+	for id: String in ["golden_poop", "golden_rain", "mega_clog", "plumber_inspection"]:
+		var run := {"defId":id, "type":id}
+		var expected := progression.events._reward_pp(run, base)
+		_check(progression.events._reward_pp(run, prod).cmp(expected) == 0, "stock does not inflate " + id)
+	s.tapCount = 19 # The twentieth tap guarantees the first critical.
+	var hit := eco.tap(NOW + 1_000)
+	var critical: Big = base.tapPower.sub(base.dividend).mul(2 * base.critMultiplier).add(base.dividend)
+	_check(hit.crit and is_equal_approx(hit.gained.num(), critical.num()), "critical doubles manual part only")
+	var before := Big.of(s.currentPP)
+	_check(book.act("stock_use","skip",4,NOW + 1_000) and Big.of(s.currentPP).cmp(before.add(base.pps.mul(1800))) == 0, "instant excludes split boosts")
+	var ads := RewardRules.new(preload("res://platform/policy.tres"), 60_000)
+	before = Big.of(s.currentPP)
+	_check(ads.apply(s, "instant_pps", NOW + 1_000, eco, progression)
+			and Big.of(s.currentPP).cmp(before.add(base.pps.mul(60))) == 0, "legacy instant ad excludes split boosts")
+	s.inventoryChests.regular = 1
+	s.inventoryKeys.regular = 1
+	s.journey.previewTier = "regular"
+	s.journey.previewRoll = 4
+	_check(progression.inventory.open("regular", NOW + 1_000, prod)
+			and progression.last_chest.pp.cmp(base.pps.mul(600)) == 0, "chest minutes exclude split boosts")
+	eco.credit(eco.flush_requirement())
+	_check(eco.flush(NOW + 1_000) and Big.of(s.currentPP).cmp(eco.production(NOW + 1_800_000).pps.mul(300)) == 0, "flush grant uses normal PPS")
+
+
+func _offline_stock() -> void:
+	# Return before, at and after expiry, including a long absence over the cap.
+	for seconds: int in [600, 900, 1_800, 36_000]:
+		_reset()
+		s.generators.plunger_intern = 10
+		var base: Big = eco.production(NOW).pps
+		s.journey.stock.production0 = 1
+		_check(book.act("stock_use", "production", 0, NOW), "offline activation")
+		var back := NOW + seconds * 1_000
+		OfflineRewards.stage(s, back, eco.production(back))
+		var eligible := mini(seconds, 28_800)
+		var expected := base.mul(eligible + mini(eligible, 900)).mul(Expansion.efficiency(s, back))
+		_check(s.offlineReward.awayMs == eligible * 1_000 and Big.of(s.offlineReward.earned).cmp(expected) == 0,
+				"offline boost overlap for %d seconds" % seconds)
+		OfflineRewards.stage(s, back + DAY, eco.production(back + DAY))
+		_check(OfflineRewards.claim(s) and Big.of(s.currentPP).cmp(expected) == 0, "pending offer stays frozen")
+	_reset()
+	s.generators.plunger_intern = 10
+	var rate: Big = eco.production(NOW).pps
+	s.journey.stock.production1 = 1
+	book.act("stock_use", "production", 1, NOW)
+	s.lastActiveTimestamp = NOW + 300_000
+	Expansion.set_starter_boost(s, s.lastActiveTimestamp, NOW + 900_000)
+	var back := NOW + 1_200_000
+	OfflineRewards.stage(s, back, eco.production(back))
+	_check(Big.of(s.offlineReward.earned).cmp(rate.mul(900 + 300).mul(Expansion.efficiency(s, back))) == 0,
+			"only resumed stock time counts after Starter pause")

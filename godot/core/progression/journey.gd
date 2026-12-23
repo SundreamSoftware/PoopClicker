@@ -7,7 +7,7 @@ signal tracked(event: String, data: Dictionary)
 const COUNTERS := ["taps","crit_taps","generator_levels","flush","upgrades","combo","tap_pp","idle_pp"]
 const COUNTS := [240,30,75,1,12,25,10000,50000]
 const REWARD_ITEMS := {"ad_x2":"timed0", "ad_skip":"skip3", "ad_regular":"regular"}
-const LIMITS := {"ad_skip":5,"ad_regular":5,"skip":3,"boost":6,"ad_gtp":3,"income_boost":5,"double_offline":3,"chest_repeat":1}
+const LIMITS := {"ad_skip":5,"ad_regular":5,"skip":3,"boost":6,"tap_boost":6,"ad_gtp":3,"income_boost":5,"double_offline":3,"chest_repeat":1}
 var s: Dictionary
 var j: Dictionary:
 	get: return s.journey
@@ -136,7 +136,7 @@ func breakthrough() -> bool:
 	s.purchasedRunUpgrades = {}
 	if s.buyMultiplierIndex==4: s.buyMultiplierIndex=0
 	s.claimedGeneratorMilestones = {}
-	s.activeBoosts.clear()
+	Expansion.reset_run_boosts(s)
 	s.sessionTapCount = 0
 	eco.combo = 0
 	eco.frenzy_until = 0
@@ -164,11 +164,20 @@ func capped(key: String) -> bool:
 func use(key: String) -> void:
 	j.limits[key] = j.limits.get(key,0)+1
 
-func active_boost(now: int) -> bool:
-	if maxi(j.boostUntil,j.starterBoost) > now: return true
-	for item: Dictionary in s.activeBoosts:
-		if item.label == "income_boost" and item.expiresAt > now: return true
+## Combined legacy boosters occupy both channels. A stock booster occupies
+## only its own channel, for all durations of that kind.
+static func boost_in_use(state: Dictionary, now: int, kind := "timed") -> bool:
+	if maxi(state.journey.boostUntil, state.journey.starterBoost) > now: return true
+	for item: Dictionary in state.activeBoosts:
+		if item.expiresAt <= now: continue
+		var label: String = item.get("label", "")
+		if label == "income_boost": return true
+		if label == Expansion.DOUBLE_TAP and kind != "production": return true
+		if label == Expansion.DOUBLE_PRODUCTION and kind != "tap": return true
 	return false
+
+func active_boost(now: int, kind := "timed") -> bool:
+	return boost_in_use(s, now, kind)
 
 func units(kind: String, n: int) -> int:
 	return int(j.get("stock", {}).get(kind + str(n), 0))
@@ -176,6 +185,7 @@ func units(kind: String, n: int) -> int:
 
 static func grant_item(state: Dictionary, slot: String) -> bool:
 	var regular := slot == "regular"
+	if not regular and slot not in Expansion.STOCK_SLOTS: return false
 	var counts: Dictionary = state.inventoryChests if regular else state.journey.stock
 	var current := int(counts.get(slot, 0))
 	if current >= ChestInventory.MAX_COUNTER: return false
@@ -184,15 +194,58 @@ static func grant_item(state: Dictionary, slot: String) -> bool:
 
 
 func can_stock(kind: String, n: int) -> bool:
-	if kind not in ["skip","timed"] or n < 0 or s.offlineReward != null: return false
-	var prices: Array = rules.boostPrices if kind == "timed" else rules.skipPrices
-	return n < prices.size() and units(kind,n) < ChestInventory.MAX_COUNTER and s.gtp >= prices[n]
+	if kind + str(n) not in Expansion.STOCK_SLOTS or s.offlineReward != null: return false
+	var prices: Array = rules.skipPrices if kind == "skip" else rules.boostPrices
+	return units(kind,n) < ChestInventory.MAX_COUNTER and s.gtp >= prices[n]
+
+
+static func stock_limit(kind: String) -> String:
+	# Production and the original combined items retain the saved "boost" usage.
+	if kind == "tap": return "tap_boost"
+	return "skip" if kind == "skip" else "boost"
+
+
+func _can_activate(kind: String, n: int, now: int) -> bool:
+	if kind + str(n) not in Expansion.STOCK_SLOTS or s.offlineReward != null: return false
+	if capped(stock_limit(kind)): return false
+	if kind != "skip" and active_boost(now, kind): return false
+	return kind == "tap" or eco.production(now).pps.m > 0
+
+
+func can_use_stock(kind: String, n: int, now: int) -> bool:
+	if kind == "coupon":
+		return n == 0 and j.passBoosts > 0 and _can_activate("timed", 0, now)
+	return units(kind,n) > 0 and _can_activate(kind, n, now)
 
 
 func stock_title(kind: String, n: int) -> String:
-	if kind == "timed": return tr("EX_timed") % rules.boostMinutes[n]
+	match kind:
+		"tap": return tr("EX_tap") % rules.boostMinutes[n]
+		"production": return tr("EX_production") % rules.boostMinutes[n]
+		"timed": return tr("EX_timed") % rules.boostMinutes[n]
 	var hours: float = rules.skipHours[n]
 	return tr("EX_skip_minutes") % roundi(hours * 60) if hours < 1 else tr("EX_skip") % int(hours)
+
+
+func _activate(kind: String, n: int, now: int) -> void:
+	if kind == "skip":
+		eco.credit(IncomeModel.reward_rate(eco.production(now)).mul(3600 * rules.skipHours[n]))
+		use("skip")
+		return
+	var end := now + int(rules.boostMinutes[n] * 60_000)
+	if kind == "timed":
+		j.boostUntil = end
+	else:
+		var label: String = Expansion.STOCK_LABELS[kind]
+		# Activation can happen at exact expiry before the next economy tick.
+		s.activeBoosts = s.activeBoosts.filter(func(item: Dictionary) -> bool:
+			return item.get("label") != label)
+		s.activeBoosts.append({
+			"id": "%s_%d" % [label, now], "label": label, "expiresAt": end,
+			"tapMultiplier": 2 if kind == "tap" else 1,
+			"idleMultiplier": 2 if kind == "production" else 1,
+		})
+	use(stock_limit(kind))
 
 
 func act(action: String, id: String, n: int, now: int) -> bool:
@@ -298,36 +351,25 @@ func act(action: String, id: String, n: int, now: int) -> bool:
 			tokens(15)
 		"stock_buy":
 			if not can_stock(id, n): return false
-			var boost := id == "timed"
-			var price := int(rules.boostPrices[n] if boost else rules.skipPrices[n])
-			GtpBalance.spend(s, price, "boost" if boost else "skip")
-			grant_item(s, id + str(n))
-		"stock_use","skip","timed","coupon":
-			var owned := action == "stock_use"
-			if owned:
-				if id not in ["skip","timed"] or units(id,n) <= 0: return false
-				action = id
-			var boost := action!="skip"
-			var key := "boost" if boost else "skip"
-			if n<0 or n >= (rules.boostPrices.size() if boost else rules.skipPrices.size()) or capped(key) or s.offlineReward != null: return false
-			var price := int(rules.boostPrices[n] if boost else rules.skipPrices[n])
-			if boost and active_boost(now): return false
-			if eco.production(now).pps.m <= 0: return false
-			if action=="coupon":
-				if j.passBoosts<=0: return false
-				j.passBoosts -= 1
-				n = 0
-				price = 0
-			if owned:
-				price = 0
-				var slot := id + str(n)
-				j.stock[slot] -= 1
-				if j.stock[slot] == 0: j.stock.erase(slot)
-			if s.gtp<price: return false
-			if boost: j.boostUntil = now+int(rules.boostMinutes[n]*60000)
-			else: eco.credit(IncomeModel.reward_rate(eco.production(now)).mul(3600*rules.skipHours[n]))
-			use(key)
-			if price > 0: GtpBalance.spend(s,price,key)
+			if not grant_item(s, id + str(n)): return false
+			var price := int(rules.skipPrices[n] if id == "skip" else rules.boostPrices[n])
+			GtpBalance.spend(s, price, "skip" if id == "skip" else "boost")
+		"stock_use":
+			if id == "coupon" or not can_use_stock(id, n, now): return false
+			var slot := id + str(n)
+			j.stock[slot] -= 1
+			if j.stock[slot] == 0: j.stock.erase(slot)
+			_activate(id, n, now)
+		"coupon":
+			if not can_use_stock("coupon", 0, now): return false
+			j.passBoosts -= 1
+			_activate("timed", 0, now)
+		"skip","timed":
+			if not _can_activate(action, n, now): return false
+			var price := int(rules.skipPrices[n] if action == "skip" else rules.boostPrices[n])
+			if s.gtp < price: return false
+			GtpBalance.spend(s, price, "skip" if action == "skip" else "boost")
+			_activate(action, n, now)
 		_: return false
 	return true
 

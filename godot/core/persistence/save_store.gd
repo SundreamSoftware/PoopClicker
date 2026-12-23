@@ -110,7 +110,8 @@ func import_json(text: String, now_ms: int, paid_source: Dictionary = {}, local:
 		for key: String in ["ownedIapProducts", "paidProductionMultiplier", "paidOfflineCapHours",
 				"paidBathroomChargeBonus", "removeAds", "redeemedPurchaseHashes", "purchaseLedger"]:
 			state[key] = paid_source[key].duplicate(true) if paid_source[key] is Array or paid_source[key] is Dictionary else paid_source[key]
-		for key: String in ["paidPass","first","extras","noAdsUntil","starterBoost"]:
+		Expansion.set_starter_boost(state, now_ms, paid_source.journey.starterBoost)
+		for key: String in ["paidPass","first","extras","noAdsUntil"]:
 			var v: Variant = paid_source.journey[key]
 			state.journey[key] = v.duplicate(true) if v is Dictionary else v
 		state.autoBuyUnlocked = state.autoBuyEarned or Expansion.paid_auto(state) > 0

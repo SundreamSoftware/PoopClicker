@@ -408,18 +408,6 @@ func _purchase_history() -> void:
 func _add_effects() -> void:
 	var book := game.progress.journey
 	var j: Dictionary = save.journey
-	if j.passBoosts>0:
-		entry("coupon",tr("EX_coupon")%j.passBoosts).button(dispatch.bind("coupon","",0),tr("P_use")).disabled = book.active_boost(game.now) or book.capped("boost") or game.production.pps.m<=0
-	for kind: String in ["skip","timed"]:
-		var cap := "boost" if kind == "timed" else "skip"
-		for i: int in ([3,4,0,1,2] if kind == "skip" else [0,1,2]):
-			var units := book.units(kind, i)
-			if units == 0: continue
-			var row := entry(kind+str(i), book.stock_title(kind,i), tr("V_units")%units)
-			row.button(dispatch.bind("stock_use",kind,i), tr("P_use"))
-			row.action.disabled = book.capped(cap) or game.production.pps.m <= 0 or (kind == "timed" and book.active_boost(game.now))
-			if book.capped(cap): row.highlight(tr("V_tomorrow"))
-			elif game.production.pps.m <= 0: row.highlight(tr("V_need_pps"))
 	if not save.activeBoosts.is_empty() or maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
 		section("running_boosts")
 		if maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
@@ -427,7 +415,26 @@ func _add_effects() -> void:
 		for index: int in save.activeBoosts.size():
 			var effect: Dictionary = save.activeBoosts[index]
 			var label := tr("P_current_bonus") % [number(effect.tapMultiplier),number(effect.idleMultiplier)]
-			entry("active_%d" % index,label)
+			match effect.get("label"):
+				Expansion.DOUBLE_TAP: label = tr("P_double_tap")
+				Expansion.DOUBLE_PRODUCTION: label = tr("P_double_production")
+			entry("active_%d" % index, label)
+	if j.passBoosts > 0:
+		var coupon := entry("coupon", tr("EX_coupon") % j.passBoosts)
+		coupon.button(dispatch.bind("coupon", "", 0), tr("P_use"))
+		coupon.action.disabled = not book.can_use_stock("coupon", 0, game.now)
+	for kind: String in ["tap", "production", "timed", "skip"]:
+		var cap := Journey.stock_limit(kind)
+		for i: int in ([3, 4, 0, 1, 2] if kind == "skip" else range(book.rules.boostMinutes.size())):
+			var units := book.units(kind, i)
+			if units == 0: continue
+			var row := entry(kind + str(i), book.stock_title(kind, i), tr("V_units") % units)
+			row.button(dispatch.bind("stock_use", kind, i), tr("P_use"))
+			row.action.accessibility_name = row.action.text + " · " + row.heading.text
+			row.action.disabled = not book.can_use_stock(kind, i, game.now)
+			if book.capped(cap): row.highlight(tr("V_tomorrow"))
+			elif kind != "skip" and book.active_boost(game.now, kind): row.highlight(tr("P_boost_conflict"))
+			elif kind != "tap" and game.production.pps.m <= 0: row.highlight(tr("V_need_pps"))
 	if tab != "inventory": add_reward_offers()
 
 
@@ -622,8 +629,10 @@ func _update_inventory() -> void:
 	if maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
 		entries["active_%d"%save.activeBoosts.size()].highlight(tr("P_ends_in")%_clock(maxi(save.journey.starterBoost,save.journey.boostUntil)-game.now))
 	for index: int in save.activeBoosts.size():
-		var remaining := _clock(save.activeBoosts[index].expiresAt - game.now)
-		entries["active_%d" % index].highlight(tr("P_ends_in") % remaining)
+		var effect: Dictionary = save.activeBoosts[index]
+		var paused := Expansion.stock_paused(save, effect, game.now)
+		var remaining := _clock(effect.expiresAt - (save.journey.starterBoost if paused else game.now))
+		entries["active_%d" % index].highlight(tr("P_stock_paused" if paused else "P_ends_in") % remaining)
 	refresh_reward_offers()
 
 

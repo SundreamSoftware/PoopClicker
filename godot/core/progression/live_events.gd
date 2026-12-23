@@ -302,7 +302,7 @@ func _reward_pp(run: Dictionary, prod: Dictionary) -> Big:
 	var row: Dictionary = _definitions[run.defId]
 	var base: Big
 	if run.type == "golden_poop":
-		base = prod.tapPower.mul(row.rewardTaps)
+		base = IncomeModel.non_manual_tap(prod).mul(row.rewardTaps)
 	else:
 		base = IncomeModel.reward_rate(prod).mul(row.rewardSeconds)
 	var bonus := 0.0

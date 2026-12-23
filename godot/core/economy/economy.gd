@@ -192,7 +192,7 @@ func _accrue(start: int, duration_ms: int) -> void:
 	var prod := production(start)
 	var seconds := duration_ms / 1000.0
 	if prod.autoTaps > 0:
-		var auto: Big = prod.tapPower.mul(seconds*prod.autoTaps)
+		var auto := IncomeModel.non_manual_tap(prod).mul(seconds*prod.autoTaps)
 		credit(auto)
 		progress.emit("tap_pp",auto.num())
 	if prod.pps.m > 0.0:

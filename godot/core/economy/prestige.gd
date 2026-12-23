@@ -106,7 +106,7 @@ func perform(now: int) -> bool:
 	_save.purchasedRunUpgrades = {}
 	if _save.buyMultiplierIndex==4: _save.buyMultiplierIndex=0
 	_save.claimedGeneratorMilestones = {}
-	_save.activeBoosts = []
+	Expansion.reset_run_boosts(_save)
 	if _save.activeEvent != null and _save.activeEvent.type == "golden_poop":
 		_save.lastEventEndedAt.golden_poop = now
 	_save.activeEvent = null

@@ -367,12 +367,19 @@ static func _validate_progress(save: Dictionary, catalog: Dictionary) -> bool:
 		for key: String in ["category", "metric", "name", "description"]:
 			row[key] = template[key]
 		value.merge(row, true)
+	var stock_boosts := {}
 	for value: Variant in save.activeBoosts:
 		var row := {"id": "", "label": "", "expiresAt": 0, "tapMultiplier": 1.0, "idleMultiplier": 1.0}
 		if not value is Dictionary or not _apply(row, value) or row.id.is_empty():
 			return false
 		if row.tapMultiplier > 2 or row.idleMultiplier > 2:
 			return false
+		if row.label in [Expansion.DOUBLE_TAP, Expansion.DOUBLE_PRODUCTION]:
+			if stock_boosts.has(row.label): return false
+			var tap: bool = row.label == Expansion.DOUBLE_TAP
+			if row.tapMultiplier != (2 if tap else 1) or row.idleMultiplier != (1 if tap else 2):
+				return false
+			stock_boosts[row.label] = true
 		value.merge(row, true)
 	return true
 
