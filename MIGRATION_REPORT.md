@@ -1,5 +1,13 @@
 # Poop Clicker migration report
 
+## Shoulder fit on seven collection outfits (base 089bb5d)
+
+The Void, CEO, Gamer, Holographic, Multiverse, Schrödinger and Toilet Tycoon outfits now wrap around the sides of the cheeks. Each uses its own shoulder width and rise. The hood, box and green suit have separate front edges that hide the lining behind the skin. The shoulder transform also positions the contact shadow. It leaves the headgear, mouth position, centre fastenings and hem in place.
+
+On Godot 4.7.2 with Mesa llvmpipe the expanded Pearl test failed 86 assertions on the base commit and passed all 525 after the fix. The full `portrait_edges.gd -- --all-skins` run passed 6,812 assertions covering 600 pairs at both texture sizes. I compared 21 pairs of 480 × 480 renders at rest, on Pearl and with an accessory at peak expression. The remaining 156 renders were pixel-identical to the base commit.
+
+Each of the seven outfits passed a playfield run at every integer rate from 1 to 20 CPS (2,940 taps in total). All six GUT suites, 29 headless scripts and the five display tests for wardrobe, facial motion, CPS, skin UI and wardrobe UI passed. The Linux release passed 632 policy checks and 2,376 UI checks. I did not test a physical Android device.
+
 ## Cheek contour on the original 40 outfits (base a610b1f)
 
 The previous mask cut into the painted outline at eye level and exposed the background above some collars. The shader now follows the skin's own transparent edge. It bends only the outer cheeks and trims the lower tier behind the shoulders. The face centre, costume art and v12 rendering path are unchanged.

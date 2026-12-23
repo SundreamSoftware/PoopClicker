@@ -27,9 +27,17 @@ void fragment() {
 	vec4 skin = texture(TEXTURE, source);
 	float rim = smoothstep(.60, .97, textureLod(TEXTURE, source, 1.6).a);
 	// The same atlas cell casts the contact shadow under the brim and collar.
-	float shade = textureLod(garment, cell.xy + p * cell.zw, 3.6).a;
-	if (collar_type != 0 && p.y > 220.) {
-		shade = .85 * smoothstep(-16., 4., p.y - collar_height(p.x - 200.));
+	float shade;
+	if (shoulder.x > 0. && p.y > 220.) {
+		vec2 cloth = shoulder_point(p);
+		shade = textureLod(garment, cell.xy + (cloth + vec2(0., 6.)) * cell.zw, 3.8).a;
+		if (collar_type != 0) {
+			shade = min(shade, smoothstep(-19., 3., cloth.y - wrapped_lip(cloth)));
+		}
+	} else if (collar_type != 0 && p.y > 220.) {
+		shade = .85 * smoothstep(-16., 4., p.y - collar_height(dx));
+	} else {
+		shade = textureLod(garment, cell.xy + p * cell.zw, 3.6).a;
 	}
 	vec3 color = skin.rgb * (1. - shade * .60);
 	skin.rgb = mix(vec3(.105, .036, .064), color, rim);

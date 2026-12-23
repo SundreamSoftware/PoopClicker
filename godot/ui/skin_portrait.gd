@@ -17,8 +17,23 @@ const HAT_CUT := {
 }
 const BASE := Rect2(29,3,342,392)
 const CLOTHED := Rect2(40,11,320,334)
-# The two raised collars have a lining behind the cheek and a lip in front.
-const RAISED_COLLARS := {"vampire_poop": 1, "nuclear_poop": 2}
+# Match the lining types in collar_fit.gdshaderinc. A raised shoulder can
+# use the painted edge directly or tuck a separate lining behind the cheek.
+enum Lining { NONE, CAPE, SEAL, HOOD, BOX, SUIT }
+const LININGS := {
+	"vampire_poop": Lining.CAPE, "nuclear_poop": Lining.SEAL,
+	"gamer_poop": Lining.HOOD, "schrodingers_poop": Lining.BOX, "toilet_tycoon": Lining.SUIT,
+}
+# Width added per side, shoulder rise and correction for uneven inner seams.
+const WRAPPED_COLLARS := {
+	"void_poop": Vector3(14, 26, 0),
+	"ceo_poop": Vector3(19, 26, 0),
+	"gamer_poop": Vector3(24, 18, 0),
+	"holographic_poop": Vector3(22, 23, -3),
+	"multiverse_poop": Vector3(23, 28, 2),
+	"schrodingers_poop": Vector3(24, 16, 0),
+	"toilet_tycoon": Vector3(23, 28, 0),
+}
 
 var body: TextureRect
 var face := FacialRig.new()
@@ -154,12 +169,14 @@ func _fit_collar(style: String) -> void:
 		_collar.set_shader_parameter("bounds", Vector4(CLOTHED.position.x, CLOTHED.position.y, CLOTHED.size.x, CLOTHED.size.y))
 	var sheet := costume.sprite.atlas
 	var uv := costume.sprite.region.position / sheet.get_size()
-	var profile: int = RAISED_COLLARS.get(style, 0)
+	var shoulder: Vector3 = WRAPPED_COLLARS.get(style, Vector3.ZERO)
+	var profile: int = LININGS.get(style, Lining.NONE)
 	_collar.set_shader_parameter("garment", sheet)
 	_collar.set_shader_parameter("cell", Vector4(uv.x, uv.y, 1.0 / sheet.get_width(), 1.0 / sheet.get_height()))
 	_collar.set_shader_parameter("collar_type", profile)
+	_collar.set_shader_parameter("shoulder", shoulder)
 	body.material = _collar
-	if profile == 0:
+	if profile == Lining.NONE and shoulder == Vector3.ZERO:
 		costume.material = null
 		return
 	var front := costume.material as ShaderMaterial
@@ -168,6 +185,7 @@ func _fit_collar(style: String) -> void:
 		front.shader = COLLAR_FRONT
 		costume.material = front
 	front.set_shader_parameter("collar_type", profile)
+	front.set_shader_parameter("shoulder", shoulder)
 
 
 func dress(id: String, thumbnail: bool = false, outfit: String = "", extra: String = "") -> void:

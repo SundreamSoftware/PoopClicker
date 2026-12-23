@@ -10,6 +10,16 @@ const COLLAR_EDGES := {
 	"vampire_poop": [Vector2(0,293), Vector2(54,300), Vector2(88,286), Vector2(100,279)],
 	"nuclear_poop": [Vector2(0,295), Vector2(54,289), Vector2(88,278), Vector2(100,272)],
 }
+# The last sample on wrapped outfits is outside the cheek at offset 148.
+const WRAPPED_EDGES := {
+	"void_poop": [Vector2(0,291), Vector2(100,277), Vector2(120,264), Vector2(148,244)],
+	"ceo_poop": [Vector2(0,299), Vector2(100,277), Vector2(120,264), Vector2(148,244)],
+	"gamer_poop": [Vector2(0,297), Vector2(100,282), Vector2(120,272), Vector2(148,234)],
+	"holographic_poop": [Vector2(0,295), Vector2(100,268), Vector2(120,256), Vector2(148,239)],
+	"multiverse_poop": [Vector2(0,291), Vector2(100,274), Vector2(120,261), Vector2(148,244)],
+	"schrodingers_poop": [Vector2(0,295), Vector2(100,278), Vector2(120,267), Vector2(148,235)],
+	"toilet_tycoon": [Vector2(0,291), Vector2(100,278), Vector2(120,267), Vector2(148,246)],
+}
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -51,7 +61,9 @@ func _cheeks(image: Image, origin: Vector2, factor: Vector2) -> bool:
 			if image.get_pixelv(Vector2i(sample)).a < .90: return false
 	return true
 
-func _neckline(image: Image, origin: Vector2, factor: Vector2, dressed: bool) -> bool:
+func _neckline(image: Image, garment: CostumePortrait.Wardrobe, dressed: bool) -> bool:
+	var origin := garment.position
+	var factor := garment.scale
 	# In 400 px costume coordinates, the chin must reach the collar while
 	# the lower roll stays inside both shoulders. Test actual shader output.
 	if not dressed:
@@ -62,8 +74,10 @@ func _neckline(image: Image, origin: Vector2, factor: Vector2, dressed: bool) ->
 				if image.get_pixelv(Vector2i(sample)).a > .05: return false
 	# The open mouth sits above y=285. With the outfit on, inspect the
 	# entire join for holes that a body-only silhouette check would miss.
+	var half := 116 if dressed else 52
+	if dressed and garment.id in WRAPPED_EDGES:
+		half = 130
 	for y: int in range(260, 312 if dressed else 285):
-		var half := 116 if dressed else 52
 		for x: int in range(200 - half, 201 + half):
 			var sample := origin + Vector2(x,y) * factor
 			if image.get_pixelv(Vector2i(sample)).a < .90: return false
@@ -75,7 +89,7 @@ func _front_lip(preview: SubViewport, portrait: CostumePortrait) -> void:
 	portrait.body.hide()
 	var layer := await _capture(preview)
 	portrait.body.show()
-	for point: Vector2 in COLLAR_EDGES[garment.id]:
+	for point: Vector2 in COLLAR_EDGES.get(garment.id, WRAPPED_EDGES.get(garment.id)):
 		for side: int in [-1, 1]:
 			if point.x == 0 and side == 1: continue
 			var edge := garment.position + Vector2(200 + side * point.x, point.y) * garment.scale
@@ -104,9 +118,9 @@ func _collars(preview: SubViewport, portrait: CostumePortrait, skin: String) -> 
 				if not dressed:
 					_expect(_cheeks(image, garment.position, garment.scale),
 						"%s %s cheek width, thumbnail=%s" % [skin,outfit,small])
-				_expect(_neckline(image, garment.position, garment.scale, dressed),
+				_expect(_neckline(image, garment, dressed),
 					"%s %s neckline, thumbnail=%s dressed=%s" % [skin,outfit,small,dressed])
-			if outfit in COLLAR_EDGES:
+			if outfit in COLLAR_EDGES or outfit in WRAPPED_EDGES:
 				await _front_lip(preview, portrait)
 	_expect(count == 40, "all collection collars checked")
 	portrait.dress(skin)
