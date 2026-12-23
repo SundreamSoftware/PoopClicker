@@ -62,6 +62,9 @@ run_engine --script tests/wardrobe.gd
 run_engine --script tests/portrait_edges.gd
 run_engine --fixed-fps 60 --script tests/purchase_stability.gd
 run_engine --fixed-fps 60 --script tests/facial_motion.gd
+run_engine --script tests/wardrobe_policy.gd
+run_engine --fixed-fps 60 --script tests/wardrobe_cps.gd
+run_engine --fixed-fps 60 --script tests/wardrobe_ui.gd
 run_engine --script tests/flush_curve.gd
 run_engine --script tests/expansion.gd
 run_engine --fixed-fps 60 --script tests/retention.gd

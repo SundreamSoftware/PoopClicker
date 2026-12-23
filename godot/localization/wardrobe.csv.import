@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c2tp1s6gpny6w"
+
+[deps]
+
+files=["res://localization/wardrobe.en.translation", "res://localization/wardrobe.pl.translation"]
+
+source_file="res://localization/wardrobe.csv"
+dest_files=["res://localization/wardrobe.en.translation", "res://localization/wardrobe.pl.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

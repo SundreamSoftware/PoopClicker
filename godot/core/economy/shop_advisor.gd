@@ -24,7 +24,7 @@ func _init(shop: ShopRules) -> void:
 func _prepare(now: int) -> void:
 	var active := []
 	for boost: Dictionary in _state.activeBoosts:
-		if boost.expiresAt > now:
+		if boost.expiresAt > now and not Expansion.stock_paused(_state, boost, now):
 			active.append(boost)
 	var stock := [_state.generators, _state.claimedGeneratorMilestones,
 		_state.purchasedRunUpgrades, _state.royalFlushLevels, _state.unlockedWorlds,
@@ -68,6 +68,7 @@ func _at_level(id: String, level: int) -> Big:
 
 func _online_gain(delta: Big) -> Big:
 	var factor := SkinPerks.combined(_state, "idle")
+	if _baseline.has("ppsBeforeStock"): factor *= 2.0
 	return delta if factor == 1.0 else delta.mul(factor)
 
 

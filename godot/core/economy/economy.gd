@@ -106,6 +106,12 @@ func speed(cps: float, previous: String) -> String:
 	return states[0]
 
 
+# The reward window includes taps exactly one second old. For animation,
+# exclude that boundary so a steady N taps per second never drives pose N+1.
+func facial_cps(now: int) -> int:
+	return _timestamps.size() - _timestamps.bsearch(now - int(_tuning.tapWindowMs), false)
+
+
 func _sample_cps(now: int) -> void:
 	while not _timestamps.is_empty() and now - _timestamps.front() > _tuning.tapWindowMs:
 		_timestamps.pop_front()
@@ -186,7 +192,7 @@ func _accrue(start: int, duration_ms: int) -> void:
 	var prod := production(start)
 	var seconds := duration_ms / 1000.0
 	if prod.autoTaps > 0:
-		var auto: Big = prod.tapPower.mul(seconds*prod.autoTaps)
+		var auto := IncomeModel.non_manual_tap(prod).mul(seconds*prod.autoTaps)
 		credit(auto)
 		progress.emit("tap_pp",auto.num())
 	if prod.pps.m > 0.0:

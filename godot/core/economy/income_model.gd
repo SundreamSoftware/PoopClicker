@@ -125,10 +125,14 @@ func _idle(state: Dictionary, totals: Dictionary, global: Big, combo: float, fre
 	return pps
 
 
-## Time-equivalent prizes, offline rewards and the prestige starter grant
-## use the underlying production rate. Only live generators get an idle perk.
+## Time-equivalent prizes and the prestige starter grant use the underlying
+## rate. Offline production accounts separately for the active stock interval.
 static func reward_rate(production: Dictionary) -> Big:
 	return Big.of(production.get("basePps", production.pps))
+
+
+static func non_manual_tap(production: Dictionary) -> Big:
+	return Big.of(production.get("nonManualTapPower", production.tapPower))
 
 
 func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = false,
@@ -136,10 +140,20 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 	var fx := _effects(state)
 	var tap_boost := 1.0
 	var idle_boost := 1.0
+	var double_tap := false
+	var double_production := false
 	var excess_tap: Big
 	var excess_idle: Big
 	for boost: Dictionary in state.activeBoosts:
-		if boost.expiresAt > now:
+		if boost.expiresAt > now and not Expansion.stock_paused(state, boost, now):
+			# Stock boosts are applied after all cross-source calculations.
+			match boost.get("label"):
+				Expansion.DOUBLE_TAP:
+					double_tap = true
+					continue
+				Expansion.DOUBLE_PRODUCTION:
+					double_production = true
+					continue
 			tap_boost *= boost.tapMultiplier
 			idle_boost *= boost.idleMultiplier
 			if tap_boost > BOOST_DISPLAY_LIMIT:
@@ -223,4 +237,16 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 		if idle_factor != 1.0:
 			result.basePps = pps
 			result.pps = pps.mul(idle_factor)
+	if double_tap:
+		result.nonManualTapPower = result.tapPower
+		result.tapPower = result.tapPower.add(result.tapPower.sub(result.dividend))
+		result.tapMultiplier *= 2.0
+	if double_production:
+		result.basePps = pps
+		result.ppsBeforeStock = result.pps
+		result.pps = result.pps.mul(2)
+		# The wallet shows the production factor and its breakdown.
+		result.parts.boost *= 2.0
+		result.globalMultiplier *= 2.0
+		result.idleMultiplier *= 2.0
 	return result

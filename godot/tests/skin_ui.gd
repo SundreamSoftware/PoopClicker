@@ -109,6 +109,11 @@ func _tour() -> void:
 	_check(not page.bar.find_child("Segment_perks", true, false), "no manual perks")
 	await _tab("outfits")
 	_check(not page.entries.has("coffee_poop"), "cup excluded from costumes")
+	# Keep the saved inventory key even though only c26 is an astronaut now.
+	var diver := "Nurek głębinowy" if tag.begins_with("pl") else "Deep-Sea Diver"
+	_check(page.entries.astronaut_poop.heading.text == diver, "diver uses the original inventory slot")
+	_check(page.entries.astronaut_poop.note.text.contains("450 GTP")
+		and SkinPerks.for_skin("astronaut_poop") == "offline", "unchanged diver price and perk")
 	_check(page.entries.burrito_poop.get_index() < page.entries.corny_poop.get_index(), "affordable first")
 	_check(page.skin_notes.burrito_poop.text.contains("2,5%" if tag.begins_with("pl") else "2.5%"), "localized decimal")
 	for touch: bool in [true, false]:

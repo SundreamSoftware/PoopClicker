@@ -358,8 +358,12 @@ P_supply,Boosts,Dopalacze
 P_goals3,Three goals,Trzy cele
 P_roadmap,Next unlocks,Odblokowania
 P_perk_levels,Skin perks,Perki skórek
-P_skip,Time skip,Przeskok czasu
-P_timed,Double production,Podwójna produkcja
+P_skip,Instant Production,Natychmiastowa produkcja
+P_timed,Timed boosts,Boosty czasowe
+P_double_tap,Double Tap,Kliknięcia ×2
+P_double_production,Double Production,Produkcja ×2
+P_stock_paused,Paused · %s left,Wstrzymano · pozostało %s
+P_boost_conflict,Multiplier in use,Mnożnik w użyciu
 P_eff_auto_tap,+1 automatic tap per second,+1 automatyczny tap na sekundę
 P_eff_next_milestone,Buy to the next milestone,Zakup do kolejnego progu
 P_eff_room_yield,+0.5% production per room,"+0,5% produkcji za pokój"
@@ -486,14 +490,17 @@ EX_respec_info,Refund %d GTP. Fee %d GTP.,Zwrot %d GTP. Opłata %d GTP.
 EX_accept,Confirm,Potwierdź
 EX_change,Reset,Reset
 EX_supplies,Supply depot,Magazyn
-EX_supplies_info,Production boosts do not stack. Time skips pay PP only.,Dopalacze nie łączą się. Przeskok czasu daje wyłącznie PP.
+EX_supplies_info,Use Double Tap and Double Production separately or together. Each has its own timer.,Włączaj mnożniki kliknięć i produkcji osobno lub razem. Każdy ma własny licznik czasu.
 EX_budget,Daily GTP · %d / %d,Dzienne GTP · %d / %d
 EX_ad_gtp,5 GTP · up to 3 per day,5 GTP · do 3 razy dziennie
 EX_double_chest,Double the daily chest,Podwój skrzynię dnia
-EX_coupon,15 min ×2 · tickets %d,15 min ×2 · kupony %d
+EX_coupon,Tap + production ×2 · 15 min · tickets %d,Klik i produkcja ×2 · 15 min · kupony %d
 EX_used,Used today · %d / %d,Użyto dziś · %d / %d
+EX_used_boosts,Today · Tap %d/%d · Production %d/%d,Dziś · Kliknięcia %d/%d · Produkcja %d/%d
 EX_skip,%d h production,%d godz. produkcji
-EX_timed,×2 for %d min,×2 przez %d min
+EX_timed,Tap + production ×2 (%d min),Klik i produkcja ×2 (%d min)
+EX_tap,Double Tap (%d min),Kliknięcia ×2 (%d min)
+EX_production,Double Production (%d min),Produkcja ×2 (%d min)
 EX_first_buy,First purchase +15%,Pierwszy zakup +15%
 EX_gtp_split,%d GTP + %d bonus,%d GTP + %d gratis
 EX_gtp_total,%d GTP,%d GTP
@@ -570,7 +577,7 @@ V_offer,Offer,Oferta
 P_history,Purchase history,Historia zakupów
 V_unlock_upgrade,Upgrades unlock after your first flush.,Ulepszenia odblokujesz po pierwszym spłukaniu.
 V_units,In inventory ×%d,W ekwipunku ×%d
-V_need_pps,Buy a generator to use this boost.,Kup generator aby użyć boosta.
+V_need_pps,Buy a generator to use this boost.,"Kup generator, aby użyć boosta."
 V_no_chests,No chests or keys yet. Buy them in the shop or earn them in rooms.,Nie masz jeszcze skrzyń ani kluczy. Kup je w sklepie lub zdobywaj w lokacjach.
 V_featured,PREMIUM OFFER,OFERTA PREMIUM
 V_pay_gtp,FOR GOLDEN TOILET PAPER,ZA ZŁOTY PAPIER
@@ -592,3 +599,25 @@ D_tap_pp,Tap earnings,Zarobki z kliknięć
 D_tap_pp_info,Earn PP from taps,Zdobądź PP z kliknięć
 D_active_seconds,Time in game,Czas w grze
 D_active_seconds_info,Play for the indicated number of seconds,Graj przez podaną liczbę sekund
+P_wardrobe,Wardrobe,Garderoba
+W_collection_set,Collection gear · %s,Zestaw z kolekcji · %s
+W_override,The wardrobe controls your appearance. Collection bonuses still apply.,Wygląd ustala garderoba. Bonusy z kolekcji nadal działają.
+W_clear,Use collection,Wróć do zestawu
+W_clear_hint,Restore the look from your collection,Przywróć wygląd z kolekcji
+W_revert,Undo,Cofnij
+W_active,Equipped,Na postaci
+W_preview,Preview,Podgląd
+W_preview_only,Preview only,Tylko podgląd
+W_empty,Empty slot,Puste miejsce
+W_classic,Collection gear,Zestaw z kolekcji
+W_rarity,Rarity,Rzadkość
+W_prev,Previous page,Poprzednia strona
+W_next,Next page,Następna strona
+W_eyes,Eyes,Oczy
+W_neck,Neck,Szyja
+W_pin,Pin,Przypinka
+W_treat,Treat,Smakołyk
+W_hint_skin,Changing the skin keeps the costume and accessories.,Zmiana skórki zachowuje kostium i akcesoria.
+W_hint_costume,Tap the selected costume again to remove it.,"Dotknij wybranego kostiumu ponownie, aby go zdjąć."
+W_hint_extra,Choose one item per slot. Tap it again to remove it.,"Wybierz po jednym dodatku na miejsce. Dotknij dodatku ponownie, aby go zdjąć."
+W_no_match,No matches · Show all,Brak wyników · Pokaż wszystkie

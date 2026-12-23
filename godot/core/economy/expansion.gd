@@ -6,6 +6,13 @@ const DAY := 86_400_000
 const BLOCK := 28_800_000
 const HELPERS := ["finger","magnet","collector","engineer","bot","luck"]
 const BRANCHES := ["pressure","discount","harvest","start"]
+const STOCK_SLOTS := [
+	"skip0","skip1","skip2","skip3","skip4","timed0","timed1","timed2",
+	"tap0","tap1","tap2","production0","production1","production2"
+]
+const DOUBLE_TAP := "double_tap"
+const DOUBLE_PRODUCTION := "double_production"
+const STOCK_LABELS := {"tap": DOUBLE_TAP, "production": DOUBLE_PRODUCTION}
 
 static func configure(c: Dictionary) -> void:
 	var r: Dictionary = RULES.data
@@ -71,7 +78,7 @@ static func valid(value: Variant) -> bool:
 	var stock: Variant = j.get("stock", {})
 	if not stock is Dictionary: return false
 	for slot: Variant in stock:
-		if slot not in ["skip0","skip1","skip2","skip3","skip4","timed0","timed1","timed2"]: return false
+		if slot not in STOCK_SLOTS: return false
 		var units: Variant = stock[slot]
 		if not (units is int or units is float) or not is_finite(units) or units < 0 or units > 9007199254740991 or floorf(units) != units: return false
 	for key: String in schema:
@@ -106,6 +113,27 @@ static func valid(value: Variant) -> bool:
 	for key: String in ["auto","gp","gpTotal","offlineRanks","fpRanks","paidTier","freeTier","cycles","tokens"]:
 		if not (j[key] is float or j[key] is int): return false
 	return j.auto <= 2 and j.gp <= j.gpTotal and j.offlineRanks <= 2 and j.fpRanks <= 2 and j.freeTier <= 30 and j.paidTier <= 30
+
+## Inventory boosts, like the existing timed stock, run across resets.
+## Other effects (daily tasks, chests, etc.) still expire with the run.
+static func reset_run_boosts(s: Dictionary) -> void:
+	s.activeBoosts = s.activeBoosts.filter(func(boost: Dictionary) -> bool:
+		return boost.get("label") in [DOUBLE_TAP, DOUBLE_PRODUCTION])
+
+## A Starter Pack can arrive asynchronously while one or both independent
+## boosts are running. Preserve their remaining durations, including on refund
+## and when applying the local Play entitlement to an imported save.
+static func set_starter_boost(s: Dictionary, now: int, deadline: int) -> void:
+	var previous := maxi(now, s.journey.starterBoost)
+	s.journey.starterBoost = deadline
+	var delta := maxi(now, deadline) - previous
+	if delta == 0: return
+	for boost: Dictionary in s.activeBoosts:
+		if boost.expiresAt > previous and boost.get("label") in [DOUBLE_TAP, DOUBLE_PRODUCTION]:
+			boost.expiresAt += delta
+
+static func stock_paused(s: Dictionary, boost: Dictionary, now: int) -> bool:
+	return now < s.journey.starterBoost and boost.get("label") in [DOUBLE_TAP, DOUBLE_PRODUCTION]
 
 static func helper(s: Dictionary, id: String) -> int:
 	return s.journey.helpers.get(id,0) if id in s.journey.team else 0

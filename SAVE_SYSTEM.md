@@ -4,6 +4,10 @@
 
 The native envelope now uses schema 5. The journey object stores the calendar watermarks, limits, contracts, currencies, album, team, seasonal rewards, GP lifetime total and wallet, pipe levels, timed grants and Auto-Buy tier. A saved reward keeps its existing quote. Unknown or invalid new fields cannot issue an entitlement. The validator rejects negative counters, invalid helper and pipe ranks, duplicate cards, invalid card IDs and impossible legacy chest previews.
 
+The optional `journey.stock` map stores tap0–2 and production0–2 beside legacy timed0–2 and skip0–4. Indices 0, 1 and 2 for timed effects correspond to 15, 30 and 60 minutes. New timers use the existing `activeBoosts` array with labels `double_tap` and `double_production`. The decoder rejects duplicate stock timers and mismatched multiplier pairs. The existing `boost` counter covers production and combined items. The `tap_boost` counter defaults to zero. A Starter Pack shifts the expiry of a running stock timer by the time it is paused, including on an entitlement restore or refund.
+
+The optional `wardrobe` array contains six cosmetic IDs in slot order (skin, costume, eyewear, neck, pin, treat). Empty strings clear slots. A missing field or an unknown, misplaced or incomplete selection falls back to collection gear. A non-array violates the save format. Only debug builds may apply a look. A release build drops the override on restore or import, including from debug, and allows local preview only. Ownership, equipment, perk calculations and event snapshots still use the existing collection fields.
+
 The optional v5 extension stores bounded local counters, a UTC day, three exposure timestamps, one-shot flags, a season number and a post-loss deadline in "offers". Older files default to an empty history. New offline quotes preserve "atCap" at staging time. A legacy quote with no marker pays normally without advancing the cap counter. Loading a file cannot clear a local opt-out, reopen a seen card, move back recent exposure timestamps or extend an existing starter deadline. Reset keeps offer history and the preference. These fields grant no paid entitlements. Their clock is local. Clearing app data removes local suppression.
 
 A v4 save keeps its active round and balances. Expand the twelve-entry vault to fifteen, retain earned Auto-Buy as tier II and preserve the old post-100 gate for one round. The next Flush switches to the revised gate. Imports that predate room objectives keep the original catalog's room unlocks. A pre-existing player does not restart the first-week bonus. A returning save at Flush 2 or 3 receives the starter window during migration. The old production floor is repaired on import if the player has already reset and has no generators.
@@ -72,7 +76,7 @@ The store assumes one active writer. Renaming a verified file on the same filesy
 
 ## Offline calculation
 
-The original engine uses the PPS at return, including only boosts still active at that time. The rules come from `ECONOMY` and `OFFLINE_POLICY` in the catalog.
+Legacy effects use the PPS at return. For the independent Double Production timer add one base production rate for the overlap between the capped absence and the active timer, excluding any Starter Pack pause. This also covers a boost that expires before the player returns. Double Tap gives no offline award. The rules come from `ECONOMY` and `OFFLINE_POLICY` in the catalog.
 
 - Clamp the elapsed UTC time since lastActiveTimestamp to 0–48 hours for absence achievements. A timezone or daylight-saving change has no effect on a Unix timestamp.
 - Only a gap strictly longer than five seconds and a positive PPS can generate an offer. The cap is min(24, 8 + production.offlineCapHoursBonus) hours, including paid hours.

@@ -2,35 +2,36 @@ class_name CostumePortrait
 extends Control
 ## Body coordinates share a 512-unit stage. A single rig drives thumbnails and play.
 const Wardrobe := preload("res://ui/costume.gd")
+const WardrobeExtras := preload("res://ui/wardrobe_extras.gd")
+const PROFILES := preload("res://assets/wardrobe/profiles.png")
+const FIT := preload("res://ui/wardrobe_skin.gdshader")
 const Energy := preload("res://ui/energy.gd")
 const CLEAN_RIM := preload("res://ui/clean_rim.gdshader")
-# The ten hard-cut sprites have white residue in the ink line. The five
-# original soft-alpha materials and all thumbnails already have clean edges.
-const RIM_INK := {
-	"basic": "240901", "cosmic": "150239", "diamond": "032553", "gold": "6f3102",
-	"lava": "150101", "obsidian": "020210", "ooze": "090d02", "pink": "57021b",
-	"stone": "090a09", "wood": "471701",
-}
+const COLLECTION_FIT := preload("res://ui/collection_fit.gdshader")
+const COLLAR_FRONT := preload("res://ui/collar_front.gdshader")
 const FacialRig := preload("res://ui/facial_rig.gd")
-
-# Left, top, width and height of each opaque silhouette in the square, aspect-fit
-# source frame. Includes the blank bars around the five landscape originals.
-const CONTOURS := {
-	"basic": Rect2(.083,.037,.833,.894),
-	"black_crystal": Rect2(.183,.191,.637,.617),
-	"cosmic": Rect2(.066,.053,.870,.880),
-	"diamond": Rect2(.069,.052,.860,.872),
-	"emerald": Rect2(.208,.181,.605,.635),
-	"gold": Rect2(.075,.071,.855,.848),
-	"lava": Rect2(.067,.027,.869,.931),
-	"obsidian": Rect2(.081,.057,.846,.864),
-	"ooze": Rect2(.052,.041,.895,.889),
-	"pearl": Rect2(.196,.188,.614,.626),
-	"pink": Rect2(.074,.033,.856,.899),
-	"rainbow": Rect2(.193,.181,.617,.640),
-	"stone": Rect2(.035,.045,.931,.904),
-	"strawberry_jam": Rect2(.197,.191,.611,.617),
-	"wood": Rect2(.081,.067,.846,.850),
+# Most brims cover the top quarter of the body. Align the cut inside the
+# opaque band even on the thin headset, open rings and asymmetric top hats.
+const HAT_CUT := {
+	"gamer_poop": .15, "multiverse_poop": .32, "toilet_tycoon": .21,
+	"vampire_poop": .21, "santa_poop": .21,
+}
+const BASE := Rect2(29,3,342,392)
+const CLOTHED := Rect2(40,11,320,334)
+# Match the lining types in collar_fit.gdshaderinc. A raised shoulder can
+# use the painted edge directly or tuck a separate lining behind the cheek.
+enum Lining { NONE, CAPE, SEAL, HOOD, BOX }
+const LININGS := {
+	"vampire_poop": Lining.CAPE, "nuclear_poop": Lining.SEAL,
+	"gamer_poop": Lining.HOOD, "schrodingers_poop": Lining.BOX,
+}
+# Width added per side, shoulder rise and correction for uneven inner seams.
+const WRAPPED_COLLARS := {
+	"void_poop": Vector3(14, 26, 0),
+	"ceo_poop": Vector3(19, 26, 0),
+	"gamer_poop": Vector3(24, 18, 0),
+	"holographic_poop": Vector3(22, 23, -3),
+	"schrodingers_poop": Vector3(24, 16, 0),
 }
 
 var body: TextureRect
@@ -42,7 +43,15 @@ var stage := Control.new()
 var current_id := ""
 var idle: Tween
 var rim: ShaderMaterial
+var _collar: ShaderMaterial
 var idle_allowed := false
+var look: Array = []
+var extras: WardrobeExtras
+var _frame := Node2D.new()
+var _rear: TextureRect
+var _fitted: TextureRect
+var _front: TextureRect
+var _cutout: ShaderMaterial
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -53,9 +62,11 @@ func _init() -> void:
 	stage.add_child(aura)
 	aura.hide()
 	body = GameStyle.picture(stage)
+	body.stretch_mode = TextureRect.STRETCH_SCALE
 	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stage.add_child(costume)
-	stage.add_child(face)
+	stage.add_child(_frame)
+	_frame.add_child(face)
 	stage.add_child(accessory)
 	face.size = Vector2(374,249)
 	face.position = Vector2(69,147)
@@ -69,26 +80,202 @@ func _fit() -> void:
 	pivot_offset = Vector2.ZERO
 	stage.position = (size / maxf(.001,ratio) - Vector2.ONE * 512) * .5
 
+func _create_layers() -> void:
+	# Keep the same live rig in the tree. Reparenting it mid-tap restarts its tween.
+	_rear = GameStyle.picture(_frame)
+	_fitted = GameStyle.picture(_frame)
+	_frame.move_child(_rear, 0)
+	_frame.move_child(_fitted, 1)
+	_front = GameStyle.picture(_frame)
+	for layer: TextureRect in [_rear, _fitted, _front]:
+		layer.size = Vector2(400, 400)
+		layer.stretch_mode = TextureRect.STRETCH_SCALE
+		layer.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	extras = WardrobeExtras.new(_front)
+	_frame.add_child(extras)
+	_cutout = ShaderMaterial.new()
+	_cutout.shader = FIT
+
+
+static func _region(skin: AtlasTexture) -> Vector4:
+	var size := skin.atlas.get_size()
+	return Vector4(skin.region.position.x, skin.region.position.y, skin.region.size.x, skin.region.size.y) / Vector4(size.x,size.y,size.x,size.y)
+
+
+func _fit_body(skin: Texture2D, fit: Dictionary) -> void:
+	if not fit.id:
+		_cutout.set_shader_parameter("skin", null)
+		_fitted.material = null
+		_fitted.texture = skin
+		_fitted.position = Vector2(33, 9)
+		_fitted.size = Vector2(334, 381)
+		return
+	var number := str(fit.id).trim_prefix("c")
+	var rect: Array = fit.rect
+	if skin is AtlasTexture:
+		_cutout.set_shader_parameter("skin", skin.atlas)
+		_cutout.set_shader_parameter("region", _region(skin))
+		_cutout.set_shader_parameter("profile_index", -1)
+	else:
+		var index: int = GameCatalog.load_data().P4_COLLECTION_SKIN_IDS.find(current_id)
+		_cutout.set_shader_parameter("skin", skin)
+		_cutout.set_shader_parameter("profile_index", 57 + index)
+		_cutout.set_shader_parameter("profile_table", PROFILES)
+	_cutout.set_shader_parameter("bounds", Vector4(rect[0], rect[1], rect[2], rect[3]))
+	_cutout.set_shader_parameter("costume", int(number))
+	_fitted.texture = WardrobeCatalog.texture("m" + number)
+	_fitted.size = Vector2(400, 400)
+	_fitted.position = Vector2.ZERO
+	_fitted.material = _cutout
+
+
+func dress_look(selection: Array) -> void:
+	if not extras:
+		_create_layers()
+	look = selection.duplicate()
+	current_id = look[0]
+	body.material = null
+	body.hide()
+	costume.hide()
+	accessory.hide()
+	_frame.scale = Vector2.ONE * Wardrobe.FACTOR
+	_frame.position = Wardrobe.ORIGIN
+	_front.material = null
+	var outfit: String = look[1]
+	var original: bool = current_id in GameCatalog.load_data().P4_COLLECTION_SKIN_IDS
+	var texture_id := GameCatalog.material(current_id) if original else current_id
+	var skin: Texture2D = GameCatalog.texture("P4_skins/%s.png" % texture_id) if original else WardrobeCatalog.texture(current_id)
+	var fit := {"id":"", "face":WardrobeCatalog.DATA.data.defaultFace}
+	var clothed := outfit != "" and outfit != "corny_poop"
+	if outfit in WardrobeCatalog.DATA.data.items:
+		fit = WardrobeCatalog.items()[outfit]
+		_front.texture = WardrobeCatalog.texture(outfit)
+	else:
+		_front.texture = Wardrobe.region_for(outfit)
+	_rear.texture = WardrobeCatalog.texture(fit.rear) if fit.has("rear") else null
+	if (clothed and outfit in Wardrobe.TILES) or (not clothed and original):
+		# Legacy clothes need their own hat cut, cheek contour and contact shadow.
+		var template := skin if original else GameCatalog.texture("P4_skins/basic.png")
+		_collection_body(_fitted, _front, _front.texture, template, outfit, clothed, false)
+		if clothed:
+			fit = {"id":outfit, "legacy":true, "face":_collection_face(outfit),
+				"rect":[CLOTHED.position.x,CLOTHED.position.y,CLOTHED.size.x,CLOTHED.size.y]}
+			if not original:
+				_collar.set_shader_parameter("profile_index", int(current_id.trim_prefix("s")) - 1)
+				_collar.set_shader_parameter("profile_table", PROFILES)
+				_collar.set_shader_parameter("pattern", skin.atlas)
+				_collar.set_shader_parameter("pattern_region", _region(skin))
+		_cutout.set_shader_parameter("skin", null)
+	else:
+		_collar = null
+		_fit_body(skin, fit)
+	face.size = Vector2(512, 1024.0/3.0) * fit.face.scale
+	face.position = Vector2(fit.face.x, fit.face.y) - face.size * 0.5
+	if not face.texture:
+		face.texture = GameCatalog.texture("P4_expressions/expr_01.png")
+	extras.dress(fit, look.slice(2), face)
+	aura.tint(texture_id,Color.WHITE)
+
+
+func _restore_legacy() -> void:
+	look = []
+	extras.clear()
+	_rear.texture = null
+	_front.texture = null
+	_front.material = null
+	_collar = null
+	_fitted.texture = null
+	_fitted.material = null
+	_cutout.set_shader_parameter("skin", null)
+	_frame.scale = Vector2.ONE
+	_frame.position = Vector2.ZERO
+	face.size = Vector2(374,249)
+	face.position = Vector2(69,147)
+	body.show()
+	costume.show()
+	accessory.show()
+
+
+func _fit_collar(style: String, target: TextureRect, garment: CanvasItem, sprite: AtlasTexture) -> void:
+	if not _collar:
+		_collar = ShaderMaterial.new()
+		_collar.shader = COLLECTION_FIT
+		_collar.set_shader_parameter("bounds", Vector4(CLOTHED.position.x, CLOTHED.position.y, CLOTHED.size.x, CLOTHED.size.y))
+	var sheet := sprite.atlas
+	var uv := sprite.region.position / sheet.get_size()
+	var shoulder: Vector3 = WRAPPED_COLLARS.get(style, Vector3.ZERO)
+	var profile: int = LININGS.get(style, Lining.NONE)
+	_collar.set_shader_parameter("garment", sheet)
+	_collar.set_shader_parameter("cell", Vector4(uv.x, uv.y, 1.0 / sheet.get_width(), 1.0 / sheet.get_height()))
+	_collar.set_shader_parameter("collar_type", profile)
+	_collar.set_shader_parameter("shoulder", shoulder)
+	_collar.set_shader_parameter("profile_index", -1)
+	_collar.set_shader_parameter("pattern", null)
+	target.material = _collar
+	if profile == Lining.NONE and shoulder == Vector3.ZERO:
+		garment.material = null
+		return
+	var front := garment.material as ShaderMaterial
+	if not front:
+		front = ShaderMaterial.new()
+		front.shader = COLLAR_FRONT
+		garment.material = front
+	front.set_shader_parameter("collar_type", profile)
+	front.set_shader_parameter("shoulder", shoulder)
+
+
+func _collection_body(target: TextureRect, front: CanvasItem, sprite: AtlasTexture, skin: Texture2D,
+		style: String, suited: bool, thumbnail: bool) -> void:
+	var bounds := CLOTHED if suited else BASE
+	if suited:
+		var cropped := AtlasTexture.new()
+		cropped.atlas = skin
+		var hidden_height := floorf(skin.get_height() * HAT_CUT.get(style, .25))
+		cropped.region = Rect2(0, hidden_height, skin.get_width(), skin.get_height() - hidden_height)
+		var offset := bounds.size.y * hidden_height / skin.get_height()
+		bounds.position.y += offset
+		bounds.size.y -= offset
+		skin = cropped
+	target.texture = skin
+	if target == body:
+		target.size = bounds.size * Wardrobe.FACTOR
+		target.position = Wardrobe.ORIGIN + bounds.position * Wardrobe.FACTOR
+	else:
+		target.size = bounds.size
+		target.position = bounds.position
+	if suited:
+		_fit_collar(style, target, front, sprite)
+	else:
+		_collar = null
+		front.material = null
+		if not thumbnail and not rim:
+			rim = ShaderMaterial.new()
+			rim.shader = CLEAN_RIM
+		target.material = null if thumbnail else rim
+
+
+static func _collection_face(style: String) -> Dictionary:
+	if style == "gamer_poop":
+		return {"x":200, "y":222, "scale":.38}
+	return {"x":200, "y":216, "scale":.44}
+
+
 func dress(id: String, thumbnail: bool = false, outfit: String = "", extra: String = "") -> void:
+	if not look.is_empty(): _restore_legacy()
 	current_id = id
 	var texture_id := GameCatalog.material(id)
 	var path := "P4_skins/_thumbnails/%s_192.png" if thumbnail else "P4_skins/%s.png"
-	body.texture = GameCatalog.texture(path % texture_id)
-	if not thumbnail and texture_id in RIM_INK:
-		if not rim:
-			rim = ShaderMaterial.new()
-			rim.shader = CLEAN_RIM
-		rim.set_shader_parameter("ink", Color(RIM_INK[texture_id]))
-		body.material = rim
-	else:
-		body.material = null
-	var contour: Rect2 = CONTOURS.get(texture_id,CONTOURS.basic)
-	var diameter := 442.0 / contour.size.y
-	body.size = Vector2.ONE * diameter
-	body.position = Vector2(256,475) - Vector2(contour.get_center().x,contour.end.y) * diameter
-	body.self_modulate = costume.dress(outfit if outfit else id)
-	accessory.dress(extra)
-	aura.tint(texture_id,body.self_modulate)
+	var skin := GameCatalog.texture(path % texture_id)
+	var style := outfit if outfit else id
+	costume.dress(style)
+	accessory.dress(extra if extra != style else "")
+	# Individual kernels use the full skin outline and its normal facial rig.
+	var suited := costume.sprite != null and style not in SkinPerks.ACCESSORIES and style != "corny_poop"
+	_collection_body(body, costume, costume.sprite, skin, style, suited, thumbnail)
+	var layout: Dictionary = _collection_face(style) if suited else WardrobeCatalog.DATA.data.defaultFace
+	face.size = Vector2(512, 1024.0/3.0) * layout.scale * Wardrobe.FACTOR
+	face.position = Wardrobe.ORIGIN + Vector2(layout.x,layout.y) * Wardrobe.FACTOR - face.size * .5
+	aura.tint(texture_id,Color.WHITE)
 
 func animate(level: int, reduced: bool, frenzy_ms: int) -> void:
 	var active := frenzy_ms > 0 and not reduced
@@ -114,7 +301,7 @@ func _motion() -> void:
 	idle.tween_property(stage,"scale",Vector2(.992,1.017),1.95)
 	idle.tween_property(stage,"scale",Vector2.ONE,2.1)
 
-static func preview(row: PanelEntry, id: String, outfit: String = "", extra: String = "") -> void:
+static func preview(row: PanelEntry, id: String, outfit: String = "", extra: String = "", selection: Array = []) -> void:
 	var toggle := Button.new()
 	toggle.custom_minimum_size = Vector2(54,58)
 	toggle.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -124,7 +311,7 @@ static func preview(row: PanelEntry, id: String, outfit: String = "", extra: Str
 	toggle.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	row.line.add_child(toggle)
 	row.line.move_child(toggle,0)
-	_mount(toggle,id,46,true,outfit,extra)
+	_mount(toggle,id,46,true,outfit,extra,selection)
 	var zoom := GameStyle.label(toggle,15,GameStyle.MINT)
 	zoom.text = "+"
 	zoom.position = Vector2(41,37)
@@ -144,7 +331,7 @@ static func preview(row: PanelEntry, id: String, outfit: String = "", extra: Str
 		var frame := Control.new()
 		frame.mouse_filter = MOUSE_FILTER_IGNORE
 		enlarged.add_child(frame)
-		_mount(frame,id,144,false,outfit,extra)
+		_mount(frame,id,144,false,outfit,extra,selection)
 		var scroll := row.get_parent().get_parent() as ScrollContainer
 		if scroll: _reveal.call_deferred(scroll,enlarged)
 	)
@@ -153,11 +340,14 @@ static func _reveal(scroll: ScrollContainer, enlarged: PanelContainer) -> void:
 	if is_instance_valid(scroll) and is_instance_valid(enlarged) and enlarged.is_visible_in_tree():
 		scroll.ensure_control_visible(enlarged)
 
-static func _mount(parent: Control, id: String, diameter: int, thumbnail: bool, outfit: String, extra: String) -> void:
+static func _mount(parent: Control, id: String, diameter: int, thumbnail: bool, outfit: String, extra: String, selection: Array) -> void:
 	var portrait := CostumePortrait.new()
 	parent.add_child(portrait)
 	portrait.size = Vector2.ONE * diameter
 	portrait.set_anchors_preset(PRESET_CENTER,true)
 	portrait.position = (parent.size - portrait.size) * .5 + Vector2.DOWN * diameter * .05
+	if not selection.is_empty() and selection[0]:
+		portrait.dress_look(selection)
+		return
 	portrait.dress(id,thumbnail,outfit,extra)
 	portrait.face.texture = GameCatalog.texture("P4_expressions/expr_01.png")

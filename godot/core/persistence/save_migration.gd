@@ -30,7 +30,7 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 	if data.has("offers") and not ContextOffers.valid(data.offers): return {}
 	if version >= 3:
 		for key: String in save:
-			if key in ["lastInspectionMin","offers","cloudRevision","cloudPlayer","cloudEarned","cloudSpent"]: continue # Optional extension for existing v5 saves.
+			if key in ["wardrobe","lastInspectionMin","offers","cloudRevision","cloudPlayer","cloudEarned","cloudSpent"]: continue # Optional extension for existing v5 saves.
 			if key == "journey" and version < 5: continue
 			if key in SaveSchema.PERK_FIELDS or key in SaveSchema.STORE_FIELDS:
 				continue # Optional extension of native v4.
@@ -92,6 +92,9 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		if save.journey.previewRoll >= table.size(): return {}
 	if not _validate_inventories(save, catalog) or not _validate_progress(save, catalog):
 		return {}
+	# Validate against the normalized inventory. Drop only the cosmetic override
+	# when a release build restores a debug look containing unavailable items.
+	WardrobeCatalog.revalidate(save)
 	if not SkinPerks.restore(save, not data.has("skinMaterialPurchases")):
 		return {}
 	if version < 4:
@@ -363,12 +366,19 @@ static func _validate_progress(save: Dictionary, catalog: Dictionary) -> bool:
 		for key: String in ["category", "metric", "name", "description"]:
 			row[key] = template[key]
 		value.merge(row, true)
+	var stock_boosts := {}
 	for value: Variant in save.activeBoosts:
 		var row := {"id": "", "label": "", "expiresAt": 0, "tapMultiplier": 1.0, "idleMultiplier": 1.0}
 		if not value is Dictionary or not _apply(row, value) or row.id.is_empty():
 			return false
 		if row.tapMultiplier > 2 or row.idleMultiplier > 2:
 			return false
+		if row.label in [Expansion.DOUBLE_TAP, Expansion.DOUBLE_PRODUCTION]:
+			if stock_boosts.has(row.label): return false
+			var tap: bool = row.label == Expansion.DOUBLE_TAP
+			if row.tapMultiplier != (2 if tap else 1) or row.idleMultiplier != (1 if tap else 2):
+				return false
+			stock_boosts[row.label] = true
 		value.merge(row, true)
 	return true
 

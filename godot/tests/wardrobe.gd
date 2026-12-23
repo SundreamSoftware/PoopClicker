@@ -26,6 +26,21 @@ func _unique(id: String, images: Dictionary) -> void:
 	_expect(not images.has(key), "%s matches %s" % [id,images.get(key,"")])
 	images[key] = id
 
+func _covered(portrait: CostumePortrait, skin: Image, hat: Image) -> bool:
+	# A horizontal cut must be fully hidden by the headgear on every material.
+	var cut := portrait.body.texture as AtlasTexture
+	if not cut or not hat or hat.is_empty(): return false
+	var top := (portrait.body.position - portrait.costume.position) / portrait.costume.scale
+	var width := portrait.body.size.x / portrait.costume.scale.x
+	var samples := 0
+	for x: int in skin.get_width():
+		if skin.get_pixel(x, int(cut.region.position.y)).a < .2: continue
+		var column := floori(top.x + (x + .5) * width / skin.get_width())
+		for offset: int in [-1,0,1]:
+			if hat.get_pixel(column, floori(top.y) + offset).a < .9: return false
+		samples += 1
+	return samples > 0
+
 func _run() -> void:
 	root.size = Vector2i(360,512)
 	root.content_scale_size = root.size
@@ -41,17 +56,51 @@ func _run() -> void:
 	field.setup(game)
 	var portrait := field.portrait
 	var images := {}
+	var tiles := {}
+	var hats := {}
 	for skin: Dictionary in game.catalog.SKINS:
 		game.save.equippedSkinId = skin.id
 		field.refresh()
 		_expect(portrait.current_id == skin.id and portrait.costume.id == skin.id,"skin refresh "+skin.id)
-		var material := GameCatalog.material(skin.id)
-		var rect: Rect2 = portrait.CONTOURS[material]
-		var base := portrait.body.position + portrait.body.size * Vector2(rect.get_center().x,rect.end.y)
-		_expect(base.is_equal_approx(Vector2(256,475)), "base "+skin.id)
+		var layer := portrait.costume
+		var is_skin: bool = skin.id in game.catalog.P4_COLLECTION_SKIN_IDS
+		_expect((layer.sprite == null) == is_skin, "collection layer "+skin.id)
+		var suited: bool = not is_skin and skin.id not in SkinPerks.ACCESSORIES and skin.id != "corny_poop"
+		var base := portrait.body.position + portrait.body.size * Vector2(.5,1)
+		var bottom := layer.position + Vector2(200,389) * layer.scale
+		_expect(bottom.is_equal_approx(Vector2(256,475)) and is_equal_approx(base.x, bottom.x), "anchor "+skin.id)
+		_expect(is_equal_approx(base.y, bottom.y + (-44 if suited else 6) * layer.scale.y), "body alignment "+skin.id)
+		if layer.sprite:
+			var sheet := layer.sprite.atlas
+			var region := layer.sprite.region
+			var key := [sheet.resource_path,region]
+			_expect(not tiles.has(key) and Rect2(Vector2.ZERO,sheet.get_size()).encloses(region)
+				and region.size == Vector2(400,400), "unique 400px tile "+skin.id)
+			tiles[key] = skin.id
+			if rendered and suited:
+				hats[skin.id] = layer.sprite.get_image()
 		if rendered:
 			await _unique(skin.id,images)
 	print("Wardrobe distinct images: ",images.size())
+	_expect(tiles.size() == 44, "40 costumes and 4 accessories")
+	for id: String in game.catalog.P4_COLLECTION_SKIN_IDS:
+		portrait.dress(id)
+		var full_skin := portrait.body.texture
+		var skin := full_skin.get_image() if rendered else null
+		for outfit: String in tiles.values():
+			if outfit in SkinPerks.ACCESSORIES: continue
+			if rendered:
+				portrait.dress(id,false,outfit)
+				if outfit == "corny_poop":
+					_expect(portrait.body.texture == full_skin, "kernels preserve the full skin "+id)
+				else:
+					_expect(_covered(portrait,skin,hats[outfit]), "visible cut on %s with %s" % [id,outfit])
+			for extra: String in SkinPerks.ACCESSORIES:
+				portrait.dress(id,false,outfit,extra)
+				_expect(portrait.body.texture != null and portrait.costume.sprite != null
+					and portrait.accessory.sprite != null and portrait.costume.id == outfit
+					and portrait.accessory.id == extra and portrait.current_id == id, "%s %s %s" % [id,outfit,extra])
+	field.refresh()
 	for level: int in [4,5,6]:
 		portrait.animate(level,false,8000)
 		_expect(portrait.aura.visible and portrait.aura.overdrive == (level == 6),"frenzy %d" % level)

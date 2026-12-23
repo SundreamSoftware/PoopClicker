@@ -1,5 +1,116 @@
 # Poop Clicker migration report
 
+## Mixing both wardrobe collections (base e5dea9c)
+
+The Godot fitting room only listed 145 new pieces. The original equipment screen supported one accessory. The v14 HTML reference combines both collections in six slots. Collection → Wardrobe now offers 72 skins, 84 costumes and 48 accessories. Glasses, neckwear, pins and held items have independent slots. Changing one part starts from the active look and preserves the other five parts.
+
+Debug can wear all 204 pieces. Release can preview them all and wear owned classic items together. The 145 new items remain preview-only in release. The six-slot appearance leaves perk-bearing equipment, purchases and currency unchanged. Save v5 requires no format change. Invalid or unavailable looks fall back to the player's collection gear, including after imports and refunds.
+
+Mixed outfits use the target costume's cut and a scanline table for mapping the source skin. Rebuilding the table produced the same bytes. In 60 comparisons with v14 (20 sets without a face, at rest and at peak expression), I corrected horizontal banding and both classic pin positions. Small differences remain in antialiasing and facial details. All 177 original collection reference renders matched the previous revision.
+
+Godot 4.7.2 on Linux with Mesa llvmpipe passed the following checks.
+
+- Six GUT tests, 29 headless scripts and the display runs for wardrobe, facial motion, skin UI and portrait edges.
+- 6,048 rendered skin and costume pairs with 37 coverage samples per facial pose across six poses. The accessory test checked the layout of all 48 accessories with all 84 outfits and with no costume. These automated checks do not constitute a manual visual review of every combination.
+- 1,260 playfield taps at 1–20 CPS across three looks, including two mixed outfits with four accessories. The combined cadence, capture and layout run passed 54,832 checks.
+- Debug and Linux release each passed 905 access and save checks. The PL/EN UI runs at 320×568, 360×800 and 1280×800 passed 3,716 debug checks and 3,096 release checks with release captures enabled.
+
+I did not test a physical Android device.
+
+## Corn kernels on the full skin (base 886f05d)
+
+Corny Poop now adds 13 pieces of corn to the selected skin. The transparent overlay replaces the cob and leaves in the same atlas cell. Equipping it preserves the full swirl and face geometry. The costume slot, achievement and bonus stay the same. The sheet uses lossless compression to preserve neighbouring tiles.
+
+On Godot 4.7.2 with Mesa llvmpipe the updated Pearl test detected eight issues with the old cob. The new layer passed 535/535 checks on Pearl and 6,962/6,962 across the collection. All 15 skins kept their silhouette and face bounds at both texture sizes. Only the three Corny Poop renders changed in a comparison of 177 images. The playfield passed 420 taps at 1–20 CPS, rotating the skins and four accessories.
+
+The six GUT suites, 29 headless scripts and display runs for wardrobe, facial motion, CPS, skin UI and wardrobe UI passed. The Linux release passed 632 policy checks and 2,376 UI checks. I did not run the build on a physical Android device.
+
+## New Multiverse and Toilet Tycoon collars (base f4ec9c6)
+
+The previous shoulder adjustments left a flat band beneath the cheeks. Both outfits now have new painted lower halves with raised sides, a visible inner fold and a lower front edge. The two replacement frames use the original headgear. Only these two inventory IDs use the new two-cell sheet. The body samples each new neckline directly for its contact shadow. I removed the obsolete suit mask and the two shoulder offsets.
+
+On Godot 4.7.2 with Mesa llvmpipe the updated Pearl test failed 36 checks on f4ec9c6 and passed 533/533 on this revision. The full display run passed 6,932 checks on 600 skin and outfit pairs at both texture sizes. Of 177 collection renders at 480 × 480, only the six renders of these two outfits changed. I inspected both at rest, on Pearl and at peak expression with an accessory.
+
+Both outfits passed playfield runs at every integer rate from 1 to 20 CPS (840 taps total). Six GUT suites, 29 headless scripts and the wardrobe, facial motion, CPS, skin UI and wardrobe UI display tests passed. The Linux release passed 632 policy checks and 2,376 UI checks. I did not test a physical Android device.
+
+## Shoulder fit on seven collection outfits (base 089bb5d)
+
+The Void, CEO, Gamer, Holographic, Multiverse, Schrödinger and Toilet Tycoon outfits now wrap around the sides of the cheeks. Each uses its own shoulder width and rise. The hood, box and green suit have separate front edges that hide the lining behind the skin. The shoulder transform also positions the contact shadow. It leaves the headgear, mouth position, centre fastenings and hem in place.
+
+On Godot 4.7.2 with Mesa llvmpipe the expanded Pearl test failed 86 assertions on the base commit and passed all 525 after the fix. The full `portrait_edges.gd -- --all-skins` run passed 6,812 assertions covering 600 pairs at both texture sizes. I compared 21 pairs of 480 × 480 renders at rest, on Pearl and with an accessory at peak expression. The remaining 156 renders were pixel-identical to the base commit.
+
+Each of the seven outfits passed a playfield run at every integer rate from 1 to 20 CPS (2,940 taps in total). All six GUT suites, 29 headless scripts and the five display tests for wardrobe, facial motion, CPS, skin UI and wardrobe UI passed. The Linux release passed 632 policy checks and 2,376 UI checks. I did not test a physical Android device.
+
+## Cheek contour on the original 40 outfits (base a610b1f)
+
+The previous mask cut into the painted outline at eye level and exposed the background above some collars. The shader now follows the skin's own transparent edge. It bends only the outer cheeks and trims the lower tier behind the shoulders. The face centre, costume art and v12 rendering path are unchanged.
+
+On Godot 4.7.2 with Mesa llvmpipe the updated display test on Pearl reproduced 80 cheek-width failures and 18 neckline failures on the base commit. After the fix, `portrait_edges.gd -- --all-skins` passed 5,342 assertions across 15 skins and 40 outfits in both texture sizes. Visual inspection covered 120 pairs of 480 × 480 renders at rest, on Pearl and with a peak expression plus an accessory. A pixel comparison confirmed that the 57 other renders of bare skins and standalone accessories were unchanged.
+
+The king, chef, samurai, vampire and nuclear suit passed separate playfield runs at 1–20 CPS, 420 taps each. All six GUT suites and 29 headless scripts passed. Display checks passed for wardrobe (3,382), facial motion (33), wardrobe CPS (5,350), skin UI (618) and wardrobe UI (2,988). The exported Linux release passed 632 policy checks and 2,376 UI checks. No physical Android device was tested.
+
+## Vampire cape and nuclear suit neck seal (base 65452bb)
+
+The front edge and its shadow follow the same curve. The vampire's lining now sits behind the cheeks and the clasp sits lower. The nuclear suit closes around the neck without changing the belt. The other outfits use their existing geometry. No atlas, catalog or inventory changes were needed.
+
+On Godot 4.7.2 with Mesa llvmpipe, the added checks failed at all 28 collar samples on 65452bb and passed after the fix. The full `portrait_edges.gd -- --all-skins` run passed 4,142 assertions. A pixel comparison of three 480 px renders for each of the 59 original appearances found changes only in the six targeted images.
+
+Separate playfield runs passed at every integer rate from 1 to 20 CPS with 420 taps per outfit. The display tests passed for wardrobe (3,382), facial motion (33), wardrobe CPS (5,350), skin UI (618) and wardrobe UI (2,988). The exported Linux release passed 632 policy checks and 2,376 UI checks. Physical Android performance was not measured.
+
+## Collection collar fit and deep-sea diver (base 6662df5)
+
+The original wardrobe now fits the lower cheeks to the garment, keeps the bottom tier inside the shoulders and shades the contact with the brim and collar. The wizard, devil, vampire and nuclear outfits have new lower layers. Santa and Multiverse have adjusted headgear. The diver replaces the original astronaut artwork and display text. Existing saves still use `astronaut_poop` with its 450 GTP unlock and offline perk. The v12 astronaut remains `c26`.
+
+Godot 4.7.2 on Linux with the Mesa llvmpipe compatibility renderer passed the following checks.
+
+| Test | Result |
+| --- | --- |
+| Portrait edges with `--all-skins` | 3,707 assertions including 600 combinations at both texture sizes, checking the rendered body alone and with the collar |
+| Collection | 3,382 assertions including 600 headgear checks and 2,400 accessory combinations |
+| Facial motion and wardrobe CPS | 33 and 5,350 assertions, including 37 points per expression for 3,600 legacy poses |
+| Additional local playfield run | 420 taps at 1–20 CPS, rotating the five redesigned outfits, 15 materials and four accessories |
+| Collection and wardrobe UI | 618 and 2,988 assertions across PL and EN |
+| Exported Linux release | 632 access policy checks and 2,376 wardrobe UI checks |
+
+The neckline tests sample the sides of the body and check opacity across the chin and the central join. They do not measure artistic quality. Physical Android performance and real purchases remain unverified in this pass.
+
+## Original collection and independent boost activation (base 4f88c60)
+
+The original collection now uses 15 faceless textures at 320 px with matching 192 px previews. Five WebP atlases replace the procedural costumes and seven unused prop images. Each of the 40 outfits and four accessories has its own 400 px cell with an eight-pixel gutter on each side. Both catalogs share a stage origin and face rig. The original items still use their existing unlock and perk rules. The 145 v12 items remain preview-only in release.
+
+Godot 4.7.2 stable on Linux, using the compatibility renderer with Mesa llvmpipe for display runs. The final run of `tools/godot/test.sh` passed all six GUT suites and 29 standalone scripts. All checks below passed.
+
+| Test | Result |
+| --- | --- |
+| Collection on a display | 3,382 assertions including 59 distinct appearances, 2,400 layer combinations and 600 cut lines |
+| Portrait edges and facial motion | 76 and 33 checks respectively |
+| Wardrobe CPS with captures | 5,371 checks, including 3,600 original collection poses with 37 samples each |
+| Additional local cadence run | 420 taps at 1–20 CPS, rotating five original outfits, four accessories and 15 materials |
+| Collection and wardrobe UI | 606 and 3,036 checks respectively, PL and EN |
+| Exported Linux release | 632 access policy checks and 2,376 wardrobe UI checks |
+| Independent timers and rewards | 210 expansion checks and 204 panel checks, including existing cases |
+| Additional local inventory walkthrough | 690 layout and interaction checks across two languages and three window sizes |
+
+The coverage test samples the actual imported textures. It cannot certify every edge or every frame of an animation. I reviewed stills for all 59 original appearances and selected in-game captures. Device performance, real Play purchases and Android restore remain outside these desktop tests.
+
+## Wardrobe v12 (base 16c9bef)
+
+The v12 fitting room supplies 57 faceless skins, 44 costumes and 44 accessories. The 400 px costume frame uses separate rear and front artwork, a body mask and a per-costume face anchor. For mask atlases the channels store cheek shading, backing coverage, liner type and silhouette alpha in RGBA order. Rear layers for c41, c42 and c44 overlap the foreground by three source pixels to prevent filtering gaps. Only the eyewear and c37 visor follow the eyes. Existing collection gear continues to supply all perks.
+
+On Godot 4.7.2 stable, all six GUT suites and 29 standalone tests in `tools/godot/test.sh` passed. Additional X11 OpenGL compatibility checks used Mesa llvmpipe on Linux.
+
+| Run | Checks passed | Coverage |
+| --- | ---: | --- |
+| Debug cadence with captures | 1,765 | Royal Jade and Celestial Guardian at 1–20 CPS, peak switch, reduced motion, six poses × 44 mask and front layer checks |
+| Debug wardrobe UI | 3,036 | PL/EN at three sizes, preview, commit, save, reset and navigation |
+| Linux release wardrobe UI | 2,376 | Same languages and sizes, preview only in exported binary |
+| Policy in debug and release | 632 per build | All 145 items, slot validation, v5 restore, debug import, inventory, wallet and bonuses |
+| Rendered legacy checks | 606 / 219 / 33 / 61 | Skin UI, wardrobe, facial motion and portrait edges |
+
+The cadence fixture sends two seconds of evenly spaced taps per rate. It checks all pose transitions and the direct return to rest after 600 ms below 6 CPS or 350 ms otherwise. Pose ranges are 1, 2–5, 6–9, 10–12, 13–16 and 17–20 CPS. The face excludes taps exactly one second old to avoid crossing thresholds one tap early. The HUD still shows the smoothed economic rate, which may differ from the input rate in capture filenames. Reward thresholds, prices and payouts are unchanged.
+
+Coverage is deterministic engine input and selected rendered combinations. Physical Android performance and a visual review of every possible loadout in the exported game remain unverified. No new store products are enabled.
+
 ## Android ad placement checks (base 897820c)
 
 Godot 4.7.2 headless with an isolated SDK double passed the retention suite (247 checks) and the Flush interstitial suite. The tests cover three independent inventory timers, 15 daily grants, cancellation, delayed loading, duplicate callbacks, persisted cooldowns and a fourth blocked interstitial. Confirm actual inventory availability and gestures with a registered Android test device. A timer only gates eligibility and cannot guarantee AdMob fill.

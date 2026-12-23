@@ -8,6 +8,9 @@ uniform vec4 eyes;  // upper lid, slope, focus, charge
 uniform vec4 lips;  // width and opening radii, centre, smile
 uniform vec2 gaze;
 uniform float blink;
+uniform bool hide_eyes = false;
+uniform bool still = false;
+uniform float drop_end = 1.0;
 
 varying vec2 point;
 varying vec4 tint;
@@ -21,7 +24,8 @@ void vertex() {
 	tint = COLOR;
 	point = (UV - .5) * CANVAS;
 	rotation = vec2(cos(brow.x),sin(brow.x));
-	bead = fract(vec2(TIME*.95, TIME*1.21) + vec2(.37, .82));
+	float clock_time = still ? 0. : TIME;
+	bead = fract(vec2(clock_time*.95, clock_time*1.21) + vec2(.37, .82));
 }
 
 float fill(float dist, float antialias) {
@@ -120,16 +124,24 @@ vec4 sweat(vec2 p, float phase, float strength, float aa) {
 	vec3 color = mix(vec3(.07,.55,.97),vec3(.37,.95,1.),smoothstep(-10.,10.,p.y));
 	color = mix(color,IVORY,fill(length(p+vec2(4.,2.))-3.,aa));
 	color = mix(color,INK,fill(radius-d-2.7,aa));
-	return vec4(color,fill(d-radius,aa)*smoothstep(.0,4.2,radius)*(1.-smoothstep(.8,1.,phase)));
+	float opacity = smoothstep(.0,4.2,radius)*(1.-smoothstep(.8,1.,phase));
+	if (drop_end < 1.) {
+		opacity *= 1. - smoothstep(.82,drop_end,phase);
+	}
+	return vec4(color,fill(d-radius,aa)*opacity);
 }
 
 void fragment() {
 	vec2 p = vec2(abs(point.x),point.y);
 	float side = sign(point.x);
 	float aa = max(.53,fwidth(point.x)*.69);
+	// Mirroring the brows jumps across the texture at the centre line.
+	// Sample with the original scale so that jump cannot select a blurry mip.
+	vec2 tex_dx = dFdx(UV);
+	vec2 tex_dy = dFdy(UV);
 	vec4 color = vec4(0.);
 	vec2 local = p - vec2(110.-eyes.z*19.,7.-eyes.z*39.);
-	if (abs(local.x)<86. && abs(local.y)<72.) {
+	if (!hide_eyes && abs(local.x)<86. && abs(local.y)<72.) {
 		color = eye(local,side,aa);
 	}
 	if (p.y < -34.) {
@@ -137,7 +149,7 @@ void fragment() {
 		vec2 q = vec2(dot(v,vec2(rotation.x,-rotation.y)),dot(v,rotation.yx));
 		vec2 uv = vec2(.5)+(vec2(q.x*side,q.y)+vec2(120.*side,-103.))/CANVAS;
 		if (uv.y < .303 && abs(q.x) < 79.) {
-			vec4 ink = texture(TEXTURE,uv);
+			vec4 ink = textureGrad(TEXTURE,uv,tex_dx,tex_dy);
 			ink.rgb *= 1. - brow.w*.40;
 			color = vec4(mix(color.rgb,ink.rgb,ink.a),max(color.a,ink.a));
 		}

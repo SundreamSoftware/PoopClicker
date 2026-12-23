@@ -102,7 +102,7 @@ func _run() -> void:
 			await frames(18)
 			if "magnet" not in j.team: game.act("join","magnet")
 		elif key=="season": page.entries.free.action.pressed.emit()
-		elif key=="supply": page.entries.timed0.action.pressed.emit()
+		elif key=="supply": page.entries.tap0.action.pressed.emit()
 		await frames(52)
 	if app.dialogs.kind=="sequence": app.dialogs.close()
 	app.navigate("flush")

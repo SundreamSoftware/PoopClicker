@@ -73,7 +73,7 @@ godot --path godot --script tests/portrait_edges.gd
 godot --path godot --fixed-fps 60 --script tests/purchase_stability.gd
 ```
 
-[Portrait edges](godot/tests/portrait_edges.gd) checks shader assignment for 15 bases and inspects edge samples on the ten affected portraits at three sizes with a renderer. [Purchase stability](godot/tests/purchase_stability.gd) drives mouse presses through the actual viewport and compares playfield, navigation, scroll, purchase target and focus on every frame. Run with a fixed time step for reproducible receipt durations.
+[Portrait edges](godot/tests/portrait_edges.gd) checks 15 full textures and their thumbnails. The renderer inspects all 15 silhouettes at 205, 336 and 650 px. [Purchase stability](godot/tests/purchase_stability.gd) drives mouse presses through the actual viewport and compares playfield, navigation, scroll, purchase target and focus on every frame. Run with a fixed time step for reproducible receipt durations.
 
 The Windows job runs the unmodified export once headless. Its second launch uses a temporary override and the [capture script](tools/godot/desktop_capture.gd) to load the exported main scene with an isolated save. Inspect the render log and four PNG files in the windows-smoke artifact. A driver warning alone does not establish a successful visual test.
 
@@ -131,6 +131,43 @@ The [playtest ledger](docs/godot/UX_FIXES.md) records the display and audio meas
 - Install on small and large physical Android devices. Check notches, gesture insets, font scale, touch targets, fast taps, audio interruptions, vibration toggles, task switching, screen lock, process death, restart after reboot and no double claims. Run a prolonged session on low-end hardware with battery, frame timing and storage traces.
 - Rehearse a signed update on a disposable device using a real exported legacy JSON and an independent backup. Verify currencies, unlocks, timers, active event, paid entitlements and return income before any rollout. Ensure existing players can export before replacing their installed app.
 - Execute the live provider and privacy matrix in [PLATFORM_INTEGRATIONS.md](PLATFORM_INTEGRATIONS.md). Verify both failure and recovery with real sandbox identities. Check platform data mappings, receipts, restored purchases, refund handling and conflicting saves before enabling live services.
+
+## Fitting room and tap cadence
+
+- [x] Open Collection → Wardrobe in English and Polish at 320×568, 360×800 and 1280×800. Check paging, collection and rarity filters, all four accessory slots, undo and touch dragging.
+- [x] Begin with the equipped collection items. Replace only the skin, then mix both collections in both directions. Equip, reload and clear a debug look. Check older v5 saves, invalid slot IDs, existing purchases, bonuses and the GTP balance.
+- [x] In Linux release, preview everything and wear owned classic items together. Reject unowned or preview-only selections in both UI and session. Recheck ownership on save restore, import and refund.
+- [x] Drive 1,260 game taps across all integer rates from 1 to 20 CPS on three outfits. Switch glasses at peak and check reduced motion and release.
+- [x] Use `--all-pairs` on a display to render 72 skins × 84 costumes. Sample the body beneath 37 facial landmarks for each of the six poses. Check accessory bounds and eyewear clearance with each costume and without one.
+- [ ] Verify on a physical Android device, including texture memory and input latency at high CPS.
+
+The headless suite runs the three wardrobe scripts. For render captures and an independent release check, install the matching Linux release template and run from the repository root on a display. The release runner copies the executable and PCK to a temporary directory. Omit CAPTURE_DIR for headless release checks.
+
+```bash
+out="$PWD/artifacts/godot/fitting"
+mkdir -p "$out"
+godot --path godot --fixed-fps 60 --script tests/wardrobe_cps.gd -- --all-pairs --capture "$out/cps"
+godot --path godot --fixed-fps 60 --script tests/wardrobe_ui.gd -- --capture "$out/debug"
+godot --headless --path godot --export-release Linux "$out/PoopClicker.x86_64"
+CAPTURE_DIR="$out/release" tools/godot/test_wardrobe_release.sh "$out/PoopClicker.x86_64"
+```
+
+After changing a skin silhouette or the order of the original skins, regenerate the scanline table with `godot --headless --path godot --script "$PWD/tools/godot/bake_wardrobe_profiles.gd"`. Run `godot --headless --path godot --import` before the display checks.
+
+## Updated collection and timed inventory boosts
+
+- [x] Run `tests/wardrobe.gd` on a display. Check 59 unique appearances, 44 distinct atlas cells, 2,400 three-layer selections, 585 headgear cut lines and 15 uncut skins with kernels.
+- [x] On a display, run `godot --path godot --fixed-fps 60 --script tests/portrait_edges.gd -- --all-skins`. Inspect the rendered shoulder boundaries and neckline on 39 outfits and the kernel coverage on Corny Poop. Use all 15 skins at both texture sizes. Without the flag the check uses Pearl.
+- [x] Select Corny Poop with and without accessories. Check that the kernels sit inside the silhouette and the complete swirl and facial rig keep their original size and position. Check all six expressions and run the playfield at each integer speed from 1 to 20 CPS.
+- [x] With the garment hidden, check both cheeks at three heights between the eyes and shoulders. With the garment visible, check for gaps across the join up to 116 units either side of centre in the 400-unit frame. Compare all 40 outfits at 480 × 480 with the classic skin, Pearl, and a peak expression with an accessory.
+- [x] For Void, CEO, Gamer, Holographic, Multiverse, Schrödinger and Toilet Tycoon, extend the gap check to both sides at 130 units. Hide the body and sample the garment alone at the centre and at offsets of 100, 120 and 148 units on both sides. For the new Multiverse and Toilet Tycoon folds, use 115 instead of 120 and add samples at 35 and 54 respectively. Check that the shoulders reach past the cheeks and the front edge stays below the mouth at 20 CPS.
+- [x] Compare the two new collars against f4ec9c6 on the classic skin, Pearl and a peak expression with an accessory. Verify that only these six of 177 collection renders change and run both outfits at every integer speed from 1 to 20 CPS.
+- [x] In the same test, hide the skin and check the front edge of the vampire cape and nuclear neck seal at the centre and three mirrored pairs of points. Require transparency above the edge and opaque cloth or metal below it. Verify the mask clears on unequip.
+- [x] Check the wizard, devil, vampire and nuclear collars at rest and at peak tapping speed. In `tests/skin_ui.gd`, verify the diver appears under the original inventory ID in both languages with its 450 GTP price and offline perk.
+- [x] Run `tests/wardrobe_cps.gd`. Check 37 brow, eye and mouth samples for each of the 15 original bodies, 40 costumes and six poses, in addition to the v12 cases.
+- [x] Exercise the six GTP offers and both orders of activation. Check duplicate use, separate daily limits, expiry, partial offline income, refunds, a Starter Pack arriving mid-boost, restore and both resets in `tests/expansion.gd`.
+- [x] Verify PL/EN inventory actions, separate counters, paused timers, independent expiry and combined rewards in `tests/panels_suite.gd`. Confirm layout in a rendered run at 320×568, 360×800 and 1280×800.
+- [ ] Check texture memory, interaction and frame pacing on a physical Android device.
 
 ## Wardrobe and navigation regression
 

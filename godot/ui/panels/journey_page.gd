@@ -280,28 +280,39 @@ func _premium_tile() -> void:
 		hit.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 
 
+func _stock_offer(kind: String, index: int, price: int) -> void:
+	var row := entry(kind + str(index), book.stock_title(kind, index))
+	row.describe(tr("V_units") % book.units(kind, index))
+	row.button(dispatch.bind("stock_buy", kind, index), "%d GTP" % price, &"Primary")
+	row.action.disabled = not book.can_stock(kind, index)
+	row.action.accessibility_name = row.heading.text + " · " + row.action.text
+
+
 func _supply() -> void:
 	var r := book.rules
 	if tab == "store":
 		text_line(body, tr("V_pay_gtp"), 12, GameStyle.MUTED)
 	else:
 		_heading(tr("EX_supplies"),tr("EX_supplies_info"),7)
-	for type: String in ["timed","skip"]:
-		var cap := "skip" if type=="skip" else "boost"
-		section(type)
-		text_line(body,tr("EX_used")%[j.limits.get(cap,0),Journey.LIMITS[cap]],14,GameStyle.MUTED)
-		for i: int in ([3,4,0,1,2] if type == "skip" else [0,1,2]):
-			var price: int = r.skipPrices[i] if type=="skip" else r.boostPrices[i]
-			var row := entry(type+str(i),book.stock_title(type,i))
-			row.describe(tr("V_units") % book.units(type,i))
-			row.button(dispatch.bind("stock_buy",type,i),"%d GTP"%price, &"Primary")
-			row.action.disabled = not book.can_stock(type,i)
-			if (type=="timed" and i==0) or (type=="skip" and i==3):
-				var line := VBoxContainer.new()
-				body.add_child(line)
-				row.reparent(line,false)
-				ad_item(line,"ad_x2" if type=="timed" else "ad_skip")
-	text_line(body, tr("EX_supplies_info"), 14, GameStyle.MUTED)
+	section("timed")
+	text_line(body, tr("EX_used_boosts") % [
+		j.limits.get("tap_boost", 0), Journey.LIMITS.tap_boost,
+		j.limits.get("boost", 0), Journey.LIMITS.boost], 14, GameStyle.MUTED)
+	for i: int in r.boostMinutes.size():
+		_stock_offer("tap", i, r.boostPrices[i])
+		_stock_offer("production", i, r.boostPrices[i])
+		if i == 0:
+			# This ad still gives the original combined item, not either paid boost.
+			text_line(body, book.stock_title("timed", i), 15, GameStyle.HONEY)
+			ad_item(body, "ad_x2")
+	if tab == "store":
+		text_line(body, tr("EX_supplies_info"), 14, GameStyle.MUTED)
+	section("skip")
+	text_line(body, tr("EX_used") % [j.limits.get("skip", 0), Journey.LIMITS.skip], 14, GameStyle.MUTED)
+	for i: int in [3, 4, 0, 1, 2]:
+		_stock_offer("skip", i, r.skipPrices[i])
+		if i == 3:
+			ad_item(body, "ad_skip")
 	text_line(body, tr("EX_budget") % [j.freeGtp,r.dailyLimit], 14, GameStyle.HONEY)
 	if game.platform.premium():
 		for key: String in ["ad_gtp","double_chest"]:

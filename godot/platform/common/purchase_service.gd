@@ -205,13 +205,16 @@ func _revoke(record: Dictionary) -> void:
 		state.ownedIapProducts.erase(item.id)
 		if item.id=="starter_pack":
 			state.journey.noAdsUntil = 0
-			state.journey.starterBoost = 0
+			Expansion.set_starter_boost(state, maxi(state.lastActiveTimestamp, state.journey.lastTime), 0)
 			if state.journey.bestFlush<10: state.ownedSkins.erase("king_poop")
 		if item.id=="toilet_tycoon_pack" and state.journey.cards.size()<36:
 			state.ownedSkins.erase("toilet_tycoon")
 		if state.equippedSkinId not in state.ownedSkins:
 			state.equippedSkinId = "classic_poop"
+		if state.equippedCostumeId not in state.ownedSkins:
+			state.equippedCostumeId = ""
 		SkinPerks.restore(state,false)
+		WardrobeCatalog.revalidate(state)
 		_rebuild(state)
 	if not _write(state, before):
 		failed.emit("save_error")
@@ -245,7 +248,7 @@ static func _grant(state: Dictionary, item: Dictionary, known: bool, digest: Str
 			Journey.grant_item(state, slot)
 		if item.id == "starter_pack":
 			j.noAdsUntil = now + Expansion.DAY
-			j.starterBoost = now + 7200000
+			Expansion.set_starter_boost(state, now, now + 7_200_000)
 		if item.id == "plumber_pass":
 			j.paidPass = floori(now/(Expansion.DAY*Expansion.RULES.data.seasonDays))+1
 			j.extras[digest] = j.paidPass
