@@ -6,6 +6,9 @@ uniform vec4 bounds;
 uniform sampler2D garment : filter_linear_mipmap, repeat_disable;
 uniform vec4 cell;
 #include "res://ui/collar_fit.gdshaderinc"
+#include "res://ui/wardrobe_fit.gdshaderinc"
+uniform sampler2D pattern : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 pattern_region;
 varying vec4 tint;
 
 void vertex() {
@@ -25,6 +28,11 @@ void fragment() {
 	source.x += sign(dx) * smoothstep(66., 126., abs(dx)) * cheek_inset(p.y) / bounds.z;
 	source.x = clamp(source.x, 0., 1.);
 	vec4 skin = texture(TEXTURE, source);
+	if (profile_index >= 0) {
+		// Keep the original silhouette and sample colour from the chosen atlas.
+		vec3 mapped = fit_swirl(vec2(source.x * 320., p.y - bounds.y), 320., vec2(334.,381.));
+		skin.rgb = texture(pattern, pattern_region.xy + mapped.xy * pattern_region.zw).rgb;
+	}
 	float rim = smoothstep(.60, .97, textureLod(TEXTURE, source, 1.6).a);
 	// The same atlas cell casts the contact shadow under the brim and collar.
 	float shade;

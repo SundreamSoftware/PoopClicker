@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+#include "res://ui/wardrobe_fit.gdshaderinc"
 
 // The costume mask stores cheek ink, backing coverage, lining type and
 // silhouette coverage in RGBA. All geometry is in the 400 px authoring frame.
@@ -30,7 +31,13 @@ void fragment() {
 			local = (point + vec2(-39.,-14.)) / vec2(334.,381.);
 		}
 	}
-	vec4 body = texture(skin, region.xy+clamp(local,vec2(0.),vec2(1.))*region.zw);
+	vec4 body;
+	if (profile_index >= 0) {
+		vec3 mapped = fit_swirl(local * vec2(334.,381.), 334., vec2(320.));
+		body = vec4(texture(skin, mapped.xy).rgb, mapped.z);
+	} else {
+		body = texture(skin, region.xy+clamp(local,vec2(0.),vec2(1.))*region.zw);
+	}
 	if (!inside(local,vec4(0.,0.,1.,1.))) body.a = 0.;
 	vec3 liner = vec3(40.,21.,27.);
 	if (costume == 26) liner = vec3(49.,73.,97.);

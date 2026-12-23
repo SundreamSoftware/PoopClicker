@@ -211,7 +211,10 @@ func _revoke(record: Dictionary) -> void:
 			state.ownedSkins.erase("toilet_tycoon")
 		if state.equippedSkinId not in state.ownedSkins:
 			state.equippedSkinId = "classic_poop"
+		if state.equippedCostumeId not in state.ownedSkins:
+			state.equippedCostumeId = ""
 		SkinPerks.restore(state,false)
+		WardrobeCatalog.revalidate(state)
 		_rebuild(state)
 	if not _write(state, before):
 		failed.emit("save_error")

@@ -6,6 +6,11 @@ const LEVELS := [1,2,2,2,2,3,3,3,3,4,4,4,5,5,5,5,6,6,6,6]
 const ANGEL := ["s53","c42","","","",""]
 const CYBER := ["s53","c37","a01","a12","a23","a34"]
 
+const MIXED := [
+	["s53","multiverse_poop","a11","a22","developer_poop","coffee_poop"],
+	["pearl","c44","a01","a12","404_poop","time_traveller_poop"],
+]
+var series := ""
 var game := GameSession.new()
 var field := PlayField.new()
 var rig := field.portrait.face
@@ -44,7 +49,7 @@ func _capture(rate: int) -> void:
 	if output.is_empty(): return
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
-	var file := output.path_join("cps-%02d.png" % rate)
+	var file := output.path_join("%scps-%02d.png" % [series,rate])
 	_check(image.get_size() == root.size and image.save_png(file) == OK,"capture "+file)
 
 func _change_at_peak() -> void:
@@ -176,8 +181,98 @@ func _costumes() -> void:
 			_settled(level,id)
 			_check_mask(mask,front,id,level)
 
+# Accessory placement depends on the outfit and facial rig, not skin colour.
+# Cycle each slot independently, always wearing all four accessories together.
+func _all_accessories(costumes: Array[String]) -> void:
+	var variants := [[], [], [], []]
+	for item: Dictionary in WardrobeCatalog.items().values():
+		if item.slot >= 2:
+			var slot := int(item.slot) - 2
+			variants[slot].append(item.id)
+	var frame := Rect2(-40, -40, 480, 480)
+	var portrait := field.portrait
+	var count := 0
+	for outfit: String in [""] + costumes:
+		var skin := "s53" if outfit in CostumePortrait.Wardrobe.TILES else "pearl"
+		for i: int in 13:
+			var look := [skin, outfit]
+			for ids: Array in variants:
+				look.append(ids[i % ids.size()])
+				if i < ids.size(): count += 1
+			portrait.dress_look(look)
+			var layers := portrait.extras
+			var label := ",".join(look)
+			_check(layers._items.size() == 3 and layers._rects.size() == 3, label + " body accessories")
+			for rect: Rect2 in layers._rects:
+				_check(rect.has_area() and frame.encloses(rect), label + " accessory bounds")
+			for level: int in range(1,7):
+				rig.drive(level,true,Vector2.ZERO,field.expressions)
+				var glasses := layers.glasses_rect()
+				var jaw := rig.get_rect().get_center().y + (rig.lips.z-rig.lips.y) * rig.size.x/512.
+				_check(glasses.has_area() and frame.encloses(glasses) and glasses.end.y < jaw,
+					label + " eyewear pose %d" % level)
+	_check(count == 4080, "48 accessories with all 84 costumes and without a costume")
+
+
+# Optional pixel regression. Batch the 400 px portraits into a single target
+# and hide the facial layer to sample the skin itself under all six poses.
+func _all_pairs() -> void:
+	var skins: Array[String] = []
+	var costumes: Array[String] = []
+	for item: Dictionary in WardrobeCatalog.items().values():
+		if item.slot == 0: skins.append(item.id)
+		if item.slot == 1: costumes.append(item.id)
+	var poses: Array[PackedVector2Array] = []
+	for level: int in range(1,7):
+		rig.drive(level,true,Vector2.ZERO,field.expressions)
+		poses.append(_face_points())
+	var view := SubViewport.new()
+	view.size = Vector2i(2400,1600)
+	view.transparent_bg = true
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var batch: Array[CostumePortrait] = []
+	for i: int in 24:
+		var p := CostumePortrait.new()
+		p.size = Vector2.ONE * 512
+		view.add_child(p)
+		p.position = Vector2(i % 6, floori(i/6.0))*400 - p.Wardrobe.ORIGIN / p.Wardrobe.FACTOR
+		p.scale = Vector2.ONE / p.Wardrobe.FACTOR
+		p.face.hide()
+		batch.append(p)
+	var count := 0
+	for start: int in range(0,skins.size(),batch.size()):
+		var amount := mini(skins.size()-start,batch.size())
+		for outfit: String in costumes:
+			for i: int in amount:
+				batch[i].dress_look([skins[start+i],outfit,"","","",""])
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			var pixels := view.get_texture().get_image()
+			for i: int in amount:
+				var face := batch[i].face
+				var center := Vector2(i % 6, floori(i/6.0))*400 + face.get_rect().get_center()
+				for pose: PackedVector2Array in poses:
+					var clear := true
+					for point: Vector2 in pose:
+						var sample := Vector2i(center + point * face.size.x/512.)
+						if pixels.get_pixelv(sample).a < .90:
+							clear = false
+							break
+					_check(clear,skins[start+i]+" "+outfit+" skin beneath facial rig")
+				count += 1
+		print("Wardrobe pairs rendered: ", count)
+	_check(count == 6048, "all skin and outfit pairs")
+	view.queue_free()
+	_all_accessories(costumes)
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
+	if "--all-pairs" in args and DisplayServer.get_name() == "headless":
+		printerr("--all-pairs requires a rendering display")
+		quit(1)
+		return
 	if "--capture" in args:
 		var index := args.find("--capture")+1
 		if index >= args.size() or DisplayServer.get_name() == "headless":
@@ -194,8 +289,8 @@ func _run() -> void:
 	game.start(SaveStore.new(path),platform,1797249600000)
 	game.save.settings.reducedMotion = false
 	# Keep random gold targets out of the captured playfield.
-	game.save.nextGoldenPoopAt = game.now + 120_000
-	game.save.nextRandomEventAt = game.now + 120_000
+	game.save.nextGoldenPoopAt = game.now + 600_000
+	game.save.nextRandomEventAt = game.now + 600_000
 	field.size = Vector2(root.size)
 	root.add_child(field)
 	field.setup(game)
@@ -203,11 +298,23 @@ func _run() -> void:
 	_equip(ANGEL)
 	for rate: int in range(1,21):
 		await _cadence(rate)
+	for i: int in MIXED.size():
+		series = "mixed-%d-" % i
+		_equip(MIXED[i])
+		var layers := field.portrait.extras
+		_check(layers._items.size() == 3 and layers.glasses_rect().has_area(),"all four accessories")
+		_check(layers._rects[1] == CostumePortrait.Wardrobe.ACCESSORY_BOUNDS[MIXED[i][4]],"classic pin anchor")
+		for rate: int in range(1,21):
+			await _cadence(rate)
 	_costumes()
-	_check(game.save.tapCount == 420,"wardrobe and animations add no taps")
+	_check(game.save.tapCount == 420 * (1 + MIXED.size()),"wardrobe and animations add no taps")
+	# The skin ID can be identical to the hidden collection skin when clearing.
+	_equip(["classic_poop","corny_poop","","","developer_poop","coffee_poop"])
 	_check(game.act("wardrobe",""),"restore legacy portrait")
-	_check(field.portrait.current_id == game.save.equippedSkinId and rig.pose == 1,"legacy playfield restored")
+	_check(field.portrait.current_id == game.save.equippedSkinId and field.portrait.look.is_empty() and rig.pose == 1,"legacy playfield restored")
 	_collection()
+	if "--all-pairs" in args:
+		await _all_pairs()
 	field.queue_free()
 	platform.queue_free()
 	await process_frame

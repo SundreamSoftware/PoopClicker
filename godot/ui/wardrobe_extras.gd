@@ -1,6 +1,7 @@
 extends Node2D
-## Fitted v12 accessories. Only the eyewear follows the facial rig.
+## Accessories from both collections. Only the eyewear follows the facial rig.
 const FacialRig := preload("res://ui/facial_rig.gd")
+const Wardrobe := preload("res://ui/costume.gd")
 
 # Fixed anchors in extras.js include a 40 px border around the 400 px body.
 const BORDER := Vector2(40, 40)
@@ -33,7 +34,7 @@ func dress(fit: Dictionary, extras: Array, face: FacialRig) -> void:
 	if _face and _face != face:
 		clear()
 	_face = face
-	_id = str(fit.get("id", "")).trim_prefix("c").to_int()
+	_id = -1 if fit.get("legacy", false) else str(fit.get("id", "")).trim_prefix("c").to_int()
 	_origin = Vector2(fit.face.x, fit.face.y)
 	_unit = fit.face.scale
 	_glasses = _texture(extras, 0)
@@ -54,7 +55,7 @@ func dress(fit: Dictionary, extras: Array, face: FacialRig) -> void:
 		_face.anchors_changed.disconnect(_follow)
 	if _glasses or _lens:
 		_face.anchors_changed.connect(_follow)
-	_fit_body(fit, _texture(extras, 1), _texture(extras, 2), _texture(extras, 3))
+	_fit_body(fit, extras)
 	queue_redraw()
 
 func clear() -> void:
@@ -74,6 +75,8 @@ func clear() -> void:
 func _texture(extras: Array, slot: int) -> Texture2D:
 	if slot >= extras.size() or not extras[slot]:
 		return null
+	if extras[slot] in Wardrobe.ACCESSORY_BOUNDS:
+		return Wardrobe.region_for(extras[slot])
 	return WardrobeCatalog.texture(extras[slot])
 
 func _follow() -> void:
@@ -126,7 +129,21 @@ func _place(item: Texture2D, center: Vector2, extent: Vector2) -> void:
 	_items.append(item)
 	_rects.append(Rect2(corner - BORDER, extent))
 
-func _fit_body(fit: Dictionary, neck: Texture2D, pin: Texture2D, drink: Texture2D) -> void:
+func _place_collection(id: String, item: Texture2D, below_frames: float) -> void:
+	# Collection sprites include their transparent padding. Only the two
+	# right-hand props can reach the lower rim of glasses on a tall face.
+	var rect: Rect2 = Wardrobe.ACCESSORY_BOUNDS[id]
+	if id == "coffee_poop" or id == "time_traveller_poop":
+		var inset := 17.16 if id == "coffee_poop" else 5.10
+		rect.position.y = maxf(rect.position.y, below_frames - BORDER.y - inset)
+	_items.append(item)
+	_rects.append(rect)
+
+
+func _fit_body(fit: Dictionary, extras: Array) -> void:
+	var neck := _texture(extras, 1)
+	var pin := _texture(extras, 2)
+	var drink := _texture(extras, 3)
 	# Release previous regions after acquiring the next ones so their shared
 	# atlas stays loaded when changing accessories.
 	_items.clear()
@@ -149,12 +166,16 @@ func _fit_body(fit: Dictionary, neck: Texture2D, pin: Texture2D, drink: Texture2
 		var extent := neck.get_size() * minf(width / neck.get_width(), height / neck.get_height())
 		var cy := clampf(home, below_jaw + extent.y * 0.5, hem - extent.y * 0.5)
 		_place(neck, Vector2(240, cy), extent)
-	if pin:
+	if pin and extras[2] in Wardrobe.ACCESSORY_BOUNDS:
+		_place_collection(extras[2], pin, below_frames)
+	elif pin:
 		var px: float = PIN_X.get(_id, 114 if _id else 127)
 		var py: float = torso + 21.0 + PIN_DY.get(_id, 0)
 		var extent := pin.get_size() * ((60.0 if _id else 55.0) / maxf(pin.get_width(), pin.get_height()))
 		_place(pin, Vector2(px, maxf(py, below_frames + extent.y * 0.5)), extent)
-	if drink:
+	if drink and extras[3] in Wardrobe.ACCESSORY_BOUNDS:
+		_place_collection(extras[3], drink, below_frames)
+	elif drink:
 		var extent := drink.get_size() * minf(110.0 / drink.get_width(), 120.0 / drink.get_height())
 		var cy := maxf(ref_y + 149.0, below_frames + extent.y * 0.5)
 		_place(drink, Vector2(389 if _id else 383, cy), extent)

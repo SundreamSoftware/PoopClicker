@@ -313,12 +313,13 @@ func refresh() -> void:
 		location.text = title
 		_place_status()
 		_fit_text(location, 18)
-	if OS.is_debug_build() and save.wardrobe[0] != "":
+	# The wardrobe action and restore path validate the six slots and ownership.
+	if save.wardrobe[0] != "":
 		if portrait.look != save.wardrobe:
 			portrait.dress_look(save.wardrobe)
 	else:
 		var layer: String = save.equippedCostumeId if save.equippedCostumeId else save.equippedSkinId
-		if portrait.current_id != save.equippedSkinId or portrait.costume.id != layer or portrait.accessory.id != save.equippedAccessoryId:
+		if not portrait.look.is_empty() or portrait.current_id != save.equippedSkinId or portrait.costume.id != layer or portrait.accessory.id != save.equippedAccessoryId:
 			portrait.dress(save.equippedSkinId, false, save.equippedCostumeId, save.equippedAccessoryId)
 	# Return directly to rest on release instead of replaying every speed tier
 	# backwards while taps slowly expire from the one-second economic window.

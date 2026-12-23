@@ -1,12 +1,39 @@
 class_name WardrobeCatalog
 extends RefCounted
-## Purely cosmetic override. The six slots are skin, costume, eyes, neck, pin and treat.
-## Legacy ownership and the perks in SkinPerks stay independent of the fitting room.
+## Cosmetic override with slots for skin, costume, eyes, neck, pin and held item.
+## Applying a look never changes purchases or the collection's perk-bearing slots.
 const DATA: JSON = preload("res://data/wardrobe.json")
 const EMPTY := ["", "", "", "", "", ""]
+const ACCESSORY_SLOTS := {
+	"developer_poop": 4, "404_poop": 4,
+	"coffee_poop": 5, "time_traveller_poop": 5,
+}
+static var _items: Dictionary = {}
+
 
 static func items() -> Dictionary:
-	return DATA.data.items
+	if _items.is_empty():
+		_items = DATA.data.items.duplicate()
+		var catalog := GameCatalog.load_data()
+		for row: Dictionary in catalog.SKINS:
+			var id: String = row.id
+			var slot: int = 0 if id in catalog.P4_COLLECTION_SKIN_IDS else ACCESSORY_SLOTS.get(id, 1)
+			_items[id] = {
+				"id": id, "slot": slot, "legacy": true, "rarity": row.rarity,
+				"name": SkinPerks.ACCESSORIES.get(id, row.name),
+			}
+	return _items
+
+
+static func collection_look(state: Dictionary) -> Array:
+	# Start from what the player actually wears before changing a single slot.
+	var result := EMPTY.duplicate()
+	result[0] = state.equippedSkinId if state.equippedSkinId else "classic_poop"
+	result[1] = state.equippedCostumeId
+	var extra: String = state.equippedAccessoryId
+	if extra in ACCESSORY_SLOTS:
+		result[ACCESSORY_SLOTS[extra]] = extra
+	return result
 
 
 static func texture(id: String) -> AtlasTexture:
@@ -22,9 +49,10 @@ static func texture(id: String) -> AtlasTexture:
 
 static func select_item(look: Array, id: String) -> Array:
 	var result := look.duplicate()
-	var slot := int(items()[id].slot)
+	var item: Dictionary = items()[id]
+	var slot := int(item.slot)
 	if not result[0]:
-		result[0] = "s01"
+		result[0] = "classic_poop" if item.get("legacy", false) else "s01"
 	result[slot] = "" if slot > 0 and result[slot] == id else id
 	return result
 
@@ -43,13 +71,28 @@ static func valid(look: Array) -> bool:
 	return true
 
 
-static func can_equip(look: Array) -> bool:
-	return look == EMPTY or (OS.is_debug_build() and valid(look))
+static func can_equip(look: Array, state: Dictionary) -> bool:
+	if not valid(look):
+		return false
+	if OS.is_debug_build():
+		return true
+	# Only the original collection has live unlock rules. Imported ownership
+	# may include retired or unknown IDs, so membership alone is insufficient.
+	for id: String in look:
+		if id and (not items()[id].get("legacy", false) or id not in state.ownedSkins):
+			return false
+	return true
+
+
+static func revalidate(state: Dictionary) -> void:
+	# Save imports and refunds can remove ownership after the initial decode.
+	if not can_equip(state.wardrobe, state):
+		state.wardrobe = EMPTY.duplicate()
 
 
 static func equip(state: Dictionary, ids: String) -> bool:
 	var selection := EMPTY.duplicate() if ids.is_empty() else Array(ids.split(","))
-	if not can_equip(selection):
+	if not can_equip(selection, state):
 		return false
 	state.wardrobe = selection
 	return true

@@ -1,5 +1,22 @@
 # Poop Clicker migration report
 
+## Mixing both wardrobe collections (base e5dea9c)
+
+The Godot fitting room only listed 145 new pieces. The original equipment screen supported one accessory. The v14 HTML reference combines both collections in six slots. Collection → Wardrobe now offers 72 skins, 84 costumes and 48 accessories. Glasses, neckwear, pins and held items have independent slots. Changing one part starts from the active look and preserves the other five parts.
+
+Debug can wear all 204 pieces. Release can preview them all and wear owned classic items together. The 145 new items remain preview-only in release. The six-slot appearance leaves perk-bearing equipment, purchases and currency unchanged. Save v5 requires no format change. Invalid or unavailable looks fall back to the player's collection gear, including after imports and refunds.
+
+Mixed outfits use the target costume's cut and a scanline table for mapping the source skin. Rebuilding the table produced the same bytes. In 60 comparisons with v14 (20 sets without a face, at rest and at peak expression), I corrected horizontal banding and both classic pin positions. Small differences remain in antialiasing and facial details. All 177 original collection reference renders matched the previous revision.
+
+Godot 4.7.2 on Linux with Mesa llvmpipe passed the following checks.
+
+- Six GUT tests, 29 headless scripts and the display runs for wardrobe, facial motion, skin UI and portrait edges.
+- 6,048 rendered skin and costume pairs with 37 coverage samples per facial pose across six poses. The accessory test checked the layout of all 48 accessories with all 84 outfits and with no costume. These automated checks do not constitute a manual visual review of every combination.
+- 1,260 playfield taps at 1–20 CPS across three looks, including two mixed outfits with four accessories. The combined cadence, capture and layout run passed 54,832 checks.
+- Debug and Linux release each passed 905 access and save checks. The PL/EN UI runs at 320×568, 360×800 and 1280×800 passed 3,716 debug checks and 3,096 release checks with release captures enabled.
+
+I did not test a physical Android device.
+
 ## Corn kernels on the full skin (base 886f05d)
 
 Corny Poop now adds 13 pieces of corn to the selected skin. The transparent overlay replaces the cob and leaves in the same atlas cell. Equipping it preserves the full swirl and face geometry. The costume slot, achievement and bonus stay the same. The sheet uses lossless compression to preserve neighbouring tiles.

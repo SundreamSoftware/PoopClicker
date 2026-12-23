@@ -73,10 +73,6 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		data.erase("gtp")
 	if not _apply(save, data) or not _valid_dates(save):
 		return {}
-	# Existing saves have no override. Ignore unknown or unavailable looks on
-	# cloud restore, including a debug profile loaded by a release binary.
-	if not WardrobeCatalog.can_equip(save.wardrobe):
-		save.wardrobe = WardrobeCatalog.EMPTY.duplicate()
 	# Reject impossible multiplicative inputs instead of passing an overflow
 	# to the production model or silently discarding the player's progression.
 	if save.paidProductionMultiplier > 2 or save.permanentProductionBonus > 1:
@@ -96,6 +92,9 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		if save.journey.previewRoll >= table.size(): return {}
 	if not _validate_inventories(save, catalog) or not _validate_progress(save, catalog):
 		return {}
+	# Validate against the normalized inventory. Drop only the cosmetic override
+	# when a release build restores a debug look containing unavailable items.
+	WardrobeCatalog.revalidate(save)
 	if not SkinPerks.restore(save, not data.has("skinMaterialPurchases")):
 		return {}
 	if version < 4:

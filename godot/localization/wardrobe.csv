@@ -1,5 +1,10 @@
 keys,en,pl
-W_item_s01,Classic,Klasyczna
+W_source,Collection,Kolekcja
+W_both,Both collections,Obie kolekcje
+W_original,Classic,Klasyczna
+W_new,New,Nowa
+W_held,Item,Przedmiot
+W_item_s01,Classic (new),Klasyczna (nowa)
 W_item_s02,Caramel,Karmel
 W_item_s03,Vanilla,Wanilia
 W_item_s04,Strawberry,Truskawka

@@ -4,6 +4,9 @@ extends SceneTree
 
 const LOOK := ["s53", "c44", "a01", "a12", "a23", "a34"]
 const EMPTY := ["", "", "", "", "", ""]
+const COLLECTION := ["wood", "pirate_poop", "", "", "", "coffee_poop"]
+const NEW_SKIN := ["s53", "multiverse_poop", "a01", "a12", "developer_poop", "coffee_poop"]
+const NEW_COSTUME := ["wood", "c44", "a01", "a12", "developer_poop", "coffee_poop"]
 
 var app: GameRoot
 var page: CollectionPage
@@ -95,8 +98,8 @@ func _layout(label: String) -> void:
 			_check(control.get_global_rect().end.x <= app.size.x + 1, "width " + control.name)
 
 
-func _filter(index: int) -> void:
-	var selector := _control("WardrobeFilter") as OptionButton
+func _filter(index: int, key: String = "WardrobeFilter") -> void:
+	var selector := _control(key) as OptionButton
 	selector.item_selected.emit(index)
 	await _settle()
 
@@ -137,8 +140,12 @@ func _tour() -> void:
 	await _press("Wardrobe_a39")
 	_layout("long item")
 	await _press("Wardrobe_a34")
+	await _filter(2, "WardrobeSource")
 	await _filter(5)
-	_check(page.body.find_children("Wardrobe_a*", "Button", true, false).is_empty(), "no mythic treats")
+	_check(_control("WardrobeShowAll").visible, "no mythic items in new right-hand slot")
+	await _filter(0, "WardrobeSource")
+	_check(_control("Wardrobe_time_traveller_poop") != null, "classic pocket watch in combined results")
+	await _filter(2, "WardrobeSource")
 	await _press("WardrobeShowAll")
 	if OS.is_debug_build():
 		await _press("WearLook")
@@ -155,12 +162,70 @@ func _tour() -> void:
 		state.gtp = 12345678
 		await _press("BackToPlay")
 		_check(page.area == "overview" and page.entries.skin.heading.text == tr("W_item_s53"), "overview")
+		for part: String in LOOK.slice(1):
+			_check(page.entries.skin.detail.text.contains(tr(WardrobeCatalog.items()[part].name)), "overview " + part)
+		await _capture("overview")
 		await _press("OpenWardrobe")
 		_layout("large balances")
 		await _press("ClearLook")
 		_check(state.wardrobe == EMPTY and state.ownedSkins == original, "restore collection look")
 	else:
 		_check(_control("WearLook").disabled and _control("WearLook").text == tr("P_locked"), "release preview only")
+		await _press("RevertLook")
+
+
+func _check_mixed(look: Array) -> void:
+	_check(page.wardrobe._portrait.look == look, "mixed preview " + str(look))
+	_check(WardrobeCatalog.collection_look(app.game.save) == COLLECTION, "collection perks unchanged")
+	if OS.is_debug_build():
+		await _press("WearLook")
+		var saved := SaveStore.new(app.storage_path).restore(app.game.now)
+		_check(app.game.save.wardrobe == look and saved.wardrobe == look, "save mixed look")
+	else:
+		_check(_control("WearLook").disabled and app.game.save.wardrobe == EMPTY, "mixed preview only")
+
+
+func _mixed() -> void:
+	_check(page.wardrobe._portrait.look == COLLECTION, "start from purchased gear")
+	await _press("Wardrobe_skins")
+	await _filter(4)
+	await _press("Wardrobe_s53")
+	_check(page.wardrobe._portrait.look == ["s53", "pirate_poop", "", "", "", "coffee_poop"], "replace skin alone")
+	await _press("Wardrobe_outfits")
+	await _filter(1, "WardrobeSource")
+	_check(_control("Wardrobe_corny_poop") != null and not _control("Wardrobe_c01"), "original outfits")
+	await _filter(5)
+	await _press("Wardrobe_multiverse_poop")
+	_layout("original outfits")
+	await _press("Wardrobe_accessories")
+	await _press("Wardrobe_a01")
+	await _press("WardrobeSlot3")
+	await _press("Wardrobe_a12")
+	await _press("WardrobeSlot4")
+	await _filter(1, "WardrobeSource")
+	await _press("Wardrobe_developer_poop")
+	_layout("original pin and mug")
+	await _capture("mixed")
+	await _check_mixed(NEW_SKIN)
+	await _press("Wardrobe_skins")
+	await _filter(1, "WardrobeSource")
+	await _press("Wardrobe_wood")
+	await _press("Wardrobe_outfits")
+	await _filter(5)
+	await _press("Wardrobe_c44")
+	await _check_mixed(NEW_COSTUME)
+	await _press("ClearLook" if OS.is_debug_build() else "RevertLook")
+	_check(page.wardrobe._portrait.look == COLLECTION, "restore purchased gear")
+	if not OS.is_debug_build():
+		await _filter(0)
+		await _filter(1, "WardrobeSource")
+		await _press("Wardrobe_corny_poop")
+		_check(_control("WearLook").disabled, "unowned original item is preview only")
+		await _press("Wardrobe_corny_poop")
+		await _press("WearLook")
+		_check(app.game.save.wardrobe == ["wood", "", "", "", "", "coffee_poop"], "owned release look")
+		await _press("ClearLook")
+		_check(page.wardrobe._portrait.look == COLLECTION, "restore release loadout")
 
 
 func _case(locale: String, pixels: Vector2i) -> void:
@@ -175,10 +240,17 @@ func _case(locale: String, pixels: Vector2i) -> void:
 	app.dialogs._ack("skip")
 	app.game.act("language", locale)
 	app.game.act("setting", "reducedMotion", 1)
+	if pixels.x == 320:
+		app.game.save.gtp = 200
+		for id: String in ["wood", "pirate_poop", "coffee_poop"]:
+			_check(app.game.act("buy_skin", id) and app.game.act("equip", id), "collection " + id)
+		app.notice.clear()
 	app.navigate("collection")
 	await _settle()
 	page = app.panels.page as CollectionPage
 	await _tour()
+	if pixels.x == 320:
+		await _mixed()
 	app.queue_free()
 	await _settle()
 	for suffix: String in ["", ".bak", ".tmp", ".before-import"]:

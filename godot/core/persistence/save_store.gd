@@ -124,6 +124,7 @@ func import_json(text: String, now_ms: int, paid_source: Dictionary = {}, local:
 			state.equippedSkinId = "classic_poop"
 			state.equippedCostumeId = ""
 		SkinPerks.restore(state, false)
+		WardrobeCatalog.revalidate(state)
 	# Do not replay a previously redeemed consumable by importing an old file.
 	for digest: String in _redeemed:
 		if digest not in state.redeemedPurchaseHashes:

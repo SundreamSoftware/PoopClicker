@@ -76,8 +76,13 @@ func build() -> void:
 			if save.equippedAccessoryId: equipped.append(tr(SkinPerks.ACCESSORIES[save.equippedAccessoryId]))
 			if save.wardrobe[0]:
 				equipped.insert(0, skin.heading.text)
-				skin.heading.text = tr(WardrobeCatalog.items()[save.wardrobe[0]].name)
-				skin.describe(tr("W_collection_set") % " · ".join(equipped))
+				var items := WardrobeCatalog.items()
+				skin.heading.text = tr(items[save.wardrobe[0]].name)
+				var appearance := PackedStringArray()
+				for part: String in save.wardrobe.slice(1):
+					if part: appearance.append(tr(items[part].name))
+				var gear := tr("W_collection_set") % " · ".join(equipped)
+				skin.describe(gear if appearance.is_empty() else " · ".join(appearance) + "\n" + gear)
 			elif equipped.size():
 				skin.describe(" · ".join(equipped))
 			SkinPortrait.preview(skin, id, save.equippedCostumeId, save.equippedAccessoryId, save.wardrobe)

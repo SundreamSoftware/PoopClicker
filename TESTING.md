@@ -134,10 +134,11 @@ The [playtest ledger](docs/godot/UX_FIXES.md) records the display and audio meas
 
 ## Fitting room and tap cadence
 
-- [x] Open Collection → Wardrobe in English and Polish at 320×568, 360×800 and 1280×800. Check paging, rarity filters, all four accessory slots, undo and touch dragging.
-- [x] Equip, reload and clear a debug look. Check older v5 saves, invalid slot IDs, existing purchases, bonuses and the GTP balance.
-- [x] Preview in Linux release. Reject equipping through the UI and the session. Load debug selections as collection gear.
-- [x] Drive 420 game taps across all integer rates from 1 to 20 CPS. Check the six poses against every costume mask, switch glasses at peak and check reduced motion and release.
+- [x] Open Collection → Wardrobe in English and Polish at 320×568, 360×800 and 1280×800. Check paging, collection and rarity filters, all four accessory slots, undo and touch dragging.
+- [x] Begin with the equipped collection items. Replace only the skin, then mix both collections in both directions. Equip, reload and clear a debug look. Check older v5 saves, invalid slot IDs, existing purchases, bonuses and the GTP balance.
+- [x] In Linux release, preview everything and wear owned classic items together. Reject unowned or preview-only selections in both UI and session. Recheck ownership on save restore, import and refund.
+- [x] Drive 1,260 game taps across all integer rates from 1 to 20 CPS on three outfits. Switch glasses at peak and check reduced motion and release.
+- [x] Use `--all-pairs` on a display to render 72 skins × 84 costumes. Sample the body beneath 37 facial landmarks for each of the six poses. Check accessory bounds and eyewear clearance with each costume and without one.
 - [ ] Verify on a physical Android device, including texture memory and input latency at high CPS.
 
 The headless suite runs the three wardrobe scripts. For render captures and an independent release check, install the matching Linux release template and run from the repository root on a display. The release runner copies the executable and PCK to a temporary directory. Omit CAPTURE_DIR for headless release checks.
@@ -145,11 +146,13 @@ The headless suite runs the three wardrobe scripts. For render captures and an i
 ```bash
 out="$PWD/artifacts/godot/fitting"
 mkdir -p "$out"
-godot --path godot --fixed-fps 60 --script tests/wardrobe_cps.gd -- --capture "$out/cps"
+godot --path godot --fixed-fps 60 --script tests/wardrobe_cps.gd -- --all-pairs --capture "$out/cps"
 godot --path godot --fixed-fps 60 --script tests/wardrobe_ui.gd -- --capture "$out/debug"
 godot --headless --path godot --export-release Linux "$out/PoopClicker.x86_64"
 CAPTURE_DIR="$out/release" tools/godot/test_wardrobe_release.sh "$out/PoopClicker.x86_64"
 ```
+
+After changing a skin silhouette or the order of the original skins, regenerate the scanline table with `godot --headless --path godot --script "$PWD/tools/godot/bake_wardrobe_profiles.gd"`. Run `godot --headless --path godot --import` before the display checks.
 
 ## Updated collection and timed inventory boosts
 

@@ -65,20 +65,22 @@ func _init() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
+static func region_for(item: String) -> AtlasTexture:
+	if item not in TILES:
+		return null
+	var tile: Vector2i = TILES[item]
+	var region := AtlasTexture.new()
+	region.atlas = GameCatalog.texture("collection/outfits_%d.webp" % tile.x)
+	# All sheets have up to three columns and an 8 px gutter.
+	var cell := Vector2(tile.y % 3, floori(tile.y / 3.0))
+	region.region = Rect2(cell * 416 + Vector2(8,8), FRAME.size)
+	region.filter_clip = true
+	return region
+
+
 func dress(item: String) -> void:
 	id = item
-	if item in TILES:
-		var tile: Vector2i = TILES[item]
-		var region := AtlasTexture.new()
-		region.atlas = GameCatalog.texture("collection/outfits_%d.webp" % tile.x)
-		# Three columns per full sheet. The two replacement frames use just
-		# the first two slots of a short sheet, with the same 8 px gutter.
-		var cell := Vector2(tile.y % 3, floori(tile.y / 3.0))
-		region.region = Rect2(cell * 416 + Vector2(8,8), FRAME.size)
-		region.filter_clip = true
-		sprite = region
-	else:
-		sprite = null
+	sprite = region_for(item)
 	queue_redraw()
 
 
