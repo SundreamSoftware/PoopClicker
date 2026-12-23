@@ -3,6 +3,9 @@ extends RefCounted
 ## Cosmetic override with slots for skin, costume, eyes, neck, pin and held item.
 ## Applying a look never changes purchases or the collection's perk-bearing slots.
 const DATA: JSON = preload("res://data/wardrobe.json")
+# Profile order for the scanline table. New skins on classic outfits come
+# first, then classic skins on new outfits, then classic skins on classic outfits.
+const NEW_SKIN_COUNT := 57
 const EMPTY := ["", "", "", "", "", ""]
 const ACCESSORY_SLOTS := {
 	"developer_poop": 4, "404_poop": 4,

@@ -150,13 +150,15 @@ func _collection() -> void:
 		for skin: String in game.catalog.P4_COLLECTION_SKIN_IDS:
 			portrait.dress(skin,false,id)
 			var body := portrait.body.texture.get_image()
+			var cut := 0.0 if id == "corny_poop" else float(portrait.body.material.get_shader_parameter("hat_cut"))
 			for index: int in poses.size():
 				var clear := true
 				for point: Vector2 in poses[index]:
 					var pos := rig.get_rect().get_center() + point * rig.size.x / 512.0
-					var hat := Vector2i((pos - portrait.costume.position) / portrait.costume.scale)
-					var base := Vector2i((pos - portrait.body.position) / portrait.body.size * Vector2(body.get_size()))
-					if body.get_pixelv(base).a < .90 or front.get_pixelv(hat).a > .20:
+					var art := (pos - portrait.costume.position) / portrait.costume.scale
+					var uv := (art - portrait.body.position) / portrait.body.size
+					var base := Vector2i(uv * Vector2(body.get_size()))
+					if uv.y < cut or body.get_pixelv(base).a < .90 or front.get_pixelv(Vector2i(art)).a > .20:
 						clear = false
 						break
 				_check(clear,"%s %s pose %d facial clearance" % [skin,id,index+1])

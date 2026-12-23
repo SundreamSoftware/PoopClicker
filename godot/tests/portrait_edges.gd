@@ -52,6 +52,41 @@ func _capture(preview: SubViewport) -> Image:
 	await RenderingServer.frame_post_draw
 	return preview.get_texture().get_image()
 
+func _compare_skin(base: Image, suited: Image, label: String) -> void:
+	# Compare the two cheeks independently from eye level down to the chin.
+	# Stay inside the silhouette and allow a small difference for collar shadows.
+	for side: int in [-1, 1]:
+		var error := 0.0
+		var samples := 0
+		for y: int in range(214, 276, 2):
+			for dx: int in range(4, 81, 2):
+				var art := Vector2(200 + dx * side, y)
+				var p := Vector2i(CostumePortrait.Wardrobe.ORIGIN + art * CostumePortrait.Wardrobe.FACTOR)
+				var delta := base.get_pixelv(p) - suited.get_pixelv(p)
+				error += absf(delta.r) + absf(delta.g) + absf(delta.b)
+				samples += 3
+		var mean_error := error / samples
+		_expect(mean_error < .02, "%s cheek %d mean RGB error %.4f" % [label, side, mean_error])
+
+func _texture_fit(preview: SubViewport, portrait: CostumePortrait) -> void:
+	# Lava cracks expose stretched texture even if the silhouette passes.
+	# Exercise the original collection at both resolutions, then both skin
+	# families in the wardrobe. Each bare portrait supplies its own reference.
+	portrait.face.hide()
+	var outfits := ["taco_poop", "gamer_poop", "vampire_poop", "toilet_tycoon"]
+	for small: bool in [false, true]:
+		portrait.dress("lava", small)
+		var base := await _capture(preview)
+		for outfit: String in outfits:
+			portrait.dress("lava", small, outfit)
+			_compare_skin(base, await _capture(preview), "lava %s thumbnail=%s" % [outfit, small])
+	for skin: String in ["lava", "s40"]:
+		portrait.dress_look([skin, "", "", "", "", ""])
+		var base := await _capture(preview)
+		for outfit: String in outfits:
+			portrait.dress_look([skin, outfit, "", "", "", ""])
+			_compare_skin(base, await _capture(preview), "%s %s wardrobe" % [skin, outfit])
+
 func _cheeks(image: Image, origin: Vector2, factor: Vector2) -> bool:
 	# Check both painted edges just inside their silhouette. The old mask
 	# cut across the cheek at eye level and pulled away from the shoulders.
@@ -192,6 +227,8 @@ func _run() -> void:
 			await _collars(preview, portrait, id)
 	else:
 		await _collars(preview, portrait, "pearl")
+	if rendered:
+		await _texture_fit(preview, portrait)
 	preview.queue_free()
 	await process_frame
 	print("Portrait edge checks: ", checks, " failures: ", failures)

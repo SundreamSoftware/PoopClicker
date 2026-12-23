@@ -33,7 +33,7 @@ void fragment() {
 	}
 	vec4 body;
 	if (profile_index >= 0) {
-		vec3 mapped = fit_swirl(local * vec2(334.,381.), 334., vec2(320.));
+		vec3 mapped = fit_swirl(local * vec2(334.,381.), 334., vec2(320.), 334.);
 		body = vec4(texture(skin, mapped.xy).rgb, mapped.z);
 	} else {
 		body = texture(skin, region.xy+clamp(local,vec2(0.),vec2(1.))*region.zw);

@@ -61,7 +61,13 @@ func _init() -> void:
 	stage.pivot_offset = Vector2(256,475)
 	stage.add_child(aura)
 	aura.hide()
-	body = GameStyle.picture(stage)
+	# Keep both renderers in the integer art frame. Scaling a TextureRect's
+	# position and size separately snaps the dressed and bare skins differently.
+	var body_frame := Node2D.new()
+	stage.add_child(body_frame)
+	body_frame.position = Wardrobe.ORIGIN
+	body_frame.scale = Vector2.ONE * Wardrobe.FACTOR
+	body = GameStyle.picture(body_frame)
 	body.stretch_mode = TextureRect.STRETCH_SCALE
 	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stage.add_child(costume)
@@ -119,7 +125,7 @@ func _fit_body(skin: Texture2D, fit: Dictionary) -> void:
 	else:
 		var index: int = GameCatalog.load_data().P4_COLLECTION_SKIN_IDS.find(current_id)
 		_cutout.set_shader_parameter("skin", skin)
-		_cutout.set_shader_parameter("profile_index", 57 + index)
+		_cutout.set_shader_parameter("profile_index", WardrobeCatalog.NEW_SKIN_COUNT + index)
 		_cutout.set_shader_parameter("profile_table", PROFILES)
 	_cutout.set_shader_parameter("bounds", Vector4(rect[0], rect[1], rect[2], rect[3]))
 	_cutout.set_shader_parameter("costume", int(number))
@@ -155,16 +161,10 @@ func dress_look(selection: Array) -> void:
 	_rear.texture = WardrobeCatalog.texture(fit.rear) if fit.has("rear") else null
 	if (clothed and outfit in Wardrobe.TILES) or (not clothed and original):
 		# Legacy clothes need their own hat cut, cheek contour and contact shadow.
-		var template := skin if original else GameCatalog.texture("P4_skins/basic.png")
-		_collection_body(_fitted, _front, _front.texture, template, outfit, clothed, false)
+		_collection_body(_fitted, _front, _front.texture, skin, outfit, clothed, false)
 		if clothed:
 			fit = {"id":outfit, "legacy":true, "face":_collection_face(outfit),
 				"rect":[CLOTHED.position.x,CLOTHED.position.y,CLOTHED.size.x,CLOTHED.size.y]}
-			if not original:
-				_collar.set_shader_parameter("profile_index", int(current_id.trim_prefix("s")) - 1)
-				_collar.set_shader_parameter("profile_table", PROFILES)
-				_collar.set_shader_parameter("pattern", skin.atlas)
-				_collar.set_shader_parameter("pattern_region", _region(skin))
 		_cutout.set_shader_parameter("skin", null)
 	else:
 		_collar = null
@@ -196,11 +196,12 @@ func _restore_legacy() -> void:
 	accessory.show()
 
 
-func _fit_collar(style: String, target: TextureRect, garment: CanvasItem, sprite: AtlasTexture) -> void:
+func _fit_collar(style: String, target: TextureRect, garment: CanvasItem, sprite: AtlasTexture, pattern: Texture2D) -> void:
 	if not _collar:
 		_collar = ShaderMaterial.new()
 		_collar.shader = COLLECTION_FIT
 		_collar.set_shader_parameter("bounds", Vector4(CLOTHED.position.x, CLOTHED.position.y, CLOTHED.size.x, CLOTHED.size.y))
+		_collar.set_shader_parameter("profile_table", PROFILES)
 	var sheet := sprite.atlas
 	var uv := sprite.region.position / sheet.get_size()
 	var shoulder: Vector3 = WRAPPED_COLLARS.get(style, Vector3.ZERO)
@@ -209,8 +210,23 @@ func _fit_collar(style: String, target: TextureRect, garment: CanvasItem, sprite
 	_collar.set_shader_parameter("cell", Vector4(uv.x, uv.y, 1.0 / sheet.get_width(), 1.0 / sheet.get_height()))
 	_collar.set_shader_parameter("collar_type", profile)
 	_collar.set_shader_parameter("shoulder", shoulder)
-	_collar.set_shader_parameter("profile_index", -1)
-	_collar.set_shader_parameter("pattern", null)
+	# Clip inside the brim without moving or resizing the texture rectangle.
+	# Otherwise the pixel-snapped origin changes for every hat height.
+	var height := target.texture.get_height()
+	_collar.set_shader_parameter("hat_cut", floorf(height * HAT_CUT.get(style, .25)) / height)
+	if pattern is AtlasTexture:
+		_collar.set_shader_parameter("profile_index", int(current_id.trim_prefix("s")) - 1)
+		_collar.set_shader_parameter("pattern", pattern.atlas)
+		_collar.set_shader_parameter("pattern_region", _region(pattern))
+		_collar.set_shader_parameter("pattern_size", Vector3(334,381,334))
+	else:
+		var ids: Array = GameCatalog.load_data().P4_COLLECTION_SKIN_IDS
+		# A standalone costume card uses the classic body as its mannequin.
+		var index := maxi(0,ids.find(current_id))
+		_collar.set_shader_parameter("profile_index", WardrobeCatalog.NEW_SKIN_COUNT + ids.size() + index)
+		_collar.set_shader_parameter("pattern", pattern)
+		_collar.set_shader_parameter("pattern_region", Vector4(0,0,1,1))
+		_collar.set_shader_parameter("pattern_size", Vector3(320,320,BASE.size.x))
 	target.material = _collar
 	if profile == Lining.NONE and shoulder == Vector3.ZERO:
 		garment.material = null
@@ -227,24 +243,14 @@ func _fit_collar(style: String, target: TextureRect, garment: CanvasItem, sprite
 func _collection_body(target: TextureRect, front: CanvasItem, sprite: AtlasTexture, skin: Texture2D,
 		style: String, suited: bool, thumbnail: bool) -> void:
 	var bounds := CLOTHED if suited else BASE
-	if suited:
-		var cropped := AtlasTexture.new()
-		cropped.atlas = skin
-		var hidden_height := floorf(skin.get_height() * HAT_CUT.get(style, .25))
-		cropped.region = Rect2(0, hidden_height, skin.get_width(), skin.get_height() - hidden_height)
-		var offset := bounds.size.y * hidden_height / skin.get_height()
-		bounds.position.y += offset
-		bounds.size.y -= offset
-		skin = cropped
+	var pattern := skin
+	if suited and skin is AtlasTexture:
+		skin = GameCatalog.texture("P4_skins/basic.png")
 	target.texture = skin
-	if target == body:
-		target.size = bounds.size * Wardrobe.FACTOR
-		target.position = Wardrobe.ORIGIN + bounds.position * Wardrobe.FACTOR
-	else:
-		target.size = bounds.size
-		target.position = bounds.position
+	target.size = bounds.size
+	target.position = bounds.position
 	if suited:
-		_fit_collar(style, target, front, sprite)
+		_fit_collar(style, target, front, sprite, pattern)
 	else:
 		_collar = null
 		front.material = null
