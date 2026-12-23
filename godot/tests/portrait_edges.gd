@@ -40,14 +40,12 @@ func _run() -> void:
 	preview.add_child(portrait)
 	portrait.costume.hide()
 	var checked := {}
-	for skin: Dictionary in GameCatalog.load_data().SKINS:
-		var material := GameCatalog.material(skin.id)
-		if checked.has(material): continue
+	for id: String in GameCatalog.load_data().P4_COLLECTION_SKIN_IDS:
+		var material := GameCatalog.material(id)
 		checked[material] = true
-		portrait.dress(skin.id)
-		var hard_cut := material in CostumePortrait.RIM_INK
-		_expect((portrait.body.material != null) == hard_cut, "edge treatment " + material)
-		if rendered and hard_cut:
+		portrait.dress(id)
+		_expect(portrait.body.material != null and portrait.body.texture.get_size() == Vector2(320,320), "edge treatment " + material)
+		if rendered:
 			portrait.body.self_modulate = Color.WHITE
 			for diameter: int in [205, 336, 650]:
 				portrait.size = Vector2.ONE * diameter
@@ -55,9 +53,9 @@ func _run() -> void:
 				preview.render_target_update_mode = SubViewport.UPDATE_ONCE
 				await RenderingServer.frame_post_draw
 				_inspect(preview.get_texture().get_image(), material, diameter)
-		portrait.dress(skin.id, true)
-		_expect(portrait.body.material == null, "preserve thumbnail " + material)
-	_expect(checked.size() == 15 and CostumePortrait.RIM_INK.size() == 10, "all materials covered")
+		portrait.dress(id, true)
+		_expect(portrait.body.material == null and portrait.body.texture.get_size() == Vector2(192,192), "preserve thumbnail " + material)
+	_expect(checked.size() == 15, "all materials covered")
 	preview.queue_free()
 	await process_frame
 	print("Portrait edge checks: ", checks, " failures: ", failures)

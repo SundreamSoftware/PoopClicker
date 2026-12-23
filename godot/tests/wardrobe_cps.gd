@@ -105,7 +105,7 @@ func _cadence(rate: int) -> void:
 	_advance(800)
 	_settled(1,label+" released")
 
-func _check_mask(mask: Image, front: Image, id: String, level: int) -> void:
+func _face_points() -> PackedVector2Array:
 	# Sample the jaw, brow pivots and both eye contours in the shader's 512-unit canvas.
 	var points := PackedVector2Array([Vector2(0,rig.lips.z),Vector2(0,rig.lips.z+rig.lips.y-2),
 		Vector2(0,rig.lips.z-rig.lips.y+2)])
@@ -115,7 +115,10 @@ func _check_mask(mask: Image, front: Image, id: String, level: int) -> void:
 		var centre := Vector2(side*(110-19*focus),7-39*focus)
 		for index: int in 16:
 			points.append(centre+Vector2.from_angle(index*TAU/16)*Vector2(72-10*focus,63-4*focus))
-	for point: Vector2 in points:
+	return points
+
+func _check_mask(mask: Image, front: Image, id: String, level: int) -> void:
+	for point: Vector2 in _face_points():
 		var pixel := Vector2i(rig.get_rect().get_center()+point*rig.size.x/512.0)
 		# The astronaut's transparent window intentionally tints the whole face.
 		if not Rect2i(0,0,400,400).has_point(pixel) or mask.get_pixelv(pixel).a < .90 \
@@ -123,6 +126,35 @@ func _check_mask(mask: Image, front: Image, id: String, level: int) -> void:
 			_check(false,"%s pose %d clipped at %s" % [id,level,pixel])
 			return
 	_check(true,id+" facial clearance")
+
+func _collection() -> void:
+	# Legacy clothes and bodies use different rectangles on the same stage.
+	# Check the actual imported pixels on both sides of the face.
+	var portrait := field.portrait
+	var poses: Array[PackedVector2Array] = []
+	for level: int in range(1,7):
+		rig.drive(level,false,Vector2.ZERO,field.expressions)
+		if rig._movement and rig._movement.is_running():
+			rig._movement.custom_step(.61)
+		_settled(level,"collection")
+		poses.append(_face_points())
+	for id: String in portrait.costume.TILES:
+		if id in SkinPerks.ACCESSORIES: continue
+		portrait.dress("classic_poop",false,id)
+		var front := portrait.costume.sprite.get_image()
+		for skin: String in game.catalog.P4_COLLECTION_SKIN_IDS:
+			portrait.dress(skin,false,id)
+			var body := portrait.body.texture.get_image()
+			for index: int in poses.size():
+				var clear := true
+				for point: Vector2 in poses[index]:
+					var pos := rig.get_rect().get_center() + point * rig.size.x / 512.0
+					var hat := Vector2i((pos - portrait.costume.position) / portrait.costume.scale)
+					var base := Vector2i((pos - portrait.body.position) / portrait.body.size * Vector2(body.get_size()))
+					if body.get_pixelv(base).a < .90 or front.get_pixelv(hat).a > .20:
+						clear = false
+						break
+				_check(clear,"%s %s pose %d facial clearance" % [skin,id,index+1])
 
 func _costumes() -> void:
 	var items := WardrobeCatalog.items()
@@ -175,6 +207,7 @@ func _run() -> void:
 	_check(game.save.tapCount == 420,"wardrobe and animations add no taps")
 	_check(game.act("wardrobe",""),"restore legacy portrait")
 	_check(field.portrait.current_id == game.save.equippedSkinId and rig.pose == 1,"legacy playfield restored")
+	_collection()
 	field.queue_free()
 	platform.queue_free()
 	await process_frame

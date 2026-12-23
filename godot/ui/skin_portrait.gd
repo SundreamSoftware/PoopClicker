@@ -6,34 +6,15 @@ const WardrobeExtras := preload("res://ui/wardrobe_extras.gd")
 const FIT := preload("res://ui/wardrobe_skin.gdshader")
 const Energy := preload("res://ui/energy.gd")
 const CLEAN_RIM := preload("res://ui/clean_rim.gdshader")
-# The ten hard-cut sprites have white residue in the ink line. The five
-# original soft-alpha materials and all thumbnails already have clean edges.
-const RIM_INK := {
-	"basic": "240901", "cosmic": "150239", "diamond": "032553", "gold": "6f3102",
-	"lava": "150101", "obsidian": "020210", "ooze": "090d02", "pink": "57021b",
-	"stone": "090a09", "wood": "471701",
-}
 const FacialRig := preload("res://ui/facial_rig.gd")
-
-# Left, top, width and height of each opaque silhouette in the square, aspect-fit
-# source frame. Includes the blank bars around the five landscape originals.
-const CONTOURS := {
-	"basic": Rect2(.083,.037,.833,.894),
-	"black_crystal": Rect2(.183,.191,.637,.617),
-	"cosmic": Rect2(.066,.053,.870,.880),
-	"diamond": Rect2(.069,.052,.860,.872),
-	"emerald": Rect2(.208,.181,.605,.635),
-	"gold": Rect2(.075,.071,.855,.848),
-	"lava": Rect2(.067,.027,.869,.931),
-	"obsidian": Rect2(.081,.057,.846,.864),
-	"ooze": Rect2(.052,.041,.895,.889),
-	"pearl": Rect2(.196,.188,.614,.626),
-	"pink": Rect2(.074,.033,.856,.899),
-	"rainbow": Rect2(.193,.181,.617,.640),
-	"stone": Rect2(.035,.045,.931,.904),
-	"strawberry_jam": Rect2(.197,.191,.611,.617),
-	"wood": Rect2(.081,.067,.846,.850),
+# Most brims cover the top quarter of the body. Align the cut inside the
+# opaque band even on the thin headset, open rings and asymmetric top hats.
+const HAT_CUT := {
+	"gamer_poop": .15, "multiverse_poop": .29, "toilet_tycoon": .21,
+	"vampire_poop": .21, "santa_poop": .21,
 }
+const BASE := Rect2(29,3,342,392)
+const CLOTHED := Rect2(40,11,320,334)
 
 var body: TextureRect
 var face := FacialRig.new()
@@ -62,6 +43,7 @@ func _init() -> void:
 	stage.add_child(aura)
 	aura.hide()
 	body = GameStyle.picture(stage)
+	body.stretch_mode = TextureRect.STRETCH_SCALE
 	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stage.add_child(costume)
 	stage.add_child(_frame)
@@ -125,8 +107,8 @@ func dress_look(selection: Array) -> void:
 	body.hide()
 	costume.hide()
 	accessory.hide()
-	_frame.scale = Vector2.ONE * 1.17
-	_frame.position = Vector2(256,475) - Vector2(200,389) * _frame.scale
+	_frame.scale = Vector2.ONE * Wardrobe.FACTOR
+	_frame.position = Wardrobe.ORIGIN
 	var fit: Dictionary = WardrobeCatalog.items().get(look[1], {
 		"id":"", "face":WardrobeCatalog.DATA.data.defaultFace,
 	})
@@ -163,22 +145,39 @@ func dress(id: String, thumbnail: bool = false, outfit: String = "", extra: Stri
 	current_id = id
 	var texture_id := GameCatalog.material(id)
 	var path := "P4_skins/_thumbnails/%s_192.png" if thumbnail else "P4_skins/%s.png"
-	body.texture = GameCatalog.texture(path % texture_id)
-	if not thumbnail and texture_id in RIM_INK:
+	var skin := GameCatalog.texture(path % texture_id)
+	var style := outfit if outfit else id
+	costume.dress(style)
+	accessory.dress(extra if extra != style else "")
+	var suited := costume.sprite != null and style not in SkinPerks.ACCESSORIES
+	var bounds := CLOTHED if suited else BASE
+	if suited:
+		var cropped := AtlasTexture.new()
+		cropped.atlas = skin
+		var hidden_height := floorf(skin.get_height() * HAT_CUT.get(style, .25))
+		cropped.region = Rect2(0, hidden_height, skin.get_width(), skin.get_height() - hidden_height)
+		var offset := bounds.size.y * hidden_height / skin.get_height()
+		bounds.position.y += offset
+		bounds.size.y -= offset
+		skin = cropped
+	body.texture = skin
+	body.size = bounds.size * Wardrobe.FACTOR
+	body.position = Wardrobe.ORIGIN + bounds.position * Wardrobe.FACTOR
+	if not thumbnail:
 		if not rim:
 			rim = ShaderMaterial.new()
 			rim.shader = CLEAN_RIM
-		rim.set_shader_parameter("ink", Color(RIM_INK[texture_id]))
 		body.material = rim
 	else:
 		body.material = null
-	var contour: Rect2 = CONTOURS.get(texture_id,CONTOURS.basic)
-	var diameter := 442.0 / contour.size.y
-	body.size = Vector2.ONE * diameter
-	body.position = Vector2(256,475) - Vector2(contour.get_center().x,contour.end.y) * diameter
-	body.self_modulate = costume.dress(outfit if outfit else id)
-	accessory.dress(extra)
-	aura.tint(texture_id,body.self_modulate)
+	var center := Vector2(200, 216 if suited else 222)
+	var unit := .44 if suited else .564
+	if style == "gamer_poop":
+		unit = .38
+		center.y = 222
+	face.size = Vector2(512, 1024.0/3.0) * unit * Wardrobe.FACTOR
+	face.position = Wardrobe.ORIGIN + center * Wardrobe.FACTOR - face.size * .5
+	aura.tint(texture_id,Color.WHITE)
 
 func animate(level: int, reduced: bool, frenzy_ms: int) -> void:
 	var active := frenzy_ms > 0 and not reduced

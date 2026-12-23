@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ct6omam2jj5my"
-path="res://.godot/imported/wizard_hat.png-02cdfc1fc82044402637b2c1842ce328.ctex"
+uid="uid://dn08wrxmj5uwu"
+path="res://.godot/imported/outfits_1.webp-7bc01837a632283585bf27f45728301d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/P4_extras/wizard_hat.png"
-dest_files=["res://.godot/imported/wizard_hat.png-02cdfc1fc82044402637b2c1842ce328.ctex"]
+source_file="res://assets/collection/outfits_1.webp"
+dest_files=["res://.godot/imported/outfits_1.webp-7bc01837a632283585bf27f45728301d.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.89
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -36,5 +36,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=512
+process/size_limit=0
 detect_3d/compress_to=1

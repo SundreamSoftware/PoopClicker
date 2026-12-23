@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ue254o1p5scw"
-path="res://.godot/imported/horns.png-16ca6ba42a6f3231eb98d0b2b38b6f5f.ctex"
+uid="uid://bphwv1jk0ilqf"
+path="res://.godot/imported/outfits_2.webp-d5c27a068d7ec7eca28502ce9b459fe5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/P4_extras/horns.png"
-dest_files=["res://.godot/imported/horns.png-16ca6ba42a6f3231eb98d0b2b38b6f5f.ctex"]
+source_file="res://assets/collection/outfits_2.webp"
+dest_files=["res://.godot/imported/outfits_2.webp-d5c27a068d7ec7eca28502ce9b459fe5.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.89
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -36,5 +36,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=512
+process/size_limit=0
 detect_3d/compress_to=1
