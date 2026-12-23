@@ -292,7 +292,7 @@ VAULT_busy,Finish the event before opening.,Przed otwarciem zakończ wydarzenie.
 VAULT_complete,All items collected,Komplet nagród
 VAULT_rule_regular,Finish 2 goals in a room. Free key for the first room and every third one.,Wykonaj 2 cele w łazience. Darmowy klucz za pierwszą i co trzecią łazienkę.
 VAULT_rule_silver,Finish all goals in two rooms. Every second silver chest includes a key.,Wykonaj wszystkie cele w dwóch łazienkach. Co druga srebrna skrzynia zawiera klucz.
-VAULT_rule_golden,Finish all 9 goals in one chapter. Every second gold chest includes a key.,Wykonaj 9 celów jednego rozdziału. Co druga złota skrzynia zawiera klucz.
+VAULT_rule_golden,Complete a set of three trophies for a gold chest. Every second one includes a key.,Za komplet trzech trofeów otrzymasz złotą skrzynię. Co druga skrzynia zawiera klucz.
 VAULT_key,Buy one matching key.,Kup pasujący klucz.
 VAULT_refund,Trade one spare key for GTP.,Wymień zapasowy klucz na GTP.
 VAULT_legacy,Reward chests,Skrzynie z nagrodami
@@ -394,15 +394,15 @@ EX_aqueduct_info,+5% per breakthrough,+5% za przebicie
 EX_warm,Warm Seat Start,Ciepły start
 EX_warm_info,Start with two generators.,Zaczynasz z dwoma generatorami.
 EX_m1,Upgrades and two starting generators,Ulepszenia i dwa generatory na start
-EX_m2,Daily Dump and the 72 h starter offer,Daily Dump i oferta startowa na 72 h
-EX_m3,Second room and automatic golden pickup,Drugi pokój i automatyczny zbiór złota
+EX_m2,Castle Keep · Daily Dump · 72 h starter offer,Zamkowa baszta · Daily Dump · oferta startowa na 72 h
+EX_m3,Automatic golden pickup,Automatyczny zbiór złota
 EX_m5,Two contracts per shift,Dwa kontrakty na zmianę
 EX_m7,First helper,Pierwszy pomocnik
 EX_m8,Black Hole Plumber and combo protection,Hydraulik czarnej dziury i ochrona combo
 EX_m10,"Album, Royal Flush and the season","Album, Royal Flush i sezon"
 EX_m15,Clog boss every 10 Flushes,Boss co 10 spłukań
 EX_m20,Four contracts and two helpers,Cztery kontrakty i dwóch pomocników
-EX_m25,Throne room and the road to the sewers,Sala tronowa i droga do Kanałów
+EX_m25,Renovated Bathroom and Diamond Poop,Odnowiona łazienka i Diamentowa kupa
 EX_m30,New tap power and critical damage upgrades,Nowe ulepszenia siły kliknięć i premii za trafienia krytyczne
 EX_m35,Clog boss and a new generator,Boss Zatkana Rura i nowy generator
 EX_m40,Boost production during a combo,Zwiększ produkcję w trakcie combo
@@ -410,7 +410,7 @@ EX_m45,Clog boss · win fragments and a chance at a bonus,Boss Zatkana Rura · z
 EX_m50,New generator and critical chance upgrade,Nowy generator i ulepszenie szansy na trafienie krytyczne
 EX_m60,New tap multiplier upgrade,Nowe ulepszenie mnożnika kliknięć
 EX_m75,Clog boss and a new generator,Boss Zatkana Rura i nowy generator
-EX_m100,Breakthrough and +50% production,Przebicie i +50% produkcji
+EX_m100,Royal Bathroom · Breakthrough · +50% production,Królewska łazienka · Przebicie · +50% produkcji
 EX_m125,Third helper and +10 pp offline,Trzeci pomocnik i +10 pkt proc. offline
 EX_m150,"Title, extra contract and 100 GTP","Tytuł, dodatkowy kontrakt i 100 GTP"
 EX_m175,Tap effect and +5% FP,Efekt tapnięcia i +5% FP
@@ -460,7 +460,7 @@ EX_left,Days left · %d,Pozostało dni · %d
 EX_free,Free,Bezpłatna
 EX_paid,Premium,Premium
 EX_pass_free,6 GTP · 4 fragments · 4 tokens per tier,6 GTP · 4 fragmenty · 4 żetony za poziom
-EX_pass_paid,9 GTP · 8 fragments · 8 tokens. Boost every 5 tiers.,9 GTP · 8 fragmentów · 8 żetonów. Dopalacz co 5 poziomów.
+EX_pass_paid,9 GTP · 8 fragments · 8 tokens. Two boosts every 5 tiers.,9 GTP · 8 fragmentów · 8 żetonów. Dwa boosty co 5 poziomów.
 EX_fest0,Winter pipes,Zimowe kanały
 EX_fest1,Mega Clog,Zatkana rura
 EX_fest2,Plunger festival,Festiwal przepychaczy
@@ -494,11 +494,10 @@ EX_supplies_info,Use Double Tap and Double Production separately or together. Ea
 EX_budget,Daily GTP · %d / %d,Dzienne GTP · %d / %d
 EX_ad_gtp,5 GTP · up to 3 per day,5 GTP · do 3 razy dziennie
 EX_double_chest,Double the daily chest,Podwój skrzynię dnia
-EX_coupon,Tap + production ×2 · 15 min · tickets %d,Klik i produkcja ×2 · 15 min · kupony %d
+EX_pair,Two independent boosts,Dwa niezależne boosty
 EX_used,Used today · %d / %d,Użyto dziś · %d / %d
-EX_used_boosts,Today · Tap %d/%d · Production %d/%d,Dziś · Kliknięcia %d/%d · Produkcja %d/%d
 EX_skip,%d h production,%d godz. produkcji
-EX_timed,Tap + production ×2 (%d min),Klik i produkcja ×2 (%d min)
+EX_timed,Double Tap and Double Production · %d min each,Kliknięcia ×2 i Produkcja ×2 · po %d min
 EX_tap,Double Tap (%d min),Kliknięcia ×2 (%d min)
 EX_production,Double Production (%d min),Produkcja ×2 (%d min)
 EX_first_buy,First purchase +15%,Pierwszy zakup +15%
@@ -510,7 +509,6 @@ EX_add,Add to queue,Dodaj do kolejki
 EX_next_bulk,Buy to next milestone,Kup do kolejnego progu
 EX_reroll,Roll and reveal next result,Losuj i odkryj następny wynik
 EX_reroll_ad,Ad · roll and reveal next result,Reklama · losuj i odkryj wynik
-EX_sewer_gate,After a breakthrough · Flush %d,Po przebiciu · spłukania %d
 P_metric_cycles,Complete breakthroughs,Dokonuj przebić
 P_metric_gpTotal,Earn golden pipes,Zdobywaj Złote Rury
 P_metric_contracts,Complete contracts,Realizuj kontrakty
@@ -532,7 +530,6 @@ P_shop_offer,View in shop  ›,Zobacz w sklepie  ›
 P_offer_time,View offer  ·  %s  ›,Zobacz ofertę  ·  %s  ›
 P_pass_until,Ends %s,Koniec %s
 P_pace,Run pace · #%d ×%s → #%d ×%s,Tempo serii · #%d ×%s → #%d ×%s
-P_current_world,Current toilet · %s,Aktywna toaleta · %s
 P_open_list,Open,Otwórz
 P_outfit_filter,Filter costumes,Filtruj kostiumy
 P_accessories,Accessories,Akcesoria
@@ -588,7 +585,7 @@ V_left,%d/5 left today,Dziś zostało %d/5
 V_tomorrow,Daily limit · resets at 00:00 UTC,Limit dzienny · reset o 00:00 UTC
 V_no_ad,Ad unavailable,Brak reklamy
 V_loading_ad,Loading ad…,Ładowanie reklamy…
-V_bundle,Includes ×2 for 15 min + 15 and 30 min skips + a regular chest.,W zestawie ×2 na 15 min + przeskoki 15 i 30 min + zwykła skrzynia.
+V_bundle,Includes Double Tap and Double Production (15 min each) + 15 and 30 min skips + a regular chest.,W zestawie Kliknięcia ×2 i Produkcja ×2 (po 15 min) + przeskoki 15 i 30 min + zwykła skrzynia.
 V_fill_bag,Visit the shop to buy a boost or claim a daily reward.,Kup boost w sklepie lub odbierz dzienną nagrodę.
 V_progress,Flush,Spłukanie
 V_filter_hint,Select All or change the filter to see other items.,Wybierz Wszystkie lub zmień filtr aby zobaczyć inne przedmioty.

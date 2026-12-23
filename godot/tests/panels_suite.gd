@@ -108,7 +108,7 @@ func _shop_and_prestige() -> void:
 	_expect(_game.save.autoBuyUnlocked and _game.save.autoBuyEnabled, "auto-buy unlock")
 	_press("enabled")
 	_expect(not _game.save.autoBuyEnabled, "auto-buy toggle")
-	# A Flush now also requires two repairs to grant the next room.
+	# Optional repairs still grant a chest and key independently of room unlocks.
 	_game.economy.credit(Big.of(2000))
 	_expect(_game.act("buy", "fiber_farmer") and _game.act("buy", "bathroom_bard"), "repair the lights")
 	_panels.open("flush")
@@ -174,7 +174,7 @@ func _rewards_and_collection() -> void:
 	_expect(_game.save.equippedSkinId == "wood", "skin purchase and equip")
 	collection._select("outfits")
 	_expect(collection.entries.size() == _game.catalog.SKINS.size() - _game.catalog.COLLECTION_SKINS.size() - SkinPerks.ACCESSORIES.size(), "costumes only")
-	_game.save.flushCount = 3
+	_game.save.flushCount = 2
 	_game.progress.sync(_game.now)
 	collection._select("worlds")
 	_press("office_toilet")
@@ -238,13 +238,20 @@ func _boost_inventory() -> void:
 				var title := offers[kind + str(i)].heading.text
 				_expect(title.contains(_panels.tr("P_double_" + kind)) and title.contains(str([15, 30, 60][i])),
 					"localized stock offer " + language + " " + kind + str(i))
-		_expect(not offers.has("timed0") and _panels.page._reward_buttons.has("ad_x2"), "combined reward only")
+		_expect(offers.tap2.get_index() < offers.production0.get_index()
+				and offers.production2.get_index() < offers.ad_pair.get_index(), "independent groups " + language)
+		_expect(not offers.has("timed0") and _panels.page._reward_buttons.has("ad_x2")
+				and offers.ad_pair.detail.text == offers.tap0.heading.text + "\n" + offers.production0.heading.text,
+				"one reward for two independent items " + language)
 	for slot: String in ["tap1", "production1", "tap1", "production1"]:
 		_press(slot)
 	_expect(_game.save.gtp == 0 and _game.save.activeBoosts.is_empty(), "four purchases without activation")
 	Journey.grant_item(_game.save, "timed0")
 	_panels.open("inventory")
 	var bag := _panels.page
+	_expect(not bag.entries.has("timed0") and bag.entries.tap1.get_index() < bag.entries.production0.get_index()
+			and bag.entries.tap0.detail.text == bag.tr("V_units") % 1 and bag.entries.production0.detail.text == bag.tr("V_units") % 1,
+			"pair shown in separate groups with separate quantities")
 	_expect(bag.entries.production1.action.disabled and not bag.entries.tap1.action.disabled, "tap alone before first generator")
 	_press("tap1")
 	_game.economy.credit(Big.of(100))
@@ -255,13 +262,17 @@ func _boost_inventory() -> void:
 	_press("production1")
 	_expect(bag.entries.active_0.heading.text == bag.tr("P_double_tap") and bag.entries.active_0.note.text.ends_with("29:59"), "tap timer")
 	_expect(bag.entries.active_1.heading.text == bag.tr("P_double_production") and bag.entries.active_1.note.text.ends_with("30:00"), "production timer")
-	_expect(bag.entries.tap1.action.disabled and bag.entries.production1.action.disabled and bag.entries.timed0.action.disabled, "no repeat or combined activation")
+	_expect(bag.entries.tap1.action.disabled and bag.entries.production1.action.disabled
+			and bag.entries.tap0.action.disabled and bag.entries.production0.action.disabled, "no repeat activation across durations")
 	Expansion.set_starter_boost(_game.save, _game.now, _game.now + 5_000)
 	_game.advance(2_000)
 	_panels.refresh()
 	_expect(bag.entries.active_0.note.text == bag.tr("P_stock_paused") % "29:59"
 			and bag.entries.active_1.note.text == bag.tr("P_stock_paused") % "30:00"
-			and bag.entries.active_2.note.text.ends_with("0:03"), "starter pauses both stock timers")
+			and bag.entries.active_2.heading.text == bag.tr("P_double_tap")
+			and bag.entries.active_3.heading.text == bag.tr("P_double_production")
+			and bag.entries.active_2.note.text.ends_with("0:03") and bag.entries.active_3.note.text.ends_with("0:03"),
+			"starter pauses both stock timers while displaying its own two effects")
 	_game.advance(3_000)
 	_panels.refresh()
 	_expect(not bag.entries.has("active_2") and bag.entries.active_0.note.text == bag.tr("P_ends_in") % "29:59", "stock resumes at starter expiry")
@@ -277,8 +288,13 @@ func _boost_inventory() -> void:
 	_game.save.journey.limits.tap_boost = 1
 	_game.save.journey.limits.boost = Journey.LIMITS.boost
 	_panels.refresh()
-	_expect(not bag.entries.tap1.action.disabled and bag.entries.production1.action.disabled and bag.entries.timed0.action.disabled, "production limit allows tap")
+	_expect(not bag.entries.tap1.action.disabled and bag.entries.production1.action.disabled
+			and not bag.entries.tap0.action.disabled and bag.entries.production0.action.disabled, "production limit allows tap")
 	_game.save.journey.limits.boost = 1
 	_panels.refresh()
-	_press("timed0")
-	_expect(bag.entries.tap1.action.disabled and bag.entries.production1.action.disabled, "owned combined reward covers both")
+	_press("production0")
+	_expect(not bag.entries.has("production0") and not bag.entries.tap0.action.disabled
+			and not bag.entries.tap1.action.disabled and bag.entries.production1.action.disabled, "use the production half first")
+	_press("tap0")
+	_expect(not bag.entries.has("tap0") and bag.entries.tap1.action.disabled and bag.entries.production1.action.disabled,
+			"each half used once")

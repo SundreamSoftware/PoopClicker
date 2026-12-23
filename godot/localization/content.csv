@@ -285,7 +285,7 @@ Royal Chamber,Royal Chamber,Królewska komnata
 "Fleur-de-lis, red velvet, chandelier.","Fleur-de-lis, red velvet, chandelier.","Heraldyczne lilie, czerwony aksamit i żyrandol."
 Palace Vault,Palace Vault,Pałacowy skarbiec
 The same throne room. More echo.,The same throne room. More echo.,Ta sama sala tronowa. Więcej echa.
-Royal Throne,Royal Throne,Królewski tron
+Royal Throne,Royal Bathroom,Królewska łazienka
 The seat at the end of plumbing.,The seat at the end of plumbing.,Deska na końcu wszystkich rur.
 Finger Warm-Up,Finger Warm-Up,Rozgrzewka palca
 Reach 100 tapCount.,Tap 100 times.,Kliknij 100 razy.
@@ -671,7 +671,7 @@ ROOM_12_PART,Royal Throne,Królewski tron
 ROOM_12_TROPHY,Throne room lights,Oświetlenie sali tronowej
 ROOM_12_1,Fit the throne parts,Zamontuj części tronu
 ROOM_12_2,Flush in the throne room,Spłucz w sali tronowej
-ROOM_12_3,Collect every earlier trophy,Zbierz wszystkie wcześniejsze trofea
+ROOM_12_3,Collect the 11 throne part trophies,Zdobądź 11 trofeów z lokacji z częściami tronu
 ex_cycles_0,Breakthroughs 1,Przebicia 1
 ex_cycles_0_info,Breakthroughs ×1,Przebicia ×1
 ex_cycles_1,Breakthroughs 2,Przebicia 2

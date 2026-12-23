@@ -148,6 +148,11 @@ func _reward_stock(path: String) -> void:
 	check(not service.can_apply("income_boost",game.now), "direct reward shares daily cap")
 	var restored := SaveStore.new(path).restore(game.now)
 	check(restored.journey.stock.get("timed0")==5 and restored.journey.stock.get("skip3")==5 and restored.inventoryChests.regular==5,"stock survives restart")
+	var saved_book := Journey.new(restored, Economy.new(restored, game.catalog))
+	check(saved_book.units("tap", 0) == 5 and saved_book.units("production", 0) == 5, "one pair per earned ad")
+	check(saved_book.act("stock_use", "tap", 0, game.now) and saved_book.units("tap", 0) == 4
+			and saved_book.units("production", 0) == 5 and not saved_book.active_boost(game.now, "production"),
+			"ad stock usable independently before first generator")
 	check(restored.inventoryKeys.regular==0 and restored.journey.limits.ad_skip==5,"no key and saved limit")
 	game.progress.journey.rotate(NOW+DAY)
 	for placement: String in Journey.REWARD_ITEMS:

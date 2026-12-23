@@ -370,6 +370,23 @@
       5
     ]
   },
+  "roomFlushes": {
+    "home_bathroom": 0,
+    "office_toilet": 2,
+    "gas_station_restroom": 5,
+    "stadium_loo": 10,
+    "space_loo": 15,
+    "quantum_bathroom": 20,
+    "chrono_chamber": 25,
+    "neon_arcade_stall": 30,
+    "volcanic_spa_toilet": 35,
+    "cloud_restroom": 40,
+    "void_washroom": 50,
+    "copper": 60,
+    "reservoir": 70,
+    "delta": 85,
+    "omni_throne": 100
+  },
   "worlds": [
     {
       "id": "copper",
@@ -377,9 +394,7 @@
       "description": "ROOM_13_INTRO",
       "asset": "worlds/volcanic_spa_toilet",
       "backdrop": "volcanic_spa_toilet",
-      "unlockFlushCount": 0,
-      "productionBonus": 0.8,
-      "sewer": true
+      "productionBonus": 0.8
     },
     {
       "id": "reservoir",
@@ -387,9 +402,7 @@
       "description": "ROOM_14_INTRO",
       "asset": "worlds/quantum_bathroom",
       "backdrop": "quantum_bathroom",
-      "unlockFlushCount": 10,
-      "productionBonus": 1.0,
-      "sewer": true
+      "productionBonus": 1.0
     },
     {
       "id": "delta",
@@ -397,9 +410,7 @@
       "description": "ROOM_15_INTRO",
       "asset": "worlds/cloud_restroom",
       "backdrop": "cloud_restroom",
-      "unlockFlushCount": 20,
-      "productionBonus": 1.2000000000000002,
-      "sewer": true
+      "productionBonus": 1.2
     }
   ],
   "badges": {

@@ -257,7 +257,11 @@ func navigate(route: String) -> void:
 	if route == "flush" and not game.flush_visible(): return
 	var target := route
 	if route.begins_with("item/") or route == "upgrades": route = "shop"
-	if route=="supply": route="store"
+	# All Boosts shortcuts open the same shop unless they point to active timers.
+	if route == "supply": route = "store"
+	if route == "boosts":
+		var running: bool = not game.save.activeBoosts.is_empty() or game.progress.journey.active_boost(game.now)
+		route = "inventory" if running else "store"
 	if route=="premium": route="packages"
 	if route == "worlds": route = "collection"
 	if route in ["chests", "decor", "chest_store"]: route = "boosts"
@@ -398,8 +402,10 @@ func _repaired(id: String, stars: int) -> void:
 	var room := game.progress.rooms.status(id)
 	if stars == 3:
 		notice.push(tr("MAP_trophy") % tr(room.trophy), true)
-	elif room.nextId.is_empty():
+	elif id == "omni_throne":
 		notice.push(tr("MAP_built"), true)
+	elif not room.hasPart:
+		notice.push(tr("MAP_bonus_chest"), true)
 	else:
 		notice.push(tr("MAP_repair") % tr(room.part), true)
 	next_panel = 0

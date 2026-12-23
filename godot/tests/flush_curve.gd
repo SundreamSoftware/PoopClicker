@@ -35,7 +35,7 @@ func _thresholds() -> void:
 		if i < 25:
 			_check(need.cmp(25000 * (1 << i)) == 0, label + " exact doubling")
 		elif i < 100:
-			_check(is_equal_approx(need.div(prior).num(), 1.35), label + " post-throne")
+			_check(is_equal_approx(need.div(prior).num(), 1.35), label + " after 25")
 		elif i < 250:
 			_check(is_equal_approx(need.div(prior).num(), 1.06), label + " post-coronation")
 		else:
@@ -47,7 +47,7 @@ func _thresholds() -> void:
 		_check(preview.canFlush and preview.requiredPP.cmp(need) == 0, label + " preview")
 		_check(preview.flushPowerGain == (18 if i == 0 else 10), label + " FP at goal")
 		_check(eco.flush(NOW) and save.flushCount == i + 1, label + " perform")
-		_check(save.unlockedWorlds == ["home_bathroom"], label + " no room without repairs")
+		_check(save.unlockedWorlds == ["home_bathroom"], label + " room grants belong to progression sync")
 		_check(Big.of(save.runPPEarned).m == 0.0, label + " clean run")
 		prior = need
 	save.flushCount = SaveMigration.MAX_COUNTER - 1
@@ -136,17 +136,13 @@ func _goals() -> void:
 	var save := SaveSchema.fresh(NOW)
 	var eco := Economy.new(save, GameCatalog.load_data())
 	var rooms := RoomCampaign.new(save, GameCatalog.load_data(), eco)
-	save.flushCount=2
-	save.legacyFlushCount=2
+	save.flushCount = 1
+	save.legacyFlushCount = 1
 	var board := NextGoals.new(save, GameCatalog.load_data(), eco, rooms)
-	save.generators.plunger_intern = 10
 	eco.credit(Big.of(12500))
 	rooms.sync(NOW)
 	var is_world := func(goal: Dictionary) -> bool: return goal.kind == "world"
-	_check(not board.list(NOW).any(is_world), "no room promise with one repair")
-	save.generators.fiber_farmer = 1
-	save.generators.bathroom_bard = 1
-	rooms.sync(NOW)
+	_check(rooms.status().count == 0, "next flush can unlock a room without repairs")
 	var targets := board.list(NOW).filter(is_world)
 	_check(targets.size() == 1 and targets[0].progress == 0.5, "eligible room goal")
 	eco.credit(Big.of(12500))
@@ -157,6 +153,9 @@ func _goals() -> void:
 	eco.credit(Big.of(25000))
 	var flushes := board.list(NOW).filter(func(goal: Dictionary) -> bool: return goal.kind == "flush")
 	_check(flushes.size() == 1 and flushes[0].progress == 0.5, "halfway to second threshold")
+	save.flushCount = 4
+	rooms.sync(NOW)
+	_check(board.list(NOW).any(is_world), "next unlock even when staying at home")
 
 
 func _starter() -> void:

@@ -230,7 +230,7 @@ func _run() -> void:
 	print("Columns: active seconds, elapsed seconds, Flushes, taps, GTP, purchases, parts, room")
 	while active < LIMIT and not finished and not failed:
 		_step()
-	var goal_met: bool = state.unlockedWorlds.size() == 12 and progression.rooms.parts() == 11
+	var goal_met: bool = state.unlockedWorlds.size() == catalog.WORLDS.size() and progression.rooms.parts() == 11
 	if first_chapter:
 		goal_met = state.vault.spent.golden == 1 and progression.rooms.completed() == 3
 	if not finished or not goal_met:

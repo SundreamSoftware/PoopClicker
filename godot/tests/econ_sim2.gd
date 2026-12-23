@@ -42,7 +42,7 @@ func _initialize() -> void:
 		j.gp = 1
 		s.permanentProductionBonus = .50
 		s.generators = {"plunger_intern":1,"fiber_farmer":1}
-		s.unlockedWorlds.append("copper")
+		s.unlockedWorlds.assign(c.WORLDS.map(func(room: Dictionary) -> String: return room.id))
 	if mode == "premium":
 		s.paidProductionMultiplier = 1.25
 		s.ownedIapProducts.append("plumber_premium")
@@ -55,7 +55,7 @@ func _initialize() -> void:
 	while s.flushCount < goal and clock - START < horizon * 3600000:
 		if mode in ["campaign","advisor_rooms"]:
 			for world: Dictionary in c.WORLDS:
-				if not world.has("sewer") and s.flushCount>=world.unlockFlushCount and world.id not in s.unlockedWorlds:
+				if s.flushCount >= world.unlockFlushCount and world.id not in s.unlockedWorlds:
 					s.unlockedWorlds.append(world.id)
 		if Big.of(s.runPPEarned).gte(eco.flush_requirement()):
 			if not eco.flush(clock):

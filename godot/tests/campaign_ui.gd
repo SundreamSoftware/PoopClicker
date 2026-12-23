@@ -103,8 +103,32 @@ func _purchase() -> void:
 	_check(app.tab == "collection" and (app.panels.page as CollectionPage).area == "worlds", "worlds route")
 	_check(app.panels.page.entries.office_toilet.action.disabled, "next locked before flush")
 	_check(app.panels.page.entries.home_bathroom.heading.text == tr("U_HOME_EMERALD"), "map matches home painting")
+	app.notice.clear()
 	await _capture("map")
+	await _worlds()
 	await _press(app.panels.page.entries.home_bathroom.action, "current room opens tasks")
+
+
+func _worlds() -> void:
+	var page := app.panels.page as CollectionPage
+	var route := game.progress.rooms.route
+	_check(page.body.get_child_count() == route.size() + 1, "one ungrouped list with a single teaser")
+	_check(route[0].id == "home_bathroom" and route.back().id == "omni_throne", "home to royal")
+	for i: int in route.size():
+		var world: Dictionary = route[i]
+		var row := page.entries[String(world.id)]
+		_check(row.get_index() == i, "toilet order " + world.id)
+		_check(row.action.disabled == (i > 0), "only home is accessible before flushing " + world.id)
+		if i > 0:
+			_check(row.note.text == tr("MAP_after") % [0, world.unlockFlushCount] and not row.detail.visible,
+					"flush count is the only requirement " + world.id)
+	var soon := page.entries.coming_soon
+	_check(soon.get_index() == route.size() and soon.heading.text == "Coming soon", "last tile")
+	_check(soon.find_children("*", "Button", true, false).is_empty(), "no teaser action")
+	page.scroller.ensure_control_visible(soon)
+	await _settle()
+	_check(page.scroller.get_global_rect().encloses(soon.get_global_rect()), "teaser reachable")
+	await _capture("map-end")
 
 
 func _press_target() -> void:
@@ -191,6 +215,34 @@ func _late() -> void:
 	_check(restored.campaign.progress.get("omni_throne", [0])[0] == 11, "assembly persisted")
 
 
+func _royal_gate() -> void:
+	var save := SaveSchema.fresh(game.now)
+	save.flushCount = 99
+	save.settings = game.save.settings.duplicate()
+	save.tutorialFlags = game.save.tutorialFlags.duplicate()
+	_check(game.import_text(game.store.export_json(save)), "import at 99 without goals")
+	await _settle()
+	app.navigate("worlds")
+	await _settle()
+	var row := app.panels.page.entries.omni_throne
+	_check(row.action.disabled and row.note.text == tr("MAP_after") % [99, 100], "royal locked at 99")
+	game.economy.credit(game.economy.flush_requirement())
+	_check(game.act("flush"), "perform 100th Flush")
+	await _settle()
+	if app.dialogs.reveal:
+		await _press(app.dialogs.reveal.action, "dismiss 100th Flush")
+	app.navigate("worlds")
+	await _settle()
+	app.notice.clear()
+	var page := app.panels.page
+	page.scroller.ensure_control_visible(page.entries.coming_soon)
+	await _settle()
+	_check(not page.entries.omni_throne.action.disabled and game.progress.rooms.parts() == 0, "royal available without repairs")
+	await _capture("flush100")
+	await _press(page.entries.omni_throne.action, "enter royal at 100")
+	_check(game.save.currentWorldId == "omni_throne", "royal entered without assembly")
+
+
 func _case(locale: String, size: Vector2i) -> void:
 	tag = "%s-%d" % [locale, size.x]
 	root.size = size
@@ -207,9 +259,15 @@ func _case(locale: String, size: Vector2i) -> void:
 	app.navigate("play")
 	await _settle()
 	_check(app.wide == (size.x > size.y), "layout")
+	app.navigate("worlds")
+	await _settle()
+	_check(app.panels.page.entries.home_bathroom.heading.text == tr("Grimy Bathroom"), "initial toilet")
+	_check(app.panels.page.entries.omni_throne.heading.text == ("Królewska łazienka" if locale == "pl" else "Royal Bathroom"), "royal label")
+	await _capture("start")
 	await _purchase()
 	await _vault()
 	await _late()
+	await _royal_gate()
 	app.queue_free()
 	await _settle()
 	for suffix: String in ["", ".bak", ".tmp", ".before-import"]:
@@ -223,7 +281,7 @@ func _run() -> void:
 		output = args[args.find("--capture") + 1]
 		DirAccess.make_dir_recursive_absolute(output)
 	for locale: String in ["en", "pl"]:
-		for size: Vector2i in [Vector2i(1280, 800), Vector2i(360, 800)]:
+		for size: Vector2i in [Vector2i(1280, 800), Vector2i(360, 800), Vector2i(320, 568)]:
 			await _case(locale, size)
 	print("Campaign UI: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

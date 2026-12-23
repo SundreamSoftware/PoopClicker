@@ -36,7 +36,7 @@ func build() -> void:
 	elif area == "destinations":
 		section("milestones")
 		for item: Dictionary in data.FLUSH_MILESTONES:
-			var milestone := tr("MAP_coronation") if item.flushCount == 100 else tr(item.name)
+			var milestone := tr(item.name)
 			var description := tr("MAP_crown") if item.flushCount == 100 else tr(item.description)
 			if item.flushCount > count + 1:
 				entry("teaser", tr("P_next"), milestone)
@@ -44,11 +44,13 @@ func build() -> void:
 			var row := entry(item.id, tr("P_flush_n") % item.flushCount + " · " + milestone, description)
 			row.highlight(tr("P_complete") if item.flushCount <= count else tr("P_locked"))
 		section("worlds")
-		for world: Dictionary in data.WORLDS:
-			if world.unlockFlushCount > count + 1:
-				entry("world_teaser", tr(world.name), tr("P_flush_req") % world.unlockFlushCount)
-				break
-			world_card(world)
+		var rooms := game.progress.rooms
+		for world: Dictionary in rooms.route:
+			if world.id in save.unlockedWorlds:
+				world_card(world)
+		var locked := rooms.next_locked()
+		if not locked.is_empty():
+			entry("world_teaser", tr(locked.name), tr("MAP_after") % [rooms.flush_count(), locked.unlockFlushCount])
 	else:
 		section("royal")
 		if not game.progress.journey.reached(10):
@@ -121,9 +123,9 @@ func refresh() -> void:
 			refresh_royal(item)
 		return
 	if area == "destinations":
-		for world: Dictionary in data.WORLDS:
+		for world: Dictionary in game.progress.rooms.route:
 			if entries.has(world.id):
-				refresh_world(world, game.progress.rooms.status(world.id))
+				refresh_world(world)
 		return
 	var preview := eco.flush_preview(game.now)
 	var earned := Big.of(save.runPPEarned)

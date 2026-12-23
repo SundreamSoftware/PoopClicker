@@ -139,8 +139,10 @@ func _run() -> void:
 	await _settle()
 	await _capture("auto")
 	app.navigate("boosts")
+	_check(app.tab == "store" and app.panels.page.entries.has("tap0") and app.panels.page.entries.has("production0"),
+			"boost shortcut opens separate offers before activation")
+	app.navigate("chests")
 	shop = app.panels.page as ShopPage
-	shop.show_vault()
 	await _settle()
 	_check(not shop.entries.has("regular"), "empty inventory excludes unowned chests")
 	await _settle()
@@ -158,16 +160,17 @@ func _run() -> void:
 	_check(shop.odds_labels.regular.visible and shop.scroller.get_global_rect().encloses(shop.odds_labels.regular.get_global_rect()), "odds visible after expansion")
 	await _capture("odds")
 	if game.platform.premium():
-		shop._show_view("effects")
-		shop.scroller.scroll_vertical = 0
+		_check(game.act("boost", "income_boost"), "restore a running global bonus")
+		app.navigate("boosts")
 		await _settle()
-		_check(game.act("boost", "income_boost"), "activate production boost")
-		shop.refresh()
-		await _settle()
+		shop = app.panels.page as ShopPage
+		_check(app.tab == "inventory" and not shop.entries.has("income_boost"), "no combined offer via active shortcut")
+		_check(shop.bar.find_child("Tab_store", true, false) != null, "store still reachable")
 		var duration := shop._clock(game.platform.policy.income_duration_ms)
-		var cooldown := shop._clock(game.platform.policy.boost_cooldown_ms)
-		_check(shop.entries.active_0.note.text == tr("P_ends_in") % duration, "active timer")
-		_check(shop.entries.income_boost.note.text == tr("P_available_in") % cooldown, "cooldown timer")
+		_check(shop.entries.active_0.heading.text == tr("P_double_tap") and shop.entries.active_1.heading.text == tr("P_double_production"), "separate running effects")
+		for i: int in 2:
+			_check(shop.entries["active_%d" % i].note.text == tr("P_ends_in") % duration, "existing timer retained")
+		_check(game.platform.cooldown("income_boost", game.now) == game.platform.policy.boost_cooldown_ms, "cooldown retained")
 		await _capture("timers")
 	app.navigate("quick")
 	await _settle()

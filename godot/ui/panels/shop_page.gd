@@ -407,11 +407,12 @@ func _purchase_history() -> void:
 
 func _add_effects() -> void:
 	var book := game.progress.journey
-	var j: Dictionary = save.journey
 	if not save.activeBoosts.is_empty() or maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
 		section("running_boosts")
-		if maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
-			entry("active_%d"%save.activeBoosts.size(),tr("P_current_bonus")%["2","2"])
+		if maxi(save.journey.starterBoost, save.journey.boostUntil) > game.now:
+			# The already running Starter Pack or old timer covers both effects.
+			entry("active_%d" % save.activeBoosts.size(), tr("P_double_tap"))
+			entry("active_%d" % (save.activeBoosts.size() + 1), tr("P_double_production"))
 		for index: int in save.activeBoosts.size():
 			var effect: Dictionary = save.activeBoosts[index]
 			var label := tr("P_current_bonus") % [number(effect.tapMultiplier),number(effect.idleMultiplier)]
@@ -419,15 +420,15 @@ func _add_effects() -> void:
 				Expansion.DOUBLE_TAP: label = tr("P_double_tap")
 				Expansion.DOUBLE_PRODUCTION: label = tr("P_double_production")
 			entry("active_%d" % index, label)
-	if j.passBoosts > 0:
-		var coupon := entry("coupon", tr("EX_coupon") % j.passBoosts)
-		coupon.button(dispatch.bind("coupon", "", 0), tr("P_use"))
-		coupon.action.disabled = not book.can_use_stock("coupon", 0, game.now)
-	for kind: String in ["tap", "production", "timed", "skip"]:
+	for kind: String in ["tap", "production", "skip"]:
 		var cap := Journey.stock_limit(kind)
+		var started := false
 		for i: int in ([3, 4, 0, 1, 2] if kind == "skip" else range(book.rules.boostMinutes.size())):
 			var units := book.units(kind, i)
 			if units == 0: continue
+			if not started:
+				stock_section(kind)
+				started = true
 			var row := entry(kind + str(i), book.stock_title(kind, i), tr("V_units") % units)
 			row.button(dispatch.bind("stock_use", kind, i), tr("P_use"))
 			row.action.accessibility_name = row.action.text + " · " + row.heading.text
@@ -626,8 +627,10 @@ func _update_inventory() -> void:
 				_update_odds(tier)
 		previous_pps = game.production.pps
 		return
-	if maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now:
-		entries["active_%d"%save.activeBoosts.size()].highlight(tr("P_ends_in")%_clock(maxi(save.journey.starterBoost,save.journey.boostUntil)-game.now))
+	var shared_end := maxi(save.journey.starterBoost, save.journey.boostUntil)
+	if shared_end > game.now:
+		for offset: int in 2:
+			entries["active_%d" % (save.activeBoosts.size() + offset)].highlight(tr("P_ends_in") % _clock(shared_end - game.now))
 	for index: int in save.activeBoosts.size():
 		var effect: Dictionary = save.activeBoosts[index]
 		var paused := Expansion.stock_paused(save, effect, game.now)

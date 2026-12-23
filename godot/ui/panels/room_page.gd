@@ -67,7 +67,7 @@ func refresh() -> void:
 		build()
 	var rooms := game.progress.rooms
 	var here := rooms.status()
-	var stamp := [game.flush_visible(), here, save.flushCount, save.roomVariants.get(room_id, 0), rooms.parts(), rooms.completed(), rooms.crowned()]
+	var stamp := [game.flush_visible(), here, rooms.flush_count(), save.roomVariants.get(room_id, 0), rooms.parts(), rooms.completed(), rooms.crowned()]
 	if seen == stamp: return
 	seen = stamp.duplicate(true)
 	position_label.text = tr("MAP_progress") % [rooms.parts(), rooms.completed()]
@@ -75,7 +75,7 @@ func refresh() -> void:
 	entries.intro.highlight(tr("MAP_repairs") % here.count, PanelEntry.MINT)
 	entries.intro.progress(here.count / 3.0)
 	var last: bool = here.nextId.is_empty()
-	tally.text = tr("MAP_final_guide" if last else "MAP_guide")
+	tally.text = tr("MAP_final_guide" if last else ("MAP_guide" if here.hasPart else "MAP_bonus_guide"))
 	for i: int in 3:
 		var task: Dictionary = here.goals[i]
 		var row := entries["task%d" % i]
@@ -96,9 +96,15 @@ func refresh() -> void:
 	onward.heading.text = tr("MAP_coronation") if last else tr(here.nextName)
 	var needed: int = 100 if last else here.nextFlush
 	var ready: bool = rooms.crowned() if last else here.nextUnlocked
-	onward.describe(tr("MAP_ready") if ready else tr("MAP_need") % [mini(2, here.count), mini(save.flushCount, needed), needed])
-	onward.highlight(tr("MAP_part") % tr(here.part) if here.repaired else tr("MAP_earn") % tr(here.part), PanelEntry.MINT if here.repaired else PanelEntry.HONEY)
-	onward.action.visible = (not last and ready) or (save.flushCount < needed and game.flush_visible())
+	if ready:
+		onward.describe(tr("MAP_ready"))
+	elif last and rooms.flush_count() >= needed:
+		onward.describe(tr("MAP_need"))
+	else:
+		onward.describe(tr("MAP_after") % [rooms.flush_count(), needed])
+	var reward := tr("MAP_part" if here.repaired else "MAP_earn") % tr(here.part)
+	onward.highlight(reward if here.hasPart or last else tr("MAP_bonus_chest"), PanelEntry.MINT if here.repaired else PanelEntry.HONEY)
+	onward.action.visible = (not last and ready) or (not ready and rooms.flush_count() < needed and game.flush_visible())
 	onward.action.text = tr("P_enter" if ready else "U_flush")
 	entries.trophy.describe(tr("MAP_kept" if here.complete else "MAP_master"))
 	if switcher:

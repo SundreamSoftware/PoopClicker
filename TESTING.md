@@ -1,5 +1,12 @@
 # Native game verification
 
+## Flush-only toilets and independent boost inventory
+
+- [x] Run all 100 Flushes without completing repairs or switching rooms. Check exact gates, refusals before each threshold, one signal per grant, final selection, old saves and breakthrough retention in `tests/room_campaign.gd`.
+- [x] In `tests/campaign_ui.gd`, check the single list, disabled final teaser, new and restored games, and Royal Bathroom entry at Flush 100 without parts. Exercise PL and EN at 320×568, 360×800 and 1280×800.
+- [x] Check Boosts shortcuts with and without active timers, separate store groups, partial consumption of legacy pairs, save/reload, expiration and daily caps in `tests/panel_ux.gd`, `tests/panels_suite.gd`, `tests/expansion.gd` and `tests/retention.gd`.
+- [ ] On Android, check the installed build with an older save and a real rewarded callback. Activate one effect, restart and use the other.
+
 ## Offer and retention checks
 
 The main test command includes the retention regression. To capture the same fixtures, run the following from the repository root with a display. The store bridge is local to the test. Prices in the images are fixtures.

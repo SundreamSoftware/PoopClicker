@@ -1,33 +1,38 @@
 # Room campaign and rewards
 
-The main route connects 12 rooms. Each of the first 11 grants one throne part when any two local objectives are complete. To enter the next room the player also needs its lifetime Flush count. Unlocks persist. Switching to an earlier room keeps the highest unlocked production bonus for taps and passive income.
+The Toilets menu lists all 15 rooms in ascending Flush order. A new player starts in Grimy Bathroom. Every subsequent room opens automatically when the best Flush count reaches its threshold, even if the player stays in the first room. Existing destinations and the current selection persist. The final Coming soon tile has no ID, bonus or collection progress.
+
+Switching rooms keeps the highest unlocked production bonus for taps and passive income. Golden Delta provides the highest room bonus. The Royal Bathroom unlocks at 100 alongside the separate permanent production milestone and Final Poop.
 
 ## Room objectives
 
-The first two columns of goals provide a route without random events, paid items or timed challenges. Progress records the best observed value in the selected room. Generator and upgrade goals sample the current run. Reaching a milestone survives a reset, but buying the same first level in multiple runs does not accumulate levels. Placement is free and parts can be reused. A perfect room has all three goals and grants a trophy.
+Room goals are optional. The first 11 rooms award one throne part for any two completed objectives. Progress records the best observed value in the selected room. Generator and upgrade goals sample the current run. Reaching a milestone survives a reset, but buying the same first level in multiple runs does not accumulate levels. Placement is free and parts can be reused. A perfect room has all three goals and grants a trophy.
 
 | Room | Flushes to enter | Bonus | Goal 1 | Goal 2 | Goal 3 |
 | --- | ---: | ---: | --- | --- | --- |
 | Grimy Bathroom | 0 | 0% | Plunger Intern level 10 | 3 generators | Catch a single golden target |
-| Castle Keep | 1 | 5% | 2 generators at level 10 | 3 upgrade levels | Pass an inspection |
-| Haunted Stall | 2 | 8% | 3 generators at level 10 | Reach 100 PP/s | Catch 5 rain targets across events |
-| Brassworks | 3 | 10% | 4 generators | 2 generators at level 25 | Clear a Mega Clog |
-| Neon Sprawl | 5 | 15% | 5 generators | 5 idle upgrade levels | Reach maximum combo |
-| Ice Chamber | 6 | 20% | Earn 500,000 idle PP including claimed offline PP | 3 generators at level 25 | Win 2 event types |
-| Renovated Bathroom | 7 | 25% | Own the first 3 generators | Switch on 2 side lights | Perfect Grimy Bathroom |
-| Bamboo Spa | 8 | 30% | 6 generators | 1 generator at level 50 | Pass 2 inspections |
-| Marble Suite | 9 | 35% | 1 generator at level 50 | 10 upgrade levels | Earn 3 earlier trophies |
-| Royal Chamber | 10 | 40% | 5 generators at level 25 | Light both sides of the hall | Win 3 event types |
-| Palace Vault | 15 | 50% | 2 generators at level 50 | Fit 4 parts into the vault lock | Clear 3 Mega Clogs |
-| Royal Throne | 25 | 75% | Place all 11 parts | Flush in this room | Earn all 11 earlier trophies |
+| Castle Keep | 2 | 5% | 2 generators at level 10 | 3 upgrade levels | Pass an inspection |
+| Haunted Stall | 5 | 8% | 3 generators at level 10 | Reach 100 PP/s | Catch 5 rain targets across events |
+| Brassworks | 10 | 10% | 4 generators | 2 generators at level 25 | Clear a Mega Clog |
+| Neon Sprawl | 15 | 15% | 5 generators | 5 idle upgrade levels | Reach maximum combo |
+| Ice Chamber | 20 | 20% | Earn 500,000 idle PP including claimed offline PP | 3 generators at level 25 | Win 2 event types |
+| Renovated Bathroom | 25 | 25% | Own the first 3 generators | Switch on 2 side lights | Perfect Grimy Bathroom |
+| Bamboo Spa | 30 | 30% | 6 generators | 1 generator at level 50 | Pass 2 inspections |
+| Marble Suite | 35 | 35% | 1 generator at level 50 | 10 upgrade levels | Earn 3 earlier trophies |
+| Royal Chamber | 40 | 40% | 5 generators at level 25 | Light both sides of the hall | Win 3 event types |
+| Palace Vault | 50 | 50% | 2 generators at level 50 | Fit 4 parts into the vault lock | Clear 3 Mega Clogs |
+| Copper Works | 60 | 80% | 2 generators | Catch a golden target | Flush twice here |
+| Glass Reservoir | 70 | 100% | 3 generators | Catch 2 golden targets | Flush 3 times here |
+| Golden Delta | 85 | 120% | 4 generators | Catch 3 golden targets | Flush 4 times here |
+| Royal Bathroom | 100 | 75% | Place all 11 parts | Flush in this room | Earn the 11 trophies in the rooms with parts |
 
-The last room requires assembly and at least one other goal for repair. Coronation requires a repaired throne and 100 lifetime Flushes. The old Flush 100 catalog entry no longer grants a second copy of this room. Earlier saves keep eligible rooms, receive the two route goals in rooms before their furthest unlock and can still pursue optional trophies. The [Flush curve](ECONOMY.md#flush-requirement) preserves the imported run.
+Coronation is an optional reward for assembling the throne and completing another objective at a best count of at least 100. Earlier saves retain access to a previously earned throne even below 100. Pre-campaign saves also receive their original route credits. The [Flush curve](ECONOMY.md#flush-requirement) preserves the imported run.
 
-Source data lives in [rooms.json](godot/data/rooms.json) and [catalog.json](godot/data/catalog.json). The campaign uses stable save IDs even where the artwork and English names changed.
+[Expansion tuning](godot/data/balance/expansion.json) sets roomFlushes by stable room ID. The underlying [catalog](godot/data/catalog.json) order still indexes the album, vault and [objectives](godot/data/rooms.json). Only the travel route is sorted by threshold.
 
 ## Visible repairs
 
-In rooms 2–12 each finished goal clears one third of the shading regardless of its position in the journal. Partial progress clears up to three quarters of its own share. The remaining quarter clears on completion. The light in the renovated bathroom stops flickering at two goals. The throne shows all eleven steps through the seat, supports and increasing light.
+In the original rooms after Grimy Bathroom each finished goal clears one third of the shading regardless of its position in the journal. Partial progress clears up to three quarters of its own share. The remaining quarter clears on completion. The light in the renovated bathroom stops flickering at two goals. The throne shows all eleven steps through the seat, supports and increasing light.
 
 Completing all three goals reveals the trophy. The castle crest uses the cloth on the shelf, the ghost appears inside the painted mirror and the marble mosaic follows the brass wall trim. The room journal shows the active finish or sound and offers the other option on the button.
 
@@ -45,7 +50,7 @@ Campaign chests come from play. The store separately sells reward chests and mat
 | Silver | Every two different perfect rooms | Every second silver chest | 90 GTP | 160 GTP | 9 animated decorations |
 | Golden | Perfect all 3 rooms in a fixed chapter | Every second golden chest | 220 GTP | 380 GTP | 6 themes |
 
-Chapters cover rooms 1–3, 4–6, 7–9 and 10–12. A preview offers up to three unowned items, preferring unseen options. Closing the preview preserves it until inventory changes. Selecting one item spends one key and one chest, equips the item and makes the skipped options available for direct purchase. Each tier has one equipment slot. Empty pools stop offering chests. Persisted room scores prevent repeated grants on Flush or reload.
+The five reward sets use original catalog slots 1–3, 4–6, 7–9, 10–12 and 13–15. The last two sets group Royal Chamber, Palace Vault and Royal Bathroom together, then Copper Works, Glass Reservoir and Golden Delta. The menu has no chapter separators. A preview offers up to three unowned items, preferring unseen options. Closing the preview preserves it until inventory changes. Selecting one item spends one key and one chest, equips the item and makes the skipped options available for direct purchase. Each tier has one equipment slot. Empty pools stop offering chests. Persisted room scores prevent repeated grants on Flush or reload.
 
 Purchased reward chests share the legacy inventory and weighted rolls. A timed production award or idle boost at zero PP/s is banked for a later claim. Regular, silver and golden reward chests cost 8, 20 and 45 GTP respectively. Each opening consumes one chest and one matching key. See [vault.json](godot/data/vault.json) and [ChestInventory](godot/core/progression/chest_inventory.gd).
 
