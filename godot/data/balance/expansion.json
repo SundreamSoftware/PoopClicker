@@ -473,6 +473,19 @@
   },
   "offers": [
     {
+      "id": "cosmic_lord",
+      "storeId": "pl.sundreamsoftware.poopclicker.cosmic_lord",
+      "title": "Cosmic Lord",
+      "kind": "bundle",
+      "displayPrice": "59,99 zł",
+      "grants": {
+        "shopItems": ["tap1", "tap1", "production1", "production1", "skip4", "skip4"],
+        "gtp": 200
+      },
+      "unlockFlushCount": 0,
+      "description": "W_cosmic"
+    },
+    {
       "id": "starter_pack",
       "storeId": "pl.sundreamsoftware.poopclicker.starter_pack",
       "title": "Starter Pack",

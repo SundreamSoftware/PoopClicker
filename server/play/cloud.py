@@ -9,7 +9,7 @@ from ledger import DIGEST, PREFIX, require, token_hash
 GRANTS = dict(gtp_small=50, gtp_medium=180, gtp_large=350, gtp_huge=800,
               gtp_mega=2000,
               gtp_small_v2=30, gtp_medium_v2=80, gtp_large_v2=180, gtp_huge_v2=380,
-              gtp_mega_v2=800, starter_pack=150, toilet_tycoon_pack=250, mega_bundle=500)
+              gtp_mega_v2=800, starter_pack=150, toilet_tycoon_pack=250, cosmic_lord=200, mega_bundle=500)
 
 
 def identity(code):

@@ -104,7 +104,7 @@ func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 		"bathroom": changed = _calendar.bathroom(id, now, prod)
 		"mission": changed = _calendar.claim_mission(id)
 		"achievement": changed = _collection.claim(id)
-		"buy_skin": changed = _collection.buy(id)
+		"buy_skin": changed = WardrobeCatalog.buy(_state, id) if WardrobeCatalog.price(id) > 0 else _collection.buy(id)
 		"equip": changed = _collection.equip(id)
 		"wardrobe": changed = WardrobeCatalog.equip(_state, id)
 		"world": changed = _collection.enter(id)

@@ -8,7 +8,7 @@ PREFIX = PACKAGE + '.'
 CONSUMABLES = {PREFIX + 'gtp_' + size for size in ('small', 'medium', 'large', 'huge', 'mega')}
 CONSUMABLES.add(PREFIX + "plumber_pass")
 DURABLES = {PREFIX + k for k in ('remove_ads', 'toilet_tycoon_pack', 'convenience_pack',
-                                 'starter_pack', 'auto_buy_1', 'auto_buy_2', 'plumber_premium', 'mega_bundle')}
+                                 'starter_pack', 'auto_buy_1', 'auto_buy_2', 'plumber_premium', 'cosmic_lord', 'mega_bundle')}
 DIGEST = re.compile('[0-9a-f]{64}')
 ROOT = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}/purchases'
 

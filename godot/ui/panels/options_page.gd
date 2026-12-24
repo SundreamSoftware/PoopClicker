@@ -52,7 +52,11 @@ func build() -> void:
 	if tab in ["settings", "privacy"]: _privacy(conf)
 	if tab in ["settings", "save"]: _account()
 	if tab in ["settings", "about"]:
-		entry("version", ProjectSettings.get_setting("application/config/name"), tr("V_version") % ProjectSettings.get_setting("application/config/version"), "P4_skins/_thumbnails/basic_192.png")
+		var version := str(ProjectSettings.get_setting("application/config/version"))
+		var code := int(ProjectSettings.get_setting("application/config/build_code", 0))
+		if code > 0:
+			version += " (%d)" % code
+		entry("version", ProjectSettings.get_setting("application/config/name"), tr("V_version") % version, "P4_skins/_thumbnails/basic_192.png")
 		entry("studio", "SundreamSoftware", "Godot Engine")
 		MenuArt.decorate(button(body, tr("P_licenses"), _show.bind("licenses")), "licenses")
 

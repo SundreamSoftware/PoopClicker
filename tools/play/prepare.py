@@ -177,6 +177,8 @@ def stage(data, code, *, ads_only=False):
     # ETC2 is core on GLES3. Limit this tradeoff to opaque full-screen Android art.
     for texture in (GODOT / 'assets/P4_environments').glob('*.png.import'):
         texture.write_text(texture.read_text().replace('compress/mode=1', 'compress/mode=2'))
+    project = GODOT / 'project.godot'
+    project.write_text(project.read_text().replace('[application]', f'[application]\nconfig/build_code={code}', 1))
     preset = GODOT / 'export_presets.cfg'
     before, aab = preset.read_text().split('[preset.3.options]')
     require('version/code=1\n' in aab and 'package/signed=false' in aab, 'unsigned base preset')
