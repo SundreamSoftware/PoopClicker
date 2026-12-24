@@ -105,10 +105,14 @@ static func equip(state: Dictionary, ids: String) -> bool:
 	return true
 
 
+static func chest_only(id: String) -> bool:
+	return ChestDrops.contains(id)
+
+
 static func price(id: String) -> int:
 	if id == "abyssal_lord":
 		return 1000
-	if not DATA.data.items.has(id) or id in COSMIC or id in ABYSS or id == "s51":
+	if not DATA.data.items.has(id) or id in COSMIC or id in ABYSS or id == "s51" or chest_only(id):
 		return 0
 	var item: Dictionary = DATA.data.items[id]
 	return PRICES[item.rarity][mini(2, item.slot)]

@@ -498,9 +498,11 @@ func _boost_isolation() -> void:
 	s.inventoryChests.regular = 1
 	s.inventoryKeys.regular = 1
 	s.journey.previewTier = "regular"
-	s.journey.previewRoll = 4
-	_check(progression.inventory.open("regular", NOW + 1_000, prod)
-			and progression.last_chest.pp.cmp(base.pps.mul(600)) == 0, "chest minutes exclude split boosts")
+	s.journey.previewRoll = 7
+	before = Big.of(s.currentPP)
+	var skips := book.units("skip", 3)
+	_check(progression.inventory.open("regular") and book.units("skip", 3) == skips + 2
+			and Big.of(s.currentPP).cmp(before) == 0, "chest adds unused skips during active boosts")
 	eco.credit(eco.flush_requirement())
 	_check(eco.flush(NOW + 1_000) and Big.of(s.currentPP).cmp(eco.production(NOW + 1_800_000).pps.mul(300)) == 0, "flush grant uses normal PPS")
 

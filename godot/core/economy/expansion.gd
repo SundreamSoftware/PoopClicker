@@ -2,6 +2,7 @@ class_name Expansion
 extends RefCounted
 ## Versioned overlay. data/catalog.json remains reproducible from the archived client.
 const RULES: JSON = preload("res://data/balance/expansion.json")
+const MAX_JOURNEY_COUNTER := 9_000_000_000_000_000
 const DAY := 86_400_000
 const BLOCK := 28_800_000
 const HELPERS := ["finger","magnet","collector","engineer","bot","luck"]
@@ -68,14 +69,18 @@ static func fresh(now: int) -> Dictionary:
 		"longWon":0,"adAt":0,"boostUntil":0,"dailyChest":0,
 		"tapStyle":false,"frame":false,"titles":0,"extraSlot":false,"third":false,
 		"flows":{},"freeGtp":0,"lastAd":0,"dailyContracts":0,"previewTier":"","previewRoll":0,
+		"previewVersion":ChestDrops.VERSION,
 		"stock":{},"bestFlush":0,"passBoosts":0,"eventScore":0,"lastTime":0
 	}
 
 static func valid(value: Variant) -> bool:
 	var schema := fresh(0)
 	schema.erase("stock") # Optional for pre-inventory v5 saves.
+	schema.erase("previewVersion") # Existing v5 previews used the archived catalog.
 	if not value is Dictionary or not value.has_all(schema.keys()): return false
 	var j: Dictionary = value
+	var version: Variant = j.get("previewVersion", ChestDrops.VERSION)
+	if not (version is int or version is float) or version != ChestDrops.VERSION: return false
 	var stock: Variant = j.get("stock", {})
 	if not stock is Dictionary: return false
 	for slot: Variant in stock:
@@ -85,7 +90,7 @@ static func valid(value: Variant) -> bool:
 	for key: String in schema:
 		if schema[key] is int:
 			var number: Variant = j[key]
-			if not (number is int or number is float) or not is_finite(number) or number < 0 or number > 9e15 or floorf(number) != number: return false
+			if not (number is int or number is float) or not is_finite(number) or number < 0 or number > MAX_JOURNEY_COUNTER or floorf(number) != number: return false
 	for key: String in ["queue","team","cards","tasks","claimed"]:
 		if not j[key] is Array: return false
 	for key: String in ["extras","first","helpers","perks","limits","flows","pipes"]:
@@ -96,7 +101,7 @@ static func valid(value: Variant) -> bool:
 			if key == "first":
 				if not x is bool: return false
 				continue
-			if not (x is int or x is float) or not is_finite(x) or x < 0 or x > 9e15 or floorf(x) != x: return false
+			if not (x is int or x is float) or not is_finite(x) or x < 0 or x > MAX_JOURNEY_COUNTER or floorf(x) != x: return false
 			if key in ["helpers","pipes","perks"] and x > 5: return false
 			if key == "helpers" and id not in HELPERS: return false
 			if key == "pipes" and id not in BRANCHES: return false

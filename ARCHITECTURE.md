@@ -6,11 +6,11 @@ GameRoot moves a single navigation control between the desktop rail and the bott
 
 ## Campaign
 
-RoomCampaign owns monotonic local task counters. Progression passes gameplay outcomes to it and reconciles unlocks before notifying the views. ChestInventory uses room scores to grant each milestone once and separates new choices from existing random rolls. The production model reads the strongest unlocked bonus. RoomPage and Dashboard use the same task projection and purchase suggestions. A native drawing layer renders room upgrades and equipped decorations. A shader animates facial features independently of click frequency.
+RoomCampaign owns monotonic local task counters. Progression passes gameplay outcomes to it and reconciles unlocks before notifying the views. ChestInventory uses room scores to grant each milestone once. Campaign openings draw one unowned decoration from the current candidates. Inventory openings use [ChestDrops](godot/core/progression/chest_drops.gd) for both the displayed odds and the draw. The same [table](godot/data/balance/chest_drops.json) identifies the items excluded from wardrobe purchases. The production model reads the strongest unlocked bonus. RoomPage and Dashboard use the same task projection and purchase suggestions. A native drawing layer renders room upgrades and equipped decorations. A shader animates facial features independently of click frequency.
 
 ## Reward presentation
 
-GameSession owns settlement. The modal stack isolates keyboard focus and the playfield reports accessibility to the event clock. A receipt can safely outlive its animation. Skipping and reduced motion reveal the existing result without another game action. The reward view uses prebuilt 3D meshes, a transient rendering viewport and a shader for Flush. Gain labels group ordinary and critical amounts independently. The wallet reads full precision state before formatting.
+GameSession owns settlement. The modal stack isolates keyboard focus and the playfield reports accessibility to the event clock. A receipt can safely outlive its animation. Skipping and reduced motion reveal the existing result without another game action. [ChestStage](godot/motion/chest_stage.gd) animates the chest and key, then presents the committed reward. The strip uses an independent random stream for the surrounding cards. The Flush view uses prebuilt 3D meshes, a transient rendering viewport and a shader. Gain labels group ordinary and critical amounts independently. The wallet reads full precision state before formatting.
 
 ## Ownership
 

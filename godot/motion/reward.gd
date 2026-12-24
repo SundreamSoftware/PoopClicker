@@ -4,6 +4,7 @@ extends Control
 signal finished
 signal skipped
 
+const ChestStage := preload("res://motion/chest_stage.gd")
 const Trunk := preload("res://motion/trunk.gd")
 const Decor := preload("res://ui/room_decor.gd")
 const Sparks := preload("res://motion/sparks.gd")
@@ -27,8 +28,9 @@ const STILL := 2.15
 const END := 3.45
 
 var card := Control.new()
+var chest: ChestStage
 var trunk: Trunk
-var effects := Sparks.new()
+var effects: Sparks
 var rays := ShaderMaterial.new()
 var water := ShaderMaterial.new()
 var _crown: Control
@@ -49,9 +51,32 @@ var _unit := ""
 var _fit := 1.0
 
 
-func setup(tier: String, reward: Dictionary, reduce_motion: bool) -> void:
+func setup(tier: String, reward: Dictionary, reduce_motion: bool,
+		state: Dictionary = {}, repeat: Callable = Callable()) -> void:
 	level = TIERS.find(tier)
 	assert(level >= 0)
+	if tier != "flush" and reward.kind != "decor":
+		GameStyle.full(self)
+		add_child(_veil)
+		_veil.color = Color("#07051aee")
+		GameStyle.full(_veil)
+		card.free()
+		chest = ChestStage.new()
+		card = chest
+		add_child(chest)
+		chest.build(tier, reward, skip_or_finish, repeat)
+		if not reduce_motion:
+			chest.prepare_motion(tier, state, reward)
+		action = chest.action
+		title = chest.title
+		summary = chest.summary
+		footer = chest.footer
+		_layout()
+		resized.connect(_layout)
+		seek(ChestStage.STILL if reduce_motion else 0.)
+		if reduce_motion:
+			_stop()
+		return
 	hot = Color(["#FFD078", "#A2E3FF", "#FFD365", "#70F0DC"][level])
 	wash = Color(["#b9713c", "#4082bb", "#ce7326", "#137EC5"][level])
 	var current: String = reward.get("theme", "") if tier == "flush" else ""
@@ -65,6 +90,7 @@ func setup(tier: String, reward: Dictionary, reduce_motion: bool) -> void:
 		_build_whirl(current, reward.get("crown", false))
 	else:
 		_build_trunk(tier)
+	effects = Sparks.new()
 	effects.level = level
 	effects.tint = hot
 	effects.kind = reward.get("kind", "flush")
@@ -74,7 +100,7 @@ func setup(tier: String, reward: Dictionary, reduce_motion: bool) -> void:
 	summary = _label("", 365, 35, hot)
 	footer = _label("", 417, 15, Color("#c6ddea"))
 	_skip_hint = _label("U_REVEAL_SKIP", 465, 15, Color("#b6cddd"))
-	_build_button(reward.get("goldenShower", false))
+	_build_button()
 	_set_prize(reward)
 	_layout()
 	resized.connect(_layout)
@@ -96,6 +122,11 @@ func _label(key: String, y: float, font_size: int, tint: Color) -> Label:
 
 
 func _layout() -> void:
+	if chest:
+		var factor := minf(size.x / ChestStage.BASE.x, size.y / ChestStage.BASE.y)
+		card.scale = Vector2.ONE * factor
+		card.position = (size - ChestStage.BASE * factor) * .5
+		return
 	card.size = BASE
 	card.pivot_offset = BASE * 0.5
 	card.position = (size - BASE) * 0.5
@@ -220,11 +251,8 @@ func _build_header(tier: String) -> void:
 	title = _label("U_REVEAL_FLUSH" if level == 3 else "P_" + tier, 43., 27, Color("#fff6e3"))
 
 
-func _build_button(rain: bool) -> void:
-	var caption: String = "U_REVEAL_NEXT"
-	if rain:
-		var seconds := ceili(GameCatalog.load_data().GOLDEN_SHOWER.durationMs / 1000.0)
-		caption = tr("U_REVEAL_START") % seconds
+func _build_button() -> void:
+	var caption := "U_REVEAL_NEXT"
 	action = GameStyle.button(card, caption, skip_or_finish)
 	action.size = Vector2(278, 54)
 	action.position = Vector2(51, 451)
@@ -262,34 +290,6 @@ func _set_prize(reward: Dictionary) -> void:
 		effects.add_child(effects.decoration)
 		effects.decoration.pivot_offset = Vector2(58, 58)
 		effects.decoration.hide()
-	elif reward.get("banked", false):
-		var minutes := int(reward.ppMinutes) + int(reward.idleBoostMinutes)
-		summary.text = tr("VAULT_saved") % minutes
-		if reward.gtp > 0:
-			footer.text = "+%d GTP · " % reward.gtp + tr("VAULT_bank")
-		else:
-			footer.text = tr("VAULT_boost") % minutes if reward.idleBoostMinutes > 0 else tr("VAULT_bank")
-	elif reward.goldenShower:
-		summary.text = tr("Golden Poop Shower")
-		footer.text = "U_REVEAL_RAIN_HINT"
-	elif reward.idleBoostMinutes > 0:
-		effects.multiplier = "×" + Big.of(reward.idleMultiplier).fmt()
-		summary.text = effects.multiplier + " PP/s"
-		footer.text = tr("U_REVEAL_BOOST") % reward.idleBoostMinutes
-	else:
-		if reward.gtp > 0:
-			_value = Big.of(reward.gtp)
-			_unit = "GTP"
-			footer.text = "U_REVEAL_GTP"
-		if reward.ppMinutes > 0:
-			var pp := Big.of(reward.pp)
-			var minutes := tr("U_REVEAL_ZERO" if pp.m == 0. else "U_MIN") % reward.ppMinutes
-			if reward.gtp > 0:
-				footer.text = "+%s PP · %s" % [pp.fmt(), minutes]
-			else:
-				_value = pp
-				_unit = "PP"
-				footer.text = minutes
 	if _value:
 		summary.text = _counter(1.)
 	_fit_line(summary, 35)
@@ -318,7 +318,7 @@ func skip_or_finish() -> void:
 	if _exit_started:
 		return
 	if not result_shown():
-		seek(STILL)
+		seek(ChestStage.STILL if chest else STILL)
 		_stop()
 		skipped.emit()
 	else:
@@ -344,7 +344,7 @@ func _process(delta: float) -> void:
 	if _exit_started:
 		return
 	seek(time + delta)
-	if time >= END:
+	if time >= (ChestStage.STILL if chest else END):
 		_stop()
 
 
@@ -356,6 +356,9 @@ func _stop() -> void:
 
 func seek(t: float) -> void:
 	time = t
+	if chest:
+		chest.seek(t)
+		return
 	var intro := smoothstep(.0, .225, t)
 	_veil.modulate.a = intro
 	card.modulate.a = intro

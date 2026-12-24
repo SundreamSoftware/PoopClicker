@@ -259,6 +259,8 @@ func _add_tile(id: String) -> void:
 	_badges[id] = GameStyle.label(labels, 12, COLORS[item.rarity], true)
 	tile.tooltip_text = title.text + " · " + tr("P_rarity_" + item.rarity)
 	tile.tooltip_text += " · " + tr("W_original" if item.get("legacy", false) else "W_new")
+	if WardrobeCatalog.chest_only(id) and not WardrobeCatalog.owned(_page.save, id):
+		tile.tooltip_text += " · " + tr("W_chest_only")
 	_tiles[id] = tile
 
 
@@ -298,6 +300,8 @@ func _update_selection() -> void:
 	_title.text = tr(_items[id].name) if id else tr("W_empty")
 	_title.tooltip_text = _title.text
 	_detail.text = tr("W_preview_only" if pending and _wear.disabled else "P_perk_cosmetic")
+	if WardrobeCatalog.chest_only(id) and not WardrobeCatalog.owned(_page.save, id):
+		_detail.text = tr("W_chest_only")
 	for i: int in SLOTS.size():
 		var btn := _slots.get_child(i) as Button
 		var extra: String = _look[i + 2]

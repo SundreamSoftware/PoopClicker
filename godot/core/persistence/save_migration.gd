@@ -88,8 +88,18 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 			if save.flushCount >= room.unlockFlushCount and room.id not in save.unlockedWorlds:
 				save.unlockedWorlds.append(room.id)
 	if save.journey.previewTier != "":
-		var table: Array = catalog.CHEST_ROLLS.get(save.journey.previewTier,[])
-		if save.journey.previewRoll >= table.size(): return {}
+		var tier: String = save.journey.previewTier
+		var index: int = save.journey.previewRoll
+		if not data.journey.has("previewVersion"):
+			# An old index would identify a different reward. Refund the reroll,
+			# leaving the unopened chest and key in the player's inventory.
+			if index >= catalog.CHEST_ROLLS.get(tier, []).size(): return {}
+			save.journey.previewTier = ""
+			save.journey.previewRoll = 0
+			save.journey.limits.erase("chest_repeat")
+		else:
+			var rows := ChestDrops.odds(tier, save)
+			if index >= rows.size() or rows[index].weight <= 0: return {}
 	if not _validate_inventories(save, catalog) or not _validate_progress(save, catalog):
 		return {}
 	# Validate against the normalized inventory. Drop only the cosmetic override
@@ -275,7 +285,7 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 		for id: Variant in save[key]:
 			if not id is String:
 				return false
-			if key == "wardrobePurchases" and WardrobeCatalog.price(id) == 0:
+			if key == "wardrobePurchases" and WardrobeCatalog.price(id) == 0 and not WardrobeCatalog.chest_only(id):
 				continue
 			if key == "ownedIapProducts" and not products.has(id):
 				continue

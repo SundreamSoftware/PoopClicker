@@ -11,7 +11,7 @@ The player can leave a session and collect capped idle income on return. A rewar
 | Spendable PP | Taps, idle, offline claims, rewards | 22 generators and 53 run upgrades | No |
 | Run PP | Gross PP earned since the last Flush, excluding the starting grant | Prestige calculation | No |
 | Lifetime PP | Gross PP earned across runs | Unlocks and achievements | Yes |
-| Golden Toilet Paper (GTP) | Events, tasks, streaks, trials, achievements, chests and eligible products | Skins, declined cosmetics, keys, Auto-Buy and Royal Flush | Yes |
+| Golden Toilet Paper (GTP) | Events, tasks, streaks, trials, achievements, chests and eligible products | Shop cosmetics, missed decorations, chests, keys, Auto-Buy and Royal Flush | Yes |
 | Flush Power | Flush awards | Production multiplier and Royal Flush eligibility | Yes |
 
 The shop offers generator quantities of 1, 10, 25 and the maximum affordable amount. Upgrades buy one level at a time. Auto-Buy costs 2,000 GTP unless already granted. It can buy one generator level or run upgrade at a time, following the selected strategy and enabled categories. Turbo Servo shortens its interval from 15 seconds to 5 seconds over 10 permanent levels.
@@ -86,20 +86,15 @@ Chest and Flush animations can be skipped. Reduced motion reveals the same recei
 
 The permanent room goal and separate daily indicator lead to the relevant actions. The [room table](CAMPAIGN.md) lists the individual objectives and their rewards. The room map groups them into four chapters. Finished repairs and the strongest unlocked room bonus survive Flush. Players can use any unlocked backdrop.
 
-Campaign chests come from repairs, trophies and completed chapters. Each offers up to three unowned cosmetics. A player can keep the choice open across sessions, equip or hide the result and buy previously declined options. All six golden motifs change the Flush effect. Aurora also adds a music track. The daily task chest is independent.
+Campaign chests come from repairs, trophies and completed chapters. Opening one draws a single decoration from up to three unowned candidates. The player can equip it later and buy the missed candidates individually. All six golden motifs change the Flush effect. Aurora also adds a music track. The daily task chest is independent.
 
-### Previously purchased chests
+### Inventory chests
 
-The old store prices of 8, 20 and 45 GTP remain in the reference catalog. Sales of new chests are disabled. A matching key costs 35, 90 or 220 GTP. Opening consumes one of each and requires an empty event slot. The exact nine outcomes per tier come from `CHEST_ROLLS` in [catalog.json](godot/data/catalog.json). The same rows drive the preview and weighted draw.
+The shop sells regular, silver and golden chests for 8, 20 and 45 GTP. Matching keys cost 35, 90 and 220 GTP. Campaign and inventory chests share the keys. Each opening requires an empty event slot and consumes one chest and one matching key.
 
-| Outcome | Probability |
-| --- | ---: |
-| GTP below combined chest and key cost | 40% |
-| GTP above combined cost | 20% |
-| PP based on current production | 20% |
-| Combined PP and GTP | 8% |
-| 2× idle for five minutes | 8% |
-| Golden Poop Rain | 4% |
+The [reward table](ECONOMY.md#chest-rewards) drives both the preview and the draw for all inventory chests. GTP awards and keys are available immediately. Double Tap, Double Production and time skips are stored until activation. Each cosmetic draw unlocks an unowned item of the rolled rarity or awards one Double Production unit if the pool is complete. These 15 skins, 15 costumes and 15 accessories are exclusive to chests. Players keep pieces bought before the change.
+
+### Collection
 
 Collection → Perks allows a single optional [income profile](ECONOMY.md#skin-perks). Changing appearance never selects a perk. The collection includes 59 gameplay skin IDs sharing 15 P4 materials and 12 worlds sharing 10 backdrops. Material aliases preserve purchases and earned costumes. Equipping the legacy Corny Poop ID matters for its hidden Flush achievement. Selecting a world changes local goals and visuals. Production uses the best unlocked bonus once.
 

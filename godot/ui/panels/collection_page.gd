@@ -241,6 +241,8 @@ func _modern(item: Dictionary) -> void:
 		if worn and item.slot == 0:
 			caption = "P_equipped"
 		row.button(dispatch.bind("wardrobe", ",".join(next)), tr(caption)).disabled = worn and item.slot == 0
+	elif WardrobeCatalog.chest_only(id):
+		row.highlight(tr("W_chest_only"))
 	elif id == "s51":
 		row.highlight(tr("W_streak"))
 	elif id in WardrobeCatalog.COSMIC:

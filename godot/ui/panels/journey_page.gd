@@ -281,7 +281,7 @@ func _premium_tile() -> void:
 
 
 func _stock_offer(kind: String, index: int, price: int) -> void:
-	var row := entry(kind + str(index), book.stock_title(kind, index))
+	var row := entry(kind + str(index), book.stock_title(kind, index), "", BoostIcon.PATHS[kind])
 	row.describe(tr("V_units") % book.units(kind, index))
 	row.button(dispatch.bind("stock_buy", kind, index), "%d GTP" % price, &"Primary")
 	row.action.disabled = not book.can_stock(kind, index)

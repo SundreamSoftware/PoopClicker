@@ -34,7 +34,7 @@ func _init(state: Dictionary, catalog: Dictionary, economy: Economy) -> void:
 	_trial = DailyTrial.new(state, catalog.DAILY_DUMP, RULES.data)
 	_collection = CollectionProgress.new(state, catalog)
 	events = LiveEvents.new(state, catalog, economy, _calendar)
-	inventory = ChestInventory.new(state, catalog, economy, events, RULES.data.chestIdle)
+	inventory = ChestInventory.new(state, catalog, economy, RULES.data.chestIdle)
 	rooms = RoomCampaign.new(state, catalog, economy)
 	_goals = NextGoals.new(state, catalog, economy, rooms)
 	economy.progress.connect(progress)
@@ -104,7 +104,9 @@ func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 		"bathroom": changed = _calendar.bathroom(id, now, prod)
 		"mission": changed = _calendar.claim_mission(id)
 		"achievement": changed = _collection.claim(id)
-		"buy_skin": changed = WardrobeCatalog.buy(_state, id) if WardrobeCatalog.price(id) > 0 else _collection.buy(id)
+		"buy_skin":
+			if WardrobeCatalog.chest_only(id): return false
+			changed = WardrobeCatalog.buy(_state, id) if WardrobeCatalog.price(id) > 0 else _collection.buy(id)
 		"equip": changed = _collection.equip(id)
 		"wardrobe": changed = WardrobeCatalog.equip(_state, id)
 		"world": changed = _collection.enter(id)
@@ -117,14 +119,14 @@ func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 			if changed: rooms.caught()
 		"room_place": changed = rooms.place(id)
 		"room_variant": changed = RoomVariants.toggle(_state, rooms, id)
-		"vault_choose": changed = inventory.choose(id)
+		"vault_open": changed = inventory.open_vault(id)
 		"vault_equip": changed = inventory.equip(id)
 		"vault_buy": changed = inventory.purchase(id)
 		"vault_exchange": changed = inventory.exchange(id)
 		"vault_claim": changed = inventory.claim(prod, now)
 		"chest_buy": changed = id.is_valid_int() and inventory.buy(id.to_int())
-		"chest_open": changed = inventory.open(id, now, prod)
-	if changed and action in ["chest_open","vault_choose"]: journey.card()
+		"chest_open": changed = inventory.open(id)
+	if changed and action in ["chest_open","vault_open"]: journey.card()
 	if changed:
 		sync(now)
 	return changed

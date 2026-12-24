@@ -217,10 +217,9 @@ func _action(action: String, id: String) -> void:
 		"chest_buy", "vault_buy": _cue("chest", 3)
 		"buy_skin", "vault_equip": _cue("skin", 3)
 		"vault_exchange", "vault_claim": _cue("bonus", 3)
-		"vault_choose": _reward(game.progress.last_chest.tier)
 		"streak": _cue(action, 3)
 		"flush": _reward("flush")
-		"chest_open": _reward(id)
+		"chest_open", "vault_open": _reward(id)
 		"achievement", "daily", "daily_chest", "bathroom", "mission", "offline", "double_offline", "dump_claim":
 			_cue("bonus", 3)
 

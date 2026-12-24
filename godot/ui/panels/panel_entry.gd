@@ -22,6 +22,7 @@ func _init(title: String, description: String = "", picture: Texture2D = null) -
 	if picture != null:
 		var thumbnail := TextureRect.new()
 		thumbnail.custom_minimum_size = Vector2(44, 44)
+		thumbnail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		thumbnail.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		thumbnail.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		thumbnail.texture = picture

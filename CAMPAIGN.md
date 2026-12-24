@@ -44,15 +44,17 @@ The map and playfield use the current finish of the first room. Zero or one comp
 
 Campaign chests come from play. The store separately sells reward chests and matching keys for Golden Toilet Paper (GTP) regardless of current holdings. The game also accepts previously purchased keys. Only keys above the outstanding chest count can be exchanged for their full GTP price.
 
-| Tier | Chest condition | Free key | Key cost | Previously declined item | Pool |
+| Tier | Chest condition | Free key | Key cost | Missed decoration | Pool |
 | --- | --- | --- | ---: | ---: | --- |
 | Regular | Each newly repaired room | First chest and every third | 35 GTP | 65 GTP | 16 decorations |
 | Silver | Every two different perfect rooms | Every second silver chest | 90 GTP | 160 GTP | 9 animated decorations |
 | Golden | Perfect all 3 rooms in a fixed chapter | Every second golden chest | 220 GTP | 380 GTP | 6 themes |
 
-The five reward sets use original catalog slots 1–3, 4–6, 7–9, 10–12 and 13–15. The last two sets group Royal Chamber, Palace Vault and Royal Bathroom together, then Copper Works, Glass Reservoir and Golden Delta. The menu has no chapter separators. A preview offers up to three unowned items, preferring unseen options. Closing the preview preserves it until inventory changes. Selecting one item spends one key and one chest, equips the item and makes the skipped options available for direct purchase. Each tier has one equipment slot. Empty pools stop offering chests. Persisted room scores prevent repeated grants on Flush or reload.
+The five reward sets use original catalog slots 1–3, 4–6, 7–9, 10–12 and 13–15. The last two sets group Royal Chamber, Palace Vault and Royal Bathroom together, then Copper Works, Glass Reservoir and Golden Delta. The menu has no chapter separators.
 
-Purchased reward chests share the legacy inventory and weighted rolls. A timed production award or idle boost at zero PP/s is banked for a later claim. Regular, silver and golden reward chests cost 8, 20 and 45 GTP respectively. Each opening consumes one chest and one matching key. See [vault.json](godot/data/vault.json) and [ChestInventory](godot/core/progression/chest_inventory.gd).
+Opening a campaign chest consumes one matching key and draws one decoration uniformly from up to three unowned candidates. Unseen items enter the draw first. Reloading preserves the candidate list until ownership changes. The reward goes to the collection without changing equipment. Players can equip it later or buy the missed candidates individually. Each tier has one equipment slot. Completing a pool ends chest grants for that tier. Persisted room scores prevent repeated grants on Flush or reload. See [vault.json](godot/data/vault.json) and [ChestInventory](godot/core/progression/chest_inventory.gd).
+
+Regular, silver and golden inventory chests cost 8, 20 and 45 GTP respectively. Each opening consumes one chest and one matching key. The [inventory reward table](ECONOMY.md#chest-rewards) also applies to previously purchased stock. It awards GTP, stored boosts, time skips, keys or chest-exclusive wardrobe pieces. Previously banked production and idle boosts remain claimable.
 
 ## Events
 
@@ -109,5 +111,5 @@ Short times are minutes and seconds. Throne times include hours. All three activ
 
 - The December proposal measured the old game at 39:35 median to the last room. Its growing-threshold trial predicted 9–10 Flushes after one hour. The implemented route reached a median 7:00:11 to the last room. The old script used different shopping priorities and no repair gates. This comparison cannot isolate the effect of the curve.
 - In all three perfect-chapter runs the player could already afford a golden key. The event schedule dominated the wait. Measure achievement income, key spending and optional revisits in a larger sample before changing payouts. The second experimental reduction to FP and golden rewards was excluded.
-- Bamboo Spa uses two existing inspections for its rhythm goal. Golden choices are themes. Alternate music and Flush animations are not separate reward pools.
+- Bamboo Spa uses two existing inspections for its rhythm goal. Golden campaign chests award themes. Alternate music and Flush animations are not separate reward pools.
 - These simulations test reachability with scripted choices. They do not measure human engagement, visual clarity, tap accuracy, controller input or battery use. Test the first three rooms with real players and compare active and idle routes. Natural play to coronation, full trophy completion and post-100 pacing remain unmeasured.

@@ -25,7 +25,6 @@ var quick := false
 var offers: Array = []
 var odds_labels: Dictionary[String, Label] = {}
 var open_odds: Dictionary[String, bool] = {}
-var previous_pps: Big
 var billing_ready := false
 var lock_icon := GeneratorRow.glyph(23)
 var pp_icon := GameCatalog.texture("P1_ui/currency/icon_pp.svg")
@@ -361,7 +360,6 @@ func _show_view(key: String) -> void:
 
 
 func _add_inventory() -> void:
-	previous_pps = null
 	odds_labels.clear()
 	var available: bool = game.platform.premium() or not save.activeBoosts.is_empty() or maxi(save.journey.starterBoost,save.journey.boostUntil) > game.now
 	if shelf.is_empty():
@@ -383,7 +381,7 @@ func _add_inventory() -> void:
 		vault.build_collection()
 	elif shelf == "chests":
 		vault.build_chests()
-		_add_legacy()
+		_add_rewards()
 		var decor := button(body, tr("VAULT_tab_decor"), show_vault.bind(true))
 		decor.name = "VaultTab_decor"
 		MenuArt.decorate(decor, "decor")
@@ -411,15 +409,20 @@ func _add_effects() -> void:
 		section("running_boosts")
 		if maxi(save.journey.starterBoost, save.journey.boostUntil) > game.now:
 			# The already running Starter Pack or old timer covers both effects.
-			entry("active_%d" % save.activeBoosts.size(), tr("P_double_tap"))
-			entry("active_%d" % (save.activeBoosts.size() + 1), tr("P_double_production"))
+			entry("active_%d" % save.activeBoosts.size(), tr("P_double_tap"), "", BoostIcon.PATHS.tap)
+			entry("active_%d" % (save.activeBoosts.size() + 1), tr("P_double_production"), "", BoostIcon.PATHS.production)
 		for index: int in save.activeBoosts.size():
 			var effect: Dictionary = save.activeBoosts[index]
 			var label := tr("P_current_bonus") % [number(effect.tapMultiplier),number(effect.idleMultiplier)]
+			var icon := ""
 			match effect.get("label"):
-				Expansion.DOUBLE_TAP: label = tr("P_double_tap")
-				Expansion.DOUBLE_PRODUCTION: label = tr("P_double_production")
-			entry("active_%d" % index, label)
+				Expansion.DOUBLE_TAP:
+					label = tr("P_double_tap")
+					icon = BoostIcon.PATHS.tap
+				Expansion.DOUBLE_PRODUCTION:
+					label = tr("P_double_production")
+					icon = BoostIcon.PATHS.production
+			entry("active_%d" % index, label, "", icon)
 	for kind: String in ["tap", "production", "skip"]:
 		var cap := Journey.stock_limit(kind)
 		var started := false
@@ -429,7 +432,7 @@ func _add_effects() -> void:
 			if not started:
 				stock_section(kind)
 				started = true
-			var row := entry(kind + str(i), book.stock_title(kind, i), tr("V_units") % units)
+			var row := entry(kind + str(i), book.stock_title(kind, i), tr("V_units") % units, BoostIcon.PATHS[kind])
 			row.button(dispatch.bind("stock_use", kind, i), tr("P_use"))
 			row.action.accessibility_name = row.action.text + " · " + row.heading.text
 			row.action.disabled = not book.can_use_stock(kind, i, game.now)
@@ -439,78 +442,19 @@ func _add_effects() -> void:
 	if tab != "inventory": add_reward_offers()
 
 
-func _add_legacy() -> void:
-	for tier: String in data.CHEST_ASSET:
+func _add_rewards() -> void:
+	for tier: String in ChestInventory.TIERS:
 		if save.inventoryChests[tier] == 0:
 			continue
 		if odds_labels.is_empty():
-			text_line(body, tr("VAULT_legacy"), 17, PanelEntry.MINT)
-		var row := vault.stock_row("legacy_" + tier, tr("P_" + tier), data.CHEST_ASSET[tier])
-		row.button(dispatch.bind("chest_open", tier), tr("P_open"))
-		if game.platform.premium() and game.can_reward("chest_repeat",tier):
-			button(body,tr("EX_reroll" if game.platform.premium() else "EX_reroll_ad"),dispatch.bind("chest_repeat",tier))
-		var odds := button(body, tr("P_odds"), _toggle_odds.bind(tier))
-		odds.add_theme_font_size_override("font_size", 14)
-		odds_labels[tier] = text_line(body, "", 14, PanelEntry.MUTED)
-		odds_labels[tier].visible = open_odds.get(tier, true)
-		# A legacy key can spend purchased currency. Keep the table directly
-		# above the offer and hide that offer when the table is collapsed.
-		_position_key(tier)
-
-
-func _position_key(tier: String) -> void:
-	var id := str(game.progress.inventory.key_offer(tier))
-	if not entries.has(id): return
-	var offer := entries[id]
-	var odds := odds_labels[tier]
-	if offer.get_index()!=odds.get_index()+1:
-		body.move_child(offer,odds.get_index() if offer.get_index()<odds.get_index() else odds.get_index()+1)
-	offer.visible = odds.visible
-
-
-func _toggle_odds(tier: String) -> void:
-	var label := odds_labels[tier]
-	label.visible = not label.visible
-	open_odds[tier] = label.visible
-	_position_key(tier)
-	if label.visible:
-		reveal_after_layout(label)
-
-
-func reward_percent(tier: String, index: int, percent: float) -> String:
-	if save.journey.previewTier == tier:
-		return "100" if index == save.journey.previewRoll else "0"
-	return number(percent)
-
-
-func reward_text(option: Dictionary, amounts: Variant = null) -> String:
-	var reward := ""
-	match option.kind:
-		"gtp": reward = "%d GTP" % option.gtp
-		"pp_minutes", "combo":
-			var amount := ChestInventory.production_reward(IncomeModel.reward_rate(game.production), option.ppMinutes)
-			var converted := tr("VAULT_saved") % option.ppMinutes
-			if amount.m > 0:
-				converted = "%d min ≈ %s PP" % [option.ppMinutes, amount.fmt()]
-				if amounts != null and converted not in amounts:
-					amounts.append(converted)
-			reward = ("%d GTP + " % option.gtp if option.gtp else "") + converted
-		"idle_boost": reward = tr("P_income_boost") % Progression.RULES.data.chestIdle + " · %d min" % option.idleBoostMinutes
-		"golden_shower": reward = tr("P_golden_spawn")
-	return reward
-
-
-func _update_odds(tier: String) -> void:
-	var results := PackedStringArray()
-	var amounts := PackedStringArray()
-	for option: Dictionary in game.progress.chest_odds(tier):
-		var reward := reward_text(option, amounts)
-		results.append("%s%%   %s" % [reward_percent(tier, results.size(), option.percent), reward])
-	odds_labels[tier].text = "\n".join(results)
-	if game.production.pps.m == 0:
-		entries["legacy_" + tier].highlight(tr("VAULT_defer"), GameStyle.MINT)
-	else:
-		entries["legacy_" + tier].highlight(" · ".join(amounts), PanelEntry.MUTED)
+			text_line(body, tr("VAULT_rewards"), 17, PanelEntry.MINT)
+		var row := vault.stock_row("chest_" + tier, tr("P_" + tier), data.CHEST_ASSET[tier])
+		row.describe(tr("P_stock") % [save.inventoryChests[tier], save.inventoryKeys[tier]])
+		row.button(dispatch.bind("chest_open", tier), tr("P_open"), &"Accent")
+		row.action.accessibility_name = tr("P_open") + " · " + row.heading.text
+		if game.platform.premium() and game.can_reward("chest_repeat", tier):
+			button(body, tr("EX_reroll"), dispatch.bind("chest_repeat", tier))
+		vault.add_odds(body, tier, row)
 
 
 func _fingerprint() -> int:
@@ -519,7 +463,7 @@ func _fingerprint() -> int:
 		"auto": return hash([Expansion.auto_level(save),save.journey.queue,save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
 		"powerups":
 			return hash([game.progress.journey.active_boost(game.now),save.journey.get("stock",{}),save.journey.passBoosts,game.production.pps.m>0,save.purchaseLedger if tab == "inventory" else {},save.autoBuyUnlocked,save.autoBuyEnabled,save.removeAds,maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.premium(), save.activeBoosts, save.inventoryChests,
-				save.inventoryKeys, save.vault.stars, save.vault.owned, save.vault.declined,
+				save.inventoryKeys, save.wardrobePurchases, save.vault.stars, save.vault.owned, save.vault.declined,
 				save.vault.bankMinutes, save.vault.bankBoost])
 		"premium": return hash([game.platform.products(game.now), save.removeAds,save.journey.season])
 		"production", "upgrades", "quick":
@@ -610,22 +554,11 @@ func _quantity_style(btn: Button, selected: bool) -> void:
 
 
 func _update_inventory() -> void:
-	if shelf == "chest_store":
+	if shelf in ["chest_store", "chests"]:
 		vault.refresh_chests()
 		return
 	if shelf == "decor":
 		vault.refresh_collection()
-		return
-	if shelf == "chests":
-		vault.refresh_chests()
-		for tier: String in odds_labels:
-			var row := entries["legacy_" + tier]
-			var keys: int = save.inventoryKeys[tier]
-			row.describe(tr("P_stock") % [save.inventoryChests[tier], keys])
-			row.action.disabled = keys == 0 or save.activeEvent != null
-			if previous_pps == null or previous_pps.cmp(game.production.pps) != 0:
-				_update_odds(tier)
-		previous_pps = game.production.pps
 		return
 	var shared_end := maxi(save.journey.starterBoost, save.journey.boostUntil)
 	if shared_end > game.now:

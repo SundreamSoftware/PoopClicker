@@ -76,9 +76,12 @@ func _audit_guards() -> void:
 	_panels.open("boosts")
 	var inventory := _panels.page as ShopPage
 	_expect(not inventory.entries.has("0"), "no new chest sale")
-	_expect(inventory.entries.legacy_regular.note.text == inventory.tr("VAULT_defer"), "zero production bank hint")
-	for tier: String in _game.catalog.CHEST_ASSET:
-		_expect(not inventory.odds_labels[tier].text.contains("≈ 0 PP"), "preserve zero-rate reward " + tier)
+	for tier: String in ChestInventory.TIERS:
+		var odds := inventory.odds_labels[tier].text
+		_expect(odds.contains(inventory.tr("VAULT_jackpot")) and odds.contains(inventory.tr("U_DROP_SKIP")), "reward table " + tier)
+		_expect(odds.contains(_game.progress.journey.stock_title("tap", ChestInventory.TIERS.find(tier))), "tap item " + tier)
+		_expect(odds.contains(inventory.tr("VAULT_legendary")) == (tier != "regular"), "exclude zero-weight legendary " + tier)
+		_expect(odds.contains(inventory.tr("VAULT_common")) == (tier != "golden"), "exclude zero-weight common " + tier)
 	_expect(inventory._clock(599001) == "10:00" and inventory._clock(1) == "0:01", "shared countdown rounding")
 
 
@@ -96,8 +99,19 @@ func _shop_and_prestige() -> void:
 	_expect(_game.save.generators.get("plunger_intern") == 10, "bulk purchase")
 	_expect(not shop.entries.plunger_intern.has_theme_stylebox_override("panel"), "first purchase highlight cleared")
 	shop._change_area("powerups")
-	var expected := ChestInventory.production_reward(_game.production.pps, 10).fmt() + " PP"
-	_expect(shop.entries.legacy_regular.note.text.contains(expected) and shop.odds_labels.regular.text.contains(expected), "show current PP conversion before opening")
+	_game.save.journey.previewTier = "regular"
+	_game.save.journey.previewRoll = 4
+	shop.refresh()
+	var preview := shop.odds_labels.regular.text
+	_expect(preview.begins_with("100%") and preview.ends_with("200 GTP · " + shop.tr("VAULT_jackpot"))
+			and not preview.contains("\n"), "show only reserved draw")
+	_game.save.journey.previewTier = ""
+	_game.save.journey.previewRoll = 0
+	_game.save.wardrobePurchases.append_array(ChestDrops.pool("rare"))
+	shop.refresh()
+	var fallback := shop.tr("VAULT_full") % shop.tr("VAULT_rare")
+	_expect(shop.odds_labels.regular.text.contains(fallback), "owned rarity shows production replacement")
+	_game.save.wardrobePurchases.clear()
 	shop._change_area("upgrades")
 	shop.groups.tap.pressed.emit()
 	_press("more_fiber")
@@ -181,11 +195,10 @@ func _rewards_and_collection() -> void:
 	_game.save.flushCount=1
 	_expect(_game.save.currentWorldId == "office_toilet", "world switch")
 	_panels.open("boosts")
-	var choice := _panels.page.find_child("Choose_lamp_amber", true, false) as Button
-	_expect(choice != null and not choice.disabled, "first repair earns chest and key")
-	if choice:
-		choice.pressed.emit()
-	_expect(_game.save.vault.equipped.regular == "lamp_amber", "display chosen lamp")
+	var options := _game.progress.inventory.preview("regular")
+	_press("regular")
+	_expect(_game.progress.last_chest.item in options and _game.save.vault.equipped.regular == "", "draw random decoration without equipping")
+	_expect(_game.save.vault.declined.size() == options.size() - 1, "other decorations remain available")
 	var vault := _panels.page as ShopPage
 	var routes: Array[String] = []
 	vault.navigate.connect(func(route: String) -> void: routes.append(route))
@@ -196,7 +209,7 @@ func _rewards_and_collection() -> void:
 	_expect(_game.save.inventoryKeys.regular == 1, "key purchased in store")
 	vault.show_vault()
 	_game.progress.inventory.rng.seed = 106
-	_press("legacy_regular")
+	_press("chest_regular")
 	_expect(_game.save.inventoryChests.regular == 0 and _game.save.inventoryKeys.regular == 0, "chest and key consumed")
 
 
@@ -232,12 +245,20 @@ func _navigation_and_settings() -> void:
 	_expect(_game.save.flushCount == 0 and _game.save.settings.reducedMotion, "reset retains preferences")
 
 
+func _expect_boost_icon(row: PanelEntry, kind: String) -> void:
+	var icon := row.line.get_child(0) as TextureRect
+	_expect(icon != null and icon.texture != null and icon.texture == BoostIcon.texture(kind),
+		"boost icon " + kind + " " + row.heading.text)
+
+
 func _boost_inventory() -> void:
 	_game.save.gtp = 200
 	for language: String in ["pl", "en"]:
 		_game.act("language", language)
 		_panels.open("store")
 		var offers := _panels.page.entries
+		for kind: String in ["tap", "production", "skip"]:
+			_expect_boost_icon(offers[kind + "0"], kind)
 		for i: int in 3:
 			for kind: String in ["tap", "production"]:
 				var title := offers[kind + str(i)].heading.text
@@ -252,8 +273,12 @@ func _boost_inventory() -> void:
 		_press(slot)
 	_expect(_game.save.gtp == 0 and _game.save.activeBoosts.is_empty(), "four purchases without activation")
 	Journey.grant_item(_game.save, "timed0")
+	Journey.grant_item(_game.save, "skip3")
 	_panels.open("inventory")
 	var bag := _panels.page
+	_expect_boost_icon(bag.entries.tap0, "tap")
+	_expect_boost_icon(bag.entries.production0, "production")
+	_expect_boost_icon(bag.entries.skip3, "skip")
 	_expect(not bag.entries.has("timed0") and bag.entries.tap1.get_index() < bag.entries.production0.get_index()
 			and bag.entries.tap0.detail.text == bag.tr("V_units") % 1 and bag.entries.production0.detail.text == bag.tr("V_units") % 1,
 			"pair shown in separate groups with separate quantities")
@@ -265,6 +290,8 @@ func _boost_inventory() -> void:
 	_panels.refresh()
 	_expect(bag.entries.tap1.action.disabled and not bag.entries.production1.action.disabled, "only tap is occupied")
 	_press("production1")
+	_expect_boost_icon(bag.entries.active_0, "tap")
+	_expect_boost_icon(bag.entries.active_1, "production")
 	_expect(bag.entries.active_0.heading.text == bag.tr("P_double_tap") and bag.entries.active_0.note.text.ends_with("29:59"), "tap timer")
 	_expect(bag.entries.active_1.heading.text == bag.tr("P_double_production") and bag.entries.active_1.note.text.ends_with("30:00"), "production timer")
 	_expect(bag.entries.tap1.action.disabled and bag.entries.production1.action.disabled

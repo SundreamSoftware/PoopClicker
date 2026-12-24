@@ -84,6 +84,7 @@ func _run() -> void:
 	game.progress.inventory.rng.seed = 108
 	_check(game.act("chest_open","regular"),"open chest")
 	await _animation("regular",0)
+	await _repeat_chest(path)
 	game.economy.credit(Big.of(game.catalog.ECONOMY.firstFlushRequirement))
 	_check(game.act("flush"),"flush")
 	await _animation("flush",3)
@@ -119,3 +120,33 @@ func _animation(tier: String, level: int) -> void:
 	_key(KEY_ENTER)
 	_check(not dialogs.visible and dialogs.reveal == null,"dismiss "+tier)
 	await process_frame
+
+func _repeat_chest(path: String) -> void:
+	var game := app.game
+	game.act("setting", "reducedMotion", 1)
+	game.save.inventoryChests.golden = 2
+	game.save.inventoryKeys.golden = 2
+	game.save.journey.previewTier = "golden"
+	game.save.journey.previewRoll = 13
+	var before: Array = game.save.wardrobe.duplicate()
+	_check(game.act("chest_open", "golden"), "first golden chest")
+	var first := app.dialogs.reveal
+	var item: String = game.progress.last_chest.item
+	var restored := SaveStore.new(path).restore(game.now)
+	_check(item in restored.wardrobePurchases and restored.wardrobe == before,
+		"saved before reveal and not auto-equipped")
+	_check(first.result_shown() and first.chest.again != null, "another pair available")
+	_key(KEY_TAB)
+	_key(KEY_TAB)
+	_check(first.chest.again.has_focus(), "keyboard reaches repeat action")
+	_key(KEY_ENTER)
+	var second := app.dialogs.reveal
+	_check(second != first and second.chest.again == null, "consume second pair and hide repeat")
+	_check(game.save.inventoryChests.golden == 0, "last chest consumed")
+	var after := game.save.duplicate(true)
+	first.chest.again.pressed.emit()
+	_check(game.save == after and second == app.dialogs.reveal, "stale repeat is inert")
+	second.action.pressed.emit()
+	_check(not app.dialogs.visible and game.save == after, "close without a second payout")
+	await process_frame
+	game.act("setting", "reducedMotion", 0)

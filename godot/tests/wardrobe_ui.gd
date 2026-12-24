@@ -116,6 +116,8 @@ func _tour() -> void:
 	var status := page.find_child("LookStatus", true, false) as Label
 	var title := page.find_child("LookTitle", true, false) as Label
 	_check(title.text == ("Karmel" if tag.begins_with("pl") else "Caramel"), "item language")
+	_check(page.wardrobe._detail.text == ("Tylko ze skrzyń" if tag.begins_with("pl") else "Only from chests"),
+		"chest-only preview label")
 	_check(status.text == tr("W_preview") and state.wardrobe == EMPTY, "unsaved preview")
 	await _press("RevertLook")
 	_check(status.text == tr("W_active") and _control("WearLook").disabled, "discard")
@@ -258,6 +260,10 @@ func _case(locale: String, pixels: Vector2i) -> void:
 		for item: Dictionary in WardrobeCatalog.DATA.data.items.values():
 			if CollectionPage.COUNTS[mini(2, item.slot)] == area:
 				_check(page.entries.has(item.id), "standard collection " + item.id)
+				if WardrobeCatalog.chest_only(item.id):
+					var row: PanelEntry = page.entries[item.id]
+					_check(row.action == null and row.note.text == tr("W_chest_only"),
+						"no GTP button " + item.id)
 	page.entries.a42.action.pressed.emit()
 	await _settle()
 	_check(app.game.save.gtp == 0 and WardrobeCatalog.owned(app.game.save, "c43"), "buy full set")

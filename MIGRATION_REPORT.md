@@ -1,5 +1,19 @@
 # Poop Clicker migration report
 
+## Chest rewards and collection access (base 642ef47)
+
+The native inventory uses [the drop table](godot/data/balance/chest_drops.json) from the supplied PoopClicker-Skrzynie.html and PoopClicker-Dropy.xlsx. Checked all 42 rows and 45 unique cosmetic IDs. Raw GTP amounts here are the final credits. The archived catalog is still needed to recognize old unconsumed previews. See [the economic rules](ECONOMY.md#chest-rewards) for quantities and compensation.
+
+The three rooms, key tracks and hinged lids in [assets/vault](godot/assets/vault) are WebP renders from the supplied mockup. The key track uses 49 cells of 264 × 248 and the lid uses 25 cells of 408 × 402 per tier. [ChestStage](godot/motion/chest_stage.gd) composites these layers with localized labels, the live reward strip and the receipt in Godot. Reduced motion skips the two animation sheets. The three boost medallions also come from the supplied artwork. The game has no HTML runtime dependency.
+
+Verified with Godot 4.7.2 on Linux using isolated player profiles.
+
+- The native runner passed six GUT suites and 29 standalone scripts. The progression suite enumerates every position in all three 10,000-point distributions. The wardrobe tests reject direct purchases of the 45 pieces and restore earlier purchases of those IDs.
+- The Linux release export started offline. The release wardrobe policy and UI suites passed 1,351 and 4,214 checks. A disposable release copy on Xorg with Mesa llvmpipe passed 58 presentation, 1,881 reward motion and 1,295 vault checks, including a saved award before dismissal, repeat opening, keyboard access and a stale repeat press.
+- Inspected all three inventory openings in a 540 × 960 capture at 30 fps. The capture used seeded draws for a production item, GTP and a legendary skin. No capture controls ship in the game.
+
+Physical Android performance, upgrades through Play and live account sync were not tested in this run.
+
 ## Flush-only toilet progression and boost inventory (base 06a3f3d)
 
 The native game previously overrode three archived gates, required two repairs and kept three more destinations behind a breakthrough. The route now reads the 15 thresholds from [expansion.json](godot/data/balance/expansion.json). Sorting leaves the original vault and album indices intact. Previously unlocked destinations remain accessible even below the revised thresholds. Room repairs still award cosmetics, parts and chests. The best unlocked bonus continues to apply. Golden Delta grants 120% at 85 and the Royal Bathroom has a 75% room bonus at 100. The separate permanent milestone at 100 still applies.

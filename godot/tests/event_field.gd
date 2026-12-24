@@ -38,17 +38,11 @@ func _reload(away: int) -> void:
 
 func _rain() -> void:
 	game.save.journey.created=START-8*Expansion.DAY
-	game.save.inventoryChests.regular = 1
-	game.save.inventoryKeys.regular = 1
-	game.progress.inventory.rng.seed = 14
-	_check(game.progress.act("chest_open", "regular", game.now, game.production), "open")
-	_check(game.progress.last_chest.goldenShower, "same seed gives the rain reward")
+	_check(game.progress.events.spawn("golden_rain", game.now, true), "rain behind modal")
 	_tick(16_307)
 	_check(game.save.activeEvent != null and game.save.activeEvent.spawnedCount == 0,
-		"no targets under chest reveal")
+		"no targets under a modal")
 	_reload(3_600_000)
-	_check(game.save.inventoryChests.regular == 0 and game.save.inventoryKeys.regular == 0,
-		"consume pair once across restore")
 	var events := game.progress.events
 	events.set_field_available(true, game.now)
 	var rain: Dictionary = game.save.activeEvent

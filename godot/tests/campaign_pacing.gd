@@ -124,7 +124,7 @@ func _open_first_gold() -> void:
 	if options.is_empty():
 		_failure("missing gold reward")
 		return
-	_act("vault_choose", options[0])
+	_act("vault_open", "golden")
 	_mark("opened")
 	finished = true
 
