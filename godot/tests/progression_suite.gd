@@ -427,28 +427,71 @@ func _inventory() -> void:
 	_progress.spawn_event("golden_poop", _start)
 	_expect(not _progress.act("chest_open", "regular", _start, _prod), "busy event")
 	_state.activeEvent = null
-	_prod.pps = Big.of(1)
-	for tier: String in ["regular", "silver", "golden"]:
-		var total := 0.0
-		for row: Dictionary in _progress.chest_odds(tier):
-			total += row.percent
-		_expect(is_equal_approx(total, 100), "complete odds table " + tier)
-		var samples: Dictionary = {}
-		for i: int in 1000:
+	var expected := [
+		[2000, 2500, 1200, 400, 100, 800, 800, 800, 500, 100, 600, 180, 20, 0],
+		[2000, 2500, 1200, 400, 100, 600, 500, 500, 500, 100, 400, 800, 350, 50],
+		[2000, 2500, 1200, 400, 100, 300, 300, 200, 500, 100, 0, 600, 1300, 500],
+	]
+	var payouts := [
+		[18, 30, 45, 80, 200],
+		[45, 75, 115, 200, 500],
+		[110, 180, 280, 480, 1200],
+	]
+	for i: int in ChestInventory.TIERS.size():
+		var tier: String = ChestInventory.TIERS[i]
+		var rows := _progress.chest_odds(tier)
+		var price := int(_catalog.CHEST_SHOP_OFFERS[i].gtpCost + _catalog.CHEST_SHOP_OFFERS[i + 3].gtpCost)
+		var credits := 0
+		var profitable := 0
+		var samples := []
+		samples.resize(rows.size())
+		samples.fill(0)
+		for point: int in 10_000:
+			var index := ChestDrops.index_for_roll(rows, point)
+			if index < 0:
+				_expect(false, "unassigned roll " + tier)
+				return
+			samples[index] += 1
+			credits += rows[index].gtp
+			if rows[index].gtp > price:
+				profitable += 1
+		_expect(samples == expected[i], "exact odds over every possible roll " + tier)
+		_expect(credits == [217_000, 545_500, 1_318_000][i], "total direct GTP over 10,000 rolls " + tier)
+		_expect(profitable == 1700, "17% exceed the chest and key price " + tier)
+		for index: int in rows.size():
+			var row: Dictionary = rows[index]
+			_expect(is_equal_approx(row.percent, expected[i][index] / 100.0), "shown odds " + tier)
 			_state.inventoryChests[tier] = 1
 			_state.inventoryKeys[tier] = 1
-			_state.activeBoosts = []
-			_state.activeEvent = null
+			_state.journey.previewTier = tier
+			_state.journey.previewRoll = index
+			if row.weight == 0:
+				_expect(not _progress.inventory.open(tier), "reject impossible preview " + tier)
+				_expect(_state.inventoryChests[tier] == 1 and _state.inventoryKeys[tier] == 1, "preserve pair")
+				continue
 			var before: int = _state.gtp
-			var pp_before := Big.of(_state.currentPP)
-			_expect(_progress.inventory.open(tier, _start, _prod), "open matching tier")
+			var earned: int = _state.cloudEarned
+			var keys: Dictionary = _state.inventoryKeys.duplicate()
+			keys[tier] -= 1
+			var stock: Dictionary = _state.journey.stock.duplicate()
+			var amount := 0
+			if index < 5:
+				amount = payouts[i][index]
+			elif index < 8:
+				var slot: String = ["tap", "production", "skip"][index - 5]
+				slot += str(i if index != 7 else [3, 4, 0][i])
+				stock[slot] = [2, 2, 3][i]
+			elif index < 10:
+				var key: String = ChestInventory.TIERS[mini(i + index - 8, 2)]
+				keys[key] += 2 if index == 9 and i == 2 else 1
+			_expect(_progress.act("chest_open", tier, _start, _prod), "open matching tier")
 			var reward := _progress.last_chest
-			_expect(_state.inventoryChests[tier] == 0 and _state.inventoryKeys[tier] == 0, "consume pair")
-			_expect(_state.gtp == before + reward.gtp, "chest GTP")
-			_expect(is_equal_approx(Big.of(_state.currentPP).num(), pp_before.num() + reward.ppMinutes * 60), "chest PP")
-			_expect((_state.activeEvent != null) == reward.goldenShower, "chest shower")
-			_expect((_state.activeBoosts.size() == 1) == (reward.idleBoostMinutes > 0), "chest boost")
-			samples[reward.label] = true
-			if samples.size() == 9:
-				break
-		_expect(samples.size() == 9, "all nine outcomes for " + tier)
+			_expect(_state.inventoryChests[tier] == 0 and _state.inventoryKeys == keys, "net keys " + tier)
+			_expect(_state.journey.stock == stock and _state.activeBoosts.is_empty(), "stored units " + tier)
+			_expect(_state.gtp == before + amount and _state.cloudEarned == earned + amount, "final GTP " + tier)
+			_expect(_state.journey.previewTier.is_empty() and _state.activeEvent == null, "reservation consumed")
+			_expect(reward.gtp == amount and reward.jackpot == (index == 4), "receipt matches payout")
+			if index >= 10:
+				var rarity: String = ["common", "rare", "epic", "legendary"][index - 10]
+				_expect(reward.item in ChestDrops.pool(rarity) and WardrobeCatalog.owned(_state, reward.item),
+					"owned cosmetic from the correct rarity")

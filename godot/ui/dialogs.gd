@@ -261,12 +261,20 @@ func animate(tier: String, reward: Dictionary) -> void:
 	_open("sequence","","")
 	color = Color.TRANSPARENT
 	shell.hide()
-	_return_to_field = tier == "flush" or reward.get("goldenShower",false)
+	_return_to_field = tier == "flush"
 	reveal = Reveal.new()
 	add_child(reveal)
 	reveal.finished.connect(_finish_reward.bind(tier == "flush" and not game.save.settings.reducedMotion), CONNECT_ONE_SHOT)
 	reveal.skipped.connect(reward_skipped.emit)
-	reveal.setup(tier, reward, game.save.settings.reducedMotion)
+	var again := Callable()
+	if tier != "flush" and reward.kind != "decor" and game.save.inventoryChests[tier] > 0 and game.save.inventoryKeys[tier] > 0:
+		again = _open_next.bind(tier, reveal)
+	reveal.setup(tier, reward, game.save.settings.reducedMotion, game.save, again)
+
+func _open_next(tier: String, source: Reveal) -> void:
+	if source == reveal and source.result_shown() and not game.act("chest_open", tier):
+		source.chest.again.disabled = true
+		source.action.grab_focus()
 
 ## Called before the GUI handles keys. Keep keyboard navigation inside the top
 ## dialog, including when a button is disabled or replaced under the pointer.
@@ -277,8 +285,17 @@ func handle_key(event: InputEventKey) -> bool:
 		return true
 	if kind == "sequence":
 		if event.pressed and not event.echo:
-			if code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]: reveal.skip_or_finish()
-			elif code == KEY_TAB and not reveal.action.disabled: reveal.action.grab_focus()
+			var again := reveal.chest.again if reveal.chest else null
+			if code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				if again and again.has_focus() and not again.disabled:
+					again.pressed.emit()
+				else:
+					reveal.skip_or_finish()
+			elif code == KEY_TAB and not reveal.action.disabled:
+				if again and not again.disabled and reveal.action.has_focus():
+					again.grab_focus()
+				else:
+					reveal.action.grab_focus()
 		return true
 	if code == KEY_SPACE and kind == "dump":
 		if event.pressed and not event.echo: hit()

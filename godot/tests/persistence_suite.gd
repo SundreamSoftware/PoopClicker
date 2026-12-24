@@ -293,6 +293,8 @@ static func _before_inspection(path: String, errors: Array[String]) -> void:
 	var store := SaveStore.new(path)
 	var old := SaveSchema.fresh(NOW)
 	old.erase("lastInspectionMin")
+	old.journey.erase("previewVersion")
+	old.wardrobePurchases = ["s02", "c01", "a01"]
 	old.gtp = 52
 	old.tapCount = 74
 	old.cloudRevision = 7
@@ -313,5 +315,11 @@ static func _before_inspection(path: String, errors: Array[String]) -> void:
 	file.close()
 	restored = store.restore(NOW)
 	_expect(store.recovered and restored.gtp == 52, errors, "pre-inspection backup")
+	_expect(restored.wardrobePurchases == old.wardrobePurchases, errors, "keep retired shop offers from backup")
+	var invalid := restored.duplicate(true)
+	invalid.journey.previewVersion = 2
+	_expect(store.import_json(store.export_json(invalid), NOW).is_empty()
+		and restored.journey.previewVersion == ChestDrops.VERSION and restored.wardrobePurchases == old.wardrobePurchases,
+		errors, "reject unknown chest table without mutating restored save")
 	old.erase("tapCount")
 	_expect(store.preview_import(store.export_json(old), NOW).is_empty() and restored.tapCount == 74, errors, "still reject missing required fields without mutation")

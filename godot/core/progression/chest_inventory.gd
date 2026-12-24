@@ -1,7 +1,7 @@
 class_name ChestInventory
 extends RefCounted
-## Campaign chests are earned, then exchanged for a known decoration.
-## Pre-campaign chests retain their original rolls. Both consume matching keys.
+## Campaign chests draw decorations. Inventory chests draw from ChestDrops.
+## Both consume a matching key and commit the reward before the reveal.
 
 const RULES: JSON = preload("res://data/vault.json")
 const TIERS := ["regular", "silver", "golden"]
@@ -14,16 +14,14 @@ var last_reward: Dictionary = {}
 var _save: Dictionary
 var _catalog: Dictionary
 var _economy: Economy
-var _events: LiveEvents
 var _idle_multiplier: float
 var _vault: Dictionary
 
 
-func _init(state: Dictionary, catalog: Dictionary, economy: Economy, events: LiveEvents, idle: float) -> void:
+func _init(state: Dictionary, catalog: Dictionary, economy: Economy, idle: float) -> void:
 	_save = state
 	_catalog = catalog
 	_economy = economy
-	_events = events
 	_idle_multiplier = idle
 	_vault = state.vault
 
@@ -207,25 +205,24 @@ func preview(tier: String) -> Array[String]:
 	return options
 
 
-func _unlock(id: String, tier: String) -> void:
+func _unlock(id: String) -> void:
 	_vault.declined.erase(id)
 	_vault.owned.append(id)
-	_vault.equipped[tier] = id
 
 
-func choose(id: String) -> bool:
-	var tier := tier_of(id)
-	if tier.is_empty() or _save.activeEvent != null or _save.inventoryKeys[tier] < 1:
+func open_vault(tier: String) -> bool:
+	if tier not in TIERS or _save.activeEvent != null or _save.inventoryKeys[tier] < 1:
 		return false
 	var options := preview(tier)
-	if id not in options:
+	if options.is_empty():
 		return false
+	var id := options[rng.randi_range(0, options.size() - 1)]
 	_save.inventoryKeys[tier] -= 1
 	_vault.spent[tier] += 1
 	for other: String in options:
 		if other != id and other not in _vault.declined:
 			_vault.declined.append(other)
-	_unlock(id, tier)
+	_unlock(id)
 	last_reward = {"kind": "decor", "tier": tier, "item": id}
 	return true
 
@@ -235,7 +232,8 @@ func purchase(id: String) -> bool:
 	if tier.is_empty() or id not in _vault.declined or id in _vault.owned or _save.gtp < price(id):
 		return false
 	GtpBalance.spend(_save,price(id),"decor")
-	_unlock(id, tier)
+	_unlock(id)
+	_vault.equipped[tier] = id
 	return true
 
 
@@ -248,71 +246,69 @@ func equip(id: String) -> bool:
 
 
 func odds(tier: String) -> Array[Dictionary]:
-	var rows: Array[Dictionary] = []
-	var total := 0.0
-	for row: Dictionary in _catalog.CHEST_ROLLS.get(tier, []):
-		rows.append(row.duplicate())
-		total += row.weight
-	for row: Dictionary in rows:
-		row.percent = snappedf(100.0 * row.weight / total, 0.1)
-		row.gtp = GtpBalance.quote(_save,row.gtp)
-	return rows
+	return ChestDrops.odds(tier, _save)
+
 
 static func production_reward(pps: Big, minutes: int) -> Big:
 	return pps.mul(minutes * 60)
 
+
 func reroll(tier: String) -> void:
-	var result := _draw(odds(tier))
+	if tier not in TIERS:
+		return
 	_save.journey.previewTier = tier
-	_save.journey.previewRoll = result
+	_save.journey.previewRoll = _draw(odds(tier))
 
 
 func _draw(rows: Array[Dictionary]) -> int:
-	# Keep the draw on the original integer-weight distribution. Display
-	# rounding must not move any probability mass to the final entry.
-	var total := 0.0
-	for row: Dictionary in rows: total += float(row.weight)
-	var pick := rng.randf()*total
-	for i: int in rows.size():
-		pick -= rows[i].weight
-		if pick <= 0: return i
-	return rows.size()-1
+	return ChestDrops.index_for_roll(rows, rng.randi_range(0, ChestDrops.TOTAL - 1))
 
 
-func open(tier: String, now: int, prod: Dictionary) -> bool:
-	if _save.activeEvent != null or not _catalog.CHEST_ROLLS.has(tier):
+func _grant(reward: Dictionary) -> bool:
+	match reward.kind:
+		"gtp":
+			if _save.gtp > MAX_COUNTER - reward.gtp or _save.cloudEarned > MAX_COUNTER - reward.gtp:
+				return false
+			if _save.journey.flows.get("chest", 0) > Expansion.MAX_JOURNEY_COUNTER - reward.gtp:
+				return false
+			GtpBalance.add(_save, reward.gtp, "chest", false)
+		"boost":
+			return Journey.grant_item(_save, reward.slot, reward.count)
+		"key":
+			# The opening key has already been checked and will be consumed below.
+			var spent := int(reward.keyTier == reward.tier)
+			if _save.inventoryKeys[reward.keyTier] - spent > MAX_COUNTER - reward.count:
+				return false
+			_save.inventoryKeys[reward.keyTier] += reward.count
+		"cosmetic":
+			var choices := ChestDrops.missing(reward.rarity, _save)
+			if choices.is_empty():
+				return false
+			reward.item = choices[rng.randi_range(0, choices.size() - 1)]
+			_save.wardrobePurchases.append(reward.item)
+		_:
+			return false
+	return true
+
+
+func open(tier: String) -> bool:
+	if tier not in TIERS or _save.activeEvent != null:
 		return false
-	if _save.inventoryChests.get(tier, 0) < 1 or _save.inventoryKeys.get(tier, 0) < 1:
+	if _save.inventoryChests[tier] < 1 or _save.inventoryKeys[tier] < 1:
 		return false
 	var rows := odds(tier)
-	var idx: int = _save.journey.previewRoll if _save.journey.previewTier==tier else _draw(rows)
-	if idx < 0 or idx >= rows.size(): return false
-	var reward: Dictionary = rows[idx]
-	if _save.gtp > MAX_COUNTER - reward.gtp:
+	var reserved: bool = _save.journey.previewTier == tier
+	var index: int = _save.journey.previewRoll if reserved else _draw(rows)
+	if index < 0 or index >= rows.size() or rows[index].weight <= 0:
 		return false
-	var rate := IncomeModel.reward_rate(prod)
-	if rate.m == 0 and (_vault.bankMinutes > MAX_BANK_MINUTES - reward.ppMinutes \
-			or _vault.bankBoost > MAX_BANK_MINUTES - reward.idleBoostMinutes):
+	if not _grant(rows[index]):
 		return false
-	# Save the reserved event together with the consumed pair, before the reveal.
-	if reward.goldenShower and not _events.spawn("golden_rain", now, true):
-		return false
-	if _save.journey.previewTier==tier: _save.journey.previewTier = ""
+	if reserved:
+		_save.journey.previewTier = ""
+		_save.journey.previewRoll = 0
 	_save.inventoryChests[tier] -= 1
 	_save.inventoryKeys[tier] -= 1
-	GtpBalance.add(_save,reward.gtp,"legacy_chest",false)
-	reward.pp = production_reward(rate, reward.ppMinutes)
-	reward.idleMultiplier = _idle_multiplier if reward.idleBoostMinutes > 0 else 1.0
-	if rate.m == 0 and (reward.ppMinutes > 0 or reward.idleBoostMinutes > 0):
-		# A legacy roll retains its value even before the first generator.
-		_vault.bankMinutes += int(reward.ppMinutes)
-		_vault.bankBoost += int(reward.idleBoostMinutes)
-		reward.banked = true
-	elif reward.ppMinutes > 0:
-		_economy.credit(reward.pp)
-	elif reward.idleBoostMinutes > 0:
-		_apply_boost(now, reward.idleBoostMinutes)
-	last_reward = reward
+	last_reward = rows[index]
 	return true
 
 

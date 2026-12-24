@@ -377,7 +377,7 @@ func _action(action: String, id: String) -> void:
 				"crown": game.progress.rooms.crowned(),
 			})
 		"chest_open": dialogs.animate(id, game.progress.last_chest)
-		"vault_choose":
+		"vault_open":
 			var receipt := game.progress.last_chest.duplicate()
 			receipt["home"] = game.save.currentWorldId == PlayField.HOME
 			dialogs.animate(receipt.tier, receipt)

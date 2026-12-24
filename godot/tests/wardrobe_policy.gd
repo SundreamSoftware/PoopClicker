@@ -108,6 +108,11 @@ func _session() -> void:
 	var store := SaveStore.new(path)
 	var game := GameSession.new()
 	game.start(store, PlatformService.new(), NOW)
+	game.save.gtp = 1000
+	for id: String in WardrobeCatalog.DATA.data.items:
+		if WardrobeCatalog.chest_only(id):
+			_check(not game.act("buy_skin", id) and game.save.gtp == 1000
+				and not WardrobeCatalog.owned(game.save, id), "no GTP route " + id)
 	game.save.gtp = 200
 	for id: String in ["wood", "coffee_poop", "pirate_poop"]:
 		_check(game.act("buy_skin", id) and game.act("equip", id), "legacy " + id)
@@ -159,6 +164,7 @@ func _initialize() -> void:
 func _prices() -> void:
 	var state := SaveSchema.fresh(NOW)
 	var count := 0
+	var drops := [0, 0, 0]
 	for id: String in WardrobeCatalog.DATA.data.items:
 		var cost := WardrobeCatalog.price(id)
 		state.gtp = cost - 1
@@ -166,14 +172,21 @@ func _prices() -> void:
 		state.gtp = 1000
 		if cost == 0:
 			_check(not WardrobeCatalog.buy(state, id), "exclusive " + id)
+			if WardrobeCatalog.chest_only(id):
+				drops[mini(2, WardrobeCatalog.DATA.data.items[id].slot)] += 1
+				# Purchases made before this update and new drops share ownership.
+				state.wardrobePurchases.append(id)
 			continue
 		count += 1
 		_check(WardrobeCatalog.buy(state, id) and state.gtp == 1000 - cost, "price " + id)
 		_check(WardrobeCatalog.owned(state, id) and not WardrobeCatalog.buy(state, id), "unique " + id)
-	_check(count == 137, "individual GTP items")
+	_check(count == 92 and drops == [15, 15, 15], "GTP items and chest-only pool by category")
 	state.gtp = 1000
 	_check(WardrobeCatalog.buy(state, "abyssal_lord") and state.gtp == 0, "bundle debit")
+	state.wardrobe = ["s02", "c01", "a01", "a12", "a23", "a34"]
 	var restored := SaveMigration.decode(state, NOW)
+	_check(not restored.is_empty() and restored.wardrobePurchases == state.wardrobePurchases
+		and restored.wardrobe == state.wardrobe, "preserve purchased drops and equipped look")
 	for id: String in WardrobeCatalog.ABYSS:
 		_check(not restored.is_empty() and WardrobeCatalog.owned(restored, id), "bundle restore " + id)
 	state.dailyStreak = 6

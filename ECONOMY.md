@@ -15,7 +15,7 @@ This section supersedes the reference balance below. Base comparison commit `34b
 
 ### Currency and offers
 
-Converted free awards use 80% in the first seven days of a new save, then 65%, rounded per grant with positive minimum one. Fixed journey payouts use their listed amounts. Recurring free grants share a 150 GTP UTC-day budget. Achievements, season tiers, milestones, paid credits and legacy inventory or exchange use separate accounting. The 40 new achievements total 640 GTP at the mature rate or 800 at the introductory rate.
+Converted free awards use 80% in the first seven days of a new save, then 65%, rounded per grant with positive minimum one. Fixed journey payouts use their listed amounts. Recurring free grants share a 150 GTP UTC-day budget. Achievements, season tiers, milestones, paid credits, inventory chests and key exchanges use separate accounting. The 40 new achievements total 640 GTP at the mature rate or 800 at the introductory rate.
 
 The 37 Royal nodes cost 41,926 GTP in total. The largest costs 3,966. Prices use `floor(base × 1.35^rank)`. A respec refunds current catalog prices and costs 0 once per cycle, then 50 GTP. Auto-Buy costs 800 GTP for generators and a further 1,500 for upgrades and a queue. Old earned automation and restored Convenience Pack receive tier II. No product grants GP.
 
@@ -101,7 +101,7 @@ The [new pack catalog](godot/data/balance/gtp_packs.json) defines the planned Po
 
 [The credit policy](godot/data/balance/gtp.json) applies to eligible scaled credits. Calculate the original positive integer amount after bonus multiplication, flooring and any quota, then pay `max(1, roundi(0.65 × amount))`. A zero stays zero. At an exact half, round up. The examples 5 → 3, 10 → 7 and 40 → 26 illustrate why a player's aggregate change can differ from 35%.
 
-This includes achievements, session missions, Daily Dump and historical chest rolls. All 86 achievement credits total 3,287 GTP, previously 5,035. The daily mission budget is still 20 raw points. Two complete sets of 2, 3 and 5 points pay 12 GTP in all. Existing balances, key exchanges, purchases and valid previously quoted trial prizes keep their full amounts. Keys, skins, Royal upgrades and Auto-Buy keep their prices.
+Eligible credits include achievements, session missions and Daily Dump. All 86 achievement credits total 3,287 GTP, previously 5,035. The daily mission budget is still 20 raw points. Two complete sets of 2, 3 and 5 points pay 12 GTP in all. Existing balances, key exchanges, purchases and valid previously quoted trial prizes keep their full amounts. Keys, purchasable skins, Royal upgrades and Auto-Buy keep their prices.
 
 ## Skin perks
 
@@ -191,10 +191,45 @@ the saved generator quantity. No save schema or tuning changes.
 The Godot store at commit 4f88c60 sold a combined multiplier. The production and tap offers now each use the existing `boostPrices` and `boostMinutes` arrays (20, 50 and 100 GTP for 15, 30 and 60 minutes). A purchase adds one unit to `journey.stock`. Only a successful activation consumes the unit and increments its daily counter. Purchases, ad grants and uses are counted separately.
 
 - Double Tap doubles the manual part of a tap, including splash and critical effects. Add the normal generator dividend once. It works before the first generator and leaves automatic taps and event rewards unchanged.
-- Double Production requires positive PPS. Apply it to the live generator rate after computing base awards and dividends. Display the adjusted rate and production factor. Offline rewards include only the active part of the capped absence. Instant production, events, chest payouts and starting grants retain their ordinary rates.
+- Double Production requires positive PPS. Apply it to the live generator rate after computing base awards and dividends. Display the adjusted rate and production factor. Offline rewards include only the active part of the capped absence. Instant production, events, previously banked chest payouts and starting grants retain their ordinary rates.
 - Both timers can run at once. A second unit of the same kind stays in inventory. Existing pairs, season coupons and rewarded pairs each supply a tap unit and a production unit. Using one leaves the other available, including after reload. Already active global bonuses retain their shared expiration. A Starter Pack arriving during either new effect preserves its remaining time until the pack ends or is refunded.
 
-Buy reward chests (8/20/45 GTP) and matching keys (35/90/220 GTP) independently at catalog prices. The balance and safe counter limit guard each purchase. Purchased stock uses the existing weighted rolls and the same key pool as campaign chests.
+### Chest rewards
+
+The [reward table](godot/data/balance/chest_drops.json) uses the revised GTP schedule from PR #34. It replaces the first three GTP rows of the prototype at `a8e233a` and keeps the remaining rows and cosmetic pools. The archived nine outcomes in `CHEST_ROLLS` at `642ef47` are only used for compatibility. Reward chests cost 8/20/45 GTP and the matching keys cost 35/90/220 GTP. The shop sells them independently. Every inventory chest uses the same table for its tier, regardless of how the player obtained it.
+
+Each opening spends one chest and one matching key for one row. The draw uses 10,000 equally likely integer positions per tier. GTP awards are final and exempt from the free credit conversion and daily cap. Multipliers and time skips go into inventory for later activation.
+
+The mean includes all openings and counts non-currency rewards as zero GTP. The percentage uses the full shop price of a chest plus its key. In all three tiers, the top three GTP payouts exceed that price and account for 17% of openings.
+
+| Tier | Chest and key | Mean direct GTP | Mean share of price |
+|---|---:|---:|---:|
+| Regular | 43 | 21.70 | 50.47% |
+| Silver | 110 | 54.55 | 49.59% |
+| Golden | 265 | 131.80 | 49.74% |
+
+| Reward | Regular | Silver | Golden |
+|---|---:|---:|---:|
+| GTP | 18 (20%) | 45 (20%) | 110 (20%) |
+| GTP | 30 (25%) | 75 (25%) | 180 (25%) |
+| GTP | 45 (12%) | 115 (12%) | 280 (12%) |
+| GTP | 80 (4%) | 200 (4%) | 480 (4%) |
+| GTP jackpot | 200 (1%) | 500 (1%) | 1,200 (1%) |
+| Double Tap | 2 × 15 min (8%) | 2 × 30 min (6%) | 3 × 60 min (3%) |
+| Double Production | 2 × 15 min (8%) | 2 × 30 min (5%) | 3 × 60 min (3%) |
+| Time skip | 2 × 15 min (8%) | 2 × 30 min (5%) | 3 × 60 min (2%) |
+| Matching key | 1 regular (5%) | 1 silver (5%) | 1 golden (5%) |
+| Extra key reward | 1 silver (1%) | 1 golden (1%) | 2 golden (1%) |
+| Common cosmetic | 6% | 4% | 0% |
+| Rare cosmetic | 1.8% | 8% | 6% |
+| Epic cosmetic | 0.2% | 3.5% | 13% |
+| Legendary cosmetic | 0% | 0.5% | 5% |
+
+The 45 chest-exclusive cosmetics include 15 skins, 15 costumes and 15 accessories. The common, rare, epic and legendary pools contain 24, 12, 6 and 3 items respectively. Each missing item in the rolled pool has an equal chance. Completing a pool converts its row to one Double Production unit for 15/30/60 minutes, keeping that row's probability. Cosmic Lord, Abyssal Lord and Phoenix retain their separate acquisition rules.
+
+Campaign chests share the keys. Each draws one decoration uniformly from up to three unowned candidates, prioritizing those never offered. The other candidates become available for direct purchase. Opening either chest type leaves the player's current appearance and equipment unchanged.
+
+Version 5 saves keep all earlier purchases in `wardrobePurchases`, including items that have become chest-exclusive. The same list records new cosmetic drops. Previously banked PP and idle boost minutes remain claimable. Saved reward previews use `journey.previewVersion` to identify the row order. Loading an older pending preview restores the daily reroll allowance and preserves both the unopened chest and key.
 
 ### Short skips and rewarded stock
 Existing skip IDs 0–2 retain their durations. Slots 3 and 4 pay 900 and 1800 seconds of the same PP reward rate for 25 and 50 GTP. Activation counters reset at the UTC day boundary. Completed rewarded views grant both separate 15-minute multipliers, a 15-minute skip or a regular chest without a key. Each has five claims per UTC day. The old immediate ×2 placement shares its quota. Ad-free accounts use the existing free-claim policy. A newly credited Starter Pack or Mega Bundle includes one of each plus one 30-minute skip. Restoring entitlements does not replay consumables.
@@ -204,4 +239,4 @@ Existing skip IDs 0–2 retain their durations. Slots 3 and 4 pay 900 and 1800 s
 The native game debits the entire credited grant on revocation, including the first-pack bonus. This replaces the balance cap in PurchaseService._revoke at 98cc3b4. The signed balance is the net wallet. A 50 GTP refund at 27 leaves −23. Earning 10 then buying 50 leaves 37. Ordinary GTP purchases require sufficient funds. Reset discards a positive balance and preserves debt. Already revoked receipts remain final and are never charged again.
 
 ### Standard Collection cosmetics
-In common through mythic order the individual GTP prices are 25/75/180/360/650 for skins, 35/100/240/480 for costumes and 15/40/90/180 for accessories. The last two categories reserve mythics for bundles. Exceptions take precedence over rarity. Phoenix requires a completed seven-day streak. Abyssal Lord costs 1000 GTP for all three pieces. Cosmic Lord is a durable Play product (PLN 59.99 target) with four cosmetics, 200 GTP, two of each 30-minute boost, two golden keys and two golden chests. Consumables are granted only on initial verified credit.
+For cosmetics available in the shop, the individual GTP prices in common through mythic order are 25/75/180/360/650 for skins, 35/100/240/480 for costumes and 15/40/90/180 for accessories. The last two categories reserve mythics for bundles. Exceptions take precedence over rarity. Phoenix requires a completed seven-day streak. Abyssal Lord costs 1000 GTP for all three pieces. Cosmic Lord is a durable Play product (PLN 59.99 target) with four cosmetics, 200 GTP, two of each 30-minute boost, two golden keys and two golden chests. Consumables are granted only on initial verified credit.

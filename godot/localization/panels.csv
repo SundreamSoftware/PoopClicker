@@ -281,12 +281,22 @@ VAULT_collection,Chest rewards,Nagrody ze skrzyń
 VAULT_tab_chests,Chests,Skrzynie
 VAULT_tab_decor,Decorations,Dekoracje
 VAULT_tab_effects,Boosts,Dopalacze
-VAULT_choose,Choose,Wybierz
-VAULT_hint_regular,Choose a decoration for Castle Keep and later rooms.,Wybierz dekorację do Zamkowej baszty i kolejnych lokacji.
-VAULT_hint_silver,Choose one animated decoration.,Wybierz jedną animowaną dekorację.
-VAULT_hint_golden,Choose a lighting theme with a Flush animation.,Wybierz motyw światła z animacją spłukania.
-VAULT_missing_golden,A key unlocks one theme with lighting and a Flush animation.,Klucz odblokuje motyw ze światłem i animacją spłukania.
-VAULT_missing,Buy a key below to choose one reward.,Kup klucz poniżej i wybierz jedną nagrodę.
+VAULT_room_chests,Room chests,Skrzynie z lokacji
+VAULT_rewards,Reward chests,Skrzynie z nagrodami
+VAULT_jackpot,Jackpot,Jackpot
+VAULT_next,Next reward · %s,Następna nagroda · %s
+VAULT_common,Common,Zwykłe
+VAULT_rare,Rare,Rzadkie
+VAULT_epic,Epic,Epickie
+VAULT_legendary,Legendary,Legendarne
+VAULT_pool,Unowned items ×%d,Brakujące przedmioty ×%d
+VAULT_items,Eligible items,Lista przedmiotów
+VAULT_full,Full collection · %s,Komplet · %s
+VAULT_duplicates,"All missing skins, outfits and accessories of the rolled rarity have equal chances. A complete set gives one Double Production item instead.","Brakujące skórki, kostiumy i akcesoria tej samej rzadkości mają równe szanse. Jeśli masz już komplet, otrzymasz jeden dopalacz Produkcja ×2."
+VAULT_hint_regular,Random decoration for Castle Keep and later rooms.,Losowa dekoracja widoczna od Zamkowej baszty.
+VAULT_hint_silver,Random animated decoration.,Losowa animowana dekoracja.
+VAULT_hint_golden,Random lighting theme with a Flush animation.,Losowy motyw światła z animacją spłukania.
+VAULT_missing,Get a matching key in the shop.,Kup pasujący klucz w sklepie.
 VAULT_updated,Decorations updated,Zmieniono dekoracje
 VAULT_busy,Finish the event before opening.,Przed otwarciem zakończ wydarzenie.
 VAULT_complete,All items collected,Komplet nagród
@@ -294,9 +304,7 @@ VAULT_rule_regular,Finish 2 goals in a room. Free key for the first room and eve
 VAULT_rule_silver,Finish all goals in two rooms. Every second silver chest includes a key.,Wykonaj wszystkie cele w dwóch łazienkach. Co druga srebrna skrzynia zawiera klucz.
 VAULT_rule_golden,Complete a set of three trophies for a gold chest. Every second one includes a key.,Za komplet trzech trofeów otrzymasz złotą skrzynię. Co druga skrzynia zawiera klucz.
 VAULT_key,Buy one matching key.,Kup pasujący klucz.
-VAULT_refund,Trade one spare key for GTP.,Wymień zapasowy klucz na GTP.
-VAULT_legacy,Reward chests,Skrzynie z nagrodami
-VAULT_defer,Production minutes and boosts can be claimed after buying a generator.,Po zakupie generatora odbierzesz minuty produkcji i mnożniki.
+VAULT_refund,Exchange a key for GTP.,Wymień klucz na GTP.
 VAULT_saved,%d min saved,%d min w zapasie
 VAULT_bank,Saved production,Zapas produkcji
 VAULT_minutes,%d min of production,%d min produkcji
@@ -304,12 +312,12 @@ VAULT_boost,2× production for %d min,Produkcja ×2 przez %d min
 VAULT_start,Buy a generator to claim.,Kup generator i odbierz nagrodę.
 VAULT_redeem,Claim at the current production rate.,Odbierz według obecnego tempa produkcji.
 VAULT_claim,Claim,Odbierz
-VAULT_deployed,Equipped · Change in Decorations,W użyciu · Zmienisz w zakładce Dekoracje
+VAULT_deployed,Added to Decorations,Dodano do dekoracji
 VAULT_home,Visible from Castle Keep onward,Widoczne od Zamkowej baszty
-VAULT_empty,Complete two goals in your first room. Open the earned chest and choose a decoration.,Wykonaj dwa cele w pierwszej łazience. Otwórz zdobytą skrzynię i wybierz dekorację.
+VAULT_empty,Complete two goals in your first room and open the chest to draw a decoration.,Wykonaj dwa cele w pierwszej łazience i otwórz skrzynię z losową dekoracją.
 VAULT_slots,Equip one item per category. Decorations appear from Castle Keep onward.,Wybierz po jednym przedmiocie z każdej kategorii. Dekoracje widać od Zamkowej baszty.
-VAULT_declined,Missed choices,Pominięte nagrody
-VAULT_market,Buy a previous choice with GTP or wait for it to appear again. No key needed.,Kup pominiętą nagrodę za GTP bez klucza lub poczekaj na nią w kolejnej skrzyni.
+VAULT_declined,Other decorations,Pozostałe dekoracje
+VAULT_market,Buy these decorations with GTP or wait for another chance in a room chest.,Kup dekoracje za GTP lub poczekaj na kolejne losowanie ze skrzyni z lokacji.
 VAULT_confirm,Confirm,Potwierdź
 VAULT_hide,Hide,Schowaj
 VAULT_show,Display,Ustaw

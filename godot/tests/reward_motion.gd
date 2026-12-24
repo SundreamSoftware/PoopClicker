@@ -4,7 +4,7 @@ const Reveal := preload("res://motion/reward.gd")
 var checks := 0
 var failures := 0
 var stage := Control.new()
-var catalog := GameCatalog.load_data()
+
 
 
 func _initialize() -> void:
@@ -19,18 +19,27 @@ func _check(test: bool, label: String) -> void:
 
 
 func _run() -> void:
+	GameCatalog.load_data()
+	var sheets: Array[Texture2D] = []
+	for group: Array in ChestDrops.RULES.data.pools.values():
+		for id: String in group:
+			sheets.append(WardrobeCatalog.texture(id))
 	root.add_child(stage)
 	stage.theme = GameStyle.build()
 	for language: String in ["pl", "en"]:
 		TranslationServer.set_locale(language)
 		for reduced: bool in [true, false]:
 			stage.size = Vector2(360, 580) if reduced else Vector2(1280, 800)
-			for tier: String in catalog.CHEST_ROLLS:
-				for raw: Dictionary in catalog.CHEST_ROLLS[tier]:
-					var result := raw.duplicate()
-					result.pp = Big.of(0 if reduced else "3.65e325")
-					result.idleMultiplier = Progression.RULES.data.chestIdle
-					_validate(tier, result, reduced)
+			for tier: String in ChestInventory.TIERS:
+				var resources: Array[Texture2D] = []
+				for kind: String in ["room", "key", "chest"]:
+					resources.append(GameCatalog.texture("vault/%s_%s.webp" % [tier, kind]))
+				for row: Dictionary in ChestDrops.odds(tier, {"wardrobePurchases": []}):
+					if row.weight == 0:
+						continue
+					if row.kind == "cosmetic":
+						row.item = ChestDrops.pool(row.rarity)[0]
+					_validate(tier, row, reduced)
 			_validate("flush", {"fp": 0. if reduced else 1e29}, reduced)
 	await _input_checks()
 	_touch_check()
@@ -43,7 +52,7 @@ func _run() -> void:
 func _show(tier: String, result: Dictionary, reduced: bool) -> Reveal:
 	var view := Reveal.new()
 	stage.add_child(view)
-	view.setup(tier, result, reduced)
+	view.setup(tier, result, reduced, {"wardrobePurchases": []})
 	return view
 
 
@@ -57,8 +66,12 @@ func _validate(tier: String, result: Dictionary, reduced: bool) -> void:
 		view.seek(0.55)
 		_check(view.summary.modulate.a == 0.0, tag + " result initially hidden")
 		if tier != "flush":
-			_check(view.trunk.key.visible and not view.trunk.coins.visible, tag + " locked")
-		view._process(3.)
+			_check(view.chest._key and view.chest._chest, tag + " key and lid tracks")
+			view.seek(3.0)
+			_check(not view.result_shown() and view.summary.modulate.a == 0., tag + " reel")
+			var target: Dictionary = view.chest._strip[view.chest.STOP]
+			_check(target == view.chest._prize and target.icon != null, tag + " selected icon")
+		view._process(6.)
 	_check(view.result_shown() and not view.is_processing(), tag + " settled")
 	_check(
 		view.action.focus_next == NodePath(".") and view.action.focus_previous == NodePath("."),
@@ -86,37 +99,19 @@ func _validate(tier: String, result: Dictionary, reduced: bool) -> void:
 			tag + " FP"
 		)
 	else:
-		_check(view.trunk.coins.visible and not view.trunk.key.visible, tag + " unlatched")
-		_check(
-			view.viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS,
-			tag + " idle viewport"
-		)
-		if result.gtp > 0:
-			_check(view.summary.text == "+%d GTP" % result.gtp, tag + " GTP")
-		if result.ppMinutes > 0:
-			var line := view.footer.text if result.gtp > 0 else view.summary.text
-			_check(line.contains("+" + result.pp.fmt() + " PP"), tag + " production credit")
-			_check(view.footer.text.contains(str(int(result.ppMinutes))), tag + " minutes")
-			_check(view.footer.text.contains("0 PP/s") == reduced, tag + " zero production")
-		if result.idleBoostMinutes > 0:
-			_check(
-				view.summary.text == "×" + Big.of(result.idleMultiplier).fmt() + " PP/s",
-				tag + " multiplier"
-			)
-			_check(
-				view.footer.text.contains(str(int(result.idleBoostMinutes))), tag + " boost time"
-			)
-		if result.goldenShower:
-			_check(view.summary.text == view.tr("Golden Poop Shower"), tag + " event")
-			_check(
-				view.action.text.contains(str(ceili(catalog.GOLDEN_SHOWER.durationMs / 1000.))),
-				tag + " rain time"
-			)
+		_check(not view.summary.text.is_empty() and not view.footer.text.is_empty(), tag + " reward text")
+		if reduced:
+			_check(not view.chest._key and view.chest._strip.is_empty(), tag + " motion not loaded")
+		match result.kind:
+			"gtp": _check(view.summary.text == "+%d GTP" % result.gtp, tag + " amount")
+			"cosmetic": _check(view.summary.text == tr("W_item_" + result.item), tag + " item name")
+			"boost": _check(view.footer.text == "%d × %d min" % [result.count, result.minutes], tag + " duration")
+			"key": _check(view.footer.text.contains("×%d" % result.count), tag + " key count")
 	view.free()
 
 
 func _input_checks() -> void:
-	var view := _show("regular", catalog.CHEST_ROLLS.regular[0], false)
+	var view := _show("regular", ChestDrops.odds("regular", {"wardrobePurchases": []})[0], false)
 	var signals: Array[String] = []
 	view.skipped.connect(func() -> void: signals.append("skip"))
 	view.finished.connect(func() -> void: signals.append("finish"))

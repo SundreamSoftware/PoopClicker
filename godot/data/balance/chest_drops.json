@@ -1,0 +1,56 @@
+{
+  "pools": {
+    "common": ["s02", "s04", "s05", "s07", "s11", "s13", "s19", "s24", "c01", "c02", "c03", "c04", "c08", "c10", "c14", "c18", "a01", "a03", "a12", "a13", "a23", "a24", "a34", "a36"],
+    "rare": ["s26", "s28", "s32", "s35", "c23", "c25", "c27", "c30", "a06", "a18", "a29", "a40"],
+    "epic": ["s40", "s47", "c35", "c36", "a09", "a41"],
+    "legendary": ["s50", "c40", "a43"]
+  },
+  "regular": [
+    {"weight": 2000, "kind": "gtp", "gtp": 18},
+    {"weight": 2500, "kind": "gtp", "gtp": 30},
+    {"weight": 1200, "kind": "gtp", "gtp": 45},
+    {"weight": 400, "kind": "gtp", "gtp": 80},
+    {"weight": 100, "kind": "gtp", "gtp": 200, "jackpot": true},
+    {"weight": 800, "kind": "boost", "boost": "tap", "index": 0, "count": 2},
+    {"weight": 800, "kind": "boost", "boost": "production", "index": 0, "count": 2},
+    {"weight": 800, "kind": "boost", "boost": "skip", "index": 3, "count": 2},
+    {"weight": 500, "kind": "key", "keyTier": "regular", "count": 1},
+    {"weight": 100, "kind": "key", "keyTier": "silver", "count": 1},
+    {"weight": 600, "kind": "cosmetic", "rarity": "common"},
+    {"weight": 180, "kind": "cosmetic", "rarity": "rare"},
+    {"weight": 20, "kind": "cosmetic", "rarity": "epic"},
+    {"weight": 0, "kind": "cosmetic", "rarity": "legendary"}
+  ],
+  "silver": [
+    {"weight": 2000, "kind": "gtp", "gtp": 45},
+    {"weight": 2500, "kind": "gtp", "gtp": 75},
+    {"weight": 1200, "kind": "gtp", "gtp": 115},
+    {"weight": 400, "kind": "gtp", "gtp": 200},
+    {"weight": 100, "kind": "gtp", "gtp": 500, "jackpot": true},
+    {"weight": 600, "kind": "boost", "boost": "tap", "index": 1, "count": 2},
+    {"weight": 500, "kind": "boost", "boost": "production", "index": 1, "count": 2},
+    {"weight": 500, "kind": "boost", "boost": "skip", "index": 4, "count": 2},
+    {"weight": 500, "kind": "key", "keyTier": "silver", "count": 1},
+    {"weight": 100, "kind": "key", "keyTier": "golden", "count": 1},
+    {"weight": 400, "kind": "cosmetic", "rarity": "common"},
+    {"weight": 800, "kind": "cosmetic", "rarity": "rare"},
+    {"weight": 350, "kind": "cosmetic", "rarity": "epic"},
+    {"weight": 50, "kind": "cosmetic", "rarity": "legendary"}
+  ],
+  "golden": [
+    {"weight": 2000, "kind": "gtp", "gtp": 110},
+    {"weight": 2500, "kind": "gtp", "gtp": 180},
+    {"weight": 1200, "kind": "gtp", "gtp": 280},
+    {"weight": 400, "kind": "gtp", "gtp": 480},
+    {"weight": 100, "kind": "gtp", "gtp": 1200, "jackpot": true},
+    {"weight": 300, "kind": "boost", "boost": "tap", "index": 2, "count": 3},
+    {"weight": 300, "kind": "boost", "boost": "production", "index": 2, "count": 3},
+    {"weight": 200, "kind": "boost", "boost": "skip", "index": 0, "count": 3},
+    {"weight": 500, "kind": "key", "keyTier": "golden", "count": 1},
+    {"weight": 100, "kind": "key", "keyTier": "golden", "count": 2},
+    {"weight": 0, "kind": "cosmetic", "rarity": "common"},
+    {"weight": 600, "kind": "cosmetic", "rarity": "rare"},
+    {"weight": 1300, "kind": "cosmetic", "rarity": "epic"},
+    {"weight": 500, "kind": "cosmetic", "rarity": "legendary"}
+  ]
+}

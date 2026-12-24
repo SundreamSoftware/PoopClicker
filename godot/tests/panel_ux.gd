@@ -150,15 +150,21 @@ func _run() -> void:
 	game.save.inventoryChests.regular = 1
 	shop.refresh()
 	await _settle()
-	_check(shop.odds_labels.regular.visible,"legacy odds visible before opening")
+	_check(shop.odds_labels.regular.is_visible_in_tree(),"odds visible before obtaining a key")
 	var key := shop.entries[str(game.progress.inventory.key_offer("regular"))]
-	_check(key.visible and key.get_index()==shop.odds_labels.regular.get_index()+1,"odds immediately before purchase")
-	shop._toggle_odds("regular")
-	_check(not shop.odds_labels.regular.visible and not key.visible,"collapse odds and key purchase")
-	shop._toggle_odds("regular")
+	_check(key.is_visible_in_tree() and key.get_parent() == shop.odds_labels.regular.get_parent()
+			and key.get_index() > shop.odds_labels.regular.get_index(), "matching key below odds")
+	var toggle := shop.find_child("Odds_regular", true, false) as Button
+	toggle.pressed.emit()
+	_check(not shop.odds_labels.regular.is_visible_in_tree() and not key.is_visible_in_tree(), "collapse odds and key shortcut")
+	toggle.pressed.emit()
 	await _settle()
-	_check(shop.odds_labels.regular.visible and shop.scroller.get_global_rect().encloses(shop.odds_labels.regular.get_global_rect()), "odds visible after expansion")
+	var odds := shop.odds_labels.regular
+	_check(odds.is_visible_in_tree() and shop.scroller.get_global_rect().has_point(odds.get_global_rect().position), "expanded odds start in view")
 	await _capture("odds")
+	shop.scroller.ensure_control_visible(key)
+	await _settle()
+	_check(shop.scroller.get_global_rect().encloses(key.get_global_rect()), "key reachable below full list of rewards")
 	if game.platform.premium():
 		_check(game.act("boost", "income_boost"), "restore a running global bonus")
 		app.navigate("boosts")

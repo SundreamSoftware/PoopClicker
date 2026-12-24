@@ -148,3 +148,19 @@ U_HOME_CLEAN,Fresh Bathroom,Czysta łazienka
 U_HOME_EMERALD,Emerald Bathroom,Szmaragdowa łazienka
 U_rewards,Rewards,Nagrody
 U_more,More,Więcej
+U_DROP_VAULT,Treasure vault,Skarbiec
+U_DROP_DRAW,Drawing,Losowanie
+U_DROP_LOCK,Lock,Zamek
+U_DROP_PRIZE,Reward,Nagroda
+U_DROP_RETURN,Back to chests,Wróć do skrzyń
+U_DROP_AGAIN,Open another,Otwórz kolejną
+U_DROP_KEY,Key,Klucz
+U_DROP_SKIP,Time skip,Skok w czasie
+U_DROP_SKIN,Skin,Skórka
+U_DROP_COSTUME,Costume,Kostium
+U_DROP_ACCESSORY,Accessory,Akcesorium
+U_DROP_STORED,Added to inventory,Dodano do ekwipunku
+U_DROP_BALANCE,Added to balance,Dodano do salda
+U_DROP_COLLECTION,Added to collection,Dodano do kolekcji
+U_DROP_COMPLETE,Full set · Boost added,Pełna pula · Dodano boost
+U_DROP_RARITY,%s rarity,Rzadkość %s

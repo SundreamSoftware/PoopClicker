@@ -212,13 +212,13 @@ func _consume_stock(kind: String, n: int) -> bool:
 	return true
 
 
-static func grant_item(state: Dictionary, slot: String) -> bool:
+static func grant_item(state: Dictionary, slot: String, amount := 1) -> bool:
 	var regular := slot == "regular"
 	if not regular and slot not in Expansion.STOCK_SLOTS: return false
 	var counts: Dictionary = state.inventoryChests if regular else state.journey.stock
 	var current := int(counts.get(slot, 0))
-	if current >= ChestInventory.MAX_COUNTER: return false
-	counts[slot] = current + 1
+	if amount < 1 or current > ChestInventory.MAX_COUNTER - amount: return false
+	counts[slot] = current + amount
 	return true
 
 

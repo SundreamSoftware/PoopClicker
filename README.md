@@ -11,7 +11,7 @@ godot --path godot
 
 **Before replacing a previous installation**, export a JSON backup in the old Settings screen. In the native game use Settings → Import, check the wallet and collection, and keep the original file. The Android package name is shared. A locally signed debug APK cannot replace a differently signed installation. See [save compatibility](SAVE_SYSTEM.md).
 
-The [renovation campaign](CAMPAIGN.md) adds 36 room objectives, 11 throne parts and 31 cosmetic choices. Open Renovation with R or the task counter next to the playfield. Complete two objectives and meet the Flush requirement to advance. The third objective earns a trophy. A chest is optional.
+The [renovation campaign](CAMPAIGN.md) includes 11 throne parts and 31 decorations and themes. Open the room panel with R or the task counter next to the playfield. Completing two room objectives earns a regular campaign chest. The third earns a trophy. [Inventory chests](ECONOMY.md#chest-rewards) award GTP, boosts, time skips, keys or one of 45 exclusive wardrobe items. Both chest types use matching keys and leave current equipment in place.
 
 In **1.3.0**, open Collection → Perks to choose one unlocked bonus or turn it off. Change appearance under Skins without losing the selection. All six profiles have gameplay unlocks. [Economy](ECONOMY.md) lists the new free GTP awards and Flush Power calculation.
 

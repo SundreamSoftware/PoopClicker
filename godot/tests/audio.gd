@@ -104,8 +104,10 @@ func _rewards(app: GameRoot, audio: GameAudio, path: String) -> void:
 	for i: int in 3:
 		ChestInventory.grant(game.save, i, 3)
 	game.save.inventoryKeys.golden = 1
-	_check(game.progress.inventory.choose("aurora"), "golden choice")
-	audio._action("vault_choose", "aurora")
+	# Leave only the music reward available, independent of the random seed.
+	game.save.vault.owned = ["sunrise", "midnight", "sunset", "starlight", "blossom"]
+	_check(game.progress.inventory.open_vault("golden"), "golden draw")
+	audio._action("vault_open", "golden")
 	_check(audio._cue_player.stream == GameAudio.REWARDS.golden and audio._reward_active, "winning tier cue")
 	audio.end_reward()
 	app.navigate("play")

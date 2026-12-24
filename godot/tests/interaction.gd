@@ -182,13 +182,15 @@ func _rain() -> void:
 		app.size = Vector2(404,840)
 		app._layout()
 	await _settle()
-	app.navigate("boosts")
+	app.navigate("chests")
 	game.save.inventoryChests.regular = 1
 	game.save.inventoryKeys.regular = 1
-	game.progress.inventory.rng.seed = 14
-	_check(game.act("chest_open","regular"),"rain roll")
+	game.save.journey.previewTier = "regular"
+	game.save.journey.previewRoll = 0
+	_check(game.act("chest_open","regular"),"inventory roll")
+	_check(game.progress.events.spawn("golden_rain",game.now,true),"rain under modal")
 	if not game.save.activeEvent:
-		_check(false,"seed 14 gives rain")
+		_check(false,"rain created")
 		return
 	game.advance(20000)
 	var run: Dictionary = game.save.activeEvent
@@ -197,8 +199,11 @@ func _rain() -> void:
 	var persisted := SaveStore.new(path).restore(game.now)
 	_check(persisted.activeEvent != null and persisted.activeEvent.has("fieldCoveredAt") and persisted.inventoryChests.regular == 0,"pending rain survives save")
 	_key(KEY_SPACE)
-	await _capture("07-rain-reward")
+	await _capture("07-chest-reward")
 	_key(KEY_ENTER)
+	await _settle()
+	_check(app.tab == "boosts" and run.targets.is_empty(), "chest returns to inventory")
+	app.navigate("play")
 	await _settle()
 	_check(app.tab == "play" and run.startedAt == game.now and not run.targets.is_empty(), "start visible rain")
 	game.advance(1700)

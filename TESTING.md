@@ -44,7 +44,7 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | Runner | Regression coverage |
 | --- | --- |
 | [Economy](godot/tests/economy_suite.gd) | Big arithmetic, formatting and extreme levels, cost and affordability, manual and automatic orders, income, effects, combo, repeated taps, Flush, Royal and FPS invariance |
-| [Progression](godot/tests/progression_suite.gd) | UTC tasks, streaks, break capacity, missions, Daily Dump, four live events, aliases, item tables, individual achievement and skin conditions |
+| [Progression](godot/tests/progression_suite.gd) | UTC tasks, streaks, break capacity, missions, Daily Dump, four live events, aliases, all 30,000 chest roll positions, reward credits, individual achievement and skin conditions |
 | [Persistence](godot/tests/persistence_suite.gd) | Legacy save replay, malformed data, backup rotation, interrupted claims, import, reset, rollback, repeated resume and absence caps |
 | [Platform](godot/tests/platform_suite.gd) | Missing SDKs and simulated provider outcomes, failed commits, callback identity, consent, rewards, notifications and cloud transfers |
 | [Session](godot/tests/session_suite.gd) | Earn, spend, idle, streak, suspend, double claim, normal progression through first Flush, cold load, reset, import |
@@ -53,14 +53,14 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | [Presentation](godot/tests/presentation.gd) | Keyboard and two-finger inputs, duplicate mouse suppression, trial tap feedback, face progression, reduced motion, frame caps, audio stream data, target catch, chest and Flush frame sequences |
 | [Interaction](godot/tests/interaction.gd) | Modal confinement, reset protection, Space, trial expiry, offline choices and import preview |
 | [Interstitial](godot/tests/interstitial.gd) | Confirm Flush result, skip, Back, reduced motion, focus, consent, expiry, failure and stale callbacks with a fake SDK. See [Android checks](PLAY_INTERNAL_PL.md#weryfikacja-reklamy-po-spłukaniu). |
-| [Reward motion](godot/tests/reward_motion.gd) | Three tiers, 27 outcomes, skipped and reduced animation, keyboard, touch and duplicate input |
+| [Reward motion](godot/tests/reward_motion.gd) | Three chest tiers, reward receipts, skipped and reduced animation, keyboard, touch and duplicate input |
 | [Event field](godot/tests/event_field.gd) | Covered time, full-height drops, per-catch receipts, variable inspection bands, 20,000 seeded draws per event and boss inventory totals |
 | [Audio](godot/tests/audio.gd) | Loop selection, volumes, playback priorities, saved preferences, mute and suspend |
 | [Panel UX](godot/tests/panel_ux.gd) | Guided purchase, achievement filtering, Royal navigation, time and odds displays |
 | [Wallet layout](godot/tests/wallet_layout.gd) | Narrow windows, large values, text sizes and reachable controls |
 | [Wardrobe](godot/tests/wardrobe.gd) | Appearance IDs, preview and distinct rendered backdrops and characters |
 | [Campaign](godot/tests/room_campaign.gd) and [curve](godot/tests/flush_curve.gd) | Gates, staged rewards, 11 parts, throne, coronation, veteran migration and extreme values |
-| [Vault](godot/tests/vault.gd) | Choice preview, duplicate prevention, old stock, key exchange, deferred claims and ownership |
+| [Vault](godot/tests/vault.gd) | Random decoration awards, 45 cosmetic unlocks, duplicate prevention, completed pools, reroll migration, key exchange, deferred claims and counter limits |
 | [Room art](godot/tests/room_decor.gd) and [motion](godot/tests/facial_motion.gd) | Distinct room states, themes, gaze, blink, frenzy, reduced motion and animation timing |
 | [Campaign UI](godot/tests/campaign_ui.gd) | Real main scene with isolated saves, PL/EN phone and desktop layouts, navigation, purchases, equipment, room variants and throne assembly |
 | [Free credits](godot/tests/gtp_balance.gd) | Payout rounding, mission caps, trial rollover, achievement total, prices and refunds |
@@ -204,6 +204,9 @@ cold restart. It does not purchase anything or exercise a live billing account.
 
 ### Independent chest shop and premium card
 - Exercise key-first, chest-first and repeated purchases, exact debits, insufficient funds, save round-trip and counter overflow in the vault and progression tests.
+- Compare the [reward table](ECONOMY.md#chest-rewards) with the in-game odds for all three tiers. Check that zero-weight rows cannot win and each completed cosmetic pool gives one Double Production item of the matching duration.
+- Open each tier with normal and reduced motion. Skip a reveal, reload and verify that the matching pair was consumed once and the receipt matches the granted reward. Check that a campaign draw leaves equipment unchanged.
+- Restore a v5 backup containing a former GTP purchase from the chest pool. Confirm that release builds can wear the owned piece and the shop cannot sell it again. Reject an unknown table version without replacing the live save.
 - Check the featured card with the test catalog in retention. Navigation must not request payment. Production prices require a connected store with eligible products.
 
 ### Flush strip and stock rewards
@@ -218,6 +221,6 @@ cold restart. It does not purchase anything or exercise a live billing account.
 - [ ] Android sandbox purchase and pending-order recovery across versions, Play price and metadata validation.
 
 ### Standard Collection and Android version
-- Run wardrobe_policy.gd and wardrobe_ui.gd on isolated data. Check all 145 entries, the 137 individual debits, the single Abyssal Lord transaction and the day-seven reward.
+- Run wardrobe_policy.gd and wardrobe_ui.gd on isolated data. Check all 145 entries, 92 individual GTP debits, 45 chest-exclusive IDs (15 skins, 15 costumes and 15 accessories), the single Abyssal Lord transaction and the day-seven reward.
 - Run the panels suite with a synthetic build code. On an internal Play install compare Settings against the deployed version name and code.
 - With a Play license tester, verify the localized Cosmic Lord price, one grant, restore without consumables and revocation. Test with the verifier deployed first.
