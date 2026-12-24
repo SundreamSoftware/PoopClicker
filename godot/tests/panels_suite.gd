@@ -173,7 +173,7 @@ func _rewards_and_collection() -> void:
 	_press("wood")
 	_expect(_game.save.equippedSkinId == "wood", "skin purchase and equip")
 	collection._select("outfits")
-	_expect(collection.entries.size() == _game.catalog.SKINS.size() - _game.catalog.COLLECTION_SKINS.size() - SkinPerks.ACCESSORIES.size(), "costumes only")
+	_expect(collection.entries.size() == _game.catalog.SKINS.size() - _game.catalog.COLLECTION_SKINS.size() - SkinPerks.ACCESSORIES.size() + 44, "costumes only")
 	_game.save.flushCount = 2
 	_game.progress.sync(_game.now)
 	collection._select("worlds")
@@ -213,8 +213,13 @@ func _navigation_and_settings() -> void:
 					if child.text.begins_with("P_"):
 						missing.append(child.text)
 			_expect(missing.is_empty(), language + " " + key + " missing " + ", ".join(missing))
+	var previous: Variant = ProjectSettings.get_setting("application/config/build_code", null)
+	ProjectSettings.set_setting("application/config/build_code", 987654)
 	_panels.open("settings")
+	ProjectSettings.set_setting("application/config/build_code", previous)
 	var options := _panels.page as OptionsPage
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	_expect(options.entries.version.detail.text.ends_with(version + " (987654)"), "Android build code in settings")
 	_press("reducedMotion")
 	_expect(_game.save.settings.reducedMotion, "reduced motion preference")
 	options._show("reset")

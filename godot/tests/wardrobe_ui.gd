@@ -251,6 +251,19 @@ func _case(locale: String, pixels: Vector2i) -> void:
 	await _tour()
 	if pixels.x == 320:
 		await _mixed()
+	app.game.save.gtp = 1000
+	for area: String in ["skins", "outfits", "accessories"]:
+		page._select(area)
+		await _settle()
+		for item: Dictionary in WardrobeCatalog.DATA.data.items.values():
+			if CollectionPage.COUNTS[mini(2, item.slot)] == area:
+				_check(page.entries.has(item.id), "standard collection " + item.id)
+	page.entries.a42.action.pressed.emit()
+	await _settle()
+	_check(app.game.save.gtp == 0 and WardrobeCatalog.owned(app.game.save, "c43"), "buy full set")
+	page.entries.a42.action.pressed.emit()
+	await _settle()
+	_check("a42" in app.game.save.wardrobe, "wear purchased accessory")
 	app.queue_free()
 	await _settle()
 	for suffix: String in ["", ".bak", ".tmp", ".before-import"]:

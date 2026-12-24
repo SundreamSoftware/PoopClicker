@@ -30,7 +30,7 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 	if data.has("offers") and not ContextOffers.valid(data.offers): return {}
 	if version >= 3:
 		for key: String in save:
-			if key in ["wardrobe","lastInspectionMin","offers","cloudRevision","cloudPlayer","cloudEarned","cloudSpent"]: continue # Optional extension for existing v5 saves.
+			if key in ["wardrobePurchases","wardrobe","lastInspectionMin","offers","cloudRevision","cloudPlayer","cloudEarned","cloudSpent"]: continue # Optional extension for existing v5 saves.
 			if key == "journey" and version < 5: continue
 			if key in SaveSchema.PERK_FIELDS or key in SaveSchema.STORE_FIELDS:
 				continue # Optional extension of native v4.
@@ -270,11 +270,13 @@ static func _validate_inventories(save: Dictionary, catalog: Dictionary) -> bool
 			if value >= 1 and not unique.has(int(value)):
 				unique.append(int(value))
 		save.claimedGeneratorMilestones[id] = unique
-	for key: String in ["ownedSkins", "unlockedWorlds", "ownedIapProducts", "redeemedPurchaseHashes"]:
+	for key: String in ["wardrobePurchases", "ownedSkins", "unlockedWorlds", "ownedIapProducts", "redeemedPurchaseHashes"]:
 		var ids: Dictionary = {}
 		for id: Variant in save[key]:
 			if not id is String:
 				return false
+			if key == "wardrobePurchases" and WardrobeCatalog.price(id) == 0:
+				continue
 			if key == "ownedIapProducts" and not products.has(id):
 				continue
 			if key == "redeemedPurchaseHashes" and (id.length() != 64 or not id.is_valid_hex_number()):

@@ -11,6 +11,12 @@ const ACCESSORY_SLOTS := {
 	"developer_poop": 4, "404_poop": 4,
 	"coffee_poop": 5, "time_traveller_poop": 5,
 }
+const COSMIC := ["s57", "c44", "a22", "a11"]
+const ABYSS := ["s54", "c43", "a42"]
+const PRICES := {
+	"common": [25, 35, 15], "rare": [75, 100, 40], "epic": [180, 240, 90],
+	"legendary": [360, 480, 180], "mythic": [650, 0, 0],
+}
 static var _items: Dictionary = {}
 
 
@@ -79,10 +85,8 @@ static func can_equip(look: Array, state: Dictionary) -> bool:
 		return false
 	if OS.is_debug_build():
 		return true
-	# Only the original collection has live unlock rules. Imported ownership
-	# may include retired or unknown IDs, so membership alone is insufficient.
 	for id: String in look:
-		if id and (not items()[id].get("legacy", false) or id not in state.ownedSkins):
+		if id and not owned(state, id):
 			return false
 	return true
 
@@ -98,4 +102,34 @@ static func equip(state: Dictionary, ids: String) -> bool:
 	if not can_equip(selection, state):
 		return false
 	state.wardrobe = selection
+	return true
+
+
+static func price(id: String) -> int:
+	if id == "abyssal_lord":
+		return 1000
+	if not DATA.data.items.has(id) or id in COSMIC or id in ABYSS or id == "s51":
+		return 0
+	var item: Dictionary = DATA.data.items[id]
+	return PRICES[item.rarity][mini(2, item.slot)]
+
+
+static func owned(state: Dictionary, id: String) -> bool:
+	if id in COSMIC:
+		return "cosmic_lord" in state.ownedIapProducts
+	if id in ABYSS:
+		return "abyssal_lord" in state.wardrobePurchases
+	if id == "s51":
+		return state.dailyStreak >= 7 or state.dailyStreakCycle > 1 or state.lastStreakSaverEarnDate != null
+	if DATA.data.items.has(id):
+		return id in state.wardrobePurchases
+	return id in state.ownedSkins
+
+
+static func buy(state: Dictionary, id: String) -> bool:
+	var cost := price(id)
+	if cost <= 0 or state.offlineReward != null or state.gtp < cost or id in state.wardrobePurchases:
+		return false
+	GtpBalance.spend(state, cost, "skin")
+	state.wardrobePurchases.append(id)
 	return true

@@ -216,6 +216,8 @@ func equip(id: String) -> bool:
 		return false
 	if _save.offlineReward != null:
 		return false
+	if _save.wardrobe[0]:
+		_save.wardrobe = WardrobeCatalog.select_item(_save.wardrobe, id)
 	if id in _catalog.P4_COLLECTION_SKIN_IDS:
 		_save.equippedSkinId = id
 		SkinPerks.sync_material(_save)

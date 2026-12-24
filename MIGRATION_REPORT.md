@@ -351,3 +351,7 @@ Godot 4.7.2 headless. All six GUT suites passed. After updating the interaction 
 ### Daily rewards and existing Play pack IDs
 
 The final same-SKU pass covered six Godot 4.7.2 GUT suites, 125 expansion checks, 247 retention checks, cloud sync and 22 Python tests. Two seven-day cycles paid exactly 1,374 GTP from tasks and streaks with the event budget already exhausted. Fourteen separate new saves at four taps per second for five minutes completed every daily set for 1,120 GTP in total. Android Billing and live prices require on-device and Play Console verification. Deploy the new verifier before the client.
+
+### Standard Collection (1.4.1)
+The optional v5 wardrobePurchases list stores individual IDs and one abyssal_lord marker. Old saves default to an empty list. Phoenix uses existing streak evidence. Cosmic Lord follows the verified durable entitlement. Classic bonuses and achievement thresholds remain unchanged.
+Godot 4.7.2 headless wardrobe policy and UI passed in debug. Server unittest discovery passed 22 tests. Real Play billing, signed build version and release-device verification remain open.

@@ -246,6 +246,9 @@ static func _grant(state: Dictionary, item: Dictionary, known: bool, digest: Str
 		if amount: GtpBalance.add(state,amount,"iap",false)
 		for slot: String in grants.get("shopItems", []):
 			Journey.grant_item(state, slot)
+		if item.id == "cosmic_lord":
+			for counts: Dictionary in [state.inventoryChests, state.inventoryKeys]:
+				counts.golden = mini(ChestInventory.MAX_COUNTER, counts.golden + 2)
 		if item.id == "starter_pack":
 			j.noAdsUntil = now + Expansion.DAY
 			Expansion.set_starter_boost(state, now, now + 7_200_000)

@@ -113,6 +113,7 @@ func _session() -> void:
 		_check(game.act("buy_skin", id) and game.act("equip", id), "legacy " + id)
 	var original := game.save.duplicate(true)
 	var old := original.duplicate(true)
+	old.erase("wardrobePurchases")
 	old.erase("wardrobe")
 	var prior := store.preview_import(store.export_json(old), NOW)
 	_check(not prior.is_empty() and prior.wardrobe == WardrobeCatalog.EMPTY, "previous v5")
@@ -149,6 +150,45 @@ func _session() -> void:
 
 func _initialize() -> void:
 	_catalog()
+	_prices()
 	_session()
 	print("Wardrobe policy debug=%s: %d checks, %d failures" % [OS.is_debug_build(), checks, failures])
 	quit(1 if failures else 0)
+
+
+func _prices() -> void:
+	var state := SaveSchema.fresh(NOW)
+	var count := 0
+	for id: String in WardrobeCatalog.DATA.data.items:
+		var cost := WardrobeCatalog.price(id)
+		state.gtp = cost - 1
+		_check(not WardrobeCatalog.buy(state, id), "insufficient " + id)
+		state.gtp = 1000
+		if cost == 0:
+			_check(not WardrobeCatalog.buy(state, id), "exclusive " + id)
+			continue
+		count += 1
+		_check(WardrobeCatalog.buy(state, id) and state.gtp == 1000 - cost, "price " + id)
+		_check(WardrobeCatalog.owned(state, id) and not WardrobeCatalog.buy(state, id), "unique " + id)
+	_check(count == 137, "individual GTP items")
+	state.gtp = 1000
+	_check(WardrobeCatalog.buy(state, "abyssal_lord") and state.gtp == 0, "bundle debit")
+	var restored := SaveMigration.decode(state, NOW)
+	for id: String in WardrobeCatalog.ABYSS:
+		_check(not restored.is_empty() and WardrobeCatalog.owned(restored, id), "bundle restore " + id)
+	state.dailyStreak = 6
+	_check(not WardrobeCatalog.owned(state, "s51"), "day six")
+	state.dailyStreak = 7
+	_check(WardrobeCatalog.owned(state, "s51"), "day seven")
+	var service := PurchaseService.new()
+	service.setup(func() -> Dictionary: return state, func() -> bool: return true, GameCatalog.load_data().IAP_PRODUCTS, null)
+	var record := {"digest": "cosmic-test".sha256_text(), "sku": PurchaseService.PACKAGE + ".cosmic_lord", "credit": true}
+	for attempt: int in 2:
+		_check(service._apply_verified(record) == "saved" and state.gtp == 200, "once per receipt")
+	_check(state.inventoryKeys.golden == 2 and state.inventoryChests.golden == 2, "golden rewards")
+	for key: String in ["tap1", "production1", "skip4"]:
+		_check(state.journey.stock.get(key) == 2, key)
+	for id: String in WardrobeCatalog.COSMIC:
+		_check(WardrobeCatalog.owned(state, id), "cosmic " + id)
+	service.handle("refunds", {"revoked": [record]})
+	_check(not WardrobeCatalog.owned(state, "s57") and state.gtp == 0, "cosmic refund")

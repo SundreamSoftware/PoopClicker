@@ -150,8 +150,13 @@ func _category(id: String) -> String:
 	return "accessories" if id in SkinPerks.ACCESSORIES else "outfits"
 
 
+func _inventory_hash() -> int:
+	return hash([save.ownedSkins, save.skinMaterialPurchases, save.flushCount, save.gtp,
+		save.wardrobePurchases, save.ownedIapProducts, save.dailyStreak, save.wardrobe, store_offers(), save.offlineReward != null])
+
+
 func _skin_list() -> void:
-	skin_inventory = hash([save.ownedSkins, save.skinMaterialPurchases, save.flushCount, save.gtp])
+	skin_inventory = _inventory_hash()
 	var line := HBoxContainer.new()
 	bar.add_child(line)
 	var selector := OptionButton.new()
@@ -184,6 +189,17 @@ func _skin_list() -> void:
 			available.append(item)
 		else:
 			locked.append(item)
+	if skin_filter in ["", "owned"]:
+		for item: Dictionary in WardrobeCatalog.DATA.data.items.values():
+			if COUNTS[mini(2, item.slot)] != area: continue
+			if WardrobeCatalog.owned(save, item.id):
+				owned.append(item)
+			elif skin_filter == "":
+				var cost := WardrobeCatalog.price("abyssal_lord" if item.id in WardrobeCatalog.ABYSS else item.id)
+				if cost > 0 and save.gtp >= cost:
+					available.append(item)
+				else:
+					locked.append(item)
 	for group: Array in [available, owned, locked]:
 		if group.is_empty(): continue
 		section("available_now" if group == available else ("skin_owned" if group == owned else "later"))
@@ -212,7 +228,41 @@ func _matches_filter(id: String) -> bool:
 	return skin_filter.is_empty() or skin_filter == _skin_profile(id)
 
 
+func _modern(item: Dictionary) -> void:
+	var id: String = item.id
+	var row := PanelEntry.new(tr(item.name), tr("P_rarity_" + item.rarity), WardrobeCatalog.texture(item.get("icon", id)))
+	body.add_child(row)
+	entries[id] = row
+	if WardrobeCatalog.owned(save, id):
+		var look: Array = save.wardrobe if save.wardrobe[0] else WardrobeCatalog.collection_look(save)
+		var worn: bool = id in look
+		var next := WardrobeCatalog.select_item(look, id)
+		var caption := "P_take_off" if worn else "P_wear"
+		if worn and item.slot == 0:
+			caption = "P_equipped"
+		row.button(dispatch.bind("wardrobe", ",".join(next)), tr(caption)).disabled = worn and item.slot == 0
+	elif id == "s51":
+		row.highlight(tr("W_streak"))
+	elif id in WardrobeCatalog.COSMIC:
+		row.highlight(tr("W_cosmic"))
+		for offer: Dictionary in store_offers():
+			if offer.id == "cosmic_lord":
+				row.button(dispatch.bind("purchase", offer.id), offer.price)
+				return
+		row.describe(tr("W_store_unavailable"))
+	else:
+		var purchase := id
+		if id in WardrobeCatalog.ABYSS:
+			purchase = "abyssal_lord"
+			row.highlight(tr("W_abyss"))
+		var cost := WardrobeCatalog.price(purchase)
+		row.button(dispatch.bind("buy_skin", purchase), "%d GTP" % cost).disabled = save.gtp < cost or save.offlineReward != null
+
+
 func _skin(skin: Dictionary) -> void:
+	if WardrobeCatalog.DATA.data.items.has(skin.id):
+		_modern(skin)
+		return
 	visible_defs.append(skin)
 	var title := tr(SkinPerks.ACCESSORIES[skin.id]) if area == "accessories" else tr(skin.name)
 	var row := entry(skin.id, title, "" if area == "accessories" else tr(skin.description))
@@ -241,6 +291,8 @@ func _skin_profile(id: String) -> String:
 func _choose_skin(id: String) -> void:
 	if game.progress.skin_status(id) == "purchasable":
 		dispatch("buy_skin", id)
+	elif save.wardrobe[0] and ((game.progress.skin_status(id) == "equipped") != (id in save.wardrobe)):
+		dispatch("wardrobe", ",".join(WardrobeCatalog.select_item(save.wardrobe, id)))
 	elif game.act("equip", id):
 		clear(true)
 		build()
@@ -317,13 +369,17 @@ func refresh() -> void:
 				if data.MATERIAL_BY_SKIN.has(id): unlocked[COUNTS.find(_category(id))] += 1
 			var totals := [data.COLLECTION_SKINS.size(), data.SKINS.size() - data.COLLECTION_SKINS.size() - SkinPerks.ACCESSORIES.size(),
 				SkinPerks.ACCESSORIES.size(), data.WORLDS.size()]
+			for item: Dictionary in WardrobeCatalog.DATA.data.items.values():
+				var slot := mini(2, item.slot)
+				totals[slot] += 1
+				if WardrobeCatalog.owned(save, item.id): unlocked[slot] += 1
 			entries.skin.highlight(tr("P_collection") + " %d%%" % game.progress.collection_percent())
 			for index: int in COUNTS.size():
 				var row := entries[String(COUNTS[index])]
 				row.highlight("%d / %d" % [unlocked[index], totals[index]])
 				row.progress(float(unlocked[index]) / totals[index])
 		"skins", "outfits", "accessories":
-			var inventory := hash([save.ownedSkins, save.skinMaterialPurchases, save.flushCount, save.gtp])
+			var inventory := _inventory_hash()
 			var version := hash([inventory, save.skinPerk, save.gtp, save.equippedSkinId, save.equippedCostumeId, save.equippedAccessoryId,
 				save.dailyChallengesCompletedTotal, save.offlineReward != null])
 			if status_version == version:
@@ -338,6 +394,8 @@ func refresh() -> void:
 
 func _update_skin(skin: Dictionary) -> void:
 	var status := game.progress.skin_status(skin.id)
+	if save.wardrobe[0] and status in ["owned", "equipped"]:
+		status = "equipped" if skin.id in save.wardrobe else "owned"
 	var row := entries[String(skin.id)]
 	var owned: bool = skin.id in save.ownedSkins
 	var rarity := tr("P_rarity_" + skin.rarity)

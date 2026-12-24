@@ -216,3 +216,8 @@ cold restart. It does not purchase anything or exercise a live billing account.
 - [x] Two streak cycles, full event budget, daily settlement, duplicate prevention and reroll.
 - [x] Old and current grants using the same product IDs, shared bonus eligibility, ledger reload, refunds and cloud validation.
 - [ ] Android sandbox purchase and pending-order recovery across versions, Play price and metadata validation.
+
+### Standard Collection and Android version
+- Run wardrobe_policy.gd and wardrobe_ui.gd on isolated data. Check all 145 entries, the 137 individual debits, the single Abyssal Lord transaction and the day-seven reward.
+- Run the panels suite with a synthetic build code. On an internal Play install compare Settings against the deployed version name and code.
+- With a Play license tester, verify the localized Cosmic Lord price, one grant, restore without consumables and revocation. Test with the verifier deployed first.

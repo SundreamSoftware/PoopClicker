@@ -57,7 +57,7 @@ class Verification(unittest.TestCase):
     def test_expansion_product_delivery(self):
         for suffix in ('gtp_small', 'gtp_medium', 'gtp_large', 'gtp_huge', 'gtp_mega',
                        'plumber_pass', 'mega_bundle', 'plumber_premium',
-                       'auto_buy_1', 'auto_buy_2', 'starter_pack'):
+                       'auto_buy_1', 'auto_buy_2', 'cosmic_lord', 'starter_pack'):
             with self.subTest(sku=suffix):
                 self.calls.clear()
                 self.data['sku'] = self.item['productId'] = PREFIX + suffix

@@ -202,3 +202,6 @@ Existing skip IDs 0–2 retain their durations. Slots 3 and 4 pay 900 and 1800 s
 ## GTP refund debt
 
 The native game debits the entire credited grant on revocation, including the first-pack bonus. This replaces the balance cap in PurchaseService._revoke at 98cc3b4. The signed balance is the net wallet. A 50 GTP refund at 27 leaves −23. Earning 10 then buying 50 leaves 37. Ordinary GTP purchases require sufficient funds. Reset discards a positive balance and preserves debt. Already revoked receipts remain final and are never charged again.
+
+### Standard Collection cosmetics
+In common through mythic order the individual GTP prices are 25/75/180/360/650 for skins, 35/100/240/480 for costumes and 15/40/90/180 for accessories. The last two categories reserve mythics for bundles. Exceptions take precedence over rarity. Phoenix requires a completed seven-day streak. Abyssal Lord costs 1000 GTP for all three pieces. Cosmic Lord is a durable Play product (PLN 59.99 target) with four cosmetics, 200 GTP, two of each 30-minute boost, two golden keys and two golden chests. Consumables are granted only on initial verified credit.
