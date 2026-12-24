@@ -108,7 +108,7 @@ func _inventory() -> void:
 	_expect(stock.exchange("regular") and state.gtp == 35, "surplus key refund at full price")
 	var preview := stock.odds("regular")
 	var reopened := stock.odds("regular")
-	_expect(preview == reopened and preview[0].gtp == 10 and preview[4].gtp == 200
+	_expect(preview == reopened and preview[0].gtp == 18 and preview[4].gtp == 200
 		and _catalog.CHEST_ROLLS.regular[0].gtp == 12, "fixed payouts never mutate archived catalog")
 	var collection := CollectionProgress.new(state, _catalog)
 	_expect(collection.buy("coffee_poop") and state.gtp == 10, "unchanged skin price")

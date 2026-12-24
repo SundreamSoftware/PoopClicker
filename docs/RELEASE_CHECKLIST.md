@@ -5,6 +5,7 @@ Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or 
 ## Inventory chests
 
 - [x] Verify the displayed odds and the entire weighted roll range for regular, silver and golden chests. Check that the matching key and chest are consumed once per grant.
+- [x] Verify the revised GTP rows in both locales. For each tier, confirm that exactly 17% of draws pay more GTP than the chest and key cost together.
 - [x] Check the release build for correct key, lid and reward presentation, skipping, reduced motion and repeat opening. Verify that the 45 chest-only items cannot be bought, earlier purchases survive and collected rarities pay the stated substitute.
 - [ ] On a test Android device, check frame pacing and memory during repeated openings and verify the upgraded save after a process restart and cloud restore.
 

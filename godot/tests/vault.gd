@@ -315,6 +315,12 @@ func _screen(width: int, locale: String) -> void:
 	await _settle()
 	var shown := page.odds_labels.regular.text
 	_check(page.scroller.size.x + 1 >= page.body.size.x and shown.contains(tr("VAULT_jackpot")), label + "localized odds fit")
+	var revised := {"regular": [18, 30, 45], "silver": [45, 75, 115], "golden": [110, 180, 280]}
+	for tier: String in revised:
+		var lines := page.odds_labels[tier].text.split("\n")
+		for i: int in 3:
+			var expected := "%d%%\t%d GTP" % [[20, 25, 12][i], revised[tier][i]]
+			_check(lines[i] == expected, label + tier + " shop displays " + expected)
 	var items := page.find_child("Pool_regular", true, false) as Button
 	items.pressed.emit()
 	await _settle()

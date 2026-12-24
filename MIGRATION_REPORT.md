@@ -2,14 +2,15 @@
 
 ## Chest rewards and collection access (base 642ef47)
 
-The native inventory uses [the drop table](godot/data/balance/chest_drops.json) from the supplied PoopClicker-Skrzynie.html and PoopClicker-Dropy.xlsx. Checked all 42 rows and 45 unique cosmetic IDs. Raw GTP amounts here are the final credits. The archived catalog is still needed to recognize old unconsumed previews. See [the economic rules](ECONOMY.md#chest-rewards) for quantities and compensation.
+The [inventory table](godot/data/balance/chest_drops.json) keeps the 42 rows and 45 unique cosmetic IDs from the prototype. The approved rebalance after `a8e233a` changes the first three GTP payouts in each tier and swaps the first two weights. Row order is unchanged, so existing preview indices remain valid. See [the economic rules](ECONOMY.md#chest-rewards) for quantities and compensation.
 
 The three rooms, key tracks and hinged lids in [assets/vault](godot/assets/vault) are WebP renders from the supplied mockup. The key track uses 49 cells of 264 × 248 and the lid uses 25 cells of 408 × 402 per tier. [ChestStage](godot/motion/chest_stage.gd) composites these layers with localized labels, the live reward strip and the receipt in Godot. Reduced motion skips the two animation sheets. The three boost medallions also come from the supplied artwork. The game has no HTML runtime dependency.
 
 Verified with Godot 4.7.2 on Linux using isolated player profiles.
 
 - The native runner passed six GUT suites and 29 standalone scripts. The progression suite enumerates every position in all three 10,000-point distributions. The wardrobe tests reject direct purchases of the 45 pieces and restore earlier purchases of those IDs.
-- The Linux release export started offline. The release wardrobe policy and UI suites passed 1,351 and 4,214 checks. A disposable release copy on Xorg with Mesa llvmpipe passed 58 presentation, 1,881 reward motion and 1,295 vault checks, including a saved award before dismissal, repeat opening, keyboard access and a stale repeat press.
+- The Linux release export started offline. The release wardrobe policy and UI suites passed 1,351 and 4,214 checks. After the rebalance a disposable release copy on Xorg with Mesa llvmpipe passed 58 presentation, 1,881 reward motion and 1,347 vault checks including captures. The vault suite verifies the nine revised payouts in the shop in Polish and English at 320 and 1280 pixels.
+- Exhaustive rolls pay 217,000 / 545,500 / 1,318,000 direct GTP per 10,000 openings of each tier. Exactly 1,700 positions per tier exceed the combined shop price of a chest and key. All boost, key and cosmetic rows match `a8e233a`.
 - Inspected all three inventory openings in a 540 × 960 capture at 30 fps. The capture used seeded draws for a production item, GTP and a legendary skin. No capture controls ship in the game.
 
 Physical Android performance, upgrades through Play and live account sync were not tested in this run.

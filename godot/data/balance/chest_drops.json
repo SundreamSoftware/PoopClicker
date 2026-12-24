@@ -6,9 +6,9 @@
     "legendary": ["s50", "c40", "a43"]
   },
   "regular": [
-    {"weight": 2500, "kind": "gtp", "gtp": 10},
-    {"weight": 2000, "kind": "gtp", "gtp": 20},
-    {"weight": 1200, "kind": "gtp", "gtp": 40},
+    {"weight": 2000, "kind": "gtp", "gtp": 18},
+    {"weight": 2500, "kind": "gtp", "gtp": 30},
+    {"weight": 1200, "kind": "gtp", "gtp": 45},
     {"weight": 400, "kind": "gtp", "gtp": 80},
     {"weight": 100, "kind": "gtp", "gtp": 200, "jackpot": true},
     {"weight": 800, "kind": "boost", "boost": "tap", "index": 0, "count": 2},
@@ -22,9 +22,9 @@
     {"weight": 0, "kind": "cosmetic", "rarity": "legendary"}
   ],
   "silver": [
-    {"weight": 2500, "kind": "gtp", "gtp": 25},
-    {"weight": 2000, "kind": "gtp", "gtp": 50},
-    {"weight": 1200, "kind": "gtp", "gtp": 100},
+    {"weight": 2000, "kind": "gtp", "gtp": 45},
+    {"weight": 2500, "kind": "gtp", "gtp": 75},
+    {"weight": 1200, "kind": "gtp", "gtp": 115},
     {"weight": 400, "kind": "gtp", "gtp": 200},
     {"weight": 100, "kind": "gtp", "gtp": 500, "jackpot": true},
     {"weight": 600, "kind": "boost", "boost": "tap", "index": 1, "count": 2},
@@ -38,9 +38,9 @@
     {"weight": 50, "kind": "cosmetic", "rarity": "legendary"}
   ],
   "golden": [
-    {"weight": 2500, "kind": "gtp", "gtp": 60},
-    {"weight": 2000, "kind": "gtp", "gtp": 120},
-    {"weight": 1200, "kind": "gtp", "gtp": 240},
+    {"weight": 2000, "kind": "gtp", "gtp": 110},
+    {"weight": 2500, "kind": "gtp", "gtp": 180},
+    {"weight": 1200, "kind": "gtp", "gtp": 280},
     {"weight": 400, "kind": "gtp", "gtp": 480},
     {"weight": 100, "kind": "gtp", "gtp": 1200, "jackpot": true},
     {"weight": 300, "kind": "boost", "boost": "tap", "index": 2, "count": 3},

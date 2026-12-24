@@ -196,15 +196,23 @@ The Godot store at commit 4f88c60 sold a combined multiplier. The production and
 
 ### Chest rewards
 
-The [reward table](godot/data/balance/chest_drops.json) follows the supplied `PoopClicker-Skrzynie.html` prototype (tables D and K). It supersedes the nine outcomes in `CHEST_ROLLS` at `642ef47`. Reward chests cost 8/20/45 GTP and the matching keys cost 35/90/220 GTP. The shop sells them independently. Every inventory chest uses the same table for its tier, regardless of how the player obtained it.
+The [reward table](godot/data/balance/chest_drops.json) uses the revised GTP schedule from PR #34. It replaces the first three GTP rows of the prototype at `a8e233a` and keeps the remaining rows and cosmetic pools. The archived nine outcomes in `CHEST_ROLLS` at `642ef47` are only used for compatibility. Reward chests cost 8/20/45 GTP and the matching keys cost 35/90/220 GTP. The shop sells them independently. Every inventory chest uses the same table for its tier, regardless of how the player obtained it.
 
-Each opening spends one chest and one matching key for one row. The draw uses 10,000 equally likely integer positions per tier. GTP awards are final and exempt from the free credit conversion and daily cap. Expected direct GTP per opening is 16.50 / 41.25 / 99.00, excluding the value of other items. Multipliers and time skips go into inventory for later activation.
+Each opening spends one chest and one matching key for one row. The draw uses 10,000 equally likely integer positions per tier. GTP awards are final and exempt from the free credit conversion and daily cap. Multipliers and time skips go into inventory for later activation.
+
+The mean includes all openings and counts non-currency rewards as zero GTP. The percentage uses the full shop price of a chest plus its key. In all three tiers, the top three GTP payouts exceed that price and account for 17% of openings.
+
+| Tier | Chest and key | Mean direct GTP | Mean share of price |
+|---|---:|---:|---:|
+| Regular | 43 | 21.70 | 50.47% |
+| Silver | 110 | 54.55 | 49.59% |
+| Golden | 265 | 131.80 | 49.74% |
 
 | Reward | Regular | Silver | Golden |
 |---|---:|---:|---:|
-| GTP | 10 (25%) | 25 (25%) | 60 (25%) |
-| GTP | 20 (20%) | 50 (20%) | 120 (20%) |
-| GTP | 40 (12%) | 100 (12%) | 240 (12%) |
+| GTP | 18 (20%) | 45 (20%) | 110 (20%) |
+| GTP | 30 (25%) | 75 (25%) | 180 (25%) |
+| GTP | 45 (12%) | 115 (12%) | 280 (12%) |
 | GTP | 80 (4%) | 200 (4%) | 480 (4%) |
 | GTP jackpot | 200 (1%) | 500 (1%) | 1,200 (1%) |
 | Double Tap | 2 × 15 min (8%) | 2 × 30 min (6%) | 3 × 60 min (3%) |
