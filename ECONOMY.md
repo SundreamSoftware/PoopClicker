@@ -196,7 +196,7 @@ The Godot store at commit 4f88c60 sold a combined multiplier. The production and
 
 ### Chest rewards
 
-The [reward table](godot/data/balance/chest_drops.json) uses the revised GTP schedule from PR #34. It replaces the first three GTP rows of the prototype at `a8e233a` and keeps the remaining rows and cosmetic pools. The archived nine outcomes in `CHEST_ROLLS` at `642ef47` are only used for compatibility. Reward chests cost 8/20/45 GTP and the matching keys cost 35/90/220 GTP. The shop sells them independently. Every inventory chest uses the same table for its tier, regardless of how the player obtained it.
+The [reward table](godot/data/balance/chest_drops.json) uses the revised GTP schedule from PR #34. It replaces the first three GTP rows of the prototype at `a8e233a` and keeps the remaining rows and cosmetic pools. The archived nine outcomes in `CHEST_ROLLS` at `642ef47` are only used for compatibility. Reward chests cost 8/20/45 GTP and the matching keys cost 35/90/220 GTP. The shop sells them independently. All chests of the same tier use that table, including [room milestones](CAMPAIGN.md#vault), purchases and other grants.
 
 Each opening spends one chest and one matching key for one row. The draw uses 10,000 equally likely integer positions per tier. GTP awards are final and exempt from the free credit conversion and daily cap. Multipliers and time skips go into inventory for later activation.
 
@@ -227,7 +227,7 @@ The mean includes all openings and counts non-currency rewards as zero GTP. The 
 
 The 45 chest-exclusive cosmetics include 15 skins, 15 costumes and 15 accessories. The common, rare, epic and legendary pools contain 24, 12, 6 and 3 items respectively. Each missing item in the rolled pool has an equal chance. Completing a pool converts its row to one Double Production unit for 15/30/60 minutes, keeping that row's probability. Cosmic Lord, Abyssal Lord and Phoenix retain their separate acquisition rules.
 
-Campaign chests share the keys. Each draws one decoration uniformly from up to three unowned candidates, prioritizing those never offered. The other candidates become available for direct purchase. Opening either chest type leaves the player's current appearance and equipment unchanged.
+Opening a chest leaves the player's appearance and equipment unchanged. Room decorations are unavailable as rewards or purchases. The 20 GTP bonus for completing daily tasks remains separate and requires no key.
 
 Version 5 saves keep all earlier purchases in `wardrobePurchases`, including items that have become chest-exclusive. The same list records new cosmetic drops. Previously banked PP and idle boost minutes remain claimable. Saved reward previews use `journey.previewVersion` to identify the row order. Loading an older pending preview restores the daily reroll allowance and preserves both the unopened chest and key.
 

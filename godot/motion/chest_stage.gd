@@ -1,5 +1,5 @@
 extends Control
-## Playback of an already committed inventory receipt. The strip has a private
+## Playback of an already committed inventory or room receipt. The strip has a private
 ## random stream and the winning card always comes from the session.
 const FONT := preload("res://assets/fonts/Nunito_700Bold.ttf")
 const PAPER := preload("res://assets/P4_misc/golden_toilet_paper.png")
@@ -19,7 +19,7 @@ var summary: Label
 var footer: Label
 var action: Button
 var again: Button
-var _skip: Label
+var skip: Button
 var _status: Label
 var _header: Label
 var _room: Texture2D
@@ -48,7 +48,10 @@ func build(tier: String, reward: Dictionary, dismiss: Callable, repeat: Callable
 	_prize = _card(reward)
 	_header = _label("U_DROP_VAULT", 43, 30, GOLD)
 	title = _label("P_" + tier, 161, 43, Color("#fff1c1"))
-	_skip = _label("U_REVEAL_SKIP", 823, 23, Color.WHITE)
+	skip = _button("U_REVEAL_SKIP", dismiss, false)
+	skip.add_theme_font_size_override("font_size", 23)
+	skip.size = Vector2(292, 80)
+	skip.position = Vector2(124, 784)
 	summary = _label(_prize.caption, 154, 45, _prize.tint)
 	footer = _label(_prize.detail, 615, 29, Color.WHITE)
 	_status = _label(_prize.status, 685, 23, Color("#8dfbb9"))
@@ -179,7 +182,9 @@ func seek(t: float) -> void:
 	var fade := smoothstep(4.98, 5.45, t)
 	title.modulate.a = 1. - smoothstep(1.38, 1.78, t)
 	_header.text = tr("U_DROP_DRAW" if t >= 1.78 and t < 5.1 else "U_DROP_VAULT")
-	_skip.modulate.a = 1. - fade
+	skip.modulate.a = 1. - fade
+	skip.visible = fade < 1.
+	skip.disabled = not skip.visible
 	summary.modulate.a = fade
 	footer.modulate.a = smoothstep(5.18, 5.54, t)
 	_status.modulate.a = smoothstep(5.28, 5.65, t)
@@ -264,11 +269,6 @@ func _progress(alpha: float) -> void:
 		draw_colored_polygon(PackedVector2Array([p + Vector2.UP * 16, p + Vector2.RIGHT * 12,
 			p + Vector2.DOWN * 16, p + Vector2.LEFT * 12]), col)
 		_text(tr(names[i]), p + Vector2(0, 47), 21, Color(GOLD if active else Color("#bcb3d7"), alpha))
-	var skip := _style(Color("#786599"), false)
-	skip.bg_color = Color("#342449", alpha)
-	skip.border_color = Color("#786599", alpha)
-	skip.shadow_color = Color(INK, alpha)
-	draw_style_box(skip, Rect2(124, 788, 292, 72))
 
 
 func _style(tint: Color, selected: bool) -> StyleBoxFlat:

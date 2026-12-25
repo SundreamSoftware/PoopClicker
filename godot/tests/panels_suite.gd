@@ -194,12 +194,17 @@ func _rewards_and_collection() -> void:
 	_press("office_toilet")
 	_game.save.flushCount=1
 	_expect(_game.save.currentWorldId == "office_toilet", "world switch")
+	_game.save.journey.previewTier = "regular"
+	_game.save.journey.previewRoll = 0
 	_panels.open("boosts")
-	var options := _game.progress.inventory.preview("regular")
-	_press("regular")
-	_expect(_game.progress.last_chest.item in options and _game.save.vault.equipped.regular == "", "draw random decoration without equipping")
-	_expect(_game.save.vault.declined.size() == options.size() - 1, "other decorations remain available")
 	var vault := _panels.page as ShopPage
+	var inventory := _game.progress.inventory
+	_expect(inventory.total("regular") == 2 and not vault.entries.has("regular"), "one row for earned and purchased chests")
+	balance = _game.save.gtp
+	_press("chest_regular")
+	_expect(_game.save.gtp == balance + 18 and inventory.stock("regular") == 0
+		and _game.save.inventoryChests.regular == 1, "earned chest grants reserved payout first")
+	_expect(vault.entries.chest_regular.action.disabled, "second chest needs another key")
 	var routes: Array[String] = []
 	vault.navigate.connect(func(route: String) -> void: routes.append(route))
 	_press("3")

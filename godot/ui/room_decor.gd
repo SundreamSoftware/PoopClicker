@@ -1,9 +1,8 @@
 extends "res://ui/decor/setting.gd"
-## One input-transparent decoration layer per backdrop, so room art follows
-## the existing crossfade. Only changes to a visible stage rebuild its nodes.
+## Only room repairs, trophies and permanent fixtures affect the backdrop.
+## Legacy equipment remains in the save but has no visual effects.
 const Ornament := preload("res://ui/decor/fixture.gd")
 var _previous: Array = []
-var _equipped: Dictionary = {}
 var _motion: Array[Tween] = []
 var _reduced := false
 var _reaction: Control
@@ -29,8 +28,7 @@ func refresh(game: GameSession) -> void:
 	var alt := int(save.roomVariants.get(next,0))
 	var reduced: bool = save.settings.reducedMotion
 	var crowned := next=="omni_throne" and game.progress.rooms.crowned()
-	var same: bool = (next==world and alternate==alt and _reduced==reduced
-			and _equipped==save.vault.equipped and coronation==crowned)
+	var same: bool = next==world and alternate==alt and _reduced==reduced and coronation==crowned
 	if same and _previous==progress:
 		return
 	var status := game.progress.rooms.status()
@@ -59,8 +57,6 @@ func refresh(game: GameSession) -> void:
 	if same and first==a.done and second==b.done and repaired==status.repaired and complete==status.complete:
 		return
 	_reduced = reduced
-	_equipped = save.vault.equipped.duplicate()
-	theme_id = _equipped.golden
 	var before := world
 	var entering := next!=world or not complete
 	var newly_crowned := crowned and not coronation
@@ -157,8 +153,7 @@ func _build(entering: bool = false, newly_crowned: bool = false) -> void:
 		remove_child(child)
 		child.queue_free()
 	queue_redraw()
-	# The home renovation and furnishings are painted into the scene. The
-	# collection can still preview and equip items for the other locations.
+	# The home renovation and furnishings are painted into the scene.
 	visible = world != "home_bathroom"
 	if not visible: return
 	match world:
@@ -192,15 +187,4 @@ func _build(entering: bool = false, newly_crowned: bool = false) -> void:
 				if newly_crowned and not _reduced:
 					var rise := diadem.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 					rise.tween_property(diadem,"position:y",diadem.position.y,.88).from(-diadem.size.y)
-	if _equipped.regular:
-		_place(_equipped.regular,.13,.81,.19)
-	if _equipped.silver:
-		var art := _place(_equipped.silver,.86,.81,.19)
-		if art.kind=="mirror": _place("glint",.84,.74,.15)
-		if art.kind=="fountain": _place("spray",.86,.78,.196)
-	if THEMES.has(theme_id):
-		for i: int in 4:
-			var art := _place("glint",.04+fmod(i*.31,.92),.19+fmod(i*.17,.65),.038+.013*(i%3))
-			art.modulate = THEMES[theme_id][i%2]
-			_loop(art,"position:y",art.position.y-size.y*.093,3.+.54*(i%5))
 	_pause()

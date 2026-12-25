@@ -11,7 +11,7 @@ The player can leave a session and collect capped idle income on return. A rewar
 | Spendable PP | Taps, idle, offline claims, rewards | 22 generators and 53 run upgrades | No |
 | Run PP | Gross PP earned since the last Flush, excluding the starting grant | Prestige calculation | No |
 | Lifetime PP | Gross PP earned across runs | Unlocks and achievements | Yes |
-| Golden Toilet Paper (GTP) | Events, tasks, streaks, trials, achievements, chests and eligible products | Shop cosmetics, missed decorations, chests, keys, Auto-Buy and Royal Flush | Yes |
+| Golden Toilet Paper (GTP) | Events, tasks, streaks, trials, achievements, chests and eligible products | Shop cosmetics, chests, keys, Auto-Buy and Royal Flush | Yes |
 | Flush Power | Flush awards | Production multiplier and Royal Flush eligibility | Yes |
 
 The shop offers generator quantities of 1, 10, 25 and the maximum affordable amount. Upgrades buy one level at a time. Auto-Buy costs 2,000 GTP unless already granted. It can buy one generator level or run upgrade at a time, following the selected strategy and enabled categories. Turbo Servo shortens its interval from 15 seconds to 5 seconds over 10 permanent levels.
@@ -36,7 +36,7 @@ All calendar boundaries use UTC. Local time zones and daylight saving do not aff
 | Activity | Rules and reward |
 | --- | --- |
 | Daily challenges | 100/200/300 taps for 15 GTP, 300/500/750 PP from taps for 20 GTP and 180/240/300 seconds of play for 25 GTP. The time slot retains 2× tap and 1.5× idle for 10 minutes. One supported reroll per UTC day. |
-| Daily Toilet Chest | Claim all three tasks for another 20 GTP (80 total). Completed unclaimed tasks and an eligible chest settle before replacement at rollover. |
+| Daily task bonus | Claim all three tasks for another 20 GTP (80 total). Completed unclaimed tasks and an eligible bonus settle before replacement at rollover. |
 | Streak | Days 1–7 pay 2, 5, 10, 15, 20, 25 and 50 GTP, then repeat. Day 3 also grants 2× tap for 15 minutes. Day 7 adds one saver up to two. |
 | Missed days | A single missed day consumes an available saver. A longer gap or missing saver resets the day to 1 without advancing the cycle. |
 | Bathroom Break | One charge every four hours, up to two plus the paid bonus. Spend a charge on 15 minutes of current PPS or 2× tap for 10 minutes. Excess complete intervals are discarded in one step so repeated claims cannot bypass capacity after a long absence. |
@@ -82,17 +82,19 @@ Covering the field pauses the active field event clock. A return control makes t
 
 ## Chests and collection
 
-Chest and Flush animations can be skipped. Reduced motion reveals the same receipt immediately. Each of the 59 collection appearances can be visually distinguished with the original IDs and ownership rules. The last two worlds reuse the final base painting with specific lighting and foreground decorations.
+Each of the 59 collection appearances can be visually distinguished with the original IDs and ownership rules. The last two worlds reuse the final base painting with specific lighting and foreground art.
 
-The permanent room goal and separate daily indicator lead to the relevant actions. The [room table](CAMPAIGN.md) lists the individual objectives and their rewards. The room map groups them into four chapters. Finished repairs and the strongest unlocked room bonus survive Flush. Players can use any unlocked backdrop.
+The permanent room goal and separate daily indicator lead to the relevant actions. The [room table](CAMPAIGN.md) lists the individual objectives and their rewards. Finished repairs and the strongest unlocked room bonus survive Flush. Players can use any unlocked backdrop.
 
-Campaign chests come from repairs, trophies and completed chapters. Opening one draws a single decoration from up to three unowned candidates. The player can equip it later and buy the missed candidates individually. All six golden motifs change the Flush effect. Aurora also adds a music track. The daily task chest is independent.
+Repairs, trophies and completed chapters grant chests. The daily task completion bonus remains a separate fixed award of 20 GTP.
 
 ### Inventory chests
 
-The shop sells regular, silver and golden chests for 8, 20 and 45 GTP. Matching keys cost 35, 90 and 220 GTP. Campaign and inventory chests share the keys. Each opening requires an empty event slot and consumes one chest and one matching key.
+The shop sells regular, silver and golden chests for 8, 20 and 45 GTP. Matching keys cost 35, 90 and 220 GTP. Each tier has one inventory row. An opening consumes one chest and one matching key, using room rewards first.
 
-The [reward table](ECONOMY.md#chest-rewards) drives both the preview and the draw for all inventory chests. GTP awards and keys are available immediately. Double Tap, Double Production and time skips are stored until activation. Each cosmetic draw unlocks an unowned item of the rolled rarity or awards one Double Production unit if the pool is complete. These 15 skins, 15 costumes and 15 accessories are exclusive to chests. Players keep pieces bought before the change.
+Players can open chests during an event. The event clock pauses while the field is covered and resumes when the field is visible again. The key, lid and scrolling cards reveal a reward already credited to the player. Tapping **Skip animation** reveals the result early. Other taps leave the animation running. Reduced motion shows the result immediately.
+
+The [reward table](ECONOMY.md#chest-rewards) drives both the preview and the draw for every tier, regardless of source. GTP awards and keys are available immediately. Double Tap, Double Production and time skips are stored until activation. Each cosmetic draw unlocks an unowned item of the rolled rarity or awards one Double Production unit if the pool is complete. These 15 skins, 15 costumes and 15 accessories are exclusive to chests. Players keep pieces bought before the change.
 
 ### Collection
 

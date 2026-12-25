@@ -60,9 +60,9 @@ The runner uses an isolated XDG data directory. It imports the project, parses a
 | [Wallet layout](godot/tests/wallet_layout.gd) | Narrow windows, large values, text sizes and reachable controls |
 | [Wardrobe](godot/tests/wardrobe.gd) | Appearance IDs, preview and distinct rendered backdrops and characters |
 | [Campaign](godot/tests/room_campaign.gd) and [curve](godot/tests/flush_curve.gd) | Gates, staged rewards, 11 parts, throne, coronation, veteran migration and extreme values |
-| [Vault](godot/tests/vault.gd) | Random decoration awards, 45 cosmetic unlocks, duplicate prevention, completed pools, reroll migration, key exchange, deferred claims and counter limits |
-| [Room art](godot/tests/room_decor.gd) and [motion](godot/tests/facial_motion.gd) | Distinct room states, themes, gaze, blink, frenzy, reduced motion and animation timing |
-| [Campaign UI](godot/tests/campaign_ui.gd) | Real main scene with isolated saves, PL/EN phone and desktop layouts, navigation, purchases, equipment, room variants and throne assembly |
+| [Vault](godot/tests/vault.gd) | Combined room and inventory stock, touch opening, v4/v5 migration, 45 cosmetic unlocks, completed pools, key exchange, deferred claims and counter limits |
+| [Room art](godot/tests/room_decor.gd) and [motion](godot/tests/facial_motion.gd) | Distinct room states, inactive legacy decorations, gaze, blink, frenzy, reduced motion and animation timing |
+| [Campaign UI](godot/tests/campaign_ui.gd) | Real main scene with isolated saves, PL/EN phone and desktop layouts, navigation, purchases, chest rewards, room variants and throne assembly |
 | [Free credits](godot/tests/gtp_balance.gd) | Payout rounding, mission caps, trial rollover, achievement total, prices and refunds |
 | [Skin ownership](godot/tests/skin_perks.gd) and [income](godot/tests/perk_income.gd) | Direct purchases, aliases, optional save fields, profile swaps, projected and credited PP, offline caps and event snapshots |
 | [Skin UI](godot/tests/skin_ui.gd) | PL and EN filters, free paths, duplicate warnings, button stability, buying, equipping and switching |
@@ -205,7 +205,9 @@ cold restart. It does not purchase anything or exercise a live billing account.
 ### Independent chest shop and premium card
 - Exercise key-first, chest-first and repeated purchases, exact debits, insufficient funds, save round-trip and counter overflow in the vault and progression tests.
 - Compare the [reward table](ECONOMY.md#chest-rewards) with the in-game odds for all three tiers. Check that zero-weight rows cannot win and each completed cosmetic pool gives one Double Production item of the matching duration.
-- Open each tier with normal and reduced motion. Skip a reveal, reload and verify that the matching pair was consumed once and the receipt matches the granted reward. Check that a campaign draw leaves equipment unchanged.
+- Combine room and purchased chests. Check one row per tier, room stock spent first, one matching key per draw and unchanged equipment. Open during an event and verify the remaining time on return.
+- Open each tier with normal and reduced motion. Tap outside **Skip animation** and verify playback continues. Skip, reload and verify that the displayed reward was credited exactly once.
+- Restore v4 and v5 saves with partly and fully collected decorations. Verify the previous unopened stock, inactive legacy equipment and no repeated awards on a second load.
 - Restore a v5 backup containing a former GTP purchase from the chest pool. Confirm that release builds can wear the owned piece and the shop cannot sell it again. Reject an unknown table version without replacing the live save.
 - Check the featured card with the test catalog in retention. Navigation must not request payment. Production prices require a connected store with eligible products.
 

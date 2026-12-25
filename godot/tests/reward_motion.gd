@@ -95,7 +95,7 @@ func _validate(tier: String, result: Dictionary, reduced: bool) -> void:
 		)
 	if tier == "flush":
 		_check(
-			not view.trunk and view.summary.text == "+" + Big.of(result.fp).fmt() + " FP",
+			not view.chest and view.summary.text == "+" + Big.of(result.fp).fmt() + " FP",
 			tag + " FP"
 		)
 	else:
@@ -111,6 +111,7 @@ func _validate(tier: String, result: Dictionary, reduced: bool) -> void:
 
 
 func _input_checks() -> void:
+	stage.size = root.get_visible_rect().size
 	var view := _show("regular", ChestDrops.odds("regular", {"wardrobePurchases": []})[0], false)
 	var signals: Array[String] = []
 	view.skipped.connect(func() -> void: signals.append("skip"))
@@ -122,7 +123,16 @@ func _input_checks() -> void:
 	root.push_input(click, true)
 	click.pressed = false
 	root.push_input(click, true)
-	_check(signals == ["skip"] and view.result_shown(), "first click only reveals")
+	_check(signals.is_empty() and not view.result_shown(), "stray click does not skip the chest")
+	click.position = view.chest.skip.get_global_rect().get_center()
+	var hover := InputEventMouseMotion.new()
+	hover.position = click.position
+	root.push_input(hover, true)
+	click.pressed = true
+	root.push_input(click, true)
+	click.pressed = false
+	root.push_input(click, true)
+	_check(signals == ["skip"] and view.result_shown(), "explicit skip only reveals")
 	stage.size = Vector2(360, 580)
 	await process_frame
 	_check(

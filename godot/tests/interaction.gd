@@ -209,6 +209,26 @@ func _rain() -> void:
 	game.advance(1700)
 	await _settle()
 	await _capture("08-rain")
+	# A live event used to disable the inventory. Opening a room chest must
+	# freeze the same targets, even if the animation outlasts their deadline.
+	ChestInventory.grant(game.save, 0, 2)
+	game.save.journey.previewTier = "regular"
+	game.save.journey.previewRoll = 0
+	var gtp_before: int = game.save.gtp
+	app.navigate("chests")
+	await _settle()
+	var open := app.panels.page.entries.chest_regular.action
+	_check(not open.disabled and game.can_reward("chest_repeat", "regular"), "chest available during rain")
+	open.pressed.emit()
+	await _settle()
+	_check(app.dialogs.reveal and app.dialogs.reveal.chest and not app.dialogs.reveal.result_shown(),
+		"animated draw during an active event")
+	game.advance(7000)
+	_check(game.save.activeEvent == run and run.has("fieldCoveredAt") and game.save.gtp == gtp_before + 18,
+		"live rain remains suspended and chest pays once")
+	_key(KEY_SPACE)
+	_key(KEY_ENTER)
+	await _settle()
 	app.navigate("shop")
 	game.advance(30000)
 	_check(app.return_event.visible and run.has("fieldCoveredAt"),"return control in shop")

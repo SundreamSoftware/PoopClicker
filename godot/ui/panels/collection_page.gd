@@ -91,10 +91,6 @@ func build() -> void:
 				body.add_child(counter)
 				entries[title] = counter
 				link_row(counter, _select.bind(title))
-			var decor := PanelEntry.new(tr("VAULT_tab_decor"), "", MenuArt.icon("decor"))
-			body.add_child(decor)
-			entries["decor"] = decor
-			link_row(decor, switch_to.bind("decor"))
 		"skins", "outfits", "accessories":
 			if save.wardrobe[0]:
 				text_line(body, tr("W_override"), 14, PanelEntry.HONEY)

@@ -1,11 +1,9 @@
 extends RefCounted
 ## Shop and inventory show the same live drop table. ChestInventory resolves all draws.
-const Decor := preload("res://ui/room_decor.gd")
 
 var _page: ShopPage
 var _items: ChestInventory
 var _vault: Dictionary
-var _confirm := ""
 
 
 func _init(page: ShopPage) -> void:
@@ -38,7 +36,7 @@ func build_store() -> void:
 			var row := stock_row(str(index), tr(offer.name) if key else tr("P_" + tier), offer.asset)
 			row.reparent(stack, false)
 			row.add_theme_stylebox_override("panel", GameStyle.box(Color.TRANSPARENT, 0, 2))
-			var units: int = _page.save.inventoryKeys[tier] if key else _page.save.inventoryChests[tier]
+			var units: int = _page.save.inventoryKeys[tier] if key else _items.total(tier)
 			row.describe(tr("V_units") % units)
 			row.button(_page.dispatch.bind("chest_buy", str(index)), "%d GTP" % offer.gtpCost)
 			row.action.accessibility_name = row.heading.text + " · " + row.action.text
@@ -133,19 +131,13 @@ func _pool_details(panel: VBoxContainer, tier: String, pools: Dictionary) -> voi
 func build_chests() -> void:
 	if _vault.bankMinutes > 0 or _vault.bankBoost > 0:
 		_page.entry("bank", tr("VAULT_bank")).button(_page.dispatch.bind("vault_claim"), tr("VAULT_claim"))
-	var has_decor := false
 	for tier: String in ChestInventory.TIERS:
-		var count := _items.stock(tier)
-		if not count and not _page.save.inventoryChests[tier] and not _page.save.inventoryKeys[tier]:
-			continue
+		var count := _items.total(tier)
 		if count > 0:
-			if not has_decor:
-				_page.text_line(_page.body, tr("VAULT_room_chests"), 17, GameStyle.MINT)
-				has_decor = true
-			var row := stock_row(tier, tr("P_" + tier), _page.data.CHEST_ASSET[tier])
+			var row := stock_row("chest_" + tier, tr("P_" + tier), _page.data.CHEST_ASSET[tier])
 			row.describe(tr("P_stock") % [count, _page.save.inventoryKeys[tier]])
-			row.button(_page.dispatch.bind("vault_open", tier), tr("P_open"), &"Accent")
-			row.action.accessibility_name = tr("P_open") + " · " + tr("VAULT_type_" + tier)
+			row.button(_page.dispatch.bind("chest_open", tier), tr("P_open"), &"Accent")
+			row.action.accessibility_name = tr("P_open") + " · " + row.heading.text
 		if _items.surplus(tier) > 0:
 			_key(tier)
 		elif _items.needs_key(tier):
@@ -153,7 +145,12 @@ func build_chests() -> void:
 			var offer: Dictionary = _page.data.CHEST_SHOP_OFFERS[index]
 			stock_row(str(index), tr(offer.name), offer.asset).button(_page.switch_to.bind("chest_store"), tr("P_shop"))
 
-	if _page.entries.is_empty() and not _page.save.inventoryChests.values().any(func(n: Variant) -> bool: return n > 0):
+		if count > 0:
+			if _page.game.platform.premium() and _page.game.can_reward("chest_repeat", tier):
+				_page.button(_page.body, tr("EX_reroll"), _page.dispatch.bind("chest_repeat", tier))
+			add_odds(_page.body, tier, _page.entries["chest_" + tier])
+
+	if _page.entries.is_empty():
 		_page.state_card(GameCatalog.texture(_page.data.CHEST_ASSET.regular),tr("V_chests"),tr("V_no_chests"))
 
 
@@ -169,17 +166,10 @@ func _key(tier: String) -> void:
 
 func refresh_chests() -> void:
 	var prod := _page.game.production
-	var busy: bool = _page.save.activeEvent != null
 	for tier: String in ChestInventory.TIERS:
-		var missing := _items.needs_key(tier)
-		if _page.entries.has(tier):
-			var row: PanelEntry = _page.entries[tier]
-			row.action.disabled = busy or missing
-			var hint := "VAULT_missing" if missing else "VAULT_hint_" + tier
-			row.highlight(tr("VAULT_busy" if busy else hint), GameStyle.HONEY if busy else GameStyle.MINT)
 		if _page.entries.has("chest_" + tier):
 			var row: PanelEntry = _page.entries["chest_" + tier]
-			row.action.disabled = busy or missing
+			row.action.disabled = not _items.can_open(tier)
 	if _page.shelf == "chest_store":
 		for index: int in _page.data.CHEST_SHOP_OFFERS.size():
 			var row: PanelEntry = _page.entries[str(index)]
@@ -194,52 +184,3 @@ func refresh_chests() -> void:
 		row.describe(" · ".join(info))
 		row.action.disabled = prod.pps.m == 0
 		row.highlight(tr("VAULT_start") if row.action.disabled else tr("VAULT_redeem"))
-
-
-func _item(id: String) -> PanelEntry:
-	var tier := ChestInventory.tier_of(id)
-	var row := _page.entry("decor_" + id, tr("VAULT_" + id), tr("VAULT_type_" + tier))
-	var art := Decor.preview(id, 46)
-	row.line.add_child(art)
-	row.line.move_child(art, 0)
-	return row
-
-
-func build_collection() -> void:
-	if _vault.owned.is_empty():
-		_page.state_card(MenuArt.icon("decor"),tr("VAULT_tab_decor"),tr("VAULT_empty"))
-		_page.button(_page.body, tr("VAULT_tab_chests"), _page.switch_to.bind("chests"), &"Accent")
-		return
-	_page.text_line(_page.body, tr("VAULT_slots"), 14, GameStyle.MUTED)
-	for id: String in _vault.owned:
-		_item(id).button(_page.dispatch.bind("vault_equip", id))
-	if _vault.declined.is_empty():
-		return
-	_page.text_line(_page.body, tr("VAULT_declined"), 17, GameStyle.MINT)
-	_page.text_line(_page.body, tr("VAULT_market"), 14, GameStyle.MUTED)
-	for id: String in _vault.declined:
-		_item(id).button(_buy.bind(id))
-
-
-func _buy(id: String) -> void:
-	if _confirm == id:
-		_confirm = ""
-		_page.dispatch("vault_buy", id)
-	else:
-		_confirm = id
-		refresh_collection()
-
-
-func refresh_collection() -> void:
-	for id: String in _vault.owned:
-		var button := _page.entries["decor_" + id].action
-		var active: bool = _vault.equipped[ChestInventory.tier_of(id)] == id
-		button.text = tr("VAULT_hide" if active else "VAULT_show")
-		button.theme_type_variation = &"Accent" if active else &""
-	for id: String in _vault.declined:
-		var button := _page.entries["decor_" + id].action
-		var cost := ChestInventory.price(id)
-		button.disabled = _page.save.gtp < cost
-		if button.disabled and _confirm == id:
-			_confirm = ""
-		button.text = tr("VAULT_confirm") if _confirm == id else "%d GTP" % cost

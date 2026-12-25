@@ -6,11 +6,13 @@ GameRoot moves a single navigation control between the desktop rail and the bott
 
 ## Campaign
 
-RoomCampaign owns monotonic local task counters. Progression passes gameplay outcomes to it and reconciles unlocks before notifying the views. ChestInventory uses room scores to grant each milestone once. Campaign openings draw one unowned decoration from the current candidates. Inventory openings use [ChestDrops](godot/core/progression/chest_drops.gd) for both the displayed odds and the draw. The same [table](godot/data/balance/chest_drops.json) identifies the items excluded from wardrobe purchases. The production model reads the strongest unlocked bonus. RoomPage and Dashboard use the same task projection and purchase suggestions. A native drawing layer renders room upgrades and equipped decorations. A shader animates facial features independently of click frequency.
+RoomCampaign owns monotonic local task counters. Progression passes gameplay outcomes to it and reconciles unlocks before notifying the views. ChestInventory uses room scores to grant each milestone once. It combines room and inventory stock by tier. A single `chest_open` action consumes room stock first and uses [ChestDrops](godot/core/progression/chest_drops.gd) for both the displayed odds and the draw. The same [table](godot/data/balance/chest_drops.json) identifies the items excluded from wardrobe purchases. The production model reads the strongest unlocked bonus. RoomPage and Dashboard use the same task projection and purchase suggestions. A native drawing layer renders room upgrades and trophies. A shader animates facial features independently of click frequency.
 
 ## Reward presentation
 
-GameSession owns settlement. The modal stack isolates keyboard focus and the playfield reports accessibility to the event clock. A receipt can safely outlive its animation. Skipping and reduced motion reveal the existing result without another game action. [ChestStage](godot/motion/chest_stage.gd) animates the chest and key, then presents the committed reward. The strip uses an independent random stream for the surrounding cards. The Flush view uses prebuilt 3D meshes, a transient rendering viewport and a shader. Gain labels group ordinary and critical amounts independently. The wallet reads full precision state before formatting.
+GameSession commits the reward and the matching chest and key debits before [ChestStage](godot/motion/chest_stage.gd) animates the opening. The strip uses an independent random stream for the surrounding cards. Only the Skip animation button skips the sequence by touch. Reduced motion shows the committed result immediately.
+
+The modal stack isolates keyboard focus. Opening a chest during an event pauses the event clock while the playfield is covered. Production continues. Gain labels group ordinary and critical amounts independently. The wallet reads full precision state before formatting.
 
 ## Ownership
 
@@ -24,7 +26,7 @@ GameSession owns settlement. The modal stack isolates keyboard focus and the pla
 | core/progression | UTC calendar, missions, Daily Dump, events, chest outcomes, collection, skin perk entitlements and goals |
 | core/persistence | Default schema, import validation, version transitions, checksum, recovery and offline claims |
 | ui, ui/panels | Native theme, responsive layout, pooled floating values, event targets, dialogs and scrollable pages |
-| services/game_audio.gd | Four offset-corrected MP3 variants, bounded voices, priority cues, two initial Ogg scores, an unlockable third score, room ambience and a limited output bus |
+| services/game_audio.gd | Four offset-corrected MP3 variants, bounded voices, priority cues, two Ogg scores, room ambience and a limited output bus |
 | platform | Capability detection, purchase, rewards, consent, cloud, achievements, reminders and analytics |
 | tests | GUT-compatible suites, deterministic oracles, scene checks and profilers, excluded from game exports |
 

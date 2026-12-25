@@ -294,7 +294,7 @@ func can_reward(action: String, id: String="") -> bool:
 	match action:
 		"ad_gtp": return not Expansion.premium(save) and save.journey.freeGtp <= Expansion.RULES.data.dailyLimit-5
 		"double_chest": return save.journey.dailyChest > 0 and save.journey.freeGtp+save.journey.dailyChest<=Expansion.RULES.data.dailyLimit
-		"chest_repeat": return id in ChestInventory.TIERS and save.inventoryChests[id]>0 and save.inventoryKeys[id]>0 and save.activeEvent==null
+		"chest_repeat": return progress.inventory.can_open(id)
 	return false
 
 func _authorized(placement: String, id: String, generation: int, request_day: String) -> bool:
@@ -371,7 +371,7 @@ func _perform(action: String, id: String, amount: int) -> bool:
 		"setting":
 			match id:
 				"sfxVolume","musicVolume": save.settings[id] = clampi(amount,0,100)
-				"musicTrack": save.settings.musicTrack = clampi(amount, 0, 2 if "aurora" in save.vault.owned else 1)
+				"musicTrack": save.settings.musicTrack = clampi(amount, 0, 1)
 				"fps": save.settings.fps = 30 if amount == 30 else 60
 				"uiScale": save.settings.uiScale = clampi(amount,85,125) / 100.0
 				"reducedMotion","sfx","music","notifications","haptics","fullscreen","analytics","hideOffers":

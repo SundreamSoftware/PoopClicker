@@ -120,11 +120,10 @@ func _open_first_gold() -> void:
 		if state.gtp < catalog.CHEST_SHOP_OFFERS[key].gtpCost:
 			return
 		_act("chest_buy", str(key))
-	var options := progression.inventory.preview("golden")
-	if options.is_empty():
-		_failure("missing gold reward")
+	if progression.inventory.stock("golden") < 1:
+		_failure("missing earned gold chest")
 		return
-	_act("vault_open", "golden")
+	_act("chest_open", "golden")
 	_mark("opened")
 	finished = true
 
@@ -222,6 +221,7 @@ func _run() -> void:
 	progression = Progression.new(state, catalog, economy)
 	economy.rng.seed = 1234 + offset
 	progression.events.rng.seed = 3456 + offset
+	progression.inventory.rng.seed = 4567 + offset
 	state.nextGoldenPoopAt = progression.events._next(START)
 	state.nextRandomEventAt = progression.events._next(START)
 	progression.bootstrap(START)

@@ -264,7 +264,7 @@ func navigate(route: String) -> void:
 		route = "inventory" if running else "store"
 	if route=="premium": route="packages"
 	if route == "worlds": route = "collection"
-	if route in ["chests", "decor", "chest_store"]: route = "boosts"
+	if route in ["chests", "chest_store"]: route = "boosts"
 	if route not in TABS and route not in ["stats","flush","quick","rooms","journey","settings","daily","achieve","preferences","display","audio","privacy","save","about","store","packages","inventory"]: return
 	tab = route
 	dashboard.visible = wide or tab == "play"
@@ -278,7 +278,7 @@ func navigate(route: String) -> void:
 		"worlds": (panels.page as CollectionPage)._select("worlds")
 		"packages": (panels.page as ShopPage)._change_area("premium")
 		"upgrades": (panels.page as ShopPage)._change_area("upgrades")
-		"chests", "decor": (panels.page as ShopPage).show_vault(target == "decor")
+		"chests": (panels.page as ShopPage).show_vault()
 	if target.begins_with("item/"):
 		var id := target.trim_prefix("item/")
 		if panels.page.entries.has(id):
@@ -289,7 +289,7 @@ func navigate(route: String) -> void:
 	if route in ["daily","achieve","journey","flush"]: selected = "rewards"
 	if route in ["settings","preferences","stats","display","audio","privacy","save","about"]: selected = "more"
 	if route in ["store","inventory","packages"]: selected = "boosts"
-	if route == "rooms" or target == "decor": selected = "collection"
+	if route == "rooms": selected = "collection"
 	if route == "quick": selected = "shop"
 	for key: String in buttons:
 		buttons[key].theme_type_variation = &"Current" if key == selected else &"Nav"
@@ -373,16 +373,9 @@ func _action(action: String, id: String) -> void:
 		"flush":
 			dialogs.animate("flush", {
 				"fp": game.last_flush_gain,
-				"theme": game.save.vault.equipped.golden,
 				"crown": game.progress.rooms.crowned(),
 			})
 		"chest_open": dialogs.animate(id, game.progress.last_chest)
-		"vault_open":
-			var receipt := game.progress.last_chest.duplicate()
-			receipt["home"] = game.save.currentWorldId == PlayField.HOME
-			dialogs.animate(receipt.tier, receipt)
-		"vault_buy": _toast("U_BOUGHT")
-		"vault_equip": _toast("VAULT_updated")
 		"stock_buy","ad_skip","ad_x2","ad_regular": _toast("V_added")
 		"vault_claim", "vault_exchange": _toast("U_COLLECTED")
 		"buy":

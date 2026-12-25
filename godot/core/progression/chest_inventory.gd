@@ -1,9 +1,10 @@
 class_name ChestInventory
 extends RefCounted
-## Campaign chests draw decorations. Inventory chests draw from ChestDrops.
-## Both consume a matching key and commit the reward before the reveal.
+## Room milestones and inventory stock share the same draw and matching keys.
+## Old decoration IDs are retained for save compatibility only.
 
 const RULES: JSON = preload("res://data/vault.json")
+const REWARD_VERSION := 1
 const TIERS := ["regular", "silver", "golden"]
 const MAX_COUNTER := 9007199254740991
 # Converting minutes to milliseconds must leave headroom for the current UTC timestamp.
@@ -31,7 +32,7 @@ static func fresh() -> Dictionary:
 	stars.resize(GameCatalog.load_data().WORLDS.size())
 	stars.fill(0)
 	return {
-		"stars": stars,
+		"rewardVersion": REWARD_VERSION, "stars": stars,
 		"spent": {"regular": 0, "silver": 0, "golden": 0},
 		"equipped": {"regular": "", "silver": "", "golden": ""},
 		"owned": [], "declined": [],
@@ -46,17 +47,36 @@ static func tier_of(id: String) -> String:
 	return ""
 
 
-static func price(id: String) -> int:
-	return RULES.data.price.get(tier_of(id), 0)
-
-
 static func _counter(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(value) and value >= 0 \
 		and value <= MAX_COUNTER and value == floorf(value)
 
 
+## Only run on the decoder's private copy. Old saves could stop granting
+## chests when a player bought the last decorations. Preserve the exact number
+## of unopened chests, then let future milestones grant the full table.
+static func upgrade(value: Dictionary) -> bool:
+	if value.has("rewardVersion"):
+		return valid(value)
+	value.rewardVersion = REWARD_VERSION
+	if not valid(value):
+		return false
+	for tier: String in TIERS:
+		var owned := 0
+		for id: String in RULES.data.items[tier]:
+			owned += int(id in value.owned)
+		if value.spent[tier] > owned:
+			return false
+		var earned := _earned(value.stars, tier)
+		var remaining: int = RULES.data.items[tier].size() - owned
+		value.spent[tier] = maxi(value.spent[tier], earned - remaining)
+	return true
+
+
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary or not value.has_all(fresh().keys()):
+		return false
+	if not _counter(value.rewardVersion) or value.rewardVersion != REWARD_VERSION:
 		return false
 	if not value.owned is Array or not value.declined is Array or not value.stars is Array:
 		return false
@@ -72,16 +92,13 @@ static func valid(value: Variant) -> bool:
 		if not _counter(score) or int(score) not in [0, 2, 3]:
 			return false
 	var seen := {}
-	var owned_count := {"regular": 0, "silver": 0, "golden": 0}
 	for id: Variant in value.owned + value.declined:
 		if not id is String or seen.has(id) or tier_of(id).is_empty():
 			return false
 		seen[id] = true
-		if id in value.owned:
-			owned_count[tier_of(id)] += 1
 	for tier: String in TIERS:
 		var count: Variant = value.spent.get(tier)
-		if not _counter(count) or count > _earned(value.stars, tier) or count > owned_count[tier]:
+		if not _counter(count) or count > _earned(value.stars, tier):
 			return false
 		var active: Variant = value.equipped.get(tier)
 		if not active is String or (active != "" and (active not in value.owned or tier_of(active) != tier)):
@@ -106,13 +123,6 @@ static func _earned(stars: Array, tier: String) -> int:
 	return floori(total / float(RULES.data.silverInterval)) if tier == "silver" else total
 
 
-static func _remaining(vault: Dictionary, tier: String) -> int:
-	var remaining := 0
-	for id: String in RULES.data.items[tier]:
-		remaining += int(id not in vault.owned)
-	return remaining
-
-
 ## Monotonic room scores encode which grants have already been processed.
 ## Repairing old rooms out of order or restoring a save never repeats a key.
 static func grant(state: Dictionary, index: int, stars: int) -> void:
@@ -123,21 +133,17 @@ static func grant(state: Dictionary, index: int, stars: int) -> void:
 	vault.stars[index] = stars
 	for tier: String in TIERS:
 		var total := _earned(vault.stars, tier)
-		if total == _earned(before, tier) or _remaining(vault, tier) == 0:
+		if total == _earned(before, tier):
 			continue
 		var interval := int(RULES.data[tier + "KeyInterval"])
 		if state.inventoryKeys[tier] < MAX_COUNTER and ((tier == "regular" and total == 1) or total % interval == 0):
 			state.inventoryKeys[tier] += 1
 
 
-func complete(tier: String) -> bool:
-	return tier in TIERS and _remaining(_vault, tier) == 0
-
-
 func stock(tier: String) -> int:
 	if tier not in TIERS:
 		return 0
-	return mini(_remaining(_vault, tier), _earned(_vault.stars, tier) - _vault.spent[tier])
+	return _earned(_vault.stars, tier) - _vault.spent[tier]
 
 
 func key_offer(tier: String) -> int:
@@ -148,12 +154,16 @@ func key_offer(tier: String) -> int:
 	return -1
 
 
-func _outstanding(tier: String) -> int:
-	return stock(tier) + _save.inventoryChests[tier]
+func total(tier: String) -> int:
+	return stock(tier) + _save.inventoryChests[tier] if tier in TIERS else 0
+
+
+func can_open(tier: String) -> bool:
+	return total(tier) > 0 and _save.inventoryKeys[tier] > 0
 
 
 func needs_key(tier: String) -> bool:
-	return tier in TIERS and _outstanding(tier) > 0 and _save.inventoryKeys[tier] == 0
+	return tier in TIERS and total(tier) > 0 and _save.inventoryKeys[tier] == 0
 
 
 func can_buy(index: int) -> bool:
@@ -176,7 +186,7 @@ func buy(index: int) -> bool:
 
 
 func surplus(tier: String) -> int:
-	return maxi(0, _save.inventoryKeys[tier] - _outstanding(tier)) if tier in TIERS else 0
+	return maxi(0, _save.inventoryKeys[tier] - total(tier)) if tier in TIERS else 0
 
 
 func exchange(tier: String) -> bool:
@@ -187,61 +197,6 @@ func exchange(tier: String) -> bool:
 		return false
 	_save.inventoryKeys[tier] -= 1
 	GtpBalance.add(_save,refund,"key_exchange",false)
-	return true
-
-
-## The same owned/declined IDs always yield the same preview. Prefer unseen
-## rewards, then fill any remaining slots from previously declined choices.
-func preview(tier: String) -> Array[String]:
-	var options: Array[String] = []
-	if stock(tier) < 1:
-		return options
-	for offered: bool in [false, true]:
-		for id: String in RULES.data.items[tier]:
-			if id not in _vault.owned and (id in _vault.declined) == offered:
-				options.append(id)
-				if options.size() >= RULES.data.choiceCount:
-					return options
-	return options
-
-
-func _unlock(id: String) -> void:
-	_vault.declined.erase(id)
-	_vault.owned.append(id)
-
-
-func open_vault(tier: String) -> bool:
-	if tier not in TIERS or _save.activeEvent != null or _save.inventoryKeys[tier] < 1:
-		return false
-	var options := preview(tier)
-	if options.is_empty():
-		return false
-	var id := options[rng.randi_range(0, options.size() - 1)]
-	_save.inventoryKeys[tier] -= 1
-	_vault.spent[tier] += 1
-	for other: String in options:
-		if other != id and other not in _vault.declined:
-			_vault.declined.append(other)
-	_unlock(id)
-	last_reward = {"kind": "decor", "tier": tier, "item": id}
-	return true
-
-
-func purchase(id: String) -> bool:
-	var tier := tier_of(id)
-	if tier.is_empty() or id not in _vault.declined or id in _vault.owned or _save.gtp < price(id):
-		return false
-	GtpBalance.spend(_save,price(id),"decor")
-	_unlock(id)
-	_vault.equipped[tier] = id
-	return true
-
-
-func equip(id: String) -> bool:
-	var tier := tier_of(id)
-	if tier.is_empty() or id not in _vault.owned:
-		return false
-	_vault.equipped[tier] = "" if _vault.equipped[tier] == id else id
 	return true
 
 
@@ -292,9 +247,7 @@ func _grant(reward: Dictionary) -> bool:
 
 
 func open(tier: String) -> bool:
-	if tier not in TIERS or _save.activeEvent != null:
-		return false
-	if _save.inventoryChests[tier] < 1 or _save.inventoryKeys[tier] < 1:
+	if not can_open(tier):
 		return false
 	var rows := odds(tier)
 	var reserved: bool = _save.journey.previewTier == tier
@@ -306,7 +259,12 @@ func open(tier: String) -> bool:
 	if reserved:
 		_save.journey.previewTier = ""
 		_save.journey.previewRoll = 0
-	_save.inventoryChests[tier] -= 1
+	# Settle the reward before debiting either source. Spend an earned
+	# chest first so a purchased chest is never lost to a failed grant.
+	if stock(tier) > 0:
+		_vault.spent[tier] += 1
+	else:
+		_save.inventoryChests[tier] -= 1
 	_save.inventoryKeys[tier] -= 1
 	last_reward = rows[index]
 	return true

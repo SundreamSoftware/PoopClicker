@@ -267,7 +267,7 @@ func animate(tier: String, reward: Dictionary) -> void:
 	reveal.finished.connect(_finish_reward.bind(tier == "flush" and not game.save.settings.reducedMotion), CONNECT_ONE_SHOT)
 	reveal.skipped.connect(reward_skipped.emit)
 	var again := Callable()
-	if tier != "flush" and reward.kind != "decor" and game.save.inventoryChests[tier] > 0 and game.save.inventoryKeys[tier] > 0:
+	if tier != "flush" and game.progress.inventory.can_open(tier):
 		again = _open_next.bind(tier, reveal)
 	reveal.setup(tier, reward, game.save.settings.reducedMotion, game.save, again)
 
