@@ -764,3 +764,9 @@ era_plumber,Royal Plumber,Królewski hydraulik
 era_plumber_info,Keeps the palace cisterns running.,Dba o sprawność pałacowych spłuczek.
 era_steam,Steam Engineer,Maszynista parowy
 era_steam_info,Regulates pressure in the first steam pump.,Reguluje ciśnienie pierwszej pompy parowej.
+era_piston,Piston Pump,Pompa tłokowa
+era_piston_info,Fills the water tower one piston stroke at a time.,Każdy ruch tłoka tłoczy wodę do zbiornika na wieży.
+era_crew,Renovation Crew,Ekipa remontowa
+era_crew_info,Replaces leaking pipes in city apartments.,Wymienia nieszczelne rury w miejskich mieszkaniach.
+era_technician,Pressure Technician,Technik ciśnieniowy
+era_technician_info,Calibrates valves for deep dives and high flights.,Kalibruje zawory do pracy pod wodą i na dużych wysokościach.

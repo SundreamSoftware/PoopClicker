@@ -25,8 +25,9 @@ func build() -> void:
 		var known: bool = id in save.era.discovered
 		var here: bool = id == save.era.current
 		var usable: bool = id in save.era.rooms
-		if (id - 1) % 5 == 0:
-			text_line(body, tr("ERA_AGE_%d" % (1 + floori((id - 1) / 5.0))), 17, PanelEntry.HONEY)
+		var gate := EraRules.GATES.find(int(room.flush))
+		if room.flush == 0 or gate >= 0:
+			text_line(body, tr(EraRules.epoch_key(_chapter, gate + 1)), 17, PanelEntry.HONEY)
 		var art := EraArt.texture(id)
 		var item := PanelEntry.new(tr("ERA_ROOM_%02d" % id), "", art)
 		body.add_child(item)
@@ -43,11 +44,11 @@ func build() -> void:
 		elif usable:
 			item.highlight(threshold, PanelEntry.MUTED)
 			item.button(dispatch.bind("toilet", str(id)), tr("P_enter"))
-		elif known:
+		elif known and _chapter < EraRules.chapter(save):
 			item.highlight(tr("ERA_archived"), PanelEntry.MINT)
 		else:
 			item.highlight(tr("ERA_locked") % threshold, PanelEntry.MUTED)
-	if _chapter == 2:
+	if _chapter == EraRules.END.size() and _chapter == EraRules.chapter(save) and save.flushCount == EraRules.END.back():
 		text_line(body,tr("ERA_wait"),14,PanelEntry.MUTED)
 	_stamp = hash([save.era.current, save.era.rooms])
 

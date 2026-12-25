@@ -96,6 +96,7 @@ func _jobs() -> void:
 	for key: String in ["short","daily","long"]:
 		var title := tr("EX_goal_"+key)
 		if key=="daily" and not book.reached(5): title=tr("EX_early_daily")
+		if key == "long" and save.has("era") and book.long_target() > 100: title = tr("ERA_total")
 		var row := entry(key,title)
 		row.button(dispatch.bind("goal",key),tr("P_claim"))
 		row.highlight(tr("EX_reward_"+key))
@@ -105,6 +106,16 @@ func _jobs() -> void:
 		stage.highlight("R%02d   ·   F%d" % [EraRules.chapter(save), save.flushCount])
 		if game.flush_visible():
 			stage.button(switch_to.bind("flush"), tr("P_era"), &"Accent")
+		if EraRules.chapter(save) == 2:
+			var reachable := EraRules.reachable_total(save)
+			for total: int in EraRules.LATE_REWARDS:
+				if total > reachable: break
+				var reward := "ERA_m175" if total == 175 else "EX_m%d" % total
+				var row := entry("at%d" % total, tr("ERA_lifetime_at") % total, tr(reward))
+				if total in save.era.rewards:
+					row.highlight(tr("P_complete"), GameStyle.MINT)
+				else:
+					row.progress(float(save.era.total) / total)
 		return
 	for f: int in Journey.CHECKPOINTS:
 		var row := entry("at"+str(f),tr("P_flush_n")%f,tr("EX_m%d"%f))
@@ -128,9 +139,7 @@ func _refresh_jobs() -> void:
 	_meter(entries.daily,j.dailyContracts if book.reached(5) else early,3 if book.reached(5) else 1,j.dailyWon)
 	var target := book.long_target()
 	if save.has("era") and target > 100:
-		var remaining: int = EraRules.END[1] - save.flushCount
-		if EraRules.chapter(save) == 1: remaining += EraRules.END[0]
-		if target > save.era.total + remaining:
+		if target > EraRules.reachable_total(save):
 			entries.long.action.hide()
 			entries.long.describe(tr("ERA_soon"))
 			entries.long.highlight(tr("P_complete"), GameStyle.MINT)

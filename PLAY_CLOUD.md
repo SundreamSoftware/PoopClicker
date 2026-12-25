@@ -10,6 +10,7 @@ The pilot writes [schema 6](SAVE_SYSTEM.md#version-6-campaign-pilot). Roll out t
 2. Verify a v5 upload and a confirmed v5-to-v6 restore with a test player. Compare wallet debt, credited purchases, the last earned milestone, chest stock and progress. Check the first v6 write advances the same cloud revision. The server records `schemaVersion` alongside the existing receipt and balance fields.
 3. Keep a second device on v5. A stale write should return the newer revision for comparison. An attempt to upload a v5 payload using the latest v6 revision must fail without changing the saved document or settling a receipt. A v5-only client must update before it can read v6.
 4. On two v6 devices test a Flood, Prestige and a confirmed restore into R02. Check that the selected toilet, previous discoveries, active bonus timers and wallet survive a restart.
+5. Before passing R02 F19 update both devices. The build from `d37b86c` also uses v6 but only understands the first era of R02. With a disposable profile, check that an older device receiving an F20+ save on conflict keeps its previous revision and cannot overwrite the newer progress.
 
 If rollout must stop, pause distribution and keep a v6-compatible backend and client reader. Reverting to a v5-only backend blocks future v6 writes. Do not automatically restore the pre-migration checkpoint over a newer cloud revision.
 

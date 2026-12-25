@@ -16,6 +16,7 @@ func _initialize() -> void:
 	var store := SaveStore.new(path)
 	_legacy(store)
 	_account_and_resets(store)
+	_extend_r02(path + ".r02")
 	_round_trip(store, path)
 	_recovery(path + ".recovery")
 	print("Era save failures ", failures)
@@ -87,13 +88,79 @@ func _account_and_resets(store: SaveStore) -> void:
 	old.flushCount = 37
 	old.journey.gp = 14
 	old.journey.gpTotal = 14
+	var capped := old.duplicate(true)
+	capped.flushCount = 97
+	EraRules.enable(capped)
+	check(capped.flushCount == 90 and capped.era.current == 45 and capped.era.total == 297,
+		"cap legacy R02 at F90 without losing lifetime progress")
+	old.unlockedWorlds.append_array(["chrono_chamber","neon_arcade_stall"])
 	EraRules.enable(old)
 	var loaded := store.preview_import(store.export_json(old), NOW)
-	check(loaded.get("era",{}).get("chapter") == 2 and loaded.flushCount == 19
+	check(loaded.get("era",{}).get("chapter") == 2 and loaded.flushCount == 37 and loaded.era.current == 34
 		and loaded.journey.cycles == 2 and loaded.journey.gp == 14 and loaded.era.total == 237,
-		"legacy cycles and local pilot boundary")
+		"retain legacy cycles and local progress beyond the old cap")
+	check(37 in old.era.discovered and 38 in old.era.discovered and 36 not in old.era.discovered
+		and 37 not in old.era.rooms and 38 not in old.era.rooms, "archive only unlocked legacy rooms")
 	old.journey.cycles = 0
 	check(store.preview_import(store.export_json(old),NOW).is_empty(), "chapter inconsistent with Prestige")
+
+
+func _extend_r02(path: String) -> void:
+	# Synthetic SaveStore export from d37b86c at its R02 cap, before the new rooms existed.
+	var fixture := FileAccess.get_file_as_string("res://tests/era_r02_f19.json")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(fixture)
+	file.close()
+	var store := SaveStore.new(path)
+	var state := store.restore(NOW)
+	check(state.get("era",{}).get("chapter") == 2 and state.flushCount == 19 and state.era.total == 119,
+		"load original v6 F19 without promotion")
+	if not state.has("era"): return
+	check(state.era.scientific and state.era.current == 28 and state.era.discovered.size() == 30
+		and state.generators.get("era_steam") == 10 and state.purchasedRunUpgrades.get("more_fiber") == 1,
+		"keep selected room, preferences and purchases")
+	var prior := state.duplicate(true)
+	prior.era.total = 150
+	prior.era.rewards = [125,150]
+	prior = store.preview_import(store.export_json(prior),NOW)
+	check(prior.get("flushCount") == 19 and EraRules.flush(prior) and prior.era.total == 151
+		and prior.flushCount == 20 and prior.gtp == -23, "lifetime history cannot skip a Flood or replay GTP")
+	var stale_store := SaveStore.new(path)
+	var stale := stale_store.restore(NOW)
+	var gates := {20:"era_piston",45:"era_crew",70:"era_technician"}
+	for f: int in range(20,91):
+		var eco := Economy.new(state,EraEconomy.catalog())
+		# The first Flood must use the PP banked on the old build.
+		if f > 20: state.runPPEarned = eco.flush_requirement().data()
+		if not eco.flush(NOW):
+			check(false, "unable to reach R02 F%d" % f)
+			return
+		if gates.has(f):
+			check(state.generators.is_empty() and state.purchasedRunUpgrades.is_empty(), "Flood F%d" % f)
+			eco.credit(eco.cost(gates[f],10).mul(1.05))
+			check(eco.buy(gates[f],10), "buy %s" % gates[f])
+		elif f not in [25,50,75,90]:
+			continue
+		check(store.write(state,NOW), "save F%d" % f)
+		if f == 20: check(not stale_store.write(stale,NOW), "reject concurrent F19 writer")
+		state = store.restore(NOW)
+		check(state.flushCount == f and state.flushPower == f and state.era.total == 100 + f, "reload F%d" % f)
+		if gates.has(f):
+			check(state.generators.get(gates[f]) == 10 and state.claimedGeneratorMilestones.get(gates[f]) == [10],
+				"retain purchased levels and claims for %s" % gates[f])
+		var j: Dictionary = state.journey
+		check(j.third == (f >= 25) and j.offlineRanks == int(f >= 25)
+			and j.extraSlot == (f >= 50) and j.tapStyle == (f >= 75) and j.fpRanks == int(f >= 75),
+			"lifetime milestones at F%d" % f)
+		check(state.gtp == (77 if f >= 50 else -23) and state.cloudEarned == (100 if f >= 50 else 0)
+			and state.cloudSpent == 23, "single GTP grant at lifetime 150, F%d" % f)
+	check(state.era.generators == ["era_steam","era_piston","era_crew","era_technician"]
+		and state.era.rewards == [125,150,175] and state.era.discovered.size() == 45
+		and state.journey.stock == stale.journey.stock and state.inventoryChests == stale.inventoryChests,
+		"R02 preserves collection, stock and earned rewards")
+	state.flushCount = 91
+	state.era.total = 191
+	check(store.preview_import(store.export_json(state),NOW).is_empty(), "reject R02 F91")
 
 
 func _round_trip(store: SaveStore, path: String) -> void:

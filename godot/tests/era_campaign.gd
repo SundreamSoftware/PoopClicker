@@ -52,7 +52,10 @@ func _album(count: int) -> void:
 	if page:
 		_check(page.body.get_global_rect().end.x <= app.size.x + 1, "album width")
 		await _capture("album-%02d-%d" % [game.save.era.current,root.size.x])
-		if count == 5:
+		if count == 20:
+			_check(page.entries.has("45") and not page.entries.has("46"), "R02 has four eras")
+			if game.save.flushCount < 88:
+				_check(page.entries["45"].action == null, "future toilet locked")
 			page._show_chapter("era_r1")
 			await _settle()
 			_check(page.entries.size() == 25 and page.entries["25"].action == null, "archive")
@@ -64,7 +67,7 @@ func _links() -> void:
 	root.size = Vector2i(320,568)
 	game.act("language","en")
 	await _settle()
-	await _album(5)
+	await _album(20)
 	app.navigate("repairs")
 	await _settle()
 	_check(app.panels.page is RoomPage, "original repairs")
@@ -93,7 +96,7 @@ func _room() -> void:
 	_check(key not in seats.values(), "unique picture %d" % id)
 	_check(Rect2(Vector2.ZERO, field.size).has_point(EraArt.seat(id,field.size)), "visible anchor")
 	seats[id] = key
-	if id in [1,25,30]: await _album(25 if id <= 25 else 5)
+	if id in [1,25,30,31,36,41,45]: await _album(25 if id <= 25 else 20)
 
 
 func _completed(action: String, _id: String) -> void:
@@ -117,6 +120,20 @@ func _advance(action: String, gate: bool) -> bool:
 	_check(commits == count + 1, label + " one completion")
 	var restored := SaveStore.new(path).restore(game.now)
 	_check(restored.get("era") == game.save.era and restored.flushPower == game.save.flushPower, label + " reload")
+	_check(restored.gtp == game.save.gtp, label + " wallet persisted")
+	if action == "flush" and before.era.chapter == 2:
+		var f: int = game.save.flushCount
+		var gate_count := int(f >= 20) + int(f >= 45) + int(f >= 70)
+		_check(EraRules.floods(game.save) == gate_count, label + " R02 Flood count")
+		_check(EraRules.epoch_name(game.save) == "ERA_AGE_%d" % (6 + gate_count), label + " R02 era")
+		_check(EraRules.reachable_total(game.save) == 190, label + " R02 total cap")
+		if f in [20,45,70]:
+			_check(game.save.era.current == {20:31, 45:36, 70:41}[f], label + " Flood opens the first seat")
+			_check(game.save.purchasedRunUpgrades.is_empty(), label + " R02 clears PP upgrades")
+		if f in [25,50,75]:
+			_check(game.save.era.total in game.save.era.rewards, label + " lifetime reward persisted")
+			if f == 50:
+				_check(game.save.gtp == before.gtp + 100 and game.save.journey.extraSlot, "150 bonus once")
 	await _room()
 	return true
 
@@ -147,9 +164,14 @@ func _run() -> void:
 	await _room()
 	for chapter: int in [1,2]:
 		for f: int in EraRules.END[chapter-1]:
+			if chapter == 2 and f in [19,44,69]:
+				game.save.purchasedRunUpgrades.more_fiber = 1
+				_check(EraRules.is_flood(game.save), "preview R02 Flood after F%d" % f)
 			game.save.runPPEarned = game.economy.flush_requirement().data()
-			if not await _advance("flush", f in [19,44,69,90,99]): break
+			var retry := f in [19,44,69,90,99] or (chapter == 2 and f in [24,49,74])
+			if not await _advance("flush", retry): break
 			_check(game.save.flushCount == f+1 and game.save.flushPower == f+1, "F and FP")
+		game.save.runPPEarned = Big.of("1e1000").data()
 		_check(not game.act("flush"), "chapter cap")
 		if chapter == 1:
 			_check(game.act("toilet","1"),"select earlier seat")
@@ -157,7 +179,13 @@ func _run() -> void:
 			_check(app.dashboard.field._seat == 1 and game.act("toilet","25"), "return to throne")
 			if not await _advance("breakthrough",true): break
 			_check(not game.act("toilet","1"), "archived seat locked")
-	_check(seats.size() == 30 and commits == 120 and game.save.era.total == 119, "complete route")
+	_check(seats.size() == 45 and commits == 191 and game.save.era.total == 190, "complete route")
+	_check(game.save.era.rewards == [125,150,175], "no duplicate or future milestones")
+	_check(not game.act("breakthrough") and not game.act("toilet","46"), "no R03 or R02 F91")
+	_check(game.act("toilet","31"), "select water tower after R02 F90")
+	await _settle()
+	_check(app.dashboard.field._seat == 31 and game.act("toilet","45"), "return to zero-G flight")
+	await _settle()
 	await _links()
 	app.queue_free()
 	await _settle()

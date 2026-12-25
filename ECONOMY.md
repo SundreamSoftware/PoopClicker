@@ -1,14 +1,15 @@
 # Native economy
 
-## Campaign pilot · R01 F0–100 and R02 F0–19
+## Campaign · R01 F0–100 and R02 F0–90
 
-[EraEconomy](godot/core/economy/era_economy.gd) applies a [separate price book](godot/data/balance/era_economy.json) to a copy of the 1.4 catalog for saves with an `era` record. The archived oracle, identifiers and GTP prices stay unchanged. The rules below this section describe the earlier game. See [measurements and replay commands](docs/ERA_BALANCE.md) for the pilot.
+[EraEconomy](godot/core/economy/era_economy.gd) applies a [separate price book](godot/data/balance/era_economy.json) to a copy of the 1.4 catalog for saves with an `era` record. The archived oracle, identifiers and GTP prices stay unchanged. The rules below this section describe the earlier game. See [measurements and replay commands](docs/ERA_BALANCE.md) for the campaign.
 
 - Flush uses gross PP earned in this attempt. Goals interpolate geometrically between the specified anchors, from 800 PP for F1 to 2e18 PP for F100. Purchases leave the progress bar intact. R02 multiplies PP goals and PP prices by 9.5.
-- Each eligible Flush grants exactly 1 FP, clears this attempt's PP and generators, and retains PP upgrades. The transitions into F20, F45, F70 and F91 also clear PP upgrades. Prestige at R01 F100 starts R02 with zero FP, generators and PP upgrades. It restarts the room track, retains the collection and grants GP. The pilot stops at R02 F19.
+- Each eligible Flush grants exactly 1 FP and clears this attempt's PP and generators. Only Floods also clear PP upgrades within a chapter. Both chapters have Floods at F20, F45 and F70. R01 adds F91. Prestige at R01 F100 starts R02 with zero FP, generators and PP upgrades. It restarts the room track, retains the collection and grants GP. R02 ends at F90 after the last room unlocks at F88.
 - Both channels share `(1 + 0.02 × FP) × 1.5^Floods × 10^(chapter − 1)`. The old hidden pace, first-run adjustment, legacy world factor and daily FP bonus are disabled. Permanent milestone bonuses and lifetime GP remain separate. Tile and turbine effects count at most 15 rooms in the current chapter.
 - Timed production and tap multipliers apply independently. The 1–5% dividend uses generator production before timed boosts, then receives the timed tap factor once. Critical, splash and inventory Double Tap still exclude that dividend. Inventory Double Production still doubles only generator income.
-- Generator and upgrade PP costs use their respective geometric growth rates. The six new generators use 1.15. The last base generator opens at F92. Shop guidance and Auto-Buy rank decimal gains divided by decimal costs even above 1e308.
+- Generator and upgrade PP costs use their respective geometric growth rates. The nine chapter generators use 1.15. R02 adds Piston Pump at F20, Renovation Crew at F45 and Pressure Technician at F70 alongside Steam Engineer at F0. All prices and goals through the old F19 cap match the original campaign. The final base generator at F92 and PP upgrades at F92 and F95 are available only in R01. Shop guidance and Auto-Buy rank decimal gains divided by decimal costs even above 1e308.
+- On a fresh campaign the 125th lifetime Flush raises offline efficiency from 50% to 60% before other bonuses. The 150th grants 100 GTP outside the daily limit and an extra slot. The 175th unlocks a tap effect. The saved legacy FP rank leaves the campaign award at 1 FP. These one-time rewards follow lifetime progress, which can differ on migrated saves.
 
 ## Economy 1.4.0
 

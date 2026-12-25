@@ -14,6 +14,7 @@ func _initialize() -> void:
 func run() -> void:
 	_round_trip(false)
 	_round_trip(true)
+	_r02_conflict()
 	print("Cloud sync failures ",errors)
 	quit(errors)
 
@@ -95,3 +96,32 @@ func _upgrade_cloud(game: GameSession, cloud: CloudSaveService, player: String) 
 	check(saved.era.chapter == 2 and saved.era.rooms == [26] and saved.era.discovered.size() == 26
 		and saved.flushCount == 0 and saved.flushPower == 0 and saved.gtp == -23 and saved.cloudRevision == 6,
 		"cloud preserves R02, room history and debt after restart")
+
+
+func _r02_conflict() -> void:
+	var service := PlatformService.new()
+	root.add_child(service)
+	var game := GameSession.new()
+	game.use_era = true
+	game.start(SaveStore.new("user://cloud-r02-%d.json" % Time.get_ticks_usec()),service,NOW)
+	var cloud := service.cloud
+	var bridge := PlatformSuite.TestBridge.new()
+	cloud.native = bridge
+	cloud.bind_session(game)
+	var player := "player".sha256_text()
+	var old := FileAccess.get_file_as_string("res://tests/era_r02_f19.json")
+	cloud.reply({"id":1,"result":{"player":player,"revision":2,"blob":old}})
+	check(game.import_text(old) and game.save.flushCount == 19 and game.save.cloudRevision == 2,
+		"restore original v6 F19 from cloud")
+	var remote := game.save.duplicate(true)
+	check(EraRules.flush(remote), "remote device crosses R02 F20")
+	var blob := game.store.export_json(remote)
+	check(cloud.sync_now(true,false), "stale F19 upload")
+	cloud.reply({"id":2,"result":{"player":player,"revision":3,"blob":blob}})
+	check(not cloud.ready and not cloud.upload(old) and cloud.can_restore(blob)
+		and game.save.flushCount == 19 and game.save.cloudRevision == 2, "hold F19 until confirmed")
+	check(game.import_text(blob), "confirm newer R02 F20")
+	var saved := game.store.restore(NOW)
+	check(saved.flushCount == 20 and saved.era.current == 31 and saved.cloudRevision == 3
+		and saved.era.scientific and saved.gtp == -23, "persist F20 and accepted revision")
+	service.free()

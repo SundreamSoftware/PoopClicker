@@ -97,19 +97,23 @@ func build() -> void:
 func _era_map() -> void:
 	var row := entry("room", tr(EraRules.room_name(save)), tr(EraRules.epoch_name(save)))
 	row.button(switch_to.bind("rooms"), tr("P_open"), &"Accent")
-	if EraRules.chapter(save) == 2:
-		entry("soon", tr("ERA_soon"), tr("ERA_limit") % EraRules.END[1])
-		return
-	for gate: int in EraRules.GATES + [EraRules.END[0]]:
-		var prestige := gate == EraRules.END[0]
+	var chapter := EraRules.chapter(save)
+	var gates := EraRules.gates(save)
+	if chapter == 1: gates.append(EraRules.END[0])
+	var next := EraRules.next_flood(save)
+	for i: int in gates.size():
+		var gate: int = gates[i]
+		var prestige := chapter == 1 and gate == EraRules.END[0]
 		var transition := tr("ERA_prestige" if prestige else "ERA_flood")
-		var epoch := 6 if prestige else 2 + EraRules.GATES.find(gate)
-		var stage := entry("gate%d" % gate, "F%d   ·   %s" % [gate, transition], tr("ERA_AGE_%d" % epoch))
+		var epoch := EraRules.epoch_key(2, 0) if prestige else EraRules.epoch_key(chapter, i + 1)
+		var stage := entry("gate%d" % gate, "F%d   ·   %s" % [gate, transition], tr(epoch))
 		stage.progress(float(count) / gate)
 		if count >= gate:
 			stage.highlight(tr("P_complete"), GameStyle.MINT)
-		elif gate == EraRules.next_flood(save):
+		elif gate == next:
 			stage.highlight(tr("P_next"))
+	if chapter == 2:
+		entry("soon", tr("ERA_soon"), tr("ERA_limit") % EraRules.END[1])
 
 
 func _era_run() -> void:
@@ -130,7 +134,8 @@ func _era_run() -> void:
 		else:
 			var gain := tr("P_fp") % Big.of(preview.flushPowerGain).fmt()
 			summary.heading.text = "%s   ·   F%d   ·   %s" % [review, count + 1, gain]
-			summary.describe(tr("ERA_AGE_%d" % (EraRules.floods(save) + 2)) if flood else tr("ERA_next"))
+			var destination := EraRules.epoch_key(EraRules.chapter(save), EraRules.floods(save) + 1) if flood else "ERA_next"
+			summary.describe(tr(destination))
 		var before := number(EraEconomy.multiplier(save))
 		var after := number(EraEconomy.RULES.data.prestige if prestige else preview.newGlobalMultiplier)
 		summary.highlight(tr("ERA_change") % [before, after])
@@ -153,14 +158,13 @@ func _era_breakdown() -> void:
 	var caption := tr("ERA_factors") % [number(parts.flush), number(parts.flood), number(parts.prestige)]
 	var bonus := entry("bonus", tr("ERA_multiplier") % number(EraEconomy.multiplier(save)), caption)
 	bonus.heading.add_theme_color_override("font_color", GameStyle.HONEY)
-	if EraRules.chapter(save) == 2:
+	var next := EraRules.next_flood(save)
+	if next in EraRules.gates(save):
+		bonus.highlight(tr("ERA_next_flood") % next, GameStyle.MINT)
+	elif EraRules.chapter(save) == 2:
 		bonus.highlight(tr("ERA_limit") % EraRules.END[1], GameStyle.MINT)
 	elif EraRules.can_advance(save):
-		var next := EraRules.next_flood(save)
-		if next in EraRules.GATES:
-			bonus.highlight(tr("ERA_next_flood") % next, GameStyle.MINT)
-		else:
-			bonus.highlight(tr("ERA_gate100"), GameStyle.MINT)
+		bonus.highlight(tr("ERA_gate100"), GameStyle.MINT)
 
 
 func _display_group(group: String) -> void:

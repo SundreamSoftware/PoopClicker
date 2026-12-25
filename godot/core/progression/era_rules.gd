@@ -5,12 +5,25 @@ extends RefCounted
 
 const ROUTE: JSON = preload("res://data/balance/eras.json")
 const GATES := [20, 45, 70, 91]
-const END := [100, 19]
+const END := [100, 90]
 const LATE_REWARDS := [125, 150, 175, 200, 225, 250]
 
 
 static func chapter(s: Dictionary) -> int:
 	return s.era.chapter
+
+
+static func reachable_total(s: Dictionary) -> int:
+	# Imports can have more lifetime Flushes than the current route implies.
+	var total: int = s.era.total - s.flushCount
+	for index: int in range(chapter(s) - 1, END.size()):
+		total += END[index]
+	return total
+
+
+static func gates(s: Dictionary) -> Array:
+	var limit: int = END[chapter(s) - 1]
+	return GATES.filter(func(gate: int) -> bool: return gate <= limit)
 
 
 static func floods(s: Dictionary) -> int:
@@ -22,13 +35,17 @@ static func floods(s: Dictionary) -> int:
 
 
 static func next_flood(s: Dictionary) -> int:
-	for gate: int in GATES:
+	for gate: int in gates(s):
 		if s.flushCount < gate: return gate
-	return 100
+	return END[chapter(s) - 1]
+
+
+static func epoch_key(chapter_id: int, index: int) -> String:
+	return "ERA_AGE_%d" % ((chapter_id - 1) * 5 + index + 1)
 
 
 static func epoch_name(s: Dictionary) -> String:
-	return "ERA_AGE_%d" % ((chapter(s) - 1) * 5 + floods(s) + 1)
+	return epoch_key(chapter(s), floods(s))
 
 
 static func room_name(s: Dictionary) -> String:
@@ -40,7 +57,7 @@ static func can_advance(s: Dictionary) -> bool:
 
 
 static func is_flood(s: Dictionary) -> bool:
-	return s.flushCount + 1 in GATES and chapter(s) == 1
+	return s.flushCount + 1 in GATES and s.flushCount < END[chapter(s) - 1]
 
 
 static func can_prestige(s: Dictionary) -> bool:

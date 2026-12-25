@@ -194,14 +194,32 @@ ERA_ROOM_27,Copper Works,Miedziana odlewnia
 ERA_ROOM_28,Boiler Room,Kocioł pod ciśnieniem
 ERA_ROOM_29,Brassworks,Mosiężna maszynownia
 ERA_ROOM_30,The Lavatory Express,Ekspres sanitarny
+ERA_ROOM_31,Water Tower,Wieża ciśnień
+ERA_ROOM_32,Storm Drain,Kanał burzowy
+ERA_ROOM_33,Glass Reservoir,Szklany zbiornik
+ERA_ROOM_34,Golden Delta,Złota delta
+ERA_ROOM_35,Filter Station,Stacja filtrów
+ERA_ROOM_36,Grimy Bathroom,Brudna łazienka
+ERA_ROOM_37,Renovated Bathroom,Odnowiona łazienka
+ERA_ROOM_38,Bamboo Spa,Bambusowe spa
+ERA_ROOM_39,Touchless Toilet,Sedes na fotokomórkę
+ERA_ROOM_40,Penthouse View,Apartament nad miastem
+ERA_ROOM_41,Bathyscaphe Head,Kabina batyskafu
+ERA_ROOM_42,Polar Research Station,Polarna stacja badawcza
+ERA_ROOM_43,Jetliner Lavatory,Pod pokładem odrzutowca
+ERA_ROOM_44,Stratospheric Balloon,Balon stratosferyczny
+ERA_ROOM_45,Zero-G Test Flight,Lot paraboliczny
 ERA_AGE_1,Before inventions,Przed wynalazkami
 ERA_AGE_2,The first cities,Pierwsze miasta
 ERA_AGE_3,Middle Ages,Średniowiecze
 ERA_AGE_4,Master artisans,Kunszt rzemieślników
 ERA_AGE_5,The royal court,Na królewskim dworze
 ERA_AGE_6,Age of steam,Wiek pary
+ERA_AGE_7,City waterworks,Miejskie wodociągi
+ERA_AGE_8,Home and city,Dom i miasto
+ERA_AGE_9,Extreme conditions,Ekstremalne warunki
 P_era_r1,R01 · Origins,R01 · Początki
-P_era_r2,R02 · Steam,R02 · Para
+P_era_r2,R02 · Industry,R02 · Technika
 ERA_album,Chapter %d/%d   ·   Collection %d/%d,Rozdział %d/%d   ·   Kolekcja %d/%d
 ERA_archived,Discovered · previous chapter,Odkryta · inny rozdział
 ERA_locked,Unlock at %s,Odblokuj przy %s
