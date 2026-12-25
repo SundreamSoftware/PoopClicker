@@ -376,7 +376,7 @@ func _action(action: String, id: String) -> void:
 				"crown": game.progress.rooms.crowned(),
 			})
 		"chest_open": dialogs.animate(id, game.progress.last_chest)
-		"stock_buy","ad_skip","ad_x2","ad_regular": _toast("V_added")
+		_ when action == "stock_buy" or Journey.REWARD_ITEMS.has(action): _toast("V_added")
 		"vault_claim", "vault_exchange": _toast("U_COLLECTED")
 		"buy":
 			_toast(tr("U_BOUGHT_RATE") % game.last_buy_increase.fmt() if game.last_buy_increase.gt(0) else "U_BOUGHT")

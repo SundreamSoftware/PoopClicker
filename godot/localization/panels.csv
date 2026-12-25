@@ -485,7 +485,6 @@ EX_supplies_info,Use Double Tap and Double Production separately or together. Ea
 EX_budget,Daily GTP · %d / %d,Dzienne GTP · %d / %d
 EX_ad_gtp,5 GTP · up to 3 per day,5 GTP · do 3 razy dziennie
 EX_double_chest,Double the daily bonus,Podwój premię dzienną
-EX_pair,Two independent boosts,Dwa niezależne boosty
 EX_used,Used today · %d / %d,Użyto dziś · %d / %d
 EX_skip,%d h production,%d godz. produkcji
 EX_timed,Double Tap and Double Production · %d min each,Kliknięcia ×2 i Produkcja ×2 · po %d min

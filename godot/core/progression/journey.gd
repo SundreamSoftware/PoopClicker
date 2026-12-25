@@ -6,8 +6,12 @@ const CHECKPOINTS := [1,2,3,5,7,8,10,15,20,25,30,35,40,45,50,60,75,100,125,150,1
 signal tracked(event: String, data: Dictionary)
 const COUNTERS := ["taps","crit_taps","generator_levels","flush","upgrades","combo","tap_pp","idle_pp"]
 const COUNTS := [240,30,75,1,12,25,10000,50000]
-const REWARD_ITEMS := {"ad_x2":"timed0", "ad_skip":"skip3", "ad_regular":"regular"}
-const LIMITS := {"ad_skip":5,"ad_regular":5,"skip":3,"boost":6,"tap_boost":6,"ad_gtp":3,"income_boost":5,"double_offline":3,"chest_repeat":1}
+# Production keeps the original ad_x2 cooldown and income_boost quota.
+const REWARD_ITEMS := {"ad_x2":"production0", "ad_tap":"tap0", "ad_skip":"skip3", "ad_regular":"regular"}
+const LIMITS := {
+	"income_boost":5, "ad_tap":5, "ad_skip":5, "ad_regular":5,
+	"skip":3, "boost":6, "tap_boost":6, "ad_gtp":3, "double_offline":3, "chest_repeat":1,
+}
 var s: Dictionary
 var j: Dictionary:
 	get: return s.journey

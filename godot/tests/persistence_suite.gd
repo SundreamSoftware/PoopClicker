@@ -9,6 +9,7 @@ static func run() -> Array[String]:
 	var errors: Array[String] = []
 	var path := "user://persistence-test-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	_legacy(errors)
+	_split_reward_ads(path + ".ads", errors)
 	_before_inspection(path + ".inspection", errors)
 	_campaign_backup(path + ".campaign", errors)
 	_local_files(path, errors)
@@ -84,6 +85,40 @@ static func _legacy(errors: Array[String]) -> void:
 		errors, "retired event keeps historical counter only")
 	_expect(save.currentWorldId == "home_bathroom" and save.unlockedWorlds.has("old_world"),
 		errors, "unavailable backdrop preserves recorded ownership")
+
+
+static func _split_reward_ads(path: String, errors: Array[String]) -> void:
+	var store := SaveStore.new(path)
+	var old := SaveSchema.fresh(NOW)
+	GtpBalance.roll(old, NOW)
+	old.rewardedCooldowns.stockReadyAt.erase("ad_tap")
+	old.rewardedCooldowns.stockReadyAt.ad_x2 = NOW + 12000
+	old.journey.limits = {"income_boost": 3, "boost": 2, "tap_boost": 1}
+	old.journey.stock = {"timed0": 2}
+	_expect(store.write(old, NOW), errors, "pre-split v5 save")
+	var migrated := store.restore(NOW)
+	var limits: Dictionary = migrated.journey.limits
+	_expect(limits.income_boost == 3 and limits.ad_tap == 3 and limits.boost == 2 and limits.tap_boost == 1
+			and migrated.rewardedCooldowns.stockReadyAt.ad_tap == NOW + 12000
+			and migrated.journey.stock.size() == 1 and migrated.journey.stock.timed0 == 2,
+			errors, "old pairs count once for each placement")
+	migrated.journey.limits.ad_tap += 1
+	migrated.rewardedCooldowns.stockReadyAt.ad_tap = NOW + 72000
+	_expect(store.write(migrated, NOW + 12000), errors, "write split quotas")
+	var loaded := store.restore(NOW + 12000)
+	_expect(loaded.journey.limits.ad_tap == 4 and loaded.journey.limits.income_boost == 3
+			and loaded.rewardedCooldowns.stockReadyAt.ad_tap == NOW + 72000
+			and loaded.rewardedCooldowns.stockReadyAt.ad_x2 == NOW + 12000, errors, "migration runs only once")
+	var invalid := loaded.duplicate(true)
+	invalid.rewardedCooldowns.stockReadyAt.ad_tap = "bad timer"
+	_expect(store.import_json(store.export_json(invalid), NOW).is_empty() and store.restore(NOW).journey.limits.ad_tap == 4,
+			errors, "reject malformed timer without changing live save")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("invalid")
+	file.close()
+	var backup := store.restore(NOW)
+	_expect(store.recovered and backup.journey.limits.ad_tap == 3 and backup.journey.stock.timed0 == 2,
+			errors, "pre-split backup keeps both quotas and original pairs")
 
 
 static func _campaign_backup(path: String, errors: Array[String]) -> void:

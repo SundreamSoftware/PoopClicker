@@ -141,6 +141,18 @@ func _run() -> void:
 	app.navigate("boosts")
 	_check(app.tab == "store" and app.panels.page.entries.has("tap0") and app.panels.page.entries.has("production0"),
 			"boost shortcut opens separate offers before activation")
+	var store := app.panels.page
+	await _settle()
+	for placement: String in ["ad_tap", "ad_x2"]:
+		var claim := store._reward_buttons[placement]
+		var offer := store.entries[Journey.REWARD_ITEMS[placement]]
+		store.reveal(claim)
+		await _settle()
+		_check(store.scroller.get_global_rect().encloses(claim.get_global_rect())
+				and offer.get_global_rect().encloses(claim.get_global_rect())
+				and not offer.action.get_global_rect().intersects(claim.get_global_rect()),
+				"separate reward reachable below price " + placement)
+		await _capture(placement)
 	app.navigate("chests")
 	shop = app.panels.page as ShopPage
 	await _settle()

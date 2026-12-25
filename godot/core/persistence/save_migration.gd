@@ -73,6 +73,13 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		data.erase("gtp")
 	if not _apply(save, data) or not _valid_dates(save):
 		return {}
+	# Each old ad awarded both items. The new timer is always saved, even
+	# when no tap ad has been claimed today and its daily counter is absent.
+	if version >= 5 and not data.rewardedCooldowns.get("stockReadyAt", {}).has("ad_tap"):
+		var ready: Dictionary = save.rewardedCooldowns.stockReadyAt
+		ready.ad_tap = ready.ad_x2
+		if save.journey.limits.has("income_boost"):
+			save.journey.limits.ad_tap = save.journey.limits.income_boost
 	# Reject impossible multiplicative inputs instead of passing an overflow
 	# to the production model or silently discarding the player's progression.
 	if save.paidProductionMultiplier > 2 or save.permanentProductionBonus > 1:

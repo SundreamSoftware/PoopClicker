@@ -20,8 +20,11 @@ func cooldown(save: Dictionary, placement: String, now: int) -> int:
 	return maxi(0, last + policy.boost_cooldown_ms - now)
 
 func can_apply(save: Dictionary, placement: String, now: int) -> bool:
-	if placement=="income_boost":
-		if save.journey.limits.get(placement,0)>=Journey.LIMITS.income_boost or Journey.boost_in_use(save, now): return false
+	if placement == "income_boost":
+		# The legacy direct grant still covers both effects.
+		for key: String in ["income_boost", "ad_tap"]:
+			if save.journey.limits.get(key, 0) >= Journey.LIMITS[key]: return false
+		if Journey.boost_in_use(save, now): return false
 	if not COOLDOWN_KEYS.has(placement) or cooldown(save, placement, now) > 0:
 		return false
 	return not save.activeEvent or placement not in ["event_retry", "golden_spawn"]
@@ -33,6 +36,7 @@ func apply(save: Dictionary, placement: String, now: int, economy: Economy, prog
 		"income_boost":
 			save.journey.boostUntil = now+policy.income_duration_ms
 			progress.journey.use(placement)
+			progress.journey.use("ad_tap")
 		"instant_pps":
 			var prod := economy.production(now)
 			economy.credit(prod.get("ppsBeforeStock", prod.pps).mul(policy.instant_seconds))
