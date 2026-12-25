@@ -1,5 +1,41 @@
 # Room campaign and rewards
 
+## R01 and the first era of R02
+
+The project entry scene [campaign.tscn](godot/main/campaign.tscn) enables the pilot.
+The base scene remains a fixture for the previous campaign. Previously converted
+v6 saves keep using the pilot rules even when opened through the base scene.
+The native route uses [30 stable catalogue IDs](godot/data/balance/eras.json)
+and [five illustrated sheets](godot/assets/eras). Each tile has its own seat
+anchor. The album shows all discoveries. Entering a new room selects it,
+and any unlocked seat in the current chapter can be selected again.
+
+| Chapter | Era | Toilets at local F | Generator introduced |
+|---|---|---|---|
+| R01 | Before inventions | 0, 2, 5, 10, 15 | Leaf Collector |
+| R01 | The first cities | 20, 25, 30, 35, 40 | Canal Builder |
+| R01 | Middle Ages | 45, 50, 55, 60, 65 | Cooper's Apprentice |
+| R01 | Master artisans | 70, 75, 80, 84, 88 | Faience Master |
+| R01 | The royal court | 91, 94, 96, 98, 100 | Royal Plumber |
+| R02 | Age of steam | 0, 2, 5, 10, 15 | Steam Engineer |
+
+Every successful Flush clears PP, gross earnings, generators and their level
+milestones, and grants one F and one FP. At F20, F45, F70 and F91 the same
+transaction is a Flood. It clears PP upgrades and advances the era.
+R01 F100 unlocks the Royal Bathroom. The player can stay there indefinitely.
+Confirming Prestige clears PP upgrades, F, FP, Flood bonuses and active seats,
+then grants GP and opens R02 at F0. At R02 F19 purchases and play continue,
+but further resets are unavailable. The last room opens at F15.
+
+GTP, permanent upgrades, owned items, remaining stock timers, ad limits and
+discoveries belong to the account. The separate Renovation page uses the old
+room IDs for its optional objectives, trophies and 15 vault reward slots.
+Selecting an objective does not change the campaign picture. The old best-room
+multiplier is inactive. Bonuses based on active rooms count at most 15 seats.
+The [simulation report](docs/ERA_BALANCE.md) covers prices, timing and tradeoffs.
+
+## Earlier campaign and retained renovation objectives
+
 The Toilets menu lists all 15 rooms in ascending Flush order. A new player starts in Grimy Bathroom. Every subsequent room opens automatically when the best Flush count reaches its threshold, even if the player stays in the first room. Existing destinations and the current selection persist. The final Coming soon tile has no ID, bonus or collection progress.
 
 Switching rooms keeps the highest unlocked production bonus for taps and passive income. Golden Delta provides the highest room bonus. The Royal Bathroom unlocks at 100 alongside the separate permanent production milestone and Final Poop.

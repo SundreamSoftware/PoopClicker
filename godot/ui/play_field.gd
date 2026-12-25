@@ -29,6 +29,7 @@ const EventReadout := preload("res://ui/event_readout.gd")
 const BURST_MS := 150
 var event_label := EventReadout.new()
 var current_location := ""
+var _seat := 0
 var _painting_stage := 0
 var location_key := ""
 var current_expression := 0
@@ -148,6 +149,14 @@ func _layout() -> void:
 		_show_event(game.save.activeEvent)
 
 func _place_character() -> void:
+	if _seat > 0:
+		var span := minf(size.x * .64, size.y * .57)
+		var anchor := EraArt.seat(_seat, size)
+		character.size = Vector2.ONE * span
+		character.pivot_offset = Vector2(span * .5, span * .93)
+		character.position = anchor - character.pivot_offset
+		portrait.size = character.size
+		return
 	var diameter := minf(size.x*0.68, size.y*0.63)
 	var middle := size.y * 0.5
 	if current_location == HOME:
@@ -286,6 +295,11 @@ func _room(world: String, stage: int, reduced: bool) -> void:
 		fade = create_tween().set_trans(Tween.TRANS_SINE)
 		fade.tween_property(scene, "modulate:a", 1.0, 0.62 if stage > 0 else 0.34)
 		fade.tween_callback(previous.queue_free)
+	if _seat > 0:
+		scene.texture = EraArt.texture(_seat)
+		palace.hide()
+		decor.hide()
+		return
 	var path: String = HOME_PAINTINGS.get(stage, game.catalog.BACKDROPS[world])
 	scene.texture = GameCatalog.texture(path)
 	palace.dress(scene,world)
@@ -296,18 +310,20 @@ func refresh() -> void:
 		if fade and fade.is_valid(): fade.custom_step(1.0)
 		if squish and squish.is_valid(): squish.custom_step(1.0)
 	var stage := 0
-	if save.currentWorldId == HOME:
+	var new_seat := int(save.era.current) if save.has("era") else 0
+	if not new_seat and save.currentWorldId == HOME:
 		var tasks := game.progress.rooms.objective_count(HOME)
 		if tasks >= RoomCampaign.BASIC:
 			stage = tasks
-	if current_location != save.currentWorldId or stage != _painting_stage:
+	if _seat != new_seat or current_location != save.currentWorldId or stage != _painting_stage:
+		_seat = new_seat
 		current_location = save.currentWorldId
 		_place_character()
 		_painting_stage = stage
 		_room(current_location, stage, save.settings.reducedMotion)
-		location_key = game.progress.rooms.title_key(current_location)
-	decor.refresh(game)
-	regalia.visible = current_location=="cloud_restroom" and decor.complete
+		location_key = EraRules.room_name(save) if _seat else game.progress.rooms.title_key(current_location)
+	if not _seat: decor.refresh(game)
+	regalia.visible = not _seat and current_location=="cloud_restroom" and decor.complete
 	var title := tr(location_key)
 	if title != location.text:
 		location.text = title

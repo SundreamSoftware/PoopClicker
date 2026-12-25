@@ -164,3 +164,44 @@ U_DROP_BALANCE,Added to balance,Dodano do salda
 U_DROP_COLLECTION,Added to collection,Dodano do kolekcji
 U_DROP_COMPLETE,Full set · Boost added,Pełna pula · Dodano boost
 U_DROP_RARITY,%s rarity,Rzadkość %s
+ERA_ROOM_01,The Dugout Pit,Dziura w ziemiance
+ERA_ROOM_02,Behind the Fern,Za paprocią
+ERA_ROOM_03,Creekside Rock,Kamień nad potokiem
+ERA_ROOM_04,Hollow Log,Wydrążony pień
+ERA_ROOM_05,Stilt Outhouse,Wychodek na palach
+ERA_ROOM_06,Clay Latrine,Gliniana latryna
+ERA_ROOM_07,Canalside Privy,Ustęp nad kanałem
+ERA_ROOM_08,Pharaoh’s Chamber Pot,Nocnik faraona
+ERA_ROOM_09,Olive Grove Baths,Łaźnia pod oliwką
+ERA_ROOM_10,Beneath the Aqueduct,Pod akweduktem
+ERA_ROOM_11,Tavern Bucket,Wiadro w karczmie
+ERA_ROOM_12,Heart-Cut Outhouse,Wychodek z serduszkiem
+ERA_ROOM_13,Monastery Silence,Klasztorna cisza
+ERA_ROOM_14,Castle Keep,Zamkowa baszta
+ERA_ROOM_15,Jousting Privy,Latryna turniejowa
+ERA_ROOM_16,Merchant’s Commode,Fotel kupca
+ERA_ROOM_17,Delft Blue,Fajans z Delft
+ERA_ROOM_18,Inventor’s Study,Gabinet wynalazcy
+ERA_ROOM_19,Venetian Water Closet,Wenecki odpływ
+ERA_ROOM_20,The Duke’s Fountain,Fontanna księcia
+ERA_ROOM_21,Steward’s Suite,Apartament ochmistrza
+ERA_ROOM_22,Marble Suite,Marmurowy apartament
+ERA_ROOM_23,Royal Chamber,Królewska komnata
+ERA_ROOM_24,Palace Vault,Pałacowy skarbiec
+ERA_ROOM_25,Royal Bathroom,Królewska łazienka
+ERA_ROOM_26,Patented Flush,Patent na spłuczkę
+ERA_ROOM_27,Copper Works,Miedziana odlewnia
+ERA_ROOM_28,Boiler Room,Kocioł pod ciśnieniem
+ERA_ROOM_29,Brassworks,Mosiężna maszynownia
+ERA_ROOM_30,The Lavatory Express,Ekspres sanitarny
+ERA_AGE_1,Before inventions,Przed wynalazkami
+ERA_AGE_2,The first cities,Pierwsze miasta
+ERA_AGE_3,Middle Ages,Średniowiecze
+ERA_AGE_4,Master artisans,Kunszt rzemieślników
+ERA_AGE_5,The royal court,Na królewskim dworze
+ERA_AGE_6,Age of steam,Wiek pary
+P_era_r1,R01 · Origins,R01 · Początki
+P_era_r2,R02 · Steam,R02 · Para
+ERA_album,Chapter %d/%d   ·   Collection %d/%d,Rozdział %d/%d   ·   Kolekcja %d/%d
+ERA_archived,Discovered · previous chapter,Odkryta · inny rozdział
+ERA_locked,Unlock at %s,Odblokuj przy %s

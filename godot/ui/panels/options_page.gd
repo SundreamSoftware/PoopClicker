@@ -15,6 +15,7 @@ func _stamp() -> int:
 	var settings: Dictionary = save.settings.duplicate()
 	settings.erase("sfxVolume")
 	settings.erase("musicVolume")
+	if save.has("era"): settings.scientific = save.era.scientific
 	return hash([settings, TranslationServer.get_locale(), UiScale.limit(get_window().size),
 		game.platform.billing_available(), game.platform.auth.sign_in_available(),
 		game.platform.cloud.available(), game.platform.has_privacy(),
@@ -24,6 +25,8 @@ func _stamp() -> int:
 func build() -> void:
 	if tab == "stats":
 		headline("stats")
+		if save.has("era"):
+			entry("totalFlushes", tr("ERA_total"))
 		for stat: String in COUNTERS:
 			entry(stat, tr("P_" + stat))
 		section("events")
@@ -64,6 +67,9 @@ func build() -> void:
 func _display(conf: Dictionary) -> void:
 	section("language")
 	segments(["en", "pl"], conf.language, _language, body)
+	if save.has("era"):
+		section("notation")
+		segments(["standard", "scientific"], "scientific" if save.era.scientific else "standard", _notation, body)
 	section("display")
 	var controls := HBoxContainer.new()
 	body.add_child(controls)
@@ -130,6 +136,10 @@ func _language(language: String) -> void:
 	dispatch("language", language)
 
 
+func _notation(mode: String) -> void:
+	dispatch("setting", "scientific", int(mode == "scientific"))
+
+
 func _show(mode: String) -> void:
 	prompt = mode
 	clear()
@@ -176,6 +186,8 @@ func refresh() -> void:
 		if _stamp() != signature:
 			_rebuild()
 		return
+	if save.has("era"):
+		entries.totalFlushes.highlight(str(save.era.total))
 	for stat: String in COUNTERS:
 		var value := Big.of(save[stat]).fmt()
 		if stat == "totalPlayTimeMs":

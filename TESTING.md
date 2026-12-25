@@ -1,6 +1,20 @@
 # Native game verification
 
-## Flush-only toilets and independent boost inventory
+## Era pilot
+
+- [x] Run the configured main scene through 119 Flushes and one Prestige, force write errors before each Flood, F100 and Prestige, and replay every action. Check the persisted state after every successful transition and verify the 30 distinct, anchored images in `godot/tests/era_campaign.gd`.
+- [x] Check PP upgrade retention, zero production, active stock timers, both ad counters, GTP debt, purchase history, old cycles, bad imports and recovery in `era_save.gd` and `cloud_sync.gd`.
+- [x] Check six generator unlocks, PP upgrade availability, MAX, AutoBuy, boost isolation, the 15-room cap and large amounts in `era_balance.gd`. Reproduce the [campaign replay](docs/ERA_BALANCE.md) separately from CI.
+- [x] Check PL and EN, cancellation, confirmation, notation and final cap in `era_interface.gd` at 320×568 and 390×844. With a display, run each of the following from the Godot directory using an existing private output folder.
+
+```sh
+godot --fixed-fps 30 --script tests/era_interface.gd -- --capture /path/to/frames
+godot --fixed-fps 30 --script tests/era_campaign.gd -- --capture /path/to/frames
+```
+
+- [ ] Before enabling the Android build, verify the [dual-version server](PLAY_CLOUD.md#campaign-pilot-rollout) on staging. Upgrade a real v5 profile and repeat offline, rewarded callbacks and restore on two Android devices. Verify an older build cannot upload v5 over v6.
+
+## Legacy flush-only toilets and independent boost inventory
 
 - [x] Run all 100 Flushes without completing repairs or switching rooms. Check exact gates, refusals before each threshold, one signal per grant, final selection, old saves and breakthrough retention in `tests/room_campaign.gd`.
 - [x] In `tests/campaign_ui.gd`, check the single list, disabled final teaser, new and restored games, and Royal Bathroom entry at Flush 100 without parts. Exercise PL and EN at 320×568, 360×800 and 1280×800.

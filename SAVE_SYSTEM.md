@@ -1,8 +1,18 @@
 # Local saves and offline income
 
+## Version 6 campaign pilot
+
+The campaign session explicitly promotes fresh or validated legacy states through `EraRules.enable`. Legacy clients and fixtures can continue using schema 5. A v6 slot always retains v6 on write, confirmed import and account reset. Keep the [cloud rollout order](PLAY_CLOUD.md#campaign-pilot-rollout) when introducing a v6 client.
+
+The `era` object records chapter, selected toilet, active rooms, all discovered toilets and generators, lifetime Flush count, issued milestone IDs and notation preference. The validator uses the pilot generator catalog. It checks active rooms against the chapter and local Flush count. Legacy chest rewards retain their original fifteen indices. Local F ends at 100 in R01 and 19 in R02. Earlier cycle records and rewards remain on the account. The lifetime counter starts at the greater of the best observed Flush and the minimum implied by completed cycles plus the current run.
+
+The loader keeps the original verified local envelope before migration. On a new installation accepting an older remote save, it keeps the accepted legacy source instead. A failed checkpoint write aborts conversion on disk. Checkpoints do not rotate on subsequent autosaves. An explicit account reset clears them. Flush, Flood and Prestige are gameplay actions and never invoke account reset.
+
+Run `godot --headless --path godot --script tests/era_save.gd` for migration, invalid candidates, interrupted backup, recovery, imports, negative balances and large PP amounts.
+
 ## Version 5 and economy 1.4
 
-The native envelope now uses schema 5. The journey object stores the calendar watermarks, limits, contracts, currencies, album, team, seasonal rewards, GP lifetime total and wallet, pipe levels, timed grants and Auto-Buy tier. A saved reward keeps its existing quote. Unknown or invalid new fields cannot issue an entitlement. The validator rejects negative counters, invalid helper and pipe ranks, duplicate cards, invalid card IDs and impossible chest previews.
+The schema 5 journey object stores the calendar watermarks, limits, contracts, currencies, album, team, seasonal rewards, GP lifetime total and wallet, pipe levels, timed grants and Auto-Buy tier. A saved reward keeps its existing quote. Unknown or invalid new fields cannot issue an entitlement. The validator rejects negative counters, invalid helper and pipe ranks, duplicate cards, invalid card IDs and impossible chest previews.
 
 The optional `journey.stock` map stores tap0–2 and production0–2 beside legacy timed0–2 and skip0–4. Indices 0, 1 and 2 for timed effects correspond to 15, 30 and 60 minutes. New timers use the existing `activeBoosts` array with labels `double_tap` and `double_production`. The decoder rejects duplicate stock timers and mismatched multiplier pairs. The existing `boost` counter tracks production. Legacy `timedN` entries and 15-minute `passBoosts` each supply both independent items. The first use consumes the pair and saves the opposite unit in its existing slot. Opening the inventory or reloading never credits an item. The `tap_boost` counter defaults to zero. A Starter Pack shifts the expiry of a running stock timer by the time it is paused, including on an entitlement restore or refund.
 
@@ -58,7 +68,7 @@ The old app stored its data in WebView localStorage under `poop_clicker_save_v2`
 | --- | --- |
 | Legacy v1 or unversioned save | Copy pp into current, run and lifetime PP. Keep GTP. Use positive prestigeBonus or floor(0.1 × GTP) as permanent Flush Power. Map upgrades, equippedSkin and lastSave. |
 | Original v2 export | Restore balances, content, settings, timed boosts, purchases, missions, active event and Daily Dump. Keep the greater Turbo Servo level, including old autoBuySpeedLevel. Preserve legacy 2× production and apply the Convenience Pack charge and offline time benefits. |
-| Native v3, v4 or v5 export | Verify the SHA-256 digest of the exact payload string and validate the schema and runtime types. Native saves without the envelope are rejected. |
+| Native v3 through v6 export | Verify the SHA-256 digest of the exact payload string and validate the schema and runtime types. Native saves without the envelope are rejected. |
 | Unknown schema, invalid data or input larger than 512,000 bytes | Reject the import before swapping sessions. A failed import leaves the live game in place. |
 
 The decoder fills omitted legacy fields from defaults. Importing a file leaves analytics disabled until the player opts in on the destination. Legacy challenge descriptions with embedded numbers are remapped to translatable template text, preserving the original numeric goals. Unknown upgrade, generator, achievement, event-counter and product IDs are excluded. The five events retired before this migration retain historical counters but no active timers. Unknown equipped skins or backgrounds fall back to the starter visuals without dropping ownership. Content synchronization expands legacy skins into material aliases. Session missions reconcile with the current session ID and retain the current day's claim cap. A checksum detects accidental damage. Someone who can edit a file can recalculate it. Local files cannot authenticate store purchases or competitive scores.
@@ -80,11 +90,12 @@ Existing PP, FP, GTP, purchased grants and the mission quota keep their units. A
 | poop-clicker.json | Live JSON envelope containing format, payload and sha256. |
 | poop-clicker.json.bak | Previous validated live snapshot. |
 | poop-clicker.json.before-campaign | Exact verified v3 primary or recovered backup retained during the first local v4 upgrade. Does not rotate with autosaves. |
+| poop-clicker.json.before-era | Verified pre-v6 input, kept across automatic saves. |
 | poop-clicker.json.before-import | Last valid primary before a confirmed import. Kept across automatic saves. |
 | *.tmp | Same-directory staging file, flushed, closed and compared with the submitted text before renaming. |
 | *.damaged-* | Quarantined invalid primary, identified by a digest prefix, on the next successful repair. |
 
-Startup validates the live file first and tries the backup if that fails. A recovery save avoids rotating the damaged primary into the backup. If both copies fail, the game starts with defaults. Oversized or inaccessible primary files block overwriting. A writer also refuses an unexpected change to the primary since its last read. A reset removes the backup and both checkpoints, clears local progress, and preserves preferences and the consumed transaction hashes. It does not grant store products again.
+Startup validates the live file first and tries the backup if that fails. A recovery save avoids rotating the damaged primary into the backup. If both copies fail, the game starts with defaults. Oversized or inaccessible primary files block overwriting. A writer also refuses an unexpected change to the primary since its last read. An account reset removes the backup and checkpoints, clears local progress, and preserves preferences and the consumed transaction hashes. It does not grant store products again.
 
 The store assumes one active writer. Renaming a verified file on the same filesystem protects against partial writes. There is no cross-process locking or guarantee against power loss below the filesystem layer. For future cloud transport use the same envelope and compare the remote and local revisions, timestamps and progress before asking the player to choose between divergent branches. Revision counters alone cannot resolve concurrent edits.
 

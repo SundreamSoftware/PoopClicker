@@ -172,12 +172,14 @@ static func pace(run: int) -> float:
 
 static func rate(s: Dictionary, now: int) -> float:
 	var j: Dictionary = s.journey
-	var factor: float = pace(s.flushCount+1) * (1.0+0.02*j.gpTotal) * (1.0+0.10*j.pipes.get("pressure",0))
+	# Campaign FP, Flood and Prestige replace the old hidden F-dependent pace.
+	var pace_factor := 1.0 if s.has("era") else pace(s.flushCount+1)
+	var factor: float = pace_factor * (1.0+0.02*j.gpTotal) * (1.0+0.10*j.pipes.get("pressure",0))
 	if j.cards.size() >= 3: factor *= 1.0 + 0.02*pages(j)
-	if s.flushCount == 0: factor *= RULES.data.firstRun
+	if not s.has("era") and s.flushCount == 0: factor *= RULES.data.firstRun
 	if now < maxi(j.starterBoost,j.boostUntil): factor *= 2
 	if s.generators.has("siphon"): factor *= 1 + .01*s.generators.size()
-	if s.generators.has("turbine"): factor *= 1 + .02*s.unlockedWorlds.size()
+	if s.generators.has("turbine"): factor *= 1 + .02*EraEconomy.room_count(s)
 	if s.generators.has("conduit"): factor *= 1 + .01*s.purchasedRunUpgrades.size()
 	if s.generators.has("aqueduct"): factor *= 1 + .05*j.cycles
 	return factor

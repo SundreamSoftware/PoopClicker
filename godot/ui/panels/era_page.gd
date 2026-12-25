@@ -1,0 +1,64 @@
+class_name EraPage
+extends PanelPage
+## Album pages are permanent. Only seats in the active chapter can be equipped.
+var _stamp := 0
+var _chapter := 0
+
+
+func build() -> void:
+	if not _chapter: _chapter = EraRules.chapter(save)
+	var top := headline("worlds")
+	var repairs := button(top, tr("P_repairs"), switch_to.bind("repairs"))
+	repairs.add_theme_font_size_override("font_size", 13)
+	segments(["era_r1","era_r2"], "era_r%d" % _chapter, _show_chapter)
+	var available := 0
+	var seen := 0
+	for room: Dictionary in EraRules.ROUTE.data:
+		if room.chapter != _chapter: continue
+		available += 1
+		if int(room.id) in save.era.discovered: seen += 1
+	var counter := text_line(bar, tr("ERA_album") % [seen,available,save.era.discovered.size(),EraRules.ROUTE.data.size()], 14, PanelEntry.MINT)
+	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for room: Dictionary in EraRules.ROUTE.data:
+		if room.chapter != _chapter: continue
+		var id := int(room.id)
+		var known: bool = id in save.era.discovered
+		var here: bool = id == save.era.current
+		var usable: bool = id in save.era.rooms
+		if (id - 1) % 5 == 0:
+			text_line(body, tr("ERA_AGE_%d" % (1 + floori((id - 1) / 5.0))), 17, PanelEntry.HONEY)
+		var art := EraArt.texture(id)
+		var item := PanelEntry.new(tr("ERA_ROOM_%02d" % id), "", art)
+		body.add_child(item)
+		item.name = "Seat%d" % id
+		entries[str(id)] = item
+		var image := item.line.get_child(0) as TextureRect
+		image.custom_minimum_size = Vector2(62,62)
+		if not known: image.modulate = Color(.39,.46,.54)
+		var threshold := "R%02d  ·  F%d" % [_chapter, int(room.flush)]
+		if here:
+			item.highlight(tr("P_equipped"), PanelEntry.MINT)
+			item.button(switch_to.bind("play"), tr("U_play"), &"Accent")
+			reveal_after_layout(item)
+		elif usable:
+			item.highlight(threshold, PanelEntry.MUTED)
+			item.button(dispatch.bind("toilet", str(id)), tr("P_enter"))
+		elif known:
+			item.highlight(tr("ERA_archived"), PanelEntry.MINT)
+		else:
+			item.highlight(tr("ERA_locked") % threshold, PanelEntry.MUTED)
+	if _chapter == 2:
+		text_line(body,tr("ERA_wait"),14,PanelEntry.MUTED)
+	_stamp = hash([save.era.current, save.era.rooms])
+
+
+func _show_chapter(key: String) -> void:
+	_chapter = 1 if key == "era_r1" else 2
+	clear()
+	build()
+
+
+func refresh() -> void:
+	if _stamp != hash([save.era.current, save.era.rooms]):
+		clear(true)
+		build()

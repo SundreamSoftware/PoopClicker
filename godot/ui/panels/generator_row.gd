@@ -10,6 +10,7 @@ const SLOT := {
 	"reality_recycling_plant":15, "cosmic_colon_collider":16, "universal_brown_matter_reactor":17,
 	"infinite_bathroom_bureaucracy":18, "toilet_singularity":19, "omniversal_sewer":20,
 	"final_flush_foundry":21, "siphon":8, "turbine":10, "conduit":15, "aqueduct":19,
+	"era_leaves":1, "era_canals":4, "era_cooper":3, "era_faience":7, "era_plumber":0, "era_steam":21,
 }
 var emblem := VBoxContainer.new()
 var mark := TextureRect.new()

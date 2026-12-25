@@ -171,11 +171,24 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 		"royal": 1.0 + fx.get("global_production", 0.0),
 		"boost": idle_boost
 	}
-	parts.journey = Expansion.rate(state,now) * (1.0 + fx.get("room_yield",0.0)*state.unlockedWorlds.size())
-	var global: float = parts.journey * parts.flush * parts.world * parts.permanent * parts.paid * parts.royal * idle_boost
+	parts.journey = Expansion.rate(state,now) * (1.0 + fx.get("room_yield",0.0)*EraEconomy.room_count(state))
+	var era_factor: Big
+	var global_rate: Big
+	var global: float
+	if state.has("era"):
+		parts.world = 1.0  # Old room records are historical, not active bonuses.
+		parts.flush = 1.0 + state.flushPower * EraEconomy.RULES.data.perFP
+		parts.flood = pow(EraEconomy.RULES.data.flood, EraRules.floods(state))
+		parts.prestige = pow(EraEconomy.RULES.data.prestige, EraRules.chapter(state) - 1)
+		era_factor = Big.of(parts.flush).mul(parts.flood).mul(parts.prestige).mul(parts.journey)
+		era_factor = era_factor.mul(parts.permanent).mul(parts.paid).mul(parts.royal)
+		global_rate = era_factor.mul(idle_boost)
+		global = global_rate.num()
+	else:
+		global = parts.journey * parts.flush * parts.world * parts.permanent * parts.paid * parts.royal * idle_boost
+		global_rate = Big.of(global)
 	var pps := unchanged_pps
 	if pps == null:
-		var global_rate := Big.new(global)
 		if excess_idle:
 			global_rate = global_rate.mul(excess_idle)
 		pps = _idle(state, fx, global_rate, combo, frenzy, projection)
@@ -185,14 +198,27 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 	var tap_mult: float = 1.0 + fx.get("tap_multiplier", 0.0) + fx.get("tap_power", 0.0)
 	var soft: float = Expansion.RULES.data.softTap
 	if tap_mult > 1+soft: tap_mult = 1+soft*pow((tap_mult-1)/soft,0.8)
-	tap_mult = parts.journey * tap_mult * tap_boost * parts.flush * parts.world * parts.permanent * parts.paid * parts.royal
-	tap_mult *= 1.0 + milestone_count * fx.get("milestone_tap", 0.0)
-	var tap := Big.of(config.tapBase).mul(tap_mult).mul(1.0 + combo * tuning.comboTapStep)
+	var tap_rate: Big
+	if era_factor:
+		tap_rate = era_factor.mul(tap_mult).mul(tap_boost).mul(1.0 + milestone_count * fx.get("milestone_tap", 0.0))
+		tap_mult = tap_rate.num()
+	else:
+		tap_mult = parts.journey * tap_mult * tap_boost * parts.flush * parts.world * parts.permanent * parts.paid * parts.royal
+		tap_mult *= 1.0 + milestone_count * fx.get("milestone_tap", 0.0)
+		tap_rate = Big.of(tap_mult)
+	var tap := Big.of(config.tapBase).mul(tap_rate).mul(1.0 + combo * tuning.comboTapStep)
 	if excess_tap:
 		tap = tap.mul(excess_tap)
 	var share := minf(0.05,fx.get("tap_from_pps",0.0))
 	# Generator dividends do not re-trigger splash or critical multipliers.
 	var dividend := pps.mul(share)
+	if state.has("era") and dividend.m > 0.0:
+		# A timed tap modifier covers the whole click. Derive the share
+		# before timed production boosts so a pair of ×1.5s never yields ×2.25.
+		if idle_boost > 0 and tap_boost != idle_boost:
+			dividend = dividend.div(idle_boost).mul(tap_boost)
+		if excess_idle: dividend = dividend.div(excess_idle)
+		if excess_tap: dividend = dividend.mul(excess_tap)
 	tap = tap.add(dividend)
 
 	var chance: float = config.critBaseChance + fx.get("crit_chance", 0.0)

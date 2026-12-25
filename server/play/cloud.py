@@ -34,7 +34,22 @@ def decode(blob):
     require(envelope['format'] == 'poop-clicker' and
             token_hash(envelope['payload']) == envelope['sha256'])
     state = json.loads(envelope['payload'])
-    require(state['schemaVersion'] == 5 and 'currentPP' in state and 'lastSaveTimestamp' in state)
+    version = state.get('schemaVersion')
+    require(type(version) is int and version in (5, 6))
+    require('currentPP' in state and 'lastSaveTimestamp' in state)
+    if version == 6:
+        # Reject malformed campaign envelopes before replacing a usable slot.
+        # Detailed unlock and catalog validation belongs to the game.
+        era = state.get('era')
+        require(isinstance(era, dict) and isinstance(era.get('scientific'), bool))
+        for field in ('chapter', 'current', 'total'):
+            require(type(era.get(field)) is int and 0 <= era[field] < 2**53)
+        require(era['chapter'] > 0 and era['current'] > 0)
+        for field in ('rooms', 'discovered', 'rewards', 'generators'):
+            require(isinstance(era.get(field), list))
+        require(era['current'] in era['rooms'])
+    else:
+        require('era' not in state)
     require(type(state['gtp']) is int and abs(state['gtp']) < 2**53)
     for field in ('cloudEarned', 'cloudSpent', 'cloudRevision'):
         require(type(state[field]) is int and 0 <= state[field] < 2**53)
@@ -43,6 +58,12 @@ def decode(blob):
 
 
 def advance(old, state, lookup):
+    # Older records predate v6. A current revision alone does not grant an
+    # older client permission to replace a newer save format.
+    saved = {}
+    if old.get('blob') and ('schemaVersion' not in old or 'packExtras' not in old):
+        saved = decode(old['blob'])
+    require(state['schemaVersion'] >= old.get('schemaVersion', saved.get('schemaVersion', 5)))
     # The migration baseline is a local balance, never a new Play entitlement.
     previous = old.get('receipts', {})
     receipts = state['purchaseLedger']
@@ -55,8 +76,7 @@ def advance(old, state, lookup):
     extras = old.get('packExtras')
     if extras is None:
         extras = {}
-        if old.get('blob'):
-            saved = decode(old['blob'])
+        if saved:
             extras = {key: value for key, value in saved['journey']['extras'].items()
                       if previous.get(key, '').startswith('gtp_')}
     extras = dict(extras)
@@ -109,7 +129,8 @@ def advance(old, state, lookup):
         # Ordinary purchases cannot create or deepen debt.
         require(state['gtp'] >= min(0, old['balance']) - refunded)
         require(state['gtp'] == old['balance'] + grant + earned - old['earned'] - spent + old['spent'])
-    return dict(balance=state['gtp'], packExtras=extras, earned=earned, spent=spent, receipts=receipts,
+    return dict(schemaVersion=state['schemaVersion'], balance=state['gtp'],
+                packExtras=extras, earned=earned, spent=spent, receipts=receipts,
                 first=list(state['journey']['first']), revision=old.get('revision', 0)+1), claimed
 
 

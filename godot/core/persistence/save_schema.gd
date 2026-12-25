@@ -3,7 +3,10 @@ extends RefCounted
 ## The runtime state uses the original JSON field names. Keep the two legacy
 ## schemas at the boundary, so gameplay only handles the current representation.
 
+# Keep the legacy boundary intact for pre-campaign clients and fixtures.
+# EraRules.enable explicitly promotes a decoded or fresh state to v6.
 const VERSION := 5
+const ERA_VERSION := 6
 const STORE_FIELDS := ["purchaseLedger", "autoBuyEarned"]
 const PERK_FIELDS := ["equippedAccessoryId", "equippedCostumeId", "skinPerk", "skinMaterialPurchases"]
 const V4_FIELDS := ["legacyFlushCount", "campaign", "vault", "roomVariants"]

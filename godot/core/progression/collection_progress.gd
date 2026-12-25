@@ -57,17 +57,21 @@ func percent() -> int:
 		if _save.eventCompletions.get(row.id, 0) > 0:
 			events += 1
 	for row: Dictionary in _catalog.GENERATORS:
-		if _save.generators.get(row.id, 0) > 0:
+		if _save.generators.get(row.id, 0) > 0 or (_save.has("era") and row.id in _save.era.generators):
 			generators += 1
 	var skins := _owned_count(_save.ownedSkins, _skins)
 	var worlds := _owned_count(_save.unlockedWorlds, _worlds)
+	var world_count := _worlds.size()
+	if _save.has("era"):
+		worlds = _save.era.discovered.size()
+		world_count = EraRules.ROUTE.data.size()
 	var completed := _completed()
 	# Museum of Swirl cannot be a prerequisite for its own completion.
 	# Preserve the original denominator and all partial progress values.
 	if completed == _achievements.size() - 1 and not _save.achievements.collection_100.completed:
-		if skins == _skins.size() and worlds == _worlds.size() and events == _catalog.EVENTS.size() and generators == _catalog.GENERATORS.size():
+		if skins == _skins.size() and worlds == world_count and events == _catalog.EVENTS.size() and generators == _catalog.GENERATORS.size():
 			return 100
-	var sum := float(skins) / _skins.size() + float(worlds) / _worlds.size()
+	var sum := float(skins) / _skins.size() + float(worlds) / world_count
 	sum += float(events) / _catalog.EVENTS.size() + float(generators) / _catalog.GENERATORS.size()
 	sum += float(completed) / _achievements.size()
 	return mini(100, floori(sum / 5.0 * 100))
@@ -131,6 +135,9 @@ func sync(now: int, golden_in_session: int, flush_with_corny: int) -> bool:
 		"dailyChallengesCompleted": _save.dailyChallengesCompletedTotal,
 		"collectionPercent": percent(), "absenceMs": absence_ms, "flushWithSkin": flush_with_corny,
 	})
+	if _save.has("era"):
+		metrics.unlockedWorlds = _save.era.discovered.size()
+		metrics.flushCount = _save.era.total
 	for row: Dictionary in _catalog.ACHIEVEMENTS:
 		if _advance(row, metrics.get(row.metric, _save.get(row.metric, 0)), now):
 			changed = true

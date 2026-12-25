@@ -56,19 +56,20 @@ func build() -> void:
 		wardrobe = WardrobePanel.new(self)
 		wardrobe.build()
 		return
-	var top := headline("worlds" if area == "worlds" else "collection")
+	var room_title := "repairs" if save.has("era") else "worlds"
+	var top := headline(room_title if area == "worlds" else "collection")
 	if area == "overview":
 		var open := button(top, tr("P_wardrobe"), _select.bind("wardrobe"), &"Accent")
 		open.name = "OpenWardrobe"
 		open.add_theme_font_size_override("font_size", 14)
 	elif area != "worlds":
 		segments(["skins", "outfits", "accessories"], area, _select)
-		segments(["overview", "worlds"], area, _select)
+		segments(["overview", "worlds"], area, _collection_tab)
 	perk_badge = text_line(bar, "", 13, PanelEntry.MINT)
 	match area:
 		"overview":
 			var plan := entry("plan", tr("MAP_focus"))
-			plan.button(switch_to.bind("rooms"), tr("P_repairs"), &"Accent")
+			plan.button(switch_to.bind("repairs" if save.has("era") else "rooms"), tr("P_repairs"), &"Accent")
 			var id: String = save.equippedSkinId
 			var skin := entry("skin", find_name(data.SKINS, id), tr("P_equipped"))
 			var equipped: PackedStringArray = []
@@ -90,7 +91,10 @@ func build() -> void:
 				var counter := PanelEntry.new(tr("P_" + title), "", MenuArt.icon(title))
 				body.add_child(counter)
 				entries[title] = counter
-				link_row(counter, _select.bind(title))
+				if title == "worlds" and save.has("era"):
+					link_row(counter, switch_to.bind("rooms"))
+				else:
+					link_row(counter, _select.bind(title))
 		"skins", "outfits", "accessories":
 			if save.wardrobe[0]:
 				text_line(body, tr("W_override"), 14, PanelEntry.HONEY)
@@ -98,6 +102,7 @@ func build() -> void:
 		"worlds":
 			for world: Dictionary in game.progress.rooms.route:
 				world_card(world)
+			if save.has("era"): return
 			var soon := PanelEntry.new(tr("MAP_coming_soon"), "", MenuArt.icon("worlds"))
 			soon.add_theme_stylebox_override("panel", GameStyle.box(GameStyle.RAIL, 14, 12, GameStyle.LINE))
 			soon.heading.add_theme_color_override("font_color", PanelEntry.MUTED)
@@ -110,6 +115,13 @@ func go_back() -> void:
 		_select("overview")
 	else:
 		super.go_back()
+
+
+func _collection_tab(value: String) -> void:
+	if value == "worlds" and save.has("era"):
+		switch_to("rooms")
+	else:
+		_select(value)
 
 
 func _select(value: String) -> void:
@@ -346,7 +358,7 @@ func refresh() -> void:
 		if status_version == version: return
 		status_version = version
 		var best := eco.income.world_bonus(save.unlockedWorlds)
-		perk_badge.visible = best > 0
+		perk_badge.visible = best > 0 and not save.has("era")
 		perk_badge.text = tr("MAP_room_bonus") % percent(best)
 		for world: Dictionary in rooms.route:
 			refresh_world(world)
@@ -367,6 +379,9 @@ func refresh() -> void:
 				if data.MATERIAL_BY_SKIN.has(id): unlocked[COUNTS.find(_category(id))] += 1
 			var totals := [data.COLLECTION_SKINS.size(), data.SKINS.size() - data.COLLECTION_SKINS.size() - SkinPerks.ACCESSORIES.size(),
 				SkinPerks.ACCESSORIES.size(), data.WORLDS.size()]
+			if save.has("era"):
+				unlocked[3] = save.era.discovered.size()
+				totals[3] = EraRules.ROUTE.data.size()
 			for item: Dictionary in WardrobeCatalog.DATA.data.items.values():
 				var slot := mini(2, item.slot)
 				totals[slot] += 1

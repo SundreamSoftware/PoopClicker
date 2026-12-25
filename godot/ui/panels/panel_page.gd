@@ -289,7 +289,7 @@ func world_card(world: Dictionary) -> void:
 
 func _visit(id: String) -> void:
 	if id == save.currentWorldId:
-		switch_to("rooms")
+		switch_to("repairs" if save.has("era") else "rooms")
 	else:
 		dispatch("world", id)
 
@@ -302,10 +302,14 @@ func refresh_world(world: Dictionary) -> void:
 	row.action.disabled = not unlocked
 	row.action.mouse_default_cursor_shape = CURSOR_POINTING_HAND if unlocked else CURSOR_ARROW
 	row.action.text = tr("MAP_focus" if active else ("P_enter" if unlocked else "P_locked"))
+	if save.has("era") and unlocked: row.action.text = tr("P_open")
 	row.action.theme_type_variation = &"Accent" if active else &"Primary"
 	row.describe(tr("P_perk_equipped") if active else "")
 	if unlocked:
-		row.highlight(tr("P_world_bonus") % percent(world.productionBonus) if world.productionBonus else "", PanelEntry.MINT)
+		if save.has("era"):
+			row.highlight(tr("MAP_repairs") % game.progress.rooms.objective_count(world.id), PanelEntry.MINT)
+		else:
+			row.highlight(tr("P_world_bonus") % percent(world.productionBonus) if world.productionBonus else "", PanelEntry.MINT)
 	else:
 		row.highlight(tr("MAP_after") % [game.progress.rooms.flush_count(), world.unlockFlushCount])
 

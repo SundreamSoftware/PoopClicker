@@ -100,6 +100,12 @@ func _jobs() -> void:
 		row.button(dispatch.bind("goal",key),tr("P_claim"))
 		row.highlight(tr("EX_reward_"+key))
 	section("roadmap")
+	if save.has("era"):
+		var stage := entry("era", tr(EraRules.epoch_name(save)), tr(EraRules.room_name(save)))
+		stage.highlight("R%02d   ·   F%d" % [EraRules.chapter(save), save.flushCount])
+		if game.flush_visible():
+			stage.button(switch_to.bind("flush"), tr("P_era"), &"Accent")
+		return
 	for f: int in Journey.CHECKPOINTS:
 		var row := entry("at"+str(f),tr("P_flush_n")%f,tr("EX_m%d"%f))
 		if book.reached(f): row.highlight(tr("P_complete"),GameStyle.MINT)
@@ -120,7 +126,18 @@ func _refresh_jobs() -> void:
 	_meter(entries.short,j.shortTaps,180,j.shortWon)
 	var early: int = save.dailyChallenges.filter(func(d: Dictionary)->bool: return d.claimed).size()
 	_meter(entries.daily,j.dailyContracts if book.reached(5) else early,3 if book.reached(5) else 1,j.dailyWon)
-	_meter(entries.long,maxi(j.bestFlush,save.flushCount),book.long_target(),false)
+	var target := book.long_target()
+	if save.has("era") and target > 100:
+		var remaining: int = EraRules.END[1] - save.flushCount
+		if EraRules.chapter(save) == 1: remaining += EraRules.END[0]
+		if target > save.era.total + remaining:
+			entries.long.action.hide()
+			entries.long.describe(tr("ERA_soon"))
+			entries.long.highlight(tr("P_complete"), GameStyle.MINT)
+			return
+		_meter(entries.long,save.era.total,target,false)
+	else:
+		_meter(entries.long,maxi(j.bestFlush,save.flushCount),target,false)
 
 
 func _album() -> void:
@@ -208,10 +225,17 @@ func _ask(action: String) -> void:
 
 func _pipes() -> void:
 	var gain := book.gp_gain()
-	var intro := _heading(tr("EX_exit"),tr("EX_exit_info"),9)
+	var pilot := save.has("era")
+	var intro := _heading(tr("ERA_prestige" if pilot else "EX_exit"),tr("ERA_pipes" if pilot else "EX_exit_info"),9)
 	intro.highlight(tr("EX_cycle")%[1+j.cycles,j.gp,2*j.gpTotal])
-	intro.progress(save.flushCount/100.0)
-	if gain>0:
+	intro.progress(save.flushCount/100.0 if not pilot else save.flushCount/float(EraRules.END[EraRules.chapter(save) - 1]))
+	if pilot:
+		intro.highlight("R%02d   ·   %d GP   ·   +%d%% PP" % [EraRules.chapter(save), j.gp, 2*j.gpTotal])
+		if EraRules.can_prestige(save):
+			button(body, tr("ERA_prestige"), switch_to.bind("flush"), &"Accent")
+		elif EraRules.chapter(save) == 2:
+			intro.describe(tr("ERA_gp"))
+	elif gain>0:
 		if confirm=="breakthrough":
 			text_line(body,tr("EX_reset_info"),15,GameStyle.HONEY)
 			button(body,tr("EX_reset")%gain,dispatch.bind("breakthrough"),&"Danger")
@@ -220,11 +244,19 @@ func _pipes() -> void:
 	else: text_line(body,tr("P_flush_n")%save.flushCount+" / 100",15,GameStyle.MUTED)
 	for k: String in Expansion.BRANCHES:
 		var level := int(j.pipes.get(k,0))
-		var row := entry(k,tr("EX_pipe_"+k)+"  %d/5"%level,tr("EX_pipe_"+k+"_info"))
-		row.progress(level/5.0)
-		row.button(dispatch.bind("pipe",k),"%d GP"%(level+1) if level<5 else tr("P_max"))
-		row.action.disabled = level>=5 or j.gp<level+1
-		row.highlight(tr("EX_gen_unlock")%tr(book.rules.generators[Expansion.BRANCHES.find(k)].name),GameStyle.MUTED)
+		var cap := book.pipe_cap(k)
+		var info := tr("EX_pipe_"+k+"_info") if cap > 1 else tr("ERA_pipe_unlock")
+		var row := entry(k, tr("EX_pipe_"+k) + "  %d/%d" % [level,maxi(level, cap)], info)
+		row.progress(level / float(maxi(level, cap)))
+		var price := int(book.rules.pipes[k][level]) if level < cap else 0
+		row.button(dispatch.bind("pipe", k), "%d GP" % price if level < cap else tr("P_max"))
+		row.action.disabled = level >= cap or j.gp < price or not j.cycles
+		var generator: Dictionary = book.rules.generators[Expansion.BRANCHES.find(k)]
+		if pilot:
+			var gate := int(eco.income.generators[generator.id].unlockFlushCount)
+			row.highlight("%s   ·   R02   ·   F%d" % [tr(generator.name), gate], GameStyle.MUTED)
+		else:
+			row.highlight(tr("EX_gen_unlock") % tr(generator.name), GameStyle.MUTED)
 	if j.titles: text_line(body,tr("EX_title")%[j.cycles+1,j.titles],17,GameStyle.HONEY)
 	if book.respec_amount():
 		var fee := 50 if j.respec else 0

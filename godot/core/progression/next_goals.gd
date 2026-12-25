@@ -52,11 +52,18 @@ func list(now: int) -> Array[Dictionary]:
 	if not nearby.is_empty():
 		goals.append(nearby)
 	var ratio := Big.of(_save.runPPEarned).div(_economy.flush_requirement()).num()
+	if _save.has("era") and not EraRules.can_advance(_save): ratio = 0
 	if ratio > 0.35:
 		var title := "GOAL_FLUSH_READY" if ratio >= 1 else "GOAL_FLUSH"
 		var gain := Big.of(_economy.flush_preview(now).flushPowerGain).fmt()
 		goals.append(_goal("flush", title, tr("GOAL_POWER") % gain, ratio))
 	var room := _rooms.next_locked()
+	if _save.has("era"):
+		room = {}
+		for def: Dictionary in EraRules.ROUTE.data:
+			if def.chapter == _save.era.chapter and def.flush > _save.flushCount:
+				room = {"unlockFlushCount":int(def.flush),"name":"ERA_ROOM_%02d" % int(def.id)}
+				break
 	if not room.is_empty() and room.unlockFlushCount == _save.flushCount + 1:
 		var subtitle := tr("GOAL_WORLD_TARGET") % [tr(room.name), room.unlockFlushCount]
 		goals.append(_goal("world", "GOAL_WORLD", subtitle, ratio))
@@ -66,7 +73,7 @@ func list(now: int) -> Array[Dictionary]:
 				var progress := balance.div(_economy.cost(item.id)).num()
 				goals.append(_goal("upgrade", "GOAL_UPGRADE", tr(item.name), progress))
 				break
-	if ratio >= 1:
+	if ratio >= 1 and not _save.has("era"):
 		for row: Dictionary in _catalog.FLUSH_MILESTONES:
 			if row.flushCount > _save.flushCount:
 				var name := tr(row.name)

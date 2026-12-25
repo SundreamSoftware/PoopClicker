@@ -24,6 +24,7 @@ func _init(state: Dictionary, economy: Economy) -> void:
 	eco.progress.connect(advance)
 
 func reached(n: int) -> bool:
+	if s.has("era") and n > 100: return s.era.total >= n
 	return maxi(s.flushCount,j.bestFlush) >= n
 
 func slots() -> int:
@@ -117,11 +118,18 @@ static func stats(j: Dictionary) -> Dictionary:
 	return result
 
 func gp_gain() -> int:
+	if s.has("era") and not EraRules.can_prestige(s): return 0
 	if s.flushCount < 100: return 0
 	return floori(5*pow(s.flushCount/100.0,1.5)*(1+.1*j.pipes.get("harvest",0)))
 
 func breakthrough() -> bool:
 	var earned := gp_gain()
+	if s.has("era"):
+		if not EraRules.prestige(s): return false
+		eco.combo = 0
+		eco.frenzy_until = 0
+		tracked.emit("breakthrough",{"gp":earned,"cycle":j.cycles})
+		return true
 	if not earned or s.activeEvent != null or s.offlineReward != null or s.dailyDumpState.activeRuntime != null: return false
 	j.gp += earned
 	j.gpTotal += earned
@@ -157,6 +165,10 @@ func respec_amount() -> int:
 
 func long_target() -> int:
 	return [5,10,25,50,100][mini(4,j.longWon)] if j.longWon < 5 else 100+25*(j.longWon-4)
+
+func pipe_cap(id: String) -> int:
+	# Only the generator unlock is useful before the next chapter is available.
+	return 1 if s.has("era") and id in ["start","harvest"] else 5
 
 static func reward_key(placement: String) -> String:
 	return "income_boost" if placement == "ad_x2" else placement
@@ -329,7 +341,7 @@ func act(action: String, id: String, n: int, now: int) -> bool:
 		"pipe":
 			if not j.cycles or id not in Expansion.BRANCHES: return false
 			var level := int(j.pipes.get(id,0))
-			if level>=5 or j.gp < rules.pipes[id][level]: return false
+			if level >= pipe_cap(id) or j.gp < rules.pipes[id][level]: return false
 			j.gp -= int(rules.pipes[id][level])
 			j.pipes[id] = level+1
 		"breakthrough": return breakthrough()

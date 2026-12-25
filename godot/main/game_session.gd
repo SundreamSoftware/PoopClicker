@@ -13,6 +13,7 @@ signal completed(action: String, id: String)
 signal problem(reason: String)
 
 var save: Dictionary
+var use_era := false
 var catalog: Dictionary = GameCatalog.load_data()
 var economy: Economy
 var progress: Progression
@@ -38,6 +39,7 @@ func start(storage: SaveStore, services: PlatformService, timestamp: int) -> voi
 	platform = services
 	now = timestamp
 	save = store.restore(now)
+	_prepare_campaign(save)
 	# Selective Auto Backup excludes this local consent marker.
 	if OS.has_feature("android") and not FileAccess.file_exists("user://analytics.optin"):
 		save.settings.analytics = false
@@ -65,7 +67,13 @@ func _frenzy_active() -> bool:
 func _get_save() -> Dictionary:
 	return save
 
+func _prepare_campaign(data: Dictionary) -> void:
+	if use_era or data.has("era"):
+		EraRules.enable(data)
+		catalog = EraEconomy.catalog()
+
 func _install(data: Dictionary, count_session: bool) -> void:
+	_prepare_campaign(data)
 	_generation += 1
 	_card = ""
 	_sample_ms = 0
@@ -75,12 +83,7 @@ func _install(data: Dictionary, count_session: bool) -> void:
 		save.sessionsCount += 1
 	economy = Economy.new(save, catalog)
 	progress = Progression.new(save, catalog, economy)
-	progress.journey.tracked.connect(platform.track)
-	economy.bought.connect(_track_purchase)
-	progress.event_resolved.connect(_resolved)
-	progress.rooms.repaired.connect(room_repaired.emit)
-	progress.rooms.unlocked.connect(room_unlocked.emit)
-	progress.achievement_unlocked.connect(achievement_unlocked.emit)
+	_connect_run()
 	production = economy.production(now)
 	var away: int = OfflineRewards.stage(save, now, production)
 	progress.bootstrap(now, away)
@@ -88,6 +91,14 @@ func _install(data: Dictionary, count_session: bool) -> void:
 	platform.track("session_start", {"sessionsCount": save.sessionsCount})
 	_refresh()
 	persist()
+
+func _connect_run() -> void:
+	progress.journey.tracked.connect(platform.track)
+	economy.bought.connect(_track_purchase)
+	progress.event_resolved.connect(_resolved)
+	progress.rooms.repaired.connect(room_repaired.emit)
+	progress.rooms.unlocked.connect(room_unlocked.emit)
+	progress.achievement_unlocked.connect(achievement_unlocked.emit)
 
 func _resolved(id: String, success: bool, gtp: int, pp: Big) -> void:
 	if not success:
@@ -218,6 +229,8 @@ func flush_visible() -> bool:
 func act(action: String, id: String = "", amount: int = 1) -> bool:
 	if paused:
 		return false
+	if save.has("era") and action in ["flush","breakthrough"]:
+		return _commit_transition(action)
 	if action == "reroll" and (not id.is_valid_int() or not progress.can_reroll(id.to_int(), now)):
 		return false
 	if Journey.REWARD_ITEMS.has(action):
@@ -250,6 +263,54 @@ func act(action: String, id: String = "", amount: int = 1) -> bool:
 			problem.emit("unavailable")
 		return false
 	_commit(action, id)
+	return true
+
+## Prepare rewards on a detached run. A failing write cannot grant FP, consume
+## an event or play an interstitial. Only the durable run gets live signals.
+func _commit_transition(action: String) -> bool:
+	var candidate := save.duplicate(true)
+	var engine := Economy.new(candidate, catalog)
+	var staged := Progression.new(candidate, catalog, engine)
+	var was_frenzy := economy.frenzy_until > now
+	var duration: int = save.totalPlayTimeMs - save.journey.runStart
+	var old_room: int = save.era.current
+	engine.flush_with_corny = economy.flush_with_corny
+	staged.events.golden_in_session = progress.events.golden_in_session
+	staged.events.field_available = progress.events.field_available
+	var achievements: Array[String] = []
+	var collect := func(key: String) -> void: achievements.append(key)
+	staged.achievement_unlocked.connect(collect)
+	if action == "flush":
+		if not engine.flush(now): return false
+		staged.journey.rotate(now)
+	elif not staged.journey.breakthrough():
+		return false
+	staged.sync(now)
+	staged.achievement_unlocked.disconnect(collect)
+	var flows: Dictionary = candidate.journey.flows
+	candidate.journey.flows = {}
+	if not store.write(candidate, now):
+		problem.emit("save_error")
+		return false
+	last_flush_gain = candidate.flushPower - save.flushPower if action == "flush" else 0
+	var earned: int = candidate.journey.gp - save.journey.gp
+	save = candidate
+	progress = staged
+	economy = engine
+	_connect_run()
+	_record_persisted(flows)
+	if platform.cloud.native: platform.cloud.dirty = true
+	if action == "flush":
+		platform.track("flush_result", {"flush":save.flushCount,"seconds":duration/1000,"fp":last_flush_gain,
+			"playSeconds":save.totalPlayTimeMs/1000,"cycle":save.journey.cycles,"balance":save.gtp})
+		platform.track("flush", {"id":""})
+		platform.after_flush(was_frenzy)
+	else:
+		platform.track("breakthrough", {"gp":earned,"cycle":save.journey.cycles})
+	if old_room != save.era.current: room_unlocked.emit(EraRules.room_name(save))
+	for key: String in achievements: achievement_unlocked.emit(key)
+	completed.emit(action, "")
+	_refresh()
 	return true
 
 func _commit(action: String, id: String) -> void:
@@ -338,6 +399,9 @@ func _service(action: String, id: String) -> bool:
 
 func _perform(action: String, id: String, amount: int) -> bool:
 	match action:
+		"toilet":
+			if not save.has("era") or not id.is_valid_int() or int(id) not in save.era.rooms: return false
+			save.era.current = int(id)
 		"buy":
 			var previous: Big = production.pps
 			if amount < 0 or not economy.buy(id, amount): return false
@@ -370,6 +434,9 @@ func _perform(action: String, id: String, amount: int) -> bool:
 			TranslationServer.set_locale(id)
 		"setting":
 			match id:
+				"scientific":
+					if not save.has("era"): return false
+					save.era.scientific = bool(amount)
 				"sfxVolume","musicVolume": save.settings[id] = clampi(amount,0,100)
 				"musicTrack": save.settings.musicTrack = clampi(amount, 0, 1)
 				"fps": save.settings.fps = 30 if amount == 30 else 60
@@ -431,6 +498,10 @@ func persist() -> bool:
 		save.journey.flows = flows
 		problem.emit("save_error")
 		return false
+	_record_persisted(flows)
+	return true
+
+func _record_persisted(flows: Dictionary) -> void:
 	for key: String in flows:
 		if flows[key]>0: platform.track("gtp_flow",{"type":key,"count":flows[key],"balance":save.gtp,"day":save.journey.day})
 	if platform.cloud.native and not flows.is_empty(): platform.cloud.dirty = true
@@ -438,7 +509,6 @@ func persist() -> bool:
 	if progress:
 		progress.urgent_save = false
 	platform.sync()
-	return true
 
 func suspend() -> void:
 	if paused: return

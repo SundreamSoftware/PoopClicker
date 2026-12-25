@@ -17,6 +17,8 @@ func _init(state: Dictionary, catalog: Dictionary, income: IncomeModel) -> void:
 ## The migration offset keeps the ongoing legacy round at its original goal.
 ## The exponential tail uses decimal arithmetic even beyond binary64.
 func requirement() -> Big:
+	if _save.has("era"):
+		return EraEconomy.requirement(_save)
 	var index: int = maxi(0, _save.flushCount - _save.get("legacyFlushCount", 0))
 	var base: float = _income.config.firstFlushRequirement
 	var applied := 0
@@ -46,6 +48,22 @@ func _gain_factor(ratio: Big, exponent: float) -> float:
 func preview(now: int) -> Dictionary:
 	var config := _income.config
 	var earned := Big.of(_save.runPPEarned)
+	if _save.has("era"):
+		var target := requirement()
+		var open := EraRules.can_advance(_save)
+		var fp: float = _save.flushPower + (1.0 if open else 0.0)
+		var next := _save.duplicate()
+		next.flushPower = fp
+		if open:
+			next.flushCount += 1
+		var projected := EraEconomy.multiplier(next)
+		return {
+			"canFlush": open and earned.gte(target), "requiredPP": target,
+			"runPPEarned": earned, "flushPowerGain": 1.0 if open else 0.0,
+			"firstFlushBonusApplied": false, "newFlushPower": fp,
+			"newGlobalMultiplier": projected,
+			"nextTapBonusPercent": projected - 1.0, "nextIdleBonusPercent": projected - 1.0
+		}
 	var day := Time.get_date_string_from_unix_time(floori(now / 1000.0))
 	var first: bool = not _save.firstFlushOfDayClaimedDate or _save.firstFlushOfDayClaimedDate < day
 	var required := requirement()
@@ -72,6 +90,13 @@ func perform(now: int) -> bool:
 	var offer := preview(now)
 	if not offer.canFlush:
 		return false
+	if _save.has("era"):
+		if not EraRules.flush(_save): return false
+		if _save.flushCount == 2 and _save.journey.starter == 0: _save.journey.starter = now
+		if _save.activeEvent != null and _save.activeEvent.type == "golden_poop":
+			_save.lastEventEndedAt.golden_poop = now
+		_save.activeEvent = null
+		return true
 	_save.flushPower = offer.newFlushPower
 	_save.flushCount += 1
 	var j: Dictionary = _save.journey

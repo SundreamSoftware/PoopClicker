@@ -30,6 +30,8 @@ func _prepare(now: int) -> void:
 		_state.purchasedRunUpgrades, _state.royalFlushLevels, _state.unlockedWorlds,
 		_state.flushPower, _state.paidProductionMultiplier, _state.permanentProductionBonus,
 		Expansion.rate(_state,now),_state.journey.team,_state.journey.helpers,_state.journey.perks,_state.achievements, _state.get("skinPerk", ""), _state.get("equippedCostumeId", ""), _state.get("equippedAccessoryId", ""), active]
+	if _state.has("era"):
+		stock.append_array([EraEconomy.multiplier(_state), EraEconomy.room_count(_state)])
 	if _stock == stock:
 		return
 	_stock = stock.duplicate(true)
@@ -45,7 +47,7 @@ func _project_upgrade(def: Dictionary, now: int) -> Dictionary:
 	state.purchasedRunUpgrades[def.id] = rules.level(def.id) + 1
 	# Shop valuations always use zero combo and inactive Frenzy.
 	var affects_idle: bool = def.effectType in [
-		"idle_multiplier", "generator_production", "global_production", "best_gen_amp"]
+		"idle_multiplier", "generator_production", "global_production", "best_gen_amp", "room_yield"]
 	return _model.compute(state, now, 0.0, false, "idle", {}, null if affects_idle else IncomeModel.reward_rate(_baseline))
 
 
@@ -77,27 +79,23 @@ func generator_pps(id: String, level: int, now: int) -> Big:
 	return _at_level(id, level)
 
 
-# Scoring is a relative estimate. Keep headroom for secondary effects when
-# an imported state includes hundreds of simultaneous boosts.
-func _metric(amount: Big) -> float:
-	return minf(amount.num(), 1.0e270)
-
-
-func _tap_value(prod: Dictionary) -> float:
+## Keep values and scores decimal all the way through the comparison.
+## Two prices above e308 must never tie just because their projections do.
+func _tap_value(prod: Dictionary) -> Big:
 	var crit: float = 1.0 + prod.critChance * (prod.critMultiplier - 1.0)
-	return _metric(prod.tapPower) * _model.tuning.adviceTapRate * crit
+	return Big.of(prod.tapPower).mul(_model.tuning.adviceTapRate * crit)
 
 
-func _upgrade_value(before: Dictionary, after: Dictionary, effect: String) -> float:
-	var result: float = _tap_value(after) - _tap_value(before) + (_metric(after.pps) - _metric(before.pps))
+func _upgrade_value(before: Dictionary, after: Dictionary, effect: String) -> Big:
+	var result := _tap_value(after).sub(_tap_value(before)).add(after.pps.sub(before.pps))
 	var rate: float = _model.tuning.adviceTapRate
 	match effect:
 		"splash_power":
-			result += _metric(after.tapPower) * after.splashMultiplier * rate / after.splashEveryN
+			result = result.add(after.tapPower.mul(after.splashMultiplier * rate / after.splashEveryN))
 		"crit_chain":
-			result += _metric(after.tapPower) * rate * after.critChance * after.critChainChance * (after.critMultiplier - 1)
+			result = result.add(after.tapPower.mul(rate * after.critChance * after.critChainChance * (after.critMultiplier - 1)))
 		"golden_frenzy":
-			result += _metric(after.pps) * after.goldenFrenzySec * _model.tuning.adviceGoldenWeight
+			result = result.add(after.pps.mul(after.goldenFrenzySec * _model.tuning.adviceGoldenWeight))
 	return result
 
 
@@ -114,7 +112,7 @@ func _candidates(now: int, count: int, auto: bool) -> Array[Dictionary]:
 				continue
 			var current := rules.level(id)
 			var delta := _at_level(id, current + count).sub(_at_level(id, current))
-			list.append({"id": id, "lane": "idle", "score": _metric(delta) / maxf(1e-9, cost.num())})
+			list.append({"id": id, "lane": "idle", "score": delta.div(cost)})
 	if not auto or (_state.autoBuyPreferences.upgrades and Expansion.auto_level(_state) != 1):
 		for id: String in _model.upgrades:
 			if not rules.lock_reason(id).is_empty():
@@ -126,7 +124,7 @@ func _candidates(now: int, count: int, auto: bool) -> Array[Dictionary]:
 			var after := _project_upgrade(def, now)
 			var delta := _upgrade_value(_baseline, after, def.effectType)
 			var lane := "idle" if def.category == "idle" else "tap"
-			list.append({"id": id, "lane": lane, "score": delta / maxf(1e-9, cost.num())})
+			list.append({"id": id, "lane": lane, "score": delta.div(cost)})
 	return list
 
 
@@ -137,9 +135,9 @@ func auto_pick(now: int) -> String:
 	var best: Dictionary = {}
 	var fallback: Dictionary = {}
 	for item: Dictionary in _candidates(now, 1, true):
-		if fallback.is_empty() or item.score > fallback.score:
+		if fallback.is_empty() or item.score.gt(fallback.score):
 			fallback = item
-		if item.lane == preferred and (best.is_empty() or item.score > best.score):
+		if item.lane == preferred and (best.is_empty() or item.score.gt(best.score)):
 			best = item
 	return best.get("id", fallback.get("id", ""))
 
@@ -150,7 +148,7 @@ func advice(now: int, count: int = 1) -> Dictionary:
 	var distance := int(_model.tuning.milestoneNear) + 1
 	for item: Dictionary in _candidates(now, maxi(1, count), false):
 		for lane: String in ["value", item.lane]:
-			if leaders[lane].is_empty() or item.score > leaders[lane].score:
+			if leaders[lane].is_empty() or item.score.gt(leaders[lane].score):
 				leaders[lane] = item
 		var milestone := rules.milestone(item.id)
 		if not milestone.is_empty():
