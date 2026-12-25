@@ -14,13 +14,24 @@ const MAX_COUNTER := 9007199254740991 # largest consecutive integer in a JS Numb
 
 static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 	var version: Variant = raw.get("schemaVersion", 1)
-	if not _number(version) or version < 1 or version > SaveSchema.VERSION or version != int(version):
+	if not _number(version) or version < 1 or version > SaveSchema.ERA_VERSION or version != int(version):
 		return {}
 	var fields := ["pp", "currentPP", "gtp", "tapCount", "flushCount", "runPPEarned"]
 	if not fields.any(func(key: String) -> bool: return raw.has(key)):
 		return {}
 	var data := raw.duplicate(true)
 	var save := SaveSchema.fresh(now_ms)
+	if version == SaveSchema.ERA_VERSION:
+		if not data.get("era") is Dictionary:
+			return {}
+		# Never truncate a malformed counter across a Flood or Prestige boundary.
+		for key: String in ["flushCount", "flushPower"]:
+			var value: Variant = data.get(key)
+			if not _number(value) or value < 0 or value != floorf(value):
+				return {}
+		save.era = {}
+	elif data.has("era"):
+		return {}
 	if version < 5:
 		data.erase("journey")
 		if version == 4 and data.get("vault") is Dictionary and data.vault.get("stars") is Array and data.vault.stars.size() == 12:
@@ -52,7 +63,7 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		if not _number(prestige) or not _number(gtp):
 			return {}
 		data.flushPower = floorf(prestige if prestige > 0 else gtp * 0.1)
-	data.schemaVersion = SaveSchema.VERSION
+	data.schemaVersion = SaveSchema.ERA_VERSION if save.has("era") else SaveSchema.VERSION
 	data.currentPP = raw.get("currentPP", raw.get("pp", 0))
 	data.runPPEarned = raw.get("runPPEarned", data.currentPP)
 	data.lifetimePPEarned = raw.get("lifetimePPEarned", data.runPPEarned)
@@ -86,7 +97,8 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		return {}
 	if save.flushPower > IncomeModel.FP_LIMIT or save.saveRevision >= MAX_COUNTER:
 		return {}
-	var catalog := GameCatalog.load_data()
+	# Validate against the matching catalog, including era-only generator IDs.
+	var catalog := EraEconomy.catalog() if save.has("era") else GameCatalog.load_data()
 	if version < 4:
 		if not save.unlockedWorlds is Array:
 			return {}
@@ -155,6 +167,8 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 			if product.begins_with("gtp_"): save.journey.first[product.trim_suffix(":restored").trim_suffix("_v2")] = true
 		if save.flushCount > 0 and save.generators.is_empty():
 			save.generators = {"plunger_intern":1,"fiber_farmer":1}
+	if save.has("era") and not EraRules.valid(save):
+		return {}
 	return save
 
 

@@ -78,3 +78,7 @@ run_engine --script tests/gtp_balance.gd
 run_engine --script tests/skin_perks.gd
 run_engine --script tests/perk_income.gd
 run_engine --fixed-fps 60 --script tests/skin_ui.gd
+run_engine --script tests/era_save.gd
+run_engine --script tests/era_balance.gd
+run_engine --fixed-fps 30 --script tests/era_interface.gd
+run_engine --fixed-fps 30 --script tests/era_campaign.gd

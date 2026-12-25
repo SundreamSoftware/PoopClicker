@@ -368,13 +368,22 @@ func refresh(detail: bool) -> void:
 	prestige.text = tr("U_flush") + " %d%%" % floori(ratio * 100.0)
 	prestige.theme_type_variation = &"Primary" if ratio >= 1.0 else &""
 	boost.text = tr("U_boosts") + (" · %d" % save.activeBoosts.size() if save.activeBoosts else "")
-	_goal(game.progress.rooms.status())
+	if save.has("era"):
+		_era_goal(save)
+	else:
+		_goal(game.progress.rooms.status())
 	var j: Dictionary = save.journey
 	var jobs := game.progress.journey
 	var daily: int = j.dailyContracts if jobs.reached(5) else save.dailyChallenges.filter(func(d: Dictionary)->bool: return d.claimed).size()
 	targets[0].text = tr("EX_quick")+" %d/180"%j.shortTaps
 	targets[1].text = tr("EX_day")+" %d/%d"%[mini(daily,3 if jobs.reached(5) else 1),3 if jobs.reached(5) else 1]
 	targets[2].text = "Flush %d/%d"%[save.flushCount,jobs.long_target()]
+	if save.has("era"):
+		var target := jobs.long_target()
+		if target > 100:
+			targets[2].text = "Σ %d" % save.era.total
+		else:
+			targets[2].text = "Flush %d/%d" % [mini(j.bestFlush,target),target]
 	for i: int in 3:
 		targets[i].tooltip_text = tr(["EX_goal_short","EX_goal_daily" if jobs.reached(5) else "EX_early_daily","EX_goal_long"][i])
 		targets[i].accessibility_name = targets[i].tooltip_text+" "+targets[i].text
@@ -382,6 +391,26 @@ func refresh(detail: bool) -> void:
 	var remaining := maxi(j.starterBoost,j.boostUntil)-game.now
 	if remaining>0: boost.text = "×2  %d:%02d"%[remaining/60000,(remaining/1000)%60]
 	streak.visible = game.progress.streak_day(game.now) > 0
+
+func _era_goal(save: Dictionary) -> void:
+	goal_route = "rooms"
+	rooms_button.text = "R%02d" % EraRules.chapter(save)
+	rooms_button.tooltip_text = tr("P_worlds")
+	rooms_button.accessibility_name = rooms_button.tooltip_text
+	goal_name.text = tr(EraRules.room_name(save))
+	goal_info.text = "F%d   ·   %s" % [save.flushCount, tr(EraRules.epoch_name(save))]
+	goal.tooltip_text = goal_name.text + " · " + goal_info.text
+	goal.accessibility_name = goal.tooltip_text
+	goal_progress.value = save.flushCount / float(EraRules.END[EraRules.chapter(save) - 1])
+	if EraRules.can_prestige(save):
+		prestige.text = tr("ERA_prestige")
+		prestige.theme_type_variation = &"Primary"
+	elif not EraRules.can_advance(save):
+		prestige.text = tr("P_era")
+		prestige.theme_type_variation = &""
+	elif EraRules.is_flood(save):
+		prestige.text = tr("ERA_flood") + " %d%%" % floori(progress.value)
+
 
 func _goal(room: Dictionary) -> void:
 	rooms_button.text = "%d/3" % room.count

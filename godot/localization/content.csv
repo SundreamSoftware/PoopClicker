@@ -752,3 +752,15 @@ ex_pipeRanks_3,Pipe upgrades 4,Ulepszenia rur 4
 ex_pipeRanks_3_info,Pipe upgrades ×12,Ulepszenia rur ×12
 ex_pipeRanks_4,Pipe upgrades 5,Ulepszenia rur 5
 ex_pipeRanks_4_info,Pipe upgrades ×20,Ulepszenia rur ×20
+era_leaves,Leaf Collector,Zbieracz liści
+era_leaves_info,Sorts the softest leaves for the first outhouse.,Wybiera najdelikatniejsze liście do pierwszego wychodka.
+era_canals,Canal Builder,Budowniczy kanałów
+era_canals_info,Connects the city's first drains.,Łączy pierwsze odpływy w mieście.
+era_cooper,Cooper's Apprentice,Czeladnik bednarza
+era_cooper_info,Fits oak hoops to the water barrels.,Osadza dębowe obręcze na beczkach z wodą.
+era_faience,Faience Master,Mistrz fajansu
+era_faience_info,Glazes each basin by hand.,Ręcznie szkliwi każdą misę.
+era_plumber,Royal Plumber,Królewski hydraulik
+era_plumber_info,Keeps the palace cisterns running.,Dba o sprawność pałacowych spłuczek.
+era_steam,Steam Engineer,Maszynista parowy
+era_steam_info,Regulates pressure in the first steam pump.,Reguluje ciśnienie pierwszej pompy parowej.

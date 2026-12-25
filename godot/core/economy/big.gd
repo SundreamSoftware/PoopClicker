@@ -12,6 +12,9 @@ const SUFFIXES := [
 
 var m := 0.0
 var e := 0
+# A display preference for the current player. Arithmetic and persistence
+# always use the same mantissa/exponent pair regardless of notation.
+static var scientific := false
 
 
 func _init(mantissa: float = 0.0, exponent: int = 0) -> void:
@@ -167,8 +170,13 @@ func fmt(digits: int = 2) -> String:
 	var prefix := "-" if m < 0 else ""
 	var group := floori(e / 3.0)
 	var displayed: String
-	if group >= SUFFIXES.size():
-		displayed = _fixed(absf(m), digits) + "e" + str(e)
+	if group >= SUFFIXES.size() or (scientific and group >= 1):
+		var mantissa := _fixed(absf(m), digits)
+		# Normalise rounding at the boundary, e.g. 9.999e12 becomes 1.00e13.
+		if mantissa.to_float() >= 10.0:
+			displayed = _fixed(1.0, digits) + "e" + str(e + 1)
+		else:
+			displayed = mantissa + "e" + str(e)
 	else:
 		var value := absf(num()) if group <= 0 else absf(m) * pow(10.0, e % 3)
 		if group <= 0 and value >= 100:

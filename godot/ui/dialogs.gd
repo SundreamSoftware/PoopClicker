@@ -225,7 +225,10 @@ func tutorial() -> void:
 	elif flags.flush and not flags.daily: step = "daily"
 	elif flags.daily and not flags.collection: step = "collection"
 	if step.is_empty(): return
-	_open("tutorial","U_T_"+step,"U_HELP_"+step)
+	var help := "U_HELP_" + step
+	if game.save.has("era") and step in ["flush", "collection"]:
+		help = "ERA_help_" + step
+	_open("tutorial","U_T_"+step,help)
 	title.set_meta("step",step)
 	if step == "generators":
 		_option("U_GO_SHOP",_shop,true)
@@ -245,7 +248,7 @@ func factors() -> void:
 	var rows := PackedStringArray()
 	for key: String in game.production.parts:
 		var factor: float = game.production.parts[key]
-		if key=="journey":
+		if key=="journey" and not game.save.has("era"):
 			var pace := Expansion.pace(game.save.flushCount+1)
 			rows.append(tr("U_MULT_pace")+"   ×"+Big.of(pace).fmt())
 			factor /= pace
@@ -253,7 +256,7 @@ func factors() -> void:
 	rows.append(tr("U_TOTAL")+"   ×"+Big.of(game.production.globalMultiplier).fmt())
 	rows.append("")
 	for key: String in ["PP", "GTP", "FP", "CPS"]:
-		rows.append(tr("U_TERM_"+key))
+		rows.append(tr("ERA_fp" if key == "FP" and game.save.has("era") else "U_TERM_"+key))
 	_open("factors","U_PARTS","\n".join(rows))
 	_option("U_GOT",close,true)
 
@@ -270,6 +273,10 @@ func animate(tier: String, reward: Dictionary) -> void:
 	if tier != "flush" and game.progress.inventory.can_open(tier):
 		again = _open_next.bind(tier, reveal)
 	reveal.setup(tier, reward, game.save.settings.reducedMotion, game.save, again)
+	if tier == "flush" and game.save.has("era"):
+		if EraRules.chapter(game.save) == 1 and game.save.flushCount in EraRules.GATES:
+			reveal.title.text = tr("ERA_flood")
+			reveal.footer.text = tr(EraRules.epoch_name(game.save))
 
 func _open_next(tier: String, source: Reveal) -> void:
 	if source == reveal and source.result_shown() and not game.act("chest_open", tier):

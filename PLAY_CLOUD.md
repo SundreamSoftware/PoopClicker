@@ -2,6 +2,19 @@
 
 Keep PGS_WEB_CLIENT unset until the server is ready. This leaves the existing local Android purchase flow enabled. A cloud-enabled build needs Play Games authentication for purchases. Local gameplay remains available offline.
 
+## Campaign pilot rollout
+
+The pilot writes [schema 6](SAVE_SYSTEM.md#version-6-campaign-pilot). Roll out the compatible backend before distributing a pilot client. The previous server accepts only schema 5. Keep the existing collection and revision history.
+
+1. Run `python3 -m unittest discover -s server/play` in the server dependency environment, then run `godot --headless --path godot --fixed-fps 60 --script tests/cloud_sync.gd` on an imported project. These tests use mocks and disposable saves.
+2. Verify a v5 upload and a confirmed v5-to-v6 restore with a test player. Compare wallet debt, credited purchases, the last earned milestone, chest stock and progress. Check the first v6 write advances the same cloud revision. The server records `schemaVersion` alongside the existing receipt and balance fields.
+3. Keep a second device on v5. A stale write should return the newer revision for comparison. An attempt to upload a v5 payload using the latest v6 revision must fail without changing the saved document or settling a receipt. A v5-only client must update before it can read v6.
+4. On two v6 devices test a Flood, Prestige and a confirmed restore into R02. Check that the selected toilet, previous discoveries, active bonus timers and wallet survive a restart.
+
+If rollout must stop, pause distribution and keep a v6-compatible backend and client reader. Reverting to a v5-only backend blocks future v6 writes. Do not automatically restore the pre-migration checkpoint over a newer cloud revision.
+
+## Initial cloud setup
+
 1. In Play Games project 98121133899 check Saved Games, the Android app-signing SHA-1 credential and the Game Server credential. Keep OAuth in external testing with the two QA accounts. Do not publish the game services yet.
 2. Run `bash tools/play/pgs-setup.sh` in the trusted Cloud Shell checkout. Enter only the web client secret at the hidden prompt. This adds a Secret Manager version and a runtime binding for pc-orders only. Do not upload the JSON to GitHub. Verify Firestore denies client access to pc_saves_v1 and poopclicker_play_v1.
 3. Deploy the reviewed backend with `bash tools/play/cloud-run.sh deploy-cloud`. Check Billing and refunds. The existing App Check token is required. Set GitHub Actions variable PGS_WEB_CLIENT to `98121133899-ilgn02qsv3udfvffob16jreadi473vam.apps.googleusercontent.com` before building the internal AAB.

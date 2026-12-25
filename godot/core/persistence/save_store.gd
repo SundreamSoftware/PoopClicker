@@ -11,6 +11,8 @@ var _revision := 0
 var _checkpoint := ""
 var _invalid_primary := false
 var _before_campaign := ""
+var _before_era := ""
+var _era_slot := false
 var _unreadable := false
 var _redeemed: Array = []
 
@@ -37,6 +39,8 @@ func restore(now_ms: int) -> Dictionary:
 		state = _decode(original, now_ms)
 		recovered = not state.is_empty()
 	_before_campaign = ""
+	_era_slot = state.has("era")
+	_before_era = original if not state.is_empty() and not _era_slot else ""
 	if state.is_empty():
 		state = SaveSchema.fresh(now_ms)
 	elif not FileAccess.file_exists(_path + ".before-campaign"):
@@ -129,13 +133,18 @@ func import_json(text: String, now_ms: int, paid_source: Dictionary = {}, local:
 	for digest: String in _redeemed:
 		if digest not in state.redeemedPurchaseHashes:
 			state.redeemedPurchaseHashes.append(digest)
+	# Explicit import can replace progress, but cannot downgrade a v6 slot.
+	var promote := (_era_slot or previous.has("era")) and not state.has("era")
+	if promote:
+		EraRules.enable(state)
 	# The immediate post-bootstrap autosave will rotate .bak. Keep a separate
 	# pre-import checkpoint until the next confirmed replacement or reset.
 	if not _invalid_primary and not _checkpoint.is_empty():
 		if not _replace(_path + ".before-import", _checkpoint):
 			return {}
 	# Preserve lastActiveTimestamp until the caller stages the imported absence.
-	return state if _commit(state, now_ms, false, false) else {}
+	# A fresh installation can encounter its first v5 save in the cloud.
+	return state if _commit(state, now_ms, false, false, text if promote else "") else {}
 
 
 func reset(state: Dictionary, now_ms: int) -> Dictionary:
@@ -155,11 +164,15 @@ func reset(state: Dictionary, now_ms: int) -> Dictionary:
 	for digest: String in state.purchaseLedger:
 		var old: String = state.purchaseLedger[digest]
 		fresh.purchaseLedger[digest] = "revoked" if old == "revoked" else old.trim_suffix(":restored") + ":restored"
+	if _era_slot or state.has("era"):
+		EraRules.enable(fresh)
+		if state.has("era"):
+			fresh.era.scientific = state.era.scientific
 	return fresh if _commit(fresh, now_ms, true, true) else {}
 
 
-func _commit(state: Dictionary, now_ms: int, touch_active: bool, reset_backup: bool) -> bool:
-	if _unreadable:
+func _commit(state: Dictionary, now_ms: int, touch_active: bool, reset_backup: bool, legacy_import: String = "") -> bool:
+	if _unreadable or (_era_slot and not state.has("era")):
 		return false
 	var candidate := state.duplicate()
 	candidate.saveRevision = maxi(_revision, state.saveRevision) + 1
@@ -176,6 +189,12 @@ func _commit(state: Dictionary, now_ms: int, touch_active: bool, reset_backup: b
 	if not reset_backup and not _before_campaign.is_empty():
 		if not _replace(_path + ".before-campaign", _before_campaign):
 			return false
+	# The normal backup rotates on autosave. Preserve the last verified v5 (or
+	# older) input once, using the recovered bytes if the primary was damaged.
+	var legacy := _before_era if not _before_era.is_empty() else legacy_import
+	if not reset_backup and state.has("era") and not legacy.is_empty():
+		if not FileAccess.file_exists(_path + ".before-era") and not _replace(_path + ".before-era", legacy):
+			return false
 	if _invalid_primary:
 		var quarantine := _path + ".damaged-" + _checkpoint.sha256_text().left(16)
 		if not _replace(quarantine, _checkpoint):
@@ -184,13 +203,15 @@ func _commit(state: Dictionary, now_ms: int, touch_active: bool, reset_backup: b
 		if not _replace(_path + ".bak", _checkpoint):
 			return false
 	if reset_backup:
-		for suffix: String in [".bak", ".before-import", ".before-campaign"]:
+		for suffix: String in [".bak", ".before-import", ".before-campaign", ".before-era"]:
 			if FileAccess.file_exists(_path + suffix) and DirAccess.remove_absolute(_path + suffix) != OK:
 				return false
 	if not _replace(_path, encoded):
 		return false
 	_checkpoint = encoded
 	_before_campaign = ""
+	_era_slot = state.has("era")
+	_before_era = "" if _era_slot else encoded
 	_invalid_primary = false
 	_revision = candidate.saveRevision
 	_redeemed = state.redeemedPurchaseHashes.duplicate()
@@ -216,8 +237,11 @@ static func _decode(text: String, now_ms: int) -> Dictionary:
 		if json.parse(payload) != OK or not json.data is Dictionary:
 			return {}
 		raw = json.data
-	elif raw.get("schemaVersion") == 3 or raw.get("schemaVersion") == 4 or raw.get("schemaVersion") == SaveSchema.VERSION:
-		return {} # Native saves always carry the digest.
+	else:
+		# JSON numbers arrive as floats. Match legacy versions numerically.
+		var version: Variant = raw.get("schemaVersion", 1)
+		if version != 1 and version != 2:
+			return {} # Native saves always carry the digest.
 	return SaveMigration.decode(raw, now_ms)
 
 

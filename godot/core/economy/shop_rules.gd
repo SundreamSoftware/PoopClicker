@@ -46,16 +46,23 @@ func level(id: String) -> int:
 	return save.royalFlushLevels.get(id, 0)
 
 
+func _base(def: Dictionary) -> Big:
+	var base := Big.of(def.baseCost)
+	if def.has("milestones"):
+		base = base.mul(Expansion.discount(save))
+	return base.mul(EraEconomy.price_scale(save)) if save.has("era") else base
+
+
 func cost(id: String, count: int = 1) -> Big:
 	var current := level(id)
 	if income.generators.has(id):
 		var def: Dictionary = income.generators[id]
-		return series(Big.of(def.baseCost).mul(Expansion.discount(save)), def.costGrowth, current, count)
+		return series(_base(def), def.costGrowth, current, count)
 	if income.upgrades.has(id):
 		var def: Dictionary = income.upgrades[id]
-		var first := Big.of(def.baseCost).mul(Big.of(def.costGrowth).power(current))
+		var first := _base(def).mul(Big.of(def.costGrowth).power(current))
 		if count <= 1: return first
-		return series(Big.of(def.baseCost), def.costGrowth, current, count)
+		return series(_base(def), def.costGrowth, current, count)
 	if income.royal.has(id):
 		var def: Dictionary = income.royal[id]
 		return Big.new(floorf(def.baseCost * pow(def.costGrowth, current)))
@@ -64,7 +71,7 @@ func cost(id: String, count: int = 1) -> Big:
 
 func affordable_quantity(id: String, limit: int) -> int:
 	var def: Dictionary = income.generators[id]
-	return affordable(Big.of(save.currentPP), Big.of(def.baseCost).mul(Expansion.discount(save)), def.costGrowth,
+	return affordable(Big.of(save.currentPP), _base(def), def.costGrowth,
 		level(id), mini(limit, income.tuning.maxBulk))
 
 
@@ -99,6 +106,8 @@ func quantity(id: String) -> int:
 func lock_reason(id: String) -> String:
 	if income.generators.has(id):
 		var def: Dictionary = income.generators[id]
+		if def.has("chapter") and (not save.has("era") or def.chapter != EraRules.chapter(save)):
+			return "chapter_locked"
 		if def.has("pipeBranch") and (save.journey.cycles == 0 or save.journey.pipes.get(Expansion.BRANCHES[int(def.pipeBranch)],0) == 0): return "pipe_locked"
 		if save.flushCount < def.get("unlockFlushCount", 0):
 			return "flush_locked"
@@ -143,9 +152,14 @@ func milestone(id: String) -> Dictionary:
 
 func visible_generators() -> Array:
 	var result := []
+	var limit: int = save.flushCount + income.tuning.flushLookahead
+	if save.has("era"):
+		limit = mini(limit, EraRules.END[EraRules.chapter(save) - 1])
 	for def: Dictionary in income.generators.values():
+		if def.has("chapter") and (not save.has("era") or def.chapter != EraRules.chapter(save)):
+			continue
 		if def.has("pipeBranch") and not save.journey.cycles: continue
-		if def.get("unlockFlushCount", 0) <= save.flushCount + income.tuning.flushLookahead:
+		if def.get("unlockFlushCount", 0) <= limit:
 			result.append(def)
 	return result
 
@@ -153,11 +167,13 @@ func visible_generators() -> Array:
 func visible_upgrades() -> Dictionary:
 	var groups := {"tap": [], "combo": [], "crit": [], "idle": []}
 	var next: Dictionary = {}
+	var limit: int = EraRules.END[EraRules.chapter(save) - 1] if save.has("era") else 0x7fffffff
 	for def: Dictionary in income.upgrades.values():
 		var count: int = def.get("requiresFlushCount", 0)
-		if count > save.flushCount and (next.is_empty() or count < next.requiresFlushCount):
+		if count > save.flushCount and count <= limit and (next.is_empty() or count < next.requiresFlushCount):
 			next = def
 	for def: Dictionary in income.upgrades.values():
+		if def.get("requiresFlushCount", 0) > limit: continue
 		if def.get("requiresFlushCount", 0) <= save.flushCount + income.tuning.flushLookahead or def == next:
 			var group: String = "crit" if def.category == "critical" else def.category
 			groups[group].append(def)

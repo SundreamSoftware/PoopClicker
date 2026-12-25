@@ -121,6 +121,71 @@ class CloudTests(unittest.TestCase):
         payload = json.dumps(self.s)
         return json.dumps(dict(format='poop-clicker', payload=payload, sha256=token_hash(payload)))
 
+    def enable_era(self):
+        self.s.update(schemaVersion=6, era=dict(chapter=1, current=1, rooms=[1],
+                      discovered=[1], generators=['era_leaves'], total=0, scientific=False,
+                      rewards=[]))
+
+    def test_era_wallet_and_receipt_upgrade(self):
+        old = self.buy()
+        old.pop('schemaVersion')  # Before schema markers were stored alongside revisions.
+        old['blob'] = self.envelope()
+        self.enable_era()
+        saved = self.put(old)
+        self.assertEqual(saved['schemaVersion'], 6)
+        self.assertEqual(saved['receipts'], old['receipts'])
+        self.assertEqual(saved['balance'], 100)
+        self.s['purchaseLedger'][self.key] = 'revoked'
+        self.row['revoked'] = True
+        self.s.update(gtp=-20, cloudSpent=120)
+        self.assertEqual(self.put(saved)['balance'], -20)
+        self.assertEqual(decode(self.envelope())['gtp'], -20)
+
+    def test_reject_invalid_era_envelopes(self):
+        self.enable_era()
+        for field in list(self.s['era']):
+            value = self.s['era'].pop(field)
+            with self.subTest(field=field), self.assertRaises(Rejected):
+                decode(self.envelope())
+            self.s['era'][field] = value
+        for version in (5, 7, 6.5):
+            self.s['schemaVersion'] = version
+            with self.subTest(version=version), self.assertRaises(Rejected):
+                decode(self.envelope())
+        self.s['schemaVersion'] = 6
+        del self.s['era']
+        with self.assertRaises(Rejected):
+            decode(self.envelope())
+
+    @patch('cloud.identity', return_value='a'*64)
+    def test_v5_device_cannot_replace_v6_even_with_current_revision(self, _):
+        db, fs = MagicMock(), MagicMock()
+        fs.transactional.side_effect = lambda fn: fn
+        doc = db.collection.return_value.document.return_value
+        doc.get.return_value.to_dict.return_value = self.empty
+        self.s['cloudRevision'] = self.empty['revision']
+        self.enable_era()
+        blob = self.envelope()
+        data = dict(code='test', base=1, blob=blob, player=self.player)
+        self.assertTrue(exchange(db, None, fs, data)['saved'])
+        tx = db.transaction.return_value
+        record = tx.set.call_args.args[1]
+        self.assertEqual(record['schemaVersion'], 6)
+        tx.reset_mock()
+        doc.get.return_value.to_dict.return_value = record
+        del self.s['era']
+        self.s['schemaVersion'] = 5
+        data['blob'] = self.envelope()
+        self.assertEqual(exchange(db, None, fs, data)['blob'], blob)
+        data['base'] = self.s['cloudRevision'] = 2
+        data['blob'] = self.envelope()
+        with self.assertRaises(Rejected):
+            exchange(db, None, fs, data)
+        record.pop('schemaVersion')
+        with self.assertRaises(Rejected):
+            exchange(db, None, fs, data)
+        tx.set.assert_not_called()
+
     def test_legacy_first_bonus_and_negative_snapshot(self):
         old = self.buy()
         old.pop('packExtras')

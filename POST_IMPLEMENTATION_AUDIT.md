@@ -1,5 +1,34 @@
 # POST_IMPLEMENTATION_AUDIT
 
+## Era pilot · 2026-12-25
+
+Baseline `edc39f2` on `master`. The branch entry scene enables R01 through
+F100 and R02 through F19. The test runner checks both the earlier native
+scene and the configured project entry point. The earlier reference economy
+and generated TypeScript fixtures stay unchanged.
+
+| Verification | Observed result |
+|---|---|
+| Godot 4.7.2, `tools/godot/test.sh` | All six GUT suites passed, including 323 reference economy vectors. All scripted regressions and four new pilot suites passed. |
+| Project entry scene | 631 checks headless. 665 with OpenGL on Xorg, including 30 distinct paintings, selection, chapter archive and narrow album layout. |
+| UI and notation | 388 checks headless, 436 on Xorg. PL and EN, 320×568 and 390×844, normal and scientific notation, all six generator icons, reset previews and cancellations. |
+| Save transactions | 119 Flushes including four Floods, plus one Prestige. Reloaded every checkpoint. Forced a failed write at all four Floods, F100 and Prestige and rejected repeated transitions. |
+| Cloud and Play | 25 server tests and 15 Play tooling tests passed. Simulated stale-device conflicts and v5 to v6 migration. No production service calls. |
+| Reference data | Node 24 economy, progression and save comparisons passed. Regenerating the archived catalog left it unchanged. |
+| Economy | [Measured pace, parameters and reproduction](docs/ERA_BALANCE.md). The reference profile reached F100 in 570 minutes of active play. The replay excludes event rewards, ads, GTP and paid gear. |
+
+### Remaining release checks
+
+These are Linux tests. The Xorg run uses the compatibility renderer. No signed
+Android build, account-backed cloud restore or real rewarded-ad callback was
+tested for this change. Deploy the compatible server before distributing a v6
+client. Check migration from a previous internal installation and cloud
+recovery on two physical devices. Preserve v6 support during any rollback.
+For legacy saves with a completed breakthrough the pilot maps to R02 and caps
+local progress at F19. Cycle history, highest F and earned account benefits remain.
+
+## Historical audit
+
 Branch: `cursor/retention-progression-expansion-44b8`  
 PR: https://github.com/SundreamSoftware/PoopClicker/pull/1  
 Date: 2026-08-08

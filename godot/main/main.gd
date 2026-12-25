@@ -1,6 +1,8 @@
 class_name GameRoot
 extends Control
 
+@export var era_campaign := false
+
 const TABS := ["play","shop","boosts","rewards","collection","more"]
 const SHORTCUTS := {KEY_1:"play",KEY_2:"shop",KEY_3:"daily",KEY_4:"achieve",KEY_5:"collection",KEY_6:"preferences",KEY_F:"flush",KEY_Q:"quick",KEY_B:"boosts",KEY_S:"stats",KEY_R:"rooms"}
 var game := GameSession.new()
@@ -38,6 +40,7 @@ var _own_close := false
 func _ready() -> void:
 	theme = GameStyle.build()
 	add_child(platform)
+	game.use_era = era_campaign
 	game.start(SaveStore.new(storage_path),platform,_utc())
 	add_child(sound)
 	sound.setup(game)
@@ -151,23 +154,42 @@ func _build_flush_strip() -> void:
 
 
 func _review_flush() -> void:
-	if not game.economy.flush_preview(game.now).canFlush: return
+	if not (game.save.has("era") and EraRules.can_prestige(game.save)) and not game.economy.flush_preview(game.now).canFlush:
+		return
 	navigate("flush")
+	if not panels.page is PrestigePage: return
 	(panels.page as PrestigePage)._confirm()
 	_update_flush_strip()
 
 
 func _update_flush_strip() -> void:
 	var preview := game.economy.flush_preview(game.now)
-	flush_meter.visible = not preview.canFlush
-	flush_button.visible = preview.canFlush
-	if preview.canFlush:
+	var save := game.save
+	var campaign := save.has("era")
+	var prestige := campaign and EraRules.can_prestige(save)
+	var ready: bool = prestige or (preview.canFlush and (not campaign or EraRules.can_advance(save)))
+	flush_meter.visible = not ready
+	flush_button.visible = ready
+	if ready:
 		flush_button.disabled = tab == "flush" and panels.page is PrestigePage and panels.page.confirming
-		flush_button.text = tr("U_flush") + "   ·   +" + Big.of(preview.flushPowerGain).fmt() + (" FP" if flush_button.disabled else " FP   ›")
+		if prestige:
+			flush_button.text = tr("ERA_prestige_bar") % int(EraEconomy.RULES.data.prestige)
+		else:
+			var action := tr("ERA_flood" if EraRules.is_flood(save) else "ERA_flush") if campaign else tr("U_flush")
+			if campaign: action += "  ·  F%d" % (save.flushCount + 1)
+			flush_button.text = action + "   ·   +" + Big.of(preview.flushPowerGain).fmt() + (" FP" if flush_button.disabled else " FP   ›")
+	elif campaign and EraRules.chapter(save) == 2 and save.flushCount == EraRules.END[1]:
+		flush_meter.value = 1.0
+		flush_caption.text = tr("ERA_soon_bar")
 	else:
 		var ratio: float = preview.runPPEarned.div(preview.requiredPP).num()
 		flush_meter.value = ratio
-		flush_caption.text = tr("V_progress") + "   " + str(mini(99, floori(100*ratio))) + "%    ·    " + preview.runPPEarned.fmt() + " / " + preview.requiredPP.fmt() + " PP"
+		var progress := tr("V_progress")
+		if campaign:
+			progress = "R%02d  ·  F%d" % [EraRules.chapter(save), save.flushCount]
+		flush_caption.text = progress + "   " + str(mini(99, floori(100*ratio))) + "%    ·    " + preview.runPPEarned.fmt() + " / " + preview.requiredPP.fmt() + " PP"
+		if campaign and flush_caption.get_theme_font("font").get_string_size(flush_caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > size.x - 26:
+			flush_caption.text = progress + "   ·   " + str(mini(99, floori(100*ratio))) + "%   ·   " + preview.requiredPP.fmt() + " PP"
 
 
 func _utc() -> int:
@@ -194,6 +216,7 @@ func _scale_window() -> void:
 	if window.content_scale_size != logical: window.content_scale_size = logical
 
 func _apply_settings() -> void:
+	Big.scientific = game.save.has("era") and game.save.era.scientific
 	notice.reduced = game.save.settings.reducedMotion
 	Engine.max_fps = game.save.settings.fps
 	if not OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
@@ -265,7 +288,7 @@ func navigate(route: String) -> void:
 	if route=="premium": route="packages"
 	if route == "worlds": route = "collection"
 	if route in ["chests", "chest_store"]: route = "boosts"
-	if route not in TABS and route not in ["stats","flush","quick","rooms","journey","settings","daily","achieve","preferences","display","audio","privacy","save","about","store","packages","inventory"]: return
+	if route not in TABS and route not in ["stats","flush","quick","rooms","repairs","journey","settings","daily","achieve","preferences","display","audio","privacy","save","about","store","packages","inventory"]: return
 	tab = route
 	dashboard.visible = wide or tab == "play"
 	sidebar.visible = wide or tab != "play"
@@ -289,7 +312,7 @@ func navigate(route: String) -> void:
 	if route in ["daily","achieve","journey","flush"]: selected = "rewards"
 	if route in ["settings","preferences","stats","display","audio","privacy","save","about"]: selected = "more"
 	if route in ["store","inventory","packages"]: selected = "boosts"
-	if route == "rooms": selected = "collection"
+	if route in ["rooms","repairs"]: selected = "collection"
 	if route == "quick": selected = "shop"
 	for key: String in buttons:
 		buttons[key].theme_type_variation = &"Current" if key == selected else &"Nav"
@@ -334,7 +357,7 @@ func _sync_event_visibility() -> void:
 	game.progress.events.set_field_available(field_ready, game.now)
 	var active := game.save.activeEvent != null
 	return_event.visible = active and not dashboard.visible and not dialogs.visible
-	notice.block(dialogs.visible or (active and field_ready))
+	notice.block(dialogs.visible or (active and field_ready) or (game.save.has("era") and tab == "flush"))
 
 func _refresh() -> void:
 	if not ready_to_play: return
@@ -373,7 +396,7 @@ func _action(action: String, id: String) -> void:
 		"flush":
 			dialogs.animate("flush", {
 				"fp": game.last_flush_gain,
-				"crown": game.progress.rooms.crowned(),
+				"crown": game.save.flushCount == 100 if game.save.has("era") else game.progress.rooms.crowned(),
 			})
 		"chest_open": dialogs.animate(id, game.progress.last_chest)
 		_ when action == "stock_buy" or Journey.REWARD_ITEMS.has(action): _toast("V_added")
@@ -387,7 +410,8 @@ func _action(action: String, id: String) -> void:
 		"buy_auto","buy_skin","chest_buy": _toast("U_BOUGHT")
 		"achievement","streak","bathroom","daily","mission","daily_chest","dump_claim","instant_pps","income_boost": _toast("U_COLLECTED")
 		"breakthrough": navigate.call_deferred("play")
-		"world": navigate.call_deferred("play")
+		"toilet": navigate.call_deferred("play")
+		"world": navigate.call_deferred("repairs" if game.save.has("era") else "play")
 		"golden_spawn","event_retry":
 			if not wide: navigate.call_deferred("play")
 
@@ -404,6 +428,9 @@ func _repaired(id: String, stars: int) -> void:
 	next_panel = 0
 
 func _unlocked_room(id: String) -> void:
+	if game.save.has("era"):
+		if id.begins_with("ERA_ROOM_"): notice.push(tr("MAP_unlocked") % tr(id), true)
+		return
 	notice.push(tr("MAP_unlocked") % tr(game.progress.rooms.status(id).title), true)
 	next_panel = 0
 

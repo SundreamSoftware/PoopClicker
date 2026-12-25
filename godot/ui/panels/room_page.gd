@@ -16,7 +16,7 @@ func build() -> void:
 	seen.clear()
 	var current := game.progress.rooms.status()
 	var heading := headline("repairs")
-	button(heading, tr("MAP_map"), switch_to.bind("worlds"))
+	button(heading, tr("MAP_focus" if save.has("era") else "MAP_map"), switch_to.bind("worlds"))
 	position_label = text_line(bar, "", 14, PanelEntry.HONEY)
 	var intro := entry("intro", tr(current.title), tr(current.intro))
 	art = Decor.preview(room_id, 64)
@@ -85,7 +85,7 @@ func refresh() -> void:
 		row.action.visible = (task.action != "flush" or game.flush_visible()) and (task.action != "upgrades" or game.progress.journey.reached(1))
 		row.action.disabled = task.done or (task.action == "room_place" and not here.canPlace)
 		var label: String = {
-			"buy": "U_shop", "shop": "U_shop", "world": "MAP_map", "flush": "U_flush",
+			"buy": "U_shop", "shop": "U_shop", "world": "MAP_focus" if save.has("era") else "MAP_map", "flush": "U_flush",
 			"play": "U_play", "room_place": "MAP_place", "upgrades": "P_upgrades",
 		}.get(task.action, "U_play")
 		if task.action == "room_place" and room_id in ["chrono_chamber", "cloud_restroom"]:

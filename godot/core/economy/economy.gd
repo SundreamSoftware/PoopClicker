@@ -231,6 +231,8 @@ func buy(id: String, count: int = 0) -> bool:
 	_save.currentPP = balance.sub(price).data()
 	if generator:
 		_save.generators[id] = level(id) + count
+		if _save.has("era") and id not in _save.era.generators:
+			_save.era.generators.append(id)
 		_save.tutorialFlags.generators = true
 		_claim_milestones(id)
 		bought.emit(id,count)
@@ -290,6 +292,7 @@ func flush_preview(now: int) -> Dictionary:
 func flush(now: int) -> bool:
 	if not _prestige.perform(now):
 		return false
+	if _save.has("era"): frenzy_until = 0
 	var costume: String = _save.wardrobe[1] if _save.wardrobe[0] else _save.equippedCostumeId
 	if costume == "corny_poop":
 		flush_with_corny += 1
