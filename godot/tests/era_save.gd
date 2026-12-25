@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_legacy(store)
 	_account_and_resets(store)
 	_extend_r02(path + ".r02")
+	_extend_r03(path + ".r03")
 	_round_trip(store, path)
 	_recovery(path + ".recovery")
 	print("Era save failures ", failures)
@@ -89,10 +90,13 @@ func _account_and_resets(store: SaveStore) -> void:
 	old.journey.gp = 14
 	old.journey.gpTotal = 14
 	var capped := old.duplicate(true)
-	capped.flushCount = 97
+	capped.flushCount = 117
 	EraRules.enable(capped)
-	check(capped.flushCount == 90 and capped.era.current == 45 and capped.era.total == 297,
-		"cap legacy R02 at F90 without losing lifetime progress")
+	check(capped.flushCount == 100 and capped.era.current == 50 and capped.era.total == 317,
+		"cap legacy R02 at F100 without losing lifetime progress")
+	check(EraRules.prestige(capped) and capped.era.chapter == 3 and capped.journey.cycles == 3
+		and capped.era.total == 317 and not store.preview_import(store.export_json(capped), NOW).is_empty(),
+		"legacy cycles remain independent from the number of chapters")
 	old.unlockedWorlds.append_array(["chrono_chamber","neon_arcade_stall"])
 	EraRules.enable(old)
 	var loaded := store.preview_import(store.export_json(old), NOW)
@@ -160,7 +164,78 @@ func _extend_r02(path: String) -> void:
 		"R02 preserves collection, stock and earned rewards")
 	state.flushCount = 91
 	state.era.total = 191
-	check(store.preview_import(store.export_json(state),NOW).is_empty(), "reject R02 F91")
+	check(store.preview_import(store.export_json(state),NOW).is_empty(), "reject F91 without the new room")
+
+
+func _extend_r03(path: String) -> void:
+	# SaveStore export from 4234d9d8. The player chose room 41 and banked enough PP for F91.
+	var fixture := FileAccess.get_file_as_string("res://tests/era_r02_f90.json")
+	var store := SaveStore.new(path)
+	var state := store.import_json(fixture, NOW)
+	check(state.get("era",{}).get("current") == 41 and state.flushCount == 90
+		and state.era.total == 190 and state.generators.get("era_technician") == 10
+		and state.purchasedRunUpgrades.get("more_fiber") == 1, "restore original R02 F90")
+	if state.is_empty(): return
+	var historical := state.duplicate(true)
+	historical.journey.cycles = 2
+	historical.era.total = 290
+	historical.era.rewards = EraRules.LATE_REWARDS.duplicate()
+	historical = store.preview_import(store.export_json(historical), NOW)
+	check(historical.get("era",{}).get("chapter") == 2 and historical.era.current == 41
+		and historical.journey.cycles == 2, "do not auto-promote a v6 R02 save with two older cycles")
+	var generators := {191:"era_rocket",200:"era_orbit",220:"era_lunar",245:"era_mars",270:"era_geyser",291:"era_probe"}
+	for total: int in range(191,301):
+		if total > 191: state.runPPEarned = EraEconomy.requirement(state).data()
+		if not EraRules.flush(state):
+			check(false, "unable to reach lifetime %d" % total)
+			return
+		if total == 191:
+			check(state.era.current == 46 and state.purchasedRunUpgrades.is_empty()
+				and state.generators.is_empty(), "F91 Flood uses PP saved by the old build")
+		if total == 200:
+			check(state.era.current == 50 and state.gtp == 227 and store.write(state,NOW), "save R02 F100")
+			state = store.restore(NOW)
+			check(EraRules.prestige(state) and not EraRules.prestige(state), "second Prestige once")
+			check(state.era.rooms == [51] and state.flushCount == 0 and state.flushPower == 0
+				and state.journey.gpTotal == 10 and state.era.total == 200, "start R03")
+		if generators.has(total):
+			var eco := Economy.new(state,EraEconomy.catalog())
+			var id: String = generators[total]
+			eco.credit(eco.cost(id,10).mul(1.05))
+			check(eco.buy(id,10), "buy %s" % id)
+		elif total not in [225,250,300]:
+			continue
+		check(store.write(state,NOW), "write lifetime %d" % total)
+		state = store.restore(NOW)
+		check(state.era.total == total and state.era.scientific, "reload lifetime %d" % total)
+		if generators.has(total):
+			var id: String = generators[total]
+			check(state.generators.get(id) == 10 and state.claimedGeneratorMilestones.get(id) == [10],
+				"restored purchase %s" % id)
+		var earned := 500 if total >= 250 else (250 if total >= 200 else 100)
+		var titles := 3 + int(total >= 200) + int(total >= 225) + int(total >= 250)
+		check(state.gtp == earned - 23 and state.cloudEarned == earned and state.cloudSpent == 23
+			and state.ownedSkins.count("void_poop") == int(total >= 200)
+			and state.journey.titles == titles and state.journey.frame == (total >= 250),
+			"account rewards at %d" % total)
+	check(state.era.rewards == EraRules.LATE_REWARDS
+		and state.era.current == 75 and state.era.discovered.size() == 75
+		and state.era.generators.size() == 10 and not EraRules.prestige(state), "R03 F100 after reload")
+	var current := FileAccess.get_file_as_string(path)
+	var invalid := state.duplicate(true)
+	invalid.journey.cycles = 1
+	check(store.import_json(store.export_json(invalid), NOW).is_empty(), "R03 without second Prestige")
+	invalid = state.duplicate(true)
+	invalid.era.discovered.erase(50)
+	check(store.import_json(store.export_json(invalid), NOW).is_empty(), "R03 without the R02 archive")
+	check(FileAccess.get_file_as_string(path) == current, "invalid R03 imports leave F100 intact")
+	check(store.write(state,NOW), "rotate R03 F100 backup")
+	var damaged := FileAccess.open(path, FileAccess.WRITE)
+	damaged.store_string("invalid")
+	damaged.close()
+	var recovered := store.restore(NOW)
+	check(store.recovered and recovered.get("era") == state.era and recovered.gtp == 477
+		and recovered.journey.frame and recovered.ownedSkins.count("void_poop") == 1, "recover R03 F100")
 
 
 func _round_trip(store: SaveStore, path: String) -> void:

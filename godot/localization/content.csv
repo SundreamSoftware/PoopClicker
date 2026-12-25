@@ -770,3 +770,15 @@ era_crew,Renovation Crew,Ekipa remontowa
 era_crew_info,Replaces leaking pipes in city apartments.,Wymienia nieszczelne rury w miejskich mieszkaniach.
 era_technician,Pressure Technician,Technik ciśnieniowy
 era_technician_info,Calibrates valves for deep dives and high flights.,Kalibruje zawory do pracy pod wodą i na dużych wysokościach.
+era_rocket,Rocket Engineer,Inżynier rakietowy
+era_rocket_info,Checks the launch vehicle's vacuum valves before liftoff.,Sprawdza zawory próżniowe rakiety przed startem.
+era_orbit,Orbital Mechanic,Mechanik orbitalny
+era_orbit_info,Services the station's water recycling system.,Serwisuje system odzysku wody na stacji.
+era_lunar,Lunar Miner,Księżycowy górnik
+era_lunar_info,Extracts ice from craters at the lunar poles.,Wydobywa lód z kraterów na biegunach Księżyca.
+era_mars,Martian Agronomist,Marsjański agronom
+era_mars_info,Turns waste into fertilizer for the first greenhouses.,Przerabia odpady na nawóz dla pierwszych szklarni.
+era_geyser,Cryogenic Pump,Pompa kriogeniczna
+era_geyser_info,Collects water from the geysers of Enceladus.,Zbiera wodę z gejzerów Enceladusa.
+era_probe,Kuiper Probe,Sonda Kuipera
+era_probe_info,Maps the ice reserves beyond Neptune.,Mapuje złoża lodu za orbitą Neptuna.

@@ -1,11 +1,12 @@
 # Native game verification
 
-## R01 and R02 through F90
+## Three chapters through R03 F100
 
-- [x] Run the configured main scene through 190 Flushes and one Prestige. Force write errors before all seven Floods, F100, Prestige and the three lifetime rewards. Replay every action. Check the persisted state after every successful transition and verify the 45 distinct, anchored images in `godot/tests/era_campaign.gd`.
+- [x] Run the configured main scene through 300 Flushes and two Prestiges. Force write errors before all 12 Floods, each F100, each Prestige and the six lifetime rewards. Replay every action. Check the persisted state after every successful transition and verify the 75 distinct, anchored images in `godot/tests/era_campaign.gd`.
 - [x] Check PP upgrade retention, zero production, active stock timers, both ad counters, GTP debt, purchase history, old cycles, bad imports and recovery in `era_save.gd` and `cloud_sync.gd`.
-- [x] Check nine chapter generator unlocks, PP upgrade availability, MAX, AutoBuy, boost isolation, the 15-room bonus cap and large amounts in `era_balance.gd`. Reproduce the [campaign replay](docs/ERA_BALANCE.md) separately from CI.
+- [x] Check 15 chapter generator unlocks, PP upgrade availability, MAX, AutoBuy, boost isolation, the 15-room bonus cap and large amounts in `era_balance.gd`. Reproduce the [campaign replay](docs/ERA_BALANCE.md) separately from CI.
 - [x] Load a synthetic R02 F19 save from `d37b86c`, fail and retry the F20 transition, verify the 100 GTP credit once at lifetime 150 and reject a stale cloud revision.
+- [x] Continue the synthetic R02 F90 run from `4234d9d8` across F91, both remaining F100s and the second Prestige. Check lifetime 200, 225 and 250 grants after reload and reject invalid chapter transitions.
 - [x] Check PL and EN, cancellation, confirmation, notation and final cap in `era_interface.gd` at 320×568 and 390×844. With a display, run each of the following from the Godot directory using an existing private output folder.
 
 ```sh
@@ -13,7 +14,7 @@ godot --fixed-fps 30 --script tests/era_interface.gd -- --capture /path/to/frame
 godot --fixed-fps 30 --script tests/era_campaign.gd -- --capture /path/to/frames
 ```
 
-- [ ] Before release, repeat the [cloud checks](PLAY_CLOUD.md#campaign-pilot-rollout) on two Android devices. Upgrade v5 and v6 F19 profiles, verify offline and rewarded callbacks, and check restore after F20 with both clients updated. Verify stale writes from the old build are rejected.
+- [ ] Before release, repeat the [cloud checks](PLAY_CLOUD.md#campaign-pilot-rollout) on two Android devices. Upgrade v5 and v6 profiles at the old limits, verify offline and rewarded callbacks, and check restore after R02 F91 and R03 F0 with both clients updated. Verify stale writes from the old build are rejected.
 
 ## Legacy flush-only toilets and independent boost inventory
 

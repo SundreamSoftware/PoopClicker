@@ -424,6 +424,8 @@ func _update_skin(skin: Dictionary) -> void:
 	if status == "purchasable" and save.gtp < skin.unlock.amount:
 		row.highlight(tr("P_missing_gtp") % [skin.unlock.amount, skin.unlock.amount - save.gtp])
 	if skin.id == "toilet_tycoon" and not owned: row.highlight(tr("P_tycoon_unlock"))
+	if skin.id == "void_poop" and save.has("era"):
+		row.highlight(rarity + " · " + tr("ERA_void_unlock") % skin.unlock.percent)
 	row.action.disabled = true
 	match status:
 		"equipped":

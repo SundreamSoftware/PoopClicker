@@ -134,6 +134,7 @@ func desktop(enabled: bool) -> void:
 
 func _layout() -> void:
 	trim.set_shader_parameter("extent",size)
+	if _seat == EraArt.CHARON: scene.texture = EraArt.texture(_seat, size)
 	_place_character()
 	_place_status()
 	event_label.position = Vector2(4,44)
@@ -296,7 +297,7 @@ func _room(world: String, stage: int, reduced: bool) -> void:
 		fade.tween_property(scene, "modulate:a", 1.0, 0.62 if stage > 0 else 0.34)
 		fade.tween_callback(previous.queue_free)
 	if _seat > 0:
-		scene.texture = EraArt.texture(_seat)
+		scene.texture = EraArt.texture(_seat, size)
 		palace.hide()
 		decor.hide()
 		return

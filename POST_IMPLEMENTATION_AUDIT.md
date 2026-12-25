@@ -1,5 +1,27 @@
 # POST_IMPLEMENTATION_AUDIT
 
+## R02 finale and R03 · 2026-12-26
+
+Baseline `4234d9d8` from PR #38, published to Google Play internal testing as
+100027. The expansion on this branch continues from R02 F90. I compared
+IDs 46–75, both localized names, chapter, era and unlock thresholds
+with the toilet catalogue. All 30 matched.
+
+| Verification | Observed result |
+|---|---|
+| Campaign on Xorg/Mesa, Godot 4.7.2 | 3,026 checks passed. The entry scene displayed 75 distinct rooms and persisted 300 Flushes including 12 Floods, plus two Prestiges. Failed writes and retries granted no duplicate rewards. The paired Charon seat kept the character in frame after resizing. |
+| Interface | 2,092 headless and 2,292 Xorg checks passed in PL and EN at 320×568 and 390×844, including both Prestige previews, confirmation, the R03 limit, milestone grants and generator display. |
+| Regression and reference | All six GUT suites passed, including 323 economy vectors. The four Node reference checks passed. The original catalogue stayed unchanged. |
+| Economy | All [eight campaign runs](docs/ERA_BALANCE.md) reached R03 F100 and bought all six new generators. Through R02 F90 the 1,520 transitions matched the previous version in time, target and displayed PP/s. With four taps/s and three 10-minute sessions daily, the extension took 7 h 10 min 20 s of active play. |
+| Saves and Play | 27 backend and 15 Play tooling tests passed. A v6 fixture from the old F90 limit continued through the F91 Flood and the second Prestige. The tests cover the wallet, migration, failed imports, backups and stale revisions. |
+
+With mocked Firestore and player identity, 222 v6 checkpoints between R02
+F91 and R03 F100 survived a round trip, with and without purchases of the
+new generators. Stale writes from the F90 client failed for all 222.
+The backend still accepts v5 and v6. Update all clients before passing R02
+F90. This branch has not been published. Live Play restore across two
+physical Android devices and real purchases remain unverified.
+
 ## R02 eras 2–4 · 2026-12-25
 
 Baseline `d37b86c` from PR #37. The route now reaches R02 F90. I checked the

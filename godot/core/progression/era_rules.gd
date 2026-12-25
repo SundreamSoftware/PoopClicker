@@ -1,16 +1,24 @@
 class_name EraRules
 extends RefCounted
-## Pilot route. A Flood is the last Flush of an epoch, not another debit.
+## A Flood advances the era within a single Flush transaction.
 ## IDs are permanent workbook numbers. The old chest ledger keeps its own indices.
 
 const ROUTE: JSON = preload("res://data/balance/eras.json")
 const GATES := [20, 45, 70, 91]
-const END := [100, 90]
+const END := [100, 100, 100]
 const LATE_REWARDS := [125, 150, 175, 200, 225, 250]
 
 
 static func chapter(s: Dictionary) -> int:
 	return s.era.chapter
+
+
+static func has_next_chapter(s: Dictionary) -> bool:
+	return chapter(s) < END.size()
+
+
+static func at_chapter_end(s: Dictionary) -> bool:
+	return s.flushCount == END[chapter(s) - 1]
 
 
 static func reachable_total(s: Dictionary) -> int:
@@ -61,7 +69,7 @@ static func is_flood(s: Dictionary) -> bool:
 
 
 static func can_prestige(s: Dictionary) -> bool:
-	return chapter(s) == 1 and s.flushCount == END[0] and s.offlineReward == null and s.dailyDumpState.activeRuntime == null
+	return has_next_chapter(s) and at_chapter_end(s) and s.offlineReward == null and s.dailyDumpState.activeRuntime == null
 
 
 static func available(s: Dictionary) -> Array:
@@ -86,7 +94,8 @@ static func _unlock(s: Dictionary) -> void:
 static func enable(s: Dictionary) -> void:
 	if s.has("era"): return
 	# Existing accounts may have completed several unrestricted v5 runs.
-	# Keep their best record and reward history even past the playable boundary.
+	# All pre-campaign cycles still migrate to R02. Only a second campaign
+	# Prestige unlocks R03, regardless of an account's historic cycle count.
 	var r := 2 if s.journey.cycles > 0 else 1
 	var old_f := int(s.flushCount)
 	var best := maxi(old_f, s.journey.bestFlush)
@@ -119,6 +128,7 @@ static func valid(s: Dictionary) -> bool:
 	if not _integer(e.get("chapter"), 1, END.size()): return false
 	e.chapter = int(e.chapter)
 	if (e.chapter == 1) != (s.journey.cycles == 0): return false
+	if e.chapter > s.journey.cycles + 1: return false
 	if not _integer(s.flushCount, 0, END[e.chapter - 1]): return false
 	if not _integer(e.get("total"), (e.chapter - 1) * 100 + s.flushCount, 9_000_000_000_000_000): return false
 	if not _integer(e.get("current"), 1, ROUTE.data.size()): return false
@@ -140,6 +150,9 @@ static func valid(s: Dictionary) -> bool:
 			if seen.has(v): return false
 			seen[v] = true
 	if e.rooms != available(s) or e.current not in e.rooms: return false
+	if e.chapter >= 3:
+		for room: Dictionary in ROUTE.data:
+			if room.chapter < e.chapter and int(room.id) not in e.discovered: return false
 	for id: int in e.rooms:
 		if id not in e.discovered: return false
 	for id: String in s.generators:

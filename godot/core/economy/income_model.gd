@@ -179,7 +179,7 @@ func compute(state: Dictionary, now: int, combo: float = 0.0, frenzy: bool = fal
 		parts.world = 1.0  # Old room records are historical, not active bonuses.
 		parts.flush = 1.0 + state.flushPower * EraEconomy.RULES.data.perFP
 		parts.flood = pow(EraEconomy.RULES.data.flood, EraRules.floods(state))
-		parts.prestige = pow(EraEconomy.RULES.data.prestige, EraRules.chapter(state) - 1)
+		parts.prestige = EraEconomy.prestige_factor(EraRules.chapter(state))
 		era_factor = Big.of(parts.flush).mul(parts.flood).mul(parts.prestige).mul(parts.journey)
 		era_factor = era_factor.mul(parts.permanent).mul(parts.paid).mul(parts.royal)
 		global_rate = era_factor.mul(idle_boost)

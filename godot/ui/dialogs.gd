@@ -277,6 +277,8 @@ func animate(tier: String, reward: Dictionary) -> void:
 		if game.save.flushCount in EraRules.gates(game.save):
 			reveal.title.text = tr("ERA_flood")
 			reveal.footer.text = tr(EraRules.epoch_name(game.save))
+		elif EraRules.at_chapter_end(game.save):
+			reveal.footer.text = tr(EraRules.room_name(game.save))
 
 func _open_next(tier: String, source: Reveal) -> void:
 	if source == reveal and source.result_shown() and not game.act("chest_open", tier):

@@ -15,7 +15,7 @@ func _initialize() -> void:
 	var base := legacy.duplicate(true)
 	var data := EraEconomy.catalog()
 	EraEconomy.configure(data)
-	_check(legacy == base and data.GENERATORS.size() == 35, "isolated, idempotent catalog")
+	_check(legacy == base and data.GENERATORS.size() == 41, "isolated, idempotent catalog")
 	_check(data.ROYAL_FLUSH_NODES == base.ROYAL_FLUSH_NODES and data.IAP_PRODUCTS == base.IAP_PRODUCTS, "GTP and IAP unchanged")
 	_check(data.UPGRADES.size() == 56 and data.ROYAL_FLUSH_NODES.size() == 37, "existing upgrades")
 	_progression(data)
@@ -33,7 +33,7 @@ func _progression(data: Dictionary) -> void:
 	var seen := {}
 	var gates := 0
 	var max_price := Big.new()
-	for i: int in 190:
+	for i: int in 300:
 		var r := EraRules.chapter(s)
 		var f := int(s.flushCount)
 		var label := " R%d F%d" % [r, f]
@@ -44,6 +44,10 @@ func _progression(data: Dictionary) -> void:
 		_check(eco.production(START).tapPower.mul(60).gte(eco.cost("plunger_intern")), "starter affordable" + label)
 		if r == 2 and f == 19:
 			_check(threshold.cmp(9_500_000) == 0 and eco.cost("era_steam").cmp(617.5) == 0, "R02 F19 prices")
+		if r == 2 and f == 90:
+			_check(is_equal_approx(threshold.num(), 4.75e16) and
+					is_equal_approx(eco.cost("era_technician").num(), 2.09e12), "R02 F90 prices")
+		var new_tiers := 0
 		for row: Dictionary in EraEconomy.RULES.data.generators:
 			var unlocked: bool = row.chapter == r and f >= row.unlockFlushCount
 			_check(eco.unlocked(row.id) == unlocked, "gate " + row.id + label)
@@ -51,16 +55,25 @@ func _progression(data: Dictionary) -> void:
 				_check(not eco.buy(row.id), "reject locked purchase" + label)
 				continue
 			if f == row.unlockFlushCount:
-				if r == 2 and f > 0: _new_generator(s, data, row, threshold)
+				new_tiers += 1
+				if r > 1: _new_generator(s, data, row, threshold)
 				s.currentPP = eco.cost(row.id).data()
 				_check(eco.buy(row.id, 1) and eco.production(START).pps.gt(0), "buy new generator" + label)
 				seen[row.id] = true
+		_check(new_tiers == int(f == 0 or f in EraRules.GATES), "one generator per era" + label)
+		if f in [90,91,92,94,95]:
+			var test := s.duplicate(true)
+			var shop := Economy.new(test, data)
+			for id: String in ["final_flush_foundry","the_brown_equation","ultimate_poop_theory"]:
+				var gate := 95 if id == "ultimate_poop_theory" else 92
+				test.currentPP = shop.cost(id).data()
+				_check(shop.buy(id,1) == (f >= gate), "late purchase " + id + label)
 		if f == 92:
 			_check(eco.unlocked("final_flush_foundry") and threshold.gt(eco.cost("final_flush_foundry")), "last tier affordable before prestige")
 		if f == 99:
 			for u: Dictionary in data.UPGRADES:
 				_check(eco.cost(u.id).lt(threshold) and u.get("requiresFlushCount",0) <= f and not u.has("requiresWorldId"), "reachable " + u.id)
-		if r == 2: s.purchasedRunUpgrades.more_fiber = 1
+		if r > 1: s.purchasedRunUpgrades.more_fiber = 1
 		s.runPPEarned = threshold.mul(.9999).data()
 		_check(not eco.flush(START), "below threshold" + label)
 		s.runPPEarned = threshold.data()
@@ -72,36 +85,75 @@ func _progression(data: Dictionary) -> void:
 		_check(eco.flush(START), "accept threshold" + label)
 		_check(is_equal_approx(preview.newGlobalMultiplier,EraEconomy.multiplier(s)), "preview" + label)
 		_check(s.flushPower == s.flushCount and not eco.flush(START), "one FP once" + label)
-		if r == 2:
-			_check(flood == (s.flushCount in [20,45,70]), "R02 flood" + label)
+		if r > 1:
+			_check(flood == (s.flushCount in [20,45,70,91]), "Flood" + label)
 			_check(s.generators.is_empty() and s.purchasedRunUpgrades.is_empty() == flood, "reset" + label)
-			_check(s.gtp == wallet + (100 if s.flushCount == 50 else 0), "milestone wallet" + label)
-			_check(is_equal_approx(Expansion.efficiency(s, START), .6 if s.flushCount >= 25 else .5), "offline rate" + label)
+			var reward: int = {150:100, 200:150, 250:250}.get(s.era.total, 0)
+			_check(s.gtp == wallet + reward, "milestone wallet" + label)
+			_check(is_equal_approx(Expansion.efficiency(s, START), .6 if s.era.total >= 125 else .5), "offline rate" + label)
 		if s.flushCount == 100:
-			_check(EraRules.prestige(s), "one Prestige")
-			_check(is_equal_approx(eco.cost("plunger_intern").num(), 15 * 9.5), "chapter price scale")
-			_check(is_equal_approx(eco.cost("more_fiber").num(), 50 * 9.5), "chapter PP upgrade cost")
-			_check(is_equal_approx(eco.production(START).parts.prestige, 10), "prestige factor")
+			_full_shop(s.duplicate(true), data)
+			if r == 2: _pipe_carryover(s.duplicate(true), data)
+			if r == 3: break
+			var journey := Journey.new(s, eco)
+			_check(journey.gp_gain() == 5 and journey.breakthrough(), "Prestige" + label)
+			_check(not journey.breakthrough() and s.journey.gp == 5 * r and s.journey.gpTotal == 5 * r, "GP once" + label)
+			var scale := 9.5 if r == 1 else 90.25
+			_check(is_equal_approx(eco.cost("plunger_intern").num(), 15 * scale), "chapter price scale" + label)
+			_check(is_equal_approx(eco.cost("more_fiber").num(), 50 * scale), "chapter PP upgrade cost" + label)
+			_check(eco.flush_requirement().cmp(800 * scale) == 0, "chapter opening target" + label)
+			_check(is_equal_approx(eco.production(START).parts.prestige, 10 if r == 1 else 100), "prestige factor" + label)
+			_check(s.flushCount == 0 and s.flushPower == 0 and s.purchasedRunUpgrades.is_empty(), "clean chapter start" + label)
 			max_price = Big.new()
-	_check(gates == 7 and seen.size() == 9 and s.era.total == 190 and s.flushCount == 90, "route completeness")
-	_check(s.era.rewards == [125,150,175] and s.journey.offlineRanks == 1 and s.journey.extraSlot
-			and s.journey.fpRanks == 1 and s.journey.tapStyle, "lifetime rewards")
+	_check(gates == 12 and seen.size() == 15 and s.era.total == 300 and s.flushCount == 100, "route completeness")
+	_check(s.era.rewards == [125,150,175,200,225,250] and s.journey.offlineRanks == 1 and s.journey.extraSlot
+			and s.journey.fpRanks == 1 and s.journey.tapStyle and s.journey.frame and "void_poop" in s.ownedSkins,
+			"lifetime rewards")
+	_check(s.gtp == 500 and s.cloudEarned == 500 and s.journey.freeGtp == 0, "milestones outside the daily limit")
 	s.runPPEarned = eco.flush_requirement().data()
 	_check(not EraRules.can_advance(s) and not EraRules.is_flood(s) and not eco.flush(START)
-			and not EraRules.prestige(s) and eco.flush_preview(START).flushPowerGain == 0, "R02 F90 cap")
+			and not EraRules.prestige(s) and eco.flush_preview(START).flushPowerGain == 0, "R03 F100 cap")
+
+
+func _pipe_carryover(s: Dictionary, data: Dictionary) -> void:
+	var eco := Economy.new(s, data)
+	var book := Journey.new(s, eco)
+	for id: String in Expansion.BRANCHES:
+		_check(book.act("pipe",id,0,START), "pipe rank " + id)
+	_check(s.journey.gp == 1 and s.journey.gpTotal == 5, "spendable and lifetime GP")
+	_check(book.gp_gain() == 5 and book.breakthrough() and s.journey.gp == 6 and s.journey.gpTotal == 10,
+			"second Prestige retains spent GP bonuses")
+	for id: String in ["start","harvest"]:
+		_check(not book.act("pipe",id,0,START) and s.journey.gp == 6, "no wasted GP in R03 " + id)
+	_check(is_equal_approx(eco.production(START).parts.journey, 1.2 * 1.1), "GP and pressure stack")
+	_check(is_equal_approx(eco.cost("era_orbit").num(), eco.income.generators.era_orbit.baseCost * 90.25 * .97),
+			"R03 discount on a chapter generator")
+	for i: int in 12:
+		s.runPPEarned = eco.flush_requirement().data()
+		_check(eco.flush(START), "R03 pipe progression")
+	for id: String in ["siphon","turbine","conduit","aqueduct"]:
+		_check(eco.unlocked(id), "pipe generator retained " + id)
+
+
+func _full_shop(s: Dictionary, data: Dictionary) -> void:
+	var chapter := EraRules.chapter(s)
+	var eco := Economy.new(s, data)
+	var chapter_generators := 0
 	for row: Dictionary in eco.visible_generators():
-		_check(row.get("unlockFlushCount", 0) <= 90 and row.get("chapter", 2) == 2, "visible R02 generator")
+		if row.has("chapter"):
+			_check(row.chapter == chapter, "visible generator " + row.id)
+			chapter_generators += 1
+	_check(chapter_generators == 5, "five active era generators R%d" % chapter)
 	var visible := []
 	for group: Array in eco.visible_upgrades().values():
 		for row: Dictionary in group:
 			visible.append(row.id)
-	_check(visible.size() == 54, "only F92 and F95 PP upgrades hidden at R02 F90")
+	_check(visible.size() == 56, "all PP upgrades visible R%d" % chapter)
 	# Fund each first level at the cap in catalog order, including prerequisites.
 	s.purchasedRunUpgrades.clear()
 	for u: Dictionary in data.UPGRADES:
-		var allowed: bool = u.get("requiresFlushCount", 0) <= 90
 		s.currentPP = eco.cost(u.id).data()
-		_check((u.id in visible) == allowed and eco.buy(u.id, 1) == allowed, "R02 upgrade " + u.id)
+		_check(u.id in visible and eco.buy(u.id, 1), "R%d upgrade %s" % [chapter, u.id])
 
 
 func _new_generator(s: Dictionary, data: Dictionary, row: Dictionary, target: Big) -> void:
@@ -109,7 +161,8 @@ func _new_generator(s: Dictionary, data: Dictionary, row: Dictionary, target: Bi
 	var test := s.duplicate(true)
 	var eco := Economy.new(test, data)
 	var price := eco.cost(id)
-	_check(is_equal_approx(price.num(), row.baseCost * 9.5) and price.lt(target.mul(.1)), "R02 starter cost " + id)
+	var scale := 9.5 if row.chapter == 2 else 90.25
+	_check(is_equal_approx(price.num(), row.baseCost * scale) and price.lt(target.mul(.1)), "starter cost " + id)
 	var queued := test.duplicate(true)
 	queued.currentPP = price.data()
 	queued.autoBuyEnabled = true
@@ -120,8 +173,8 @@ func _new_generator(s: Dictionary, data: Dictionary, row: Dictionary, target: Bi
 	auto.tick(START+100,100)
 	_check(auto.level(id) == 1 and Big.of(queued.currentPP).m == 0 and queued.journey.queue.is_empty(), "queued purchase " + id)
 	var first: Big = auto.production(START+100).pps
-	var expected: float = row.baseProduction * EraEconomy.multiplier(queued) * 1.5 * 1.1
-	_check(is_equal_approx(first.num(), expected), "R02 production with F100 and five GP " + id)
+	var expected: float = row.baseProduction * EraEconomy.multiplier(queued) * 1.5 * (1.1 if row.chapter == 2 else 1.2)
+	_check(is_equal_approx(first.num(), expected), "production with F100 and GP " + id)
 	_check(is_equal_approx(auto.cost(id).div(price).num(), 1.15), "price growth " + id)
 	test.buyMultiplierIndex = 3
 	test.currentPP = eco.cost(id,10).data()

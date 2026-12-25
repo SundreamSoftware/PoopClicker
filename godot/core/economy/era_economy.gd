@@ -31,8 +31,8 @@ static func configure(data: Dictionary) -> void:
 		generator.description = source.id + "_info"
 		generator.milestones = data.GENERATORS[0].milestones.duplicate(true)
 		data.GENERATORS.append(generator)
-	# The pilot ends at F100 and never visits the legacy quantum room.
-	# These PP upgrades need attainable gates and prices within chapter one.
+	# Every chapter ends at F100. Its PP upgrades must remain reachable
+	# independently of the player's legacy room collection.
 	for item: Dictionary in data.UPGRADES:
 		if RULES.data.upgrades.has(item.id):
 			var offer: Array = RULES.data.upgrades[item.id]
@@ -53,8 +53,12 @@ static func room_count(state: Dictionary) -> int:
 	return mini(state.era.rooms.size(), RULES.data.maxBonusRooms)
 
 
+static func prestige_factor(chapter: int) -> float:
+	return pow(RULES.data.prestige, chapter - 1)
+
+
 static func multiplier(state: Dictionary) -> float:
-	return (1.0 + RULES.data.perFP * state.flushPower) * pow(RULES.data.flood, EraRules.floods(state)) * pow(RULES.data.prestige, EraRules.chapter(state) - 1)
+	return (1.0 + RULES.data.perFP * state.flushPower) * pow(RULES.data.flood, EraRules.floods(state)) * prestige_factor(EraRules.chapter(state))
 
 
 ## Geometric interpolation between design anchors keeps the requirement tied

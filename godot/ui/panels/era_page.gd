@@ -10,7 +10,13 @@ func build() -> void:
 	var top := headline("worlds")
 	var repairs := button(top, tr("P_repairs"), switch_to.bind("repairs"))
 	repairs.add_theme_font_size_override("font_size", 13)
-	segments(["era_r1","era_r2"], "era_r%d" % _chapter, _show_chapter)
+	var chapters: Array[String] = []
+	for index: int in EraRules.END.size():
+		chapters.append("era_r%d" % (index + 1))
+	segments(chapters, "era_r%d" % _chapter, _show_chapter)
+	for key: String in chapters:
+		var tab_button := bar.find_child("Segment_" + key, true, false) as Button
+		tab_button.text = tab_button.text.replace(" · ", "\n")
 	var available := 0
 	var seen := 0
 	for room: Dictionary in EraRules.ROUTE.data:
@@ -48,13 +54,13 @@ func build() -> void:
 			item.highlight(tr("ERA_archived"), PanelEntry.MINT)
 		else:
 			item.highlight(tr("ERA_locked") % threshold, PanelEntry.MUTED)
-	if _chapter == EraRules.END.size() and _chapter == EraRules.chapter(save) and save.flushCount == EraRules.END.back():
+	if _chapter == EraRules.chapter(save) and EraRules.at_chapter_end(save) and not EraRules.has_next_chapter(save):
 		text_line(body,tr("ERA_wait"),14,PanelEntry.MUTED)
 	_stamp = hash([save.era.current, save.era.rooms])
 
 
 func _show_chapter(key: String) -> void:
-	_chapter = 1 if key == "era_r1" else 2
+	_chapter = key.trim_prefix("era_r").to_int()
 	clear()
 	build()
 

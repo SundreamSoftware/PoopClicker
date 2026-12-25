@@ -2,7 +2,10 @@ extends SceneTree
 ## Real strip, reset confirmations and notation selector in an isolated profile.
 ## Add -- --capture /private/directory with a display to save the tested views.
 
-const FLOOD_GENERATORS := ["era_piston", "era_crew", "era_technician"]
+const FLOOD_GENERATORS := {
+	2: ["era_piston", "era_crew", "era_technician", "era_rocket"],
+	3: ["era_lunar", "era_mars", "era_geyser", "era_probe"],
+}
 
 var app: GameRoot
 var game: GameSession
@@ -67,12 +70,13 @@ func _shop_art(focus_id: String) -> void:
 		if not row: continue
 		var atlas := row.mark.texture as AtlasTexture
 		var expected := EraArt.generator_icon(id)
-		if id not in FLOOD_GENERATORS and ShopPage.GeneratorRow.SLOT.has(id):
+		if ShopPage.GeneratorRow.SLOT.has(id):
 			expected = ShopPage.GeneratorRow.glyph(ShopPage.GeneratorRow.SLOT[id])
 		_check(expected and atlas and atlas.atlas and atlas.atlas == expected.atlas
 			and atlas.region == expected.region and atlas.region.has_area(), "generator icon " + id)
 	shop.reveal_after_layout(shop.entries[focus_id])
 	await _capture(focus_id)
+	_check(shop.entries[focus_id].detail.get_line_count() == 1, "production and purchase gain fit " + focus_id)
 	app.navigate("play")
 	await _settle()
 
@@ -84,7 +88,7 @@ func _pipes() -> void:
 	var page := app.panels.page as JourneyPage
 	_check(page.entries.long.action.visible and page.entries.long.action.disabled, "125 pending")
 	_check(page.entries.long.detail.text == "119 / 125", "lifetime progress after Prestige")
-	_check(not page.entries.has("at200"), "no inaccessible milestone")
+	_check(page.entries.has("at200") and page.entries.has("at250"), "milestones through R03")
 	_check(page.entries.at175.detail.text == tr("ERA_m175") and "FP" not in page.entries.at175.detail.text, "campaign tap effect")
 	page._select("pipes")
 	await _capture("pipes")
@@ -106,7 +110,9 @@ func _pipes() -> void:
 
 
 func _review(label: String, epoch: String = "") -> void:
-	var suffix := "-" + epoch if epoch else ""
+	var old_f: int = game.save.flushCount
+	var chapter := EraRules.chapter(game.save)
+	var suffix := "-" + epoch if epoch else "-R%02d-F%d" % [chapter, old_f + int(label == "Flush")]
 	_check(app.flush_button.visible and not app.flush_button.disabled, label + " available")
 	_check(label in app.flush_button.text, label + " caption")
 	app.flush_button.pressed.emit()
@@ -125,10 +131,16 @@ func _review(label: String, epoch: String = "") -> void:
 	if epoch:
 		_check(page.entries.reward.detail.text == tr(epoch) and tr(epoch) != epoch, "destination preview " + epoch)
 		_check(page.entries.bonus.note.text == tr("ERA_next_flood") % (game.save.flushCount + 1), "upcoming Flood " + epoch)
-	if label == "Flush" and cancel:
+	if label == "Prestige":
+		var factor := 10 if chapter == 1 else 100
+		_check(app.flush_button.text == tr("ERA_prestige_bar") % [chapter + 1, factor], "Prestige strip")
+		_check(page.entries.reward.detail.text == tr("ERA_prestige_info") % [chapter + 1, 5, str(factor)], "Prestige target and GP")
+		_check(page.entries.reward.note.text.ends_with("×%d" % factor), "Prestige after multiplier")
+		_check(page.entries.progress.note.text == tr("ERA_complete") % chapter, "completed chapter")
+	if label in ["Flush", "Prestige"] and cancel:
 		cancel.pressed.emit()
 		await _settle()
-		_check(not page.confirming and game.save.flushCount == 0, "cancel keeps progress")
+		_check(not page.confirming and game.save.flushCount == old_f and EraRules.chapter(game.save) == chapter, "cancel keeps progress")
 		page.entries.reward.action.pressed.emit()
 		await _settle()
 		confirm = page.entries.reward.action
@@ -138,23 +150,33 @@ func _review(label: String, epoch: String = "") -> void:
 		_check(app.dialogs.reveal and app.dialogs.reveal.title.text == label, "Flood reveal title")
 		_check(app.dialogs.reveal and app.dialogs.reveal.footer.text == tr(epoch), "Flood reveal " + epoch)
 		await _capture("unlocked" + suffix)
+	elif label == "Flush" and old_f == 99:
+		_check(app.dialogs.reveal and app.dialogs.reveal.footer.text == tr(EraRules.room_name(game.save)), "chapter finale")
+	elif label == "Prestige":
+		_check(EraRules.chapter(game.save) == chapter + 1 and game.save.flushCount == 0, "next chapter")
+		_check(game.production.parts.prestige == (10 if chapter == 1 else 100), "Prestige multiplier applied")
+		_check(game.save.journey.gpTotal == 5 * chapter, "GP credited once")
 	if app.dialogs.kind == "sequence": app.dialogs.close()
 	await _settle()
 
 
-func _chapter_two() -> void:
-	var gates := [20, 45, 70]
-	var milestones := [125, 150, 175]
+func _chapter(chapter: int) -> void:
+	var gates := [20, 45, 70, 91]
+	var next_epoch := 7 if chapter == 2 else 12
+	var next_seat := 31 if chapter == 2 else 56
 	app.navigate("flush")
 	await _settle()
 	(app.panels.page as PrestigePage)._select("destinations")
-	await _capture("gates-R02")
+	await _capture("gates-R%02d" % chapter)
 	var stages := app.panels.page.entries
 	for i: int in gates.size():
 		var key := "gate%d" % gates[i]
-		_check(stages.has(key) and stages[key].detail.text == tr("ERA_AGE_%d" % (7 + i)), "R02 map " + key)
-	_check(not stages.has("gate91") and not stages.has("gate100"), "no unavailable gates in R02")
-	_check(stages.soon.detail.text == tr("ERA_limit") % 90, "R02 map cap")
+		_check(stages.has(key) and stages[key].detail.text == tr("ERA_AGE_%d" % (next_epoch + i)), "map " + key)
+	if chapter == 2:
+		_check(stages.has("gate100") and stages.gate100.detail.text == tr("ERA_AGE_11"), "R02 shows R03 gateway")
+		_check(not stages.has("soon"), "no stale F90 cap")
+	else:
+		_check(not stages.has("gate100") and stages.soon.detail.text == tr("ERA_limit") % [3, 100], "no R04")
 	app.navigate("play")
 	for i: int in gates.size():
 		var gate: int = gates[i]
@@ -162,30 +184,80 @@ func _chapter_two() -> void:
 		game.save.runPPEarned = game.economy.flush_requirement().data()
 		game._refresh()
 		await _settle()
-		_check(app.dashboard.targets[2].text == "Σ %d/%d" % [game.save.era.total, milestones[i]], "next total milestone")
-		await _review("Flood", "ERA_AGE_%d" % (7 + i))
-		_check(game.save.flushCount == gate and game.save.flushPower == gate, "R02 Flood F%d" % gate)
-		_check(game.save.era.current == 31 + 5 * i, "R02 first room F%d" % gate)
+		var target := (chapter - 1) * 100 + (i + 1) * 25
+		_check(app.dashboard.targets[2].text == "Σ %d/%d" % [game.save.era.total, target], "next total milestone")
+		await _review("Flood", "ERA_AGE_%d" % (next_epoch + i))
+		_check(game.save.flushCount == gate and game.save.flushPower == gate, "Flood F%d" % gate)
+		_check(game.save.era.current == next_seat + 5 * i, "first room F%d" % gate)
 		app.notice.clear()
-		await _shop_art(FLOOD_GENERATORS[i])
-		_advance_to(milestones[i] - 100)
-		await _claim_milestone(milestones[i])
+		await _shop_art(FLOOD_GENERATORS[chapter][i])
+		if gate == 91:
+			_advance_to(99)
+			game.save.runPPEarned = game.economy.flush_requirement().data()
+			game._refresh()
+			await _review("Flush")
+			app.notice.clear()
+		else:
+			_advance_to((i + 1) * 25)
+		await _claim_milestone(target)
 
 
 func _claim_milestone(total: int) -> void:
 	app.navigate("journey")
 	await _settle()
 	var page := app.panels.page as JourneyPage
-	var stage := page.entries["at%d" % total]
-	_check(stage.note.text == tr("P_complete"), "automatic reward %d" % total)
-	page.reveal_after_layout(stage)
-	await _capture("milestone-%d" % total)
+	if total <= 250:
+		var stage := page.entries["at%d" % total]
+		_check(stage.note.text == tr("P_complete"), "automatic reward %d" % total)
+		_check(not stage.detail.text.begins_with("EX_"), "milestone translation")
+		page.reveal_after_layout(stage)
+		await _capture("milestone-%d" % total)
+	else:
+		_check(not page.entries.has("at%d" % total), "no unearned milestone")
 	_check(page.entries.long.action.visible and not page.entries.long.action.disabled, "claim %d" % total)
 	page.entries.long.action.pressed.emit()
 	await _settle()
 	_check(game.progress.journey.long_target() == total + 25, "claim advances %d" % total)
-	if total == 175:
-		_check(not page.entries.long.action.visible, "no unreachable 200 claim")
+	if total == 300:
+		_check(not page.entries.long.action.visible, "no unreachable 325 claim")
+	app.navigate("play")
+	await _settle()
+
+
+func _outfit_reward() -> void:
+	app.navigate("collection")
+	await _settle()
+	var page := app.panels.page as CollectionPage
+	page._select("outfits")
+	var row := page.entries.void_poop
+	_check(row.action and not row.action.disabled and row.heading.text == tr("Void Poop"), "earned Void costume")
+	_check("200" in row.note.text and "75%" in row.note.text, "both outfit unlock routes")
+	var wallet: int = game.save.gtp
+	row.action.pressed.emit()
+	await _settle()
+	_check(game.save.equippedCostumeId == "void_poop" and game.save.gtp == wallet, "wear reward free")
+	_check(SkinPerks.combined(game.save, "idle") > 1 and SkinPerks.combined(game.save, "offline") > 1, "costume benefits")
+	page.reveal_after_layout(page.entries.void_poop)
+	await _capture("outfit-200")
+	app.navigate("play")
+	await _settle()
+
+
+func _album() -> void:
+	app.navigate("rooms")
+	await _settle()
+	var page := app.panels.page as EraPage
+	for chapter: int in [1, 2, 3]:
+		var key := "era_r%d" % chapter
+		var tab := page.bar.find_child("Segment_" + key, true, false) as Button
+		_check(tab and tab.text.begins_with("R%02d" % chapter), "album tab " + key)
+		if not tab: return
+		tab.pressed.emit()
+		await _settle()
+		var last := str(25 * chapter)
+		_check(page.entries.size() == 25 and page.entries.has(last), "album entries " + key)
+		_check((page.entries[last].action == null) == (chapter < 3), "album archive " + key)
+	await _capture("album-R03")
 	app.navigate("play")
 	await _settle()
 
@@ -250,18 +322,26 @@ func _case(locale: String, size: Vector2i) -> void:
 	app.notice.clear()
 	await _shop_art("era_steam")
 	await _pipes()
-	await _chapter_two()
-	_advance_to(90)
+	await _chapter(2)
+	_check(game.save.era.current == 50 and game.save.gtp == 250, "rocket bathroom and 200th lifetime reward")
+	await _outfit_reward()
+	await _review("Prestige")
+	_check(game.save.era.current == 51 and game.save.equippedCostumeId == "void_poop", "R03 F0 retains outfit")
+	app.notice.clear()
+	await _shop_art("era_orbit")
+	await _chapter(3)
+	_check(game.save.gtp == 500 and game.save.journey.frame, "250th lifetime reward")
+	await _album()
 	game.save.runPPEarned = Big.of("1e1000").data()
 	game._refresh()
 	await _capture("end")
-	_check(not app.flush_button.visible and app.flush_caption.text == tr("ERA_soon_bar") % [2, 90], "R02 stops at F90")
-	_check(app.dashboard.targets[2].text == "Σ 190", "no unreachable target at F90")
-	_check(app.dashboard.goal_name.text == tr("ERA_ROOM_45"), "last room")
+	_check(not app.flush_button.visible and app.flush_caption.text == tr("ERA_soon_bar") % [3, 100], "R03 stops at F100")
+	_check(app.dashboard.targets[2].text == "Σ 300", "no unreachable target at F100")
+	_check(app.dashboard.goal_name.text == tr("ERA_ROOM_75"), "last room")
 	app.navigate("flush")
 	await _settle()
-	_check(app.panels.page.entries.bonus.note.text == tr("ERA_limit") % 90, "R02 no fourth Flood")
-	_check(not app.panels.page.entries.has("reward"), "no reset beyond R02 F90")
+	_check(app.panels.page.entries.bonus.note.text == tr("ERA_limit") % [3, 100], "end of R03")
+	_check(not app.panels.page.entries.has("reward"), "no reset beyond R03 F100")
 	app.queue_free()
 	await _settle()
 	for suffix: String in ["", ".bak", ".tmp", ".before-era"]:
