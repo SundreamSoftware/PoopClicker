@@ -425,7 +425,12 @@ func _inventory() -> void:
 			_expect(_progress.act("chest_buy", str(i+3), _start, _prod), "buy key " + tier)
 	_expect(_state.gtp == 0 and not _progress.act("chest_buy", "0", _start, _prod), "all six prices and insufficient funds")
 	_progress.spawn_event("golden_poop", _start)
-	_expect(not _progress.act("chest_open", "regular", _start, _prod), "busy event")
+	var event := (_state.activeEvent as Dictionary).duplicate(true)
+	_state.journey.previewTier = "regular"
+	_state.journey.previewRoll = 0
+	_expect(_progress.act("chest_open", "regular", _start, _prod), "open during event")
+	_expect(_state.activeEvent == event and _state.gtp == 18, "preserve event and pay reserved reward")
+	_expect(not _progress.act("chest_open", "regular", _start, _prod), "still requires another pair")
 	_state.activeEvent = null
 	var expected := [
 		[2000, 2500, 1200, 400, 100, 800, 800, 800, 500, 100, 600, 180, 20, 0],

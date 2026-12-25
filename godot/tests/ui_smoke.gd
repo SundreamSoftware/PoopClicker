@@ -3,7 +3,7 @@ extends SceneTree
 ## requires a rendering display. No debug graphics are injected into the scene.
 const SIZES := [Vector2i(1280,800),Vector2i(404,840),Vector2i(320,568),Vector2i(768,1024),Vector2i(1366,768),Vector2i(960,540)]
 const ROUTES := ["play","shop","quick","boosts","daily","achieve","collection","flush","settings","stats",
-	"rooms","worlds","decor","chest_store","chests","upgrades","rewards","more","preferences","display","audio","privacy","save","about","store","inventory"]
+	"rooms","worlds","chest_store","chests","upgrades","rewards","more","preferences","display","audio","privacy","save","about","store","inventory"]
 var app: GameRoot
 var failures: Array[String] = []
 var output := ""
@@ -88,6 +88,8 @@ func _run() -> void:
 				var key := "%s %s %s" % [pixels,locale,route]
 				_check(app.dashboard.visible == (app.wide or route == "play"),key+" stage")
 				_check(app.sidebar.visible == (app.wide or route != "play"),key+" panel")
+				if route == "collection":
+					_check(not app.panels.page.entries.has("decor"), key + " no decoration catalog")
 				if app.sidebar.visible:
 					_check(app.panels.page != null and app.panels.page.scroller.size.y > 50,key+" scroll")
 					_check(app.sidebar.get_global_rect().end.x <= app.size.x+1,key+" width")

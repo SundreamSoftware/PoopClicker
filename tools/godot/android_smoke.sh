@@ -103,11 +103,53 @@ for item in shop:202 boosts:337 rewards:471 collection:606 more:741 play-return:
             capture_tab boost-inventory 600 400
             capture_tab chest-store 600 302
             capture_tab chest-inventory 600 400 ;;
-        collection)
-            adb shell input swipe 380 1230 380 720 450
-            sleep 1
-            capture_tab decorations 690 1300 ;;
     esac
 done
+
+# Reproduce the room chest reported on Play 100023. This throwaway emulator
+# has no purchases or player data. Seed one pre-upgrade pair and reserve the
+# 18 GTP row so an old decoration-only opening cannot pass by chance.
+adb shell am force-stop "$package"
+saved=$(adb shell run-as "$package" find files -name poop-clicker.json | tr -d '\r' | head -1)
+[[ "$saved" =~ ^files/([a-zA-Z0-9._/-]+/)?poop-clicker\.json$ ]]
+fixture="$RUNNER_TEMP/room-chest.json"
+adb exec-out run-as "$package" cat "$saved" | python3 -c '
+import hashlib, json, sys
+doc = json.load(sys.stdin)
+assert hashlib.sha256(doc["payload"].encode()).hexdigest() == doc["sha256"]
+data = json.loads(doc["payload"])
+assert not any(data["vault"]["stars"]) and not data["inventoryChests"]["regular"]
+data["vault"].pop("rewardVersion", None)
+data["vault"]["stars"][0] = 2
+data["inventoryKeys"]["regular"] = 1
+data["journey"].update(previewTier="regular", previewRoll=0)
+data["settings"]["reducedMotion"] = False
+doc["payload"] = json.dumps(data, separators=(",", ":"))
+doc["sha256"] = hashlib.sha256(doc["payload"].encode()).hexdigest()
+json.dump(doc, sys.stdout)
+' > "$fixture"
+adb shell -T "run-as $package sh -c 'cat > $saved'" < "$fixture"
+launch_game
+adb shell input tap 337 1570
+sleep 2
+capture_tab chest-upgrade-store 600 302
+capture_tab chest-upgrade-inventory 600 400
+adb shell input tap 660 570
+sleep 3.3
+adb exec-out screencap -p > "$out/chest-draw.png"
+sleep 4
+adb exec-out screencap -p > "$out/chest-result.png"
+adb exec-out run-as "$package" cat "$saved" | python3 -c '
+import hashlib, json, sys
+before = json.loads(json.load(open(sys.argv[1]))["payload"])
+doc = json.load(sys.stdin)
+assert hashlib.sha256(doc["payload"].encode()).hexdigest() == doc["sha256"]
+data = json.loads(doc["payload"])
+assert data["vault"]["spent"]["regular"] == 1 and not data["vault"]["owned"]
+assert data["inventoryKeys"]["regular"] == 0 and not data["journey"]["previewTier"]
+assert data["gtp"] == before["gtp"] + 18
+print("Room chest migrated, spent one key and received 18 GTP")
+' "$fixture"
+
 adb logcat -d -s godot:V AndroidRuntime:E > "$out/game.log"
 if grep -Eq 'SCRIPT ERROR:|ERROR:|FATAL EXCEPTION' "$out/game.log"; then exit 1; fi

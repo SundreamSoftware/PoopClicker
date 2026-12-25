@@ -13,11 +13,11 @@ func _check(value: bool, test: String) -> void:
 		failures += 1
 
 func _streams(audio: GameAudio) -> void:
-	_check(audio.stems[2].stream == null and audio._spa.stream == null, "locked loops not loaded")
+	_check(audio.stems.size() == 2 and audio._spa.stream == null, "two music loops and lazy spa audio")
 	var loops: Array = GameAudio.TRACKS + ["spa"]
 	for i: int in loops.size():
 		var track := load("res://motion/audio/%s.ogg" % loops[i]) as AudioStreamOggVorbis
-		_check(track.loop and track.bpm == [80, 72, 72, 0][i], "loop settings %d" % i)
+		_check(track.loop and track.bpm == [80, 72, 0][i], "loop settings %d" % i)
 		var playback := track.instantiate_playback()
 		playback.start(track.get_length() - 0.02)
 		playback.mix_audio(1.0, 4096)
@@ -58,8 +58,7 @@ func _controls(page: OptionsPage, audio: GameAudio) -> void:
 
 func _commands(game: GameSession, audio: GameAudio) -> void:
 	for pair: Array in [["buy", "plunger_intern", "buy"], ["buy", "more_fiber", "upgrade"],
-			["buy_skin", "coffee_poop", "skin"], ["chest_buy", "", "chest"],
-			["vault_buy", "sunrise", "chest"], ["vault_equip", "aurora", "skin"]]:
+			["buy_skin", "coffee_poop", "skin"], ["chest_buy", "", "chest"]]:
 		audio._action(pair[0], pair[1])
 		_check(audio._cue_player.stream == audio.cues[pair[2]], "cue %s" % pair[2])
 	for tier: String in GameAudio.REWARDS:
@@ -104,20 +103,22 @@ func _rewards(app: GameRoot, audio: GameAudio, path: String) -> void:
 	for i: int in 3:
 		ChestInventory.grant(game.save, i, 3)
 	game.save.inventoryKeys.golden = 1
-	# Leave only the music reward available, independent of the random seed.
-	game.save.vault.owned = ["sunrise", "midnight", "sunset", "starlight", "blossom"]
-	_check(game.progress.inventory.open_vault("golden"), "golden draw")
-	audio._action("vault_open", "golden")
+	_check(game.progress.inventory.open("golden") and game.save.vault.owned.is_empty(), "golden draw without decoration")
+	audio._action("chest_open", "golden")
 	_check(audio._cue_player.stream == GameAudio.REWARDS.golden and audio._reward_active, "winning tier cue")
 	audio.end_reward()
+	# The saved Aurora selection must survive even while the track is unavailable.
+	game.save.vault.owned = ["aurora"]
+	game.save.settings.musicTrack = 2
+	audio.sync()
 	app.navigate("play")
 	app.navigate("settings")
-	var selector := app.panels.page.find_child("AudioTrack2", true, false) as Button
-	_check(selector != null, "music reward in settings")
-	if selector: selector.pressed.emit()
-	_check(audio.stems[2].playing and game.save.settings.musicTrack == 2, "aurora selected")
+	var selector := app.panels.page.find_child("AudioTrack0", true, false) as Button
+	_check(not app.panels.page.find_child("AudioTrack2", true, false), "legacy decoration music hidden")
+	_check(selector and selector.theme_type_variation == &"Accent" and audio.stems[0].playing, "default music selected")
+	_check(game.persist(), "save legacy selection")
 	var restored := SaveStore.new(path).restore(game.now)
-	_check(restored.settings.musicTrack == 2, "persist unlocked music")
+	_check(restored.settings.musicTrack == 2 and "aurora" in restored.vault.owned, "legacy music preserved")
 	game.save.currentWorldId = "stadium_loo"
 	audio._action("flush", "")
 	_check(not audio._whistle.playing, "regular flush")
@@ -136,13 +137,13 @@ func _rewards(app: GameRoot, audio: GameAudio, path: String) -> void:
 	audio.sync()
 	_check(not audio._spa.playing, "spa starts off")
 	game.act("room_variant", GameAudio.SPA_ROOM)
-	_check(audio._spa.playing and audio.stems[2].playing, "water with music")
+	_check(audio._spa.playing and audio.stems[0].playing, "water with music")
 	audio.suspend(true)
-	_check(not audio._spa.playing and audio.stems[2].stream_paused, "suspended loops")
+	_check(not audio._spa.playing and audio.stems[0].stream_paused, "suspended loops")
 	audio.suspend(false)
-	_check(audio._spa.playing and not audio.stems[2].stream_paused, "resumed loops")
+	_check(audio._spa.playing and not audio.stems[0].stream_paused, "resumed loops")
 	game.act("setting", "sfx", 0)
-	_check(not audio._spa.playing and audio.stems[2].playing, "independent water mute")
+	_check(not audio._spa.playing and audio.stems[0].playing, "independent water mute")
 	game.act("setting", "sfx", 1)
 	_check(audio._spa.playing, "water unmuted")
 	game.act("world", "home_bathroom")

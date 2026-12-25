@@ -143,30 +143,24 @@ func _vault() -> void:
 	await _press(_caption("VAULT_collection"), "chest shortcut")
 	var shop := app.panels.page as ShopPage
 	_check(shop and shop.shelf == "chests", "chests route")
-	var options := game.progress.inventory.preview("regular")
-	_check(options.size() == 3, "three possible decorations")
+	_check(shop.odds_labels.regular.text.contains(tr("VAULT_jackpot")), "earned chest shows drop table")
+	_check(not shop.entries.has("regular") and not shop.find_child("VaultTab_decor", true, false), "no separate decoration controls")
+	var balance: int = game.save.gtp
+	game.progress.inventory.rng.seed = 108
 	await _capture("chests")
-	await _press(shop.entries.regular.action, "open room chest")
+	await _press(shop.entries.chest_regular.action, "open earned chest")
 	_check(app.dialogs.visible and app.dialogs.kind == "sequence", "reveal")
-	var id: String = game.progress.last_chest.item
-	_check(id in options and id in game.save.vault.owned and game.save.inventoryKeys.regular == 0, "room chest draw")
-	_check(game.save.vault.equipped.regular == "" and game.save.vault.declined.size() == 2, "collection without auto-equip")
+	var receipt := game.progress.last_chest
+	_check(receipt.kind == "gtp" and receipt.gtp == 18 and game.save.gtp == balance + 18, "room chest credits displayed GTP")
+	_check(game.save.vault.owned.is_empty() and game.save.vault.declined.is_empty(), "no decoration grant or offer")
 	await _capture("reward")
 	if app.dialogs.reveal:
-		_check(app.dialogs.reveal.footer.text == tr("VAULT_home"), "vault explains decoration visibility")
+		_check(app.dialogs.reveal.chest != null and app.dialogs.reveal.summary.text == "+%d GTP" % receipt.gtp, "shared chest receipt")
 		await _press(app.dialogs.reveal.action, "close reveal")
-	_check(not app.dialogs.visible and game.progress.inventory.stock("regular") == 0, "pair consumed")
-	await _press(shop.find_child("VaultTab_decor", true, false) as Button, "decor")
-	_check(shop.shelf == "decor", "decor route")
-	await _press(shop.entries["decor_" + id].action, "equip")
-	_check(game.save.vault.equipped.regular == id, "decoration equipped")
-	await _press(shop.entries["decor_" + id].action, "hide")
-	_check(game.save.vault.equipped.regular == "", "decoration hidden")
-	await _press(shop.entries["decor_" + id].action, "equip again")
-	await _capture("decor")
+	_check(not app.dialogs.visible and game.progress.inventory.total("regular") == 0 and game.save.inventoryKeys.regular == 0, "pair consumed")
 	_check(game.persist(), "save")
 	var restored := SaveStore.new(path).restore(game.now)
-	_check(restored.vault.equipped.regular == id and restored.inventoryKeys.regular == 0, "vault saved")
+	_check(restored.vault.spent.regular == 1 and restored.inventoryKeys.regular == 0 and restored.gtp == game.save.gtp, "room payout and spent pair saved")
 	_check(restored.campaign == game.save.campaign, "room saved")
 
 

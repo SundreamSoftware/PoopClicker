@@ -119,14 +119,11 @@ func act(action: String, id: String, now: int, prod: Dictionary) -> bool:
 			if changed: rooms.caught()
 		"room_place": changed = rooms.place(id)
 		"room_variant": changed = RoomVariants.toggle(_state, rooms, id)
-		"vault_open": changed = inventory.open_vault(id)
-		"vault_equip": changed = inventory.equip(id)
-		"vault_buy": changed = inventory.purchase(id)
 		"vault_exchange": changed = inventory.exchange(id)
 		"vault_claim": changed = inventory.claim(prod, now)
 		"chest_buy": changed = id.is_valid_int() and inventory.buy(id.to_int())
 		"chest_open": changed = inventory.open(id)
-	if changed and action in ["chest_open","vault_open"]: journey.card()
+	if changed and action == "chest_open": journey.card()
 	if changed:
 		sync(now)
 	return changed

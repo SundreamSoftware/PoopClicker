@@ -1,5 +1,17 @@
 # Poop Clicker migration report
 
+## One chest draw per tier (base 31f4713, Play 100023)
+
+On the original build's source, a single simulated touch at 808 × 1680 produced no reel for any of the three room chests. Each of the three store chests had a 28-card reel. A second touch anywhere skipped either sequence. The Android smoke test previously stopped at the inventory tab.
+
+The updated game uses the same table and receipt for both sources. The decoder preserves historical decoration data and the exact stock available before the upgrade. It handles a full old decoration pool once, without suppressing new milestone grants. Daily task completion still pays 20 GTP and is labelled as a bonus.
+
+Verified in Godot 4.7.2 on Linux with isolated profiles.
+
+- The vault suite passed 1,121 checks, including all 42 rows for both sources, v4/v5 imports, exhaustion of old pools, combined counts, touch and explicit skip.
+- The reward and interaction suites passed 1,882 and 64 checks. Separate runs at 404 and 1280 pixels opened a chest during each of the four events. The remaining event time was unchanged after a seven-second interruption, and each saved profile retained its pending event.
+- The Android smoke script now seeds an earned key and chest on a fresh emulator, captures the reel and result, and checks the reserved GTP payout. A physical phone and a Play upgrade still require verification.
+
 ## Chest rewards and collection access (base 642ef47)
 
 The [inventory table](godot/data/balance/chest_drops.json) keeps the 42 rows and 45 unique cosmetic IDs from the prototype. The approved rebalance after `a8e233a` changes the first three GTP payouts in each tier and swaps the first two weights. Row order is unchanged, so existing preview indices remain valid. See [the economic rules](ECONOMY.md#chest-rewards) for quantities and compensation.

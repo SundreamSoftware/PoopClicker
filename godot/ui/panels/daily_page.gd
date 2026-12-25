@@ -79,7 +79,7 @@ func refresh() -> void:
 			rerolls[index].visible = not task.completed and not task.claimed
 		claimed += int(task.claimed)
 	entries.chest.describe(tr("P_claim_count") % [claimed, save.dailyChallenges.size()] + " · +%d GTP" % Progression.RULES.data.dailyChestBase)
-	entries.chest.action.text = tr("P_claimed" if save.dailyChestClaimed else "P_open")
+	entries.chest.action.text = tr("P_claimed" if save.dailyChestClaimed else "P_claim")
 	entries.chest.action.disabled = save.dailyChestClaimed or claimed < save.dailyChallenges.size()
 	var cap := game.progress.mission_cap()
 	var remaining := maxi(0, cap - save.sessionMissions.dailyClaimedGtp)

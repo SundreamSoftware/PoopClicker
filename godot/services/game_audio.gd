@@ -19,8 +19,8 @@ const REWARDS := {
 const TAP_IDS := ["classic", "deep", "deep_alt", "small"]
 # Trim the quiet lead-ins of Deep and Small at playback, retaining the original MP3s.
 const TAP_OFFSETS := [0.0, 0.086, 0.0, 0.275]
-const TRACKS := ["tiles", "water", "aurora"]
-const TRACK_DB := [-8.0, -6.0, -6.0]
+const TRACKS := ["tiles", "water"]
+const TRACK_DB := [-8.0, -6.0]
 const SPA_ROOM := "neon_arcade_stall"
 const LIMIT_DB := -3.0
 const TAP_DB := -15.0
@@ -148,6 +148,11 @@ func _sync_spa() -> void:
 	elif not active and _spa.playing:
 		_spa.stop()
 
+## Legacy saves may still select the decoration-only Aurora track.
+## Fall back for playback and the selector without changing the saved index.
+static func active_track(index: int) -> int:
+	return index if index >= 0 and index < TRACKS.size() else 0
+
 func sync() -> void:
 	if not _cue_player: return
 	var settings: Dictionary = game.save.settings
@@ -162,9 +167,10 @@ func sync() -> void:
 	if fast and not frenzy: _cue("frenzy")
 	if active and not event: _cue("event")
 	var music: int = settings.musicVolume if settings.music else 0
-	if _music_level != music or _track != settings.musicTrack or fast != frenzy or active != event:
+	var track := active_track(settings.musicTrack)
+	if _music_level != music or _track != track or fast != frenzy or active != event:
 		_music_level = music
-		_track = settings.musicTrack
+		_track = track
 		frenzy = fast
 		event = active
 		_mix_music()
@@ -214,12 +220,12 @@ func _action(action: String, id: String) -> void:
 	match action:
 		"buy": _cue("buy" if game.economy.income.generators.has(id) else "upgrade", 3)
 		"buy_auto": _cue("upgrade", 3)
-		"chest_buy", "vault_buy": _cue("chest", 3)
-		"buy_skin", "vault_equip": _cue("skin", 3)
+		"chest_buy": _cue("chest", 3)
+		"buy_skin": _cue("skin", 3)
 		"vault_exchange", "vault_claim": _cue("bonus", 3)
 		"streak": _cue(action, 3)
 		"flush": _reward("flush")
-		"chest_open", "vault_open": _reward(id)
+		"chest_open": _reward(id)
 		"achievement", "daily", "daily_chest", "bathroom", "mission", "offline", "double_offline", "dump_claim":
 			_cue("bonus", 3)
 

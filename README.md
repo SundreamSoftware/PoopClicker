@@ -11,11 +11,13 @@ godot --path godot
 
 **Before replacing a previous installation**, export a JSON backup in the old Settings screen. In the native game use Settings → Import, check the wallet and collection, and keep the original file. The Android package name is shared. A locally signed debug APK cannot replace a differently signed installation. See [save compatibility](SAVE_SYSTEM.md).
 
-The [renovation campaign](CAMPAIGN.md) includes 11 throne parts and 31 decorations and themes. Open the room panel with R or the task counter next to the playfield. Completing two room objectives earns a regular campaign chest. The third earns a trophy. [Inventory chests](ECONOMY.md#chest-rewards) award GTP, boosts, time skips, keys or one of 45 exclusive wardrobe items. Both chest types use matching keys and leave current equipment in place.
+The [renovation campaign](CAMPAIGN.md) includes 11 throne parts. Open the room panel with R or the task counter next to the playfield. Completing two room objectives earns a regular chest. The third earns a trophy.
+
+**Boosts → Chests → Inventory** groups earned and purchased chests by tier. Each matching key opens one chest for a [reward](ECONOMY.md#chest-rewards) of GTP, boosts, time skips, keys or one of 45 exclusive wardrobe items. You can open chests during events. Tap **Skip animation** to see the result immediately.
 
 In **1.3.0**, open Collection → Perks to choose one unlocked bonus or turn it off. Change appearance under Skins without losing the selection. All six profiles have gameplay unlocks. [Economy](ECONOMY.md) lists the new free GTP awards and Flush Power calculation.
 
-The [UX and sound ledger](docs/godot/UX_FIXES.md) covers the preceding playtest. Settings contains the music selector, independent volume controls and reduced motion. The first score is Tiles at Dusk. Still Water is the quieter alternative. The golden Aurora theme unlocks Northern Lights.
+The [UX and sound ledger](docs/godot/UX_FIXES.md) covers the preceding playtest. Settings contains the music selector, independent volume controls and reduced motion. The first score is Tiles at Dusk. Still Water is the quieter alternative.
 
 The desktop layout keeps the playfield and active panel side by side with navigation on the left. Narrow windows and phones use a bottom bar. During a visit to Quick Shop the existing recommendations retain their positions. Reopen the panel to start with a fresh ranking.
 

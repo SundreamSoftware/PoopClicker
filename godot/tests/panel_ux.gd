@@ -144,7 +144,7 @@ func _run() -> void:
 	app.navigate("chests")
 	shop = app.panels.page as ShopPage
 	await _settle()
-	_check(not shop.entries.has("regular"), "empty inventory excludes unowned chests")
+	_check(not shop.entries.has("chest_regular"), "empty inventory excludes unowned chests")
 	await _settle()
 	await _capture("empty")
 	game.save.inventoryChests.regular = 1

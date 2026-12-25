@@ -240,7 +240,7 @@ P_dump,Daily Dump,Codzienny zrzut
 P_challenges,Today’s challenges,Dzisiejsze wyzwania
 P_reroll,Reroll,Zmień cel
 P_reroll_ad,Reroll with ad,Zmień za reklamę
-P_daily_chest,Daily toilet chest,Dzienna skrzynia
+P_daily_chest,Daily task bonus,Premia za zadania dzienne
 P_break,Bathroom break,Przerwa na toaletę
 P_break_pp,%d min of PP,%d min produkcji
 P_break_tap_boost,%d× tap · %d min,Klik ×%d · %d min
@@ -279,10 +279,7 @@ P_running_boosts,Active boosts,Aktywne premie
 P_current_bonus,Tap ×%s · Idle ×%s,Klik ×%s · Produkcja ×%s
 VAULT_collection,Chest rewards,Nagrody ze skrzyń
 VAULT_tab_chests,Chests,Skrzynie
-VAULT_tab_decor,Decorations,Dekoracje
 VAULT_tab_effects,Boosts,Dopalacze
-VAULT_room_chests,Room chests,Skrzynie z lokacji
-VAULT_rewards,Reward chests,Skrzynie z nagrodami
 VAULT_jackpot,Jackpot,Jackpot
 VAULT_next,Next reward · %s,Następna nagroda · %s
 VAULT_common,Common,Zwykłe
@@ -293,12 +290,7 @@ VAULT_pool,Unowned items ×%d,Brakujące przedmioty ×%d
 VAULT_items,Eligible items,Lista przedmiotów
 VAULT_full,Full collection · %s,Komplet · %s
 VAULT_duplicates,"All missing skins, outfits and accessories of the rolled rarity have equal chances. A complete set gives one Double Production item instead.","Brakujące skórki, kostiumy i akcesoria tej samej rzadkości mają równe szanse. Jeśli masz już komplet, otrzymasz jeden dopalacz Produkcja ×2."
-VAULT_hint_regular,Random decoration for Castle Keep and later rooms.,Losowa dekoracja widoczna od Zamkowej baszty.
-VAULT_hint_silver,Random animated decoration.,Losowa animowana dekoracja.
-VAULT_hint_golden,Random lighting theme with a Flush animation.,Losowy motyw światła z animacją spłukania.
 VAULT_missing,Get a matching key in the shop.,Kup pasujący klucz w sklepie.
-VAULT_updated,Decorations updated,Zmieniono dekoracje
-VAULT_busy,Finish the event before opening.,Przed otwarciem zakończ wydarzenie.
 VAULT_complete,All items collected,Komplet nagród
 VAULT_rule_regular,Finish 2 goals in a room. Free key for the first room and every third one.,Wykonaj 2 cele w łazience. Darmowy klucz za pierwszą i co trzecią łazienkę.
 VAULT_rule_silver,Finish all goals in two rooms. Every second silver chest includes a key.,Wykonaj wszystkie cele w dwóch łazienkach. Co druga srebrna skrzynia zawiera klucz.
@@ -312,18 +304,9 @@ VAULT_boost,2× production for %d min,Produkcja ×2 przez %d min
 VAULT_start,Buy a generator to claim.,Kup generator i odbierz nagrodę.
 VAULT_redeem,Claim at the current production rate.,Odbierz według obecnego tempa produkcji.
 VAULT_claim,Claim,Odbierz
-VAULT_deployed,Added to Decorations,Dodano do dekoracji
-VAULT_home,Visible from Castle Keep onward,Widoczne od Zamkowej baszty
-VAULT_empty,Complete two goals in your first room and open the chest to draw a decoration.,Wykonaj dwa cele w pierwszej łazience i otwórz skrzynię z losową dekoracją.
-VAULT_slots,Equip one item per category. Decorations appear from Castle Keep onward.,Wybierz po jednym przedmiocie z każdej kategorii. Dekoracje widać od Zamkowej baszty.
-VAULT_declined,Other decorations,Pozostałe dekoracje
-VAULT_market,Buy these decorations with GTP or wait for another chance in a room chest.,Kup dekoracje za GTP lub poczekaj na kolejne losowanie ze skrzyni z lokacji.
 VAULT_confirm,Confirm,Potwierdź
 VAULT_hide,Hide,Schowaj
 VAULT_show,Display,Ustaw
-VAULT_type_regular,Decoration,Dekoracja
-VAULT_type_silver,Animated decor,Animowana dekoracja
-VAULT_type_golden,Lighting and Flush animation,Światło i animacja spłukania
 VAULT_lamp_amber,Amber lamp,Bursztynowa lampa
 VAULT_lamp_jade,Jade lamp,Jadeitowa lampa
 VAULT_lamp_rose,Rose lamp,Różowa lampa
@@ -501,7 +484,7 @@ EX_supplies,Supply depot,Magazyn
 EX_supplies_info,Use Double Tap and Double Production separately or together. Each has its own timer.,Włączaj mnożniki kliknięć i produkcji osobno lub razem. Każdy ma własny licznik czasu.
 EX_budget,Daily GTP · %d / %d,Dzienne GTP · %d / %d
 EX_ad_gtp,5 GTP · up to 3 per day,5 GTP · do 3 razy dziennie
-EX_double_chest,Double the daily chest,Podwój skrzynię dnia
+EX_double_chest,Double the daily bonus,Podwój premię dzienną
 EX_pair,Two independent boosts,Dwa niezależne boosty
 EX_used,Used today · %d / %d,Użyto dziś · %d / %d
 EX_skip,%d h production,%d godz. produkcji

@@ -1,9 +1,8 @@
 extends SceneTree
 ## Verifies the visual binding independently of the campaign award tests.
-## An actual display also compares each repaired room and every equipped item.
+## An actual display also compares each repaired room and the Flush variants.
 
 const Reveal := preload("res://motion/reward.gd")
-const Decor := preload("res://ui/room_decor.gd")
 const VAULT: JSON = preload("res://data/vault.json")
 var rendered := DisplayServer.get_name() != "headless"
 var failures := 0
@@ -195,28 +194,25 @@ func _verify_rooms() -> void:
 	print("Distinct room stages, variants and coronation: ",images.size())
 	images.clear()
 
-func _verify_prizes() -> void:
+func _verify_legacy_items() -> void:
 	_stage("office_toilet", [0,0,0])
 	var equipped: Dictionary = game.save.vault.equipped
 	for tier: String in VAULT.data.items:
 		for id: String in VAULT.data.items[tier]:
-			var thumb := Decor.preview(id,44)
-			_expect(thumb.custom_minimum_size == Vector2(44,44) and thumb.clip_contents,"preview "+id)
-			thumb.free()
 			equipped[tier] = id
 			field.refresh()
-			var first := field.decor.get_child(0)
-			field.refresh()
-			_expect(first == field.decor.get_child(0),"refresh preserves art "+id)
-			await _unique(id)
+			_expect(field.decor.get_child_count() == 0 and equipped[tier] == id, "hidden legacy item " + id)
 		equipped[tier] = ""
-	print("Distinct equipped rewards: ",images.size())
 	equipped.golden = "starlight"
 	equipped.silver = "fountain_jade"
 	equipped.regular = "lamp_rose"
 	game.save.settings.reducedMotion = false
 	field.refresh()
-	_expect(not field.decor._motion.is_empty(),"prize animation")
+	_expect(field.decor._motion.is_empty() and not field.decor.get_child_count(), "no legacy animations on rebuild")
+	# Room repairs still animate independently of the retired items.
+	game.save.campaign.progress.office_toilet = [2,0,0]
+	field.refresh()
+	_expect(not field.decor._motion.is_empty(), "torch animation")
 	field.hide()
 	for t: Tween in field.decor._motion: _expect(not t.is_running(),"hidden tween paused")
 	field.show()
@@ -230,16 +226,13 @@ func _verify_prizes() -> void:
 func _verify_whirls() -> void:
 	images.clear()
 	field.hide()
-	for id: String in [""] + VAULT.data.items.golden + ["crowned"]:
+	for id: String in ["default", "crowned"]:
 		var view := Reveal.new()
 		root.add_child(view)
 		var crown := id == "crowned"
-		var theme_id := "" if crown else id
-		view.setup("flush", {"fp": 12, "theme": theme_id, "crown": crown}, true)
+		view.setup("flush", {"fp": 12, "crown": crown}, true)
 		_expect(not view.is_processing() and view.summary.text == "+12 FP", "static reward "+id)
 		_expect((view._crown != null) == crown, "crown "+id)
-		if not theme_id.is_empty():
-			_expect(view.water.get_shader_parameter("current") == Reveal.CURRENTS[theme_id], "current "+id)
 		await _unique("whirl-"+id)
 		view.free()
 	print("Distinct Flush results: ",images.size())
@@ -259,7 +252,7 @@ func _run() -> void:
 	await _verify_home()
 	await _verify_repairs()
 	await _verify_rooms()
-	await _verify_prizes()
+	await _verify_legacy_items()
 	await _verify_whirls()
 	field.queue_free()
 	services.queue_free()

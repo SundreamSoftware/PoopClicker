@@ -4,6 +4,11 @@ Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or 
 
 ## Inventory chests
 
+- [x] Compare every room and shop draw on the same row and seed. Check both stock sources in one inventory row and one debit per draw.
+- [x] Verify that opening during live events pauses the covered playfield and preserves the remaining time. Check that touches outside Skip animation leave the reel running.
+- [x] Import pre-upgrade room stock with previously equipped decorations. Verify retained IDs, no new decorations, and no duplicate chests after reload.
+- [ ] On a phone upgraded from Play 100023, check all three tiers during an event and verify the reward after a cold restart.
+
 - [x] Verify the displayed odds and the entire weighted roll range for regular, silver and golden chests. Check that the matching key and chest are consumed once per grant.
 - [x] Verify the revised GTP rows in both locales. For each tier, confirm that exactly 17% of draws pay more GTP than the chest and key cost together.
 - [x] Check the release build for correct key, lid and reward presentation, skipping, reduced motion and repeat opening. Verify that the 45 chest-only items cannot be bought, earlier purchases survive and collected rarities pay the stated substitute.

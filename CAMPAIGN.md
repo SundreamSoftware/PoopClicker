@@ -38,23 +38,21 @@ Completing all three goals reveals the trophy. The castle crest uses the cloth o
 
 ## First bathroom
 
-The map and playfield use the current finish of the first room. Zero or one completed objective keeps Grimy Bathroom. Two show Fresh Bathroom and three show Emerald Bathroom. Returning after a Flush keeps the painting. The original L1 artwork remains available to the alternate seventh room. Equipping items still updates the collection. Separate room decorations appear from Castle Keep onward. Flush effects and music retain their own controls.
+The map and playfield use the current finish of the first room. Zero or one completed objective keeps Grimy Bathroom. Two show Fresh Bathroom and three show Emerald Bathroom. Returning after a Flush keeps the painting. The original L1 artwork remains available to the alternate seventh room.
 
 ## Vault
 
-Campaign chests come from play. The store separately sells reward chests and matching keys for Golden Toilet Paper (GTP) regardless of current holdings. The game also accepts previously purchased keys. Only keys above the outstanding chest count can be exchanged for their full GTP price.
+Room rewards, purchases and other chest grants share one inventory row per tier. The store sells chests and matching keys independently. Only keys above the combined chest count for their tier can be exchanged for their full GTP price.
 
-| Tier | Chest condition | Free key | Key cost | Missed decoration | Pool |
-| --- | --- | --- | ---: | ---: | --- |
-| Regular | Each newly repaired room | First chest and every third | 35 GTP | 65 GTP | 16 decorations |
-| Silver | Every two different perfect rooms | Every second silver chest | 90 GTP | 160 GTP | 9 animated decorations |
-| Golden | Perfect all 3 rooms in a fixed chapter | Every second golden chest | 220 GTP | 380 GTP | 6 themes |
+| Tier | Chest condition | Free key | Chest cost | Key cost |
+| --- | --- | --- | ---: | ---: |
+| Regular | Each newly repaired room | First chest and every third | 8 GTP | 35 GTP |
+| Silver | Every two different perfect rooms | Every second silver chest | 20 GTP | 90 GTP |
+| Golden | Perfect all 3 rooms in a fixed chapter | Every second golden chest | 45 GTP | 220 GTP |
 
 The five reward sets use original catalog slots 1–3, 4–6, 7–9, 10–12 and 13–15. The last two sets group Royal Chamber, Palace Vault and Royal Bathroom together, then Copper Works, Glass Reservoir and Golden Delta. The menu has no chapter separators.
 
-Opening a campaign chest consumes one matching key and draws one decoration uniformly from up to three unowned candidates. Unseen items enter the draw first. Reloading preserves the candidate list until ownership changes. The reward goes to the collection without changing equipment. Players can equip it later or buy the missed candidates individually. Each tier has one equipment slot. Completing a pool ends chest grants for that tier. Persisted room scores prevent repeated grants on Flush or reload. See [vault.json](godot/data/vault.json) and [ChestInventory](godot/core/progression/chest_inventory.gd).
-
-Regular, silver and golden inventory chests cost 8, 20 and 45 GTP respectively. Each opening consumes one chest and one matching key. The [inventory reward table](ECONOMY.md#chest-rewards) also applies to previously purchased stock. It awards GTP, stored boosts, time skips, keys or chest-exclusive wardrobe pieces. Previously banked production and idle boosts remain claimable.
+[ChestInventory](godot/core/progression/chest_inventory.gd) uses saved room scores and [milestone intervals](godot/data/vault.json) to prevent repeat grants on Flush or reload. Each opening uses one chest and one matching key for a single draw from the [tier reward table](ECONOMY.md#chest-rewards). The game uses room stock first. Previously banked production and idle boosts remain claimable.
 
 ## Events
 
@@ -101,7 +99,7 @@ All runs start on 14 December 2026 at 12:00 UTC. Seeds start at 1234 for taps an
 
 Short times are minutes and seconds. Throne times include hours. All three active runs reached 9 Flushes by one hour, entered room 12 after Flush 25 and repaired the throne after Flush 26. None earned gold on this route. Alternating 30 minutes active and 60 minutes away at offset 0 reached the throne at 19:45:41 elapsed and repaired it at 21:24:51, including 7:24:51 active. There were 13 nonzero offline claims. Each run checked that its final save decoded successfully.
 
-| Perfect first chapter | Gold earned | GTP at award | Golden reward equipped |
+| Perfect first chapter | Gold earned | GTP at award | Golden reward equipped (historical) |
 | --- | ---: | ---: | ---: |
 | Offset 0 | 13:27 | 434 | 13:39 |
 | Offset 1 | 44:35 | 718 | 44:47 |
@@ -111,5 +109,5 @@ Short times are minutes and seconds. Throne times include hours. All three activ
 
 - The December proposal measured the old game at 39:35 median to the last room. Its growing-threshold trial predicted 9–10 Flushes after one hour. The implemented route reached a median 7:00:11 to the last room. The old script used different shopping priorities and no repair gates. This comparison cannot isolate the effect of the curve.
 - In all three perfect-chapter runs the player could already afford a golden key. The event schedule dominated the wait. Measure achievement income, key spending and optional revisits in a larger sample before changing payouts. The second experimental reduction to FP and golden rewards was excluded.
-- Bamboo Spa uses two existing inspections for its rhythm goal. Golden campaign chests award themes. Alternate music and Flush animations are not separate reward pools.
+- Bamboo Spa uses two existing inspections for its rhythm goal.
 - These simulations test reachability with scripted choices. They do not measure human engagement, visual clarity, tap accuracy, controller input or battery use. Test the first three rooms with real players and compare active and idle routes. Natural play to coronation, full trophy completion and post-100 pacing remain unmeasured.

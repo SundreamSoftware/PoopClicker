@@ -22,12 +22,11 @@ static func build(page: PanelPage) -> void:
 	page.section("audio_track")
 	var line := HBoxContainer.new()
 	page.body.add_child(line)
+	var selected := GameAudio.active_track(settings.musicTrack)
 	for i: int in GameAudio.TRACKS.size():
-		if i == 2 and "aurora" not in page.save.vault.owned:
-			continue
 		var label := page.tr("P_audio_" + GameAudio.TRACKS[i])
-		var btn := page.button(page.body if i == 2 else line, label, page.dispatch.bind("setting", "musicTrack", i),
-			&"Accent" if i == settings.musicTrack else &"")
+		var btn := page.button(line, label, page.dispatch.bind("setting", "musicTrack", i),
+			&"Accent" if i == selected else &"")
 		btn.name = "AudioTrack%d" % i
 		btn.add_theme_font_size_override("font_size", 14)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL

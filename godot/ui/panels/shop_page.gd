@@ -32,7 +32,6 @@ var pp_icon := GameCatalog.texture("P1_ui/currency/icon_pp.svg")
 
 func go_back() -> void:
 	if area == "auto": _change_area("production")
-	elif shelf == "decor": switch_to("collection")
 	else: super.go_back()
 
 
@@ -56,8 +55,6 @@ func build() -> void:
 		area = "premium" if tab == "packages" else "powerups"
 		if tab == "packages":
 			boost_tabs("store")
-		elif shelf == "decor":
-			headline("collection")
 		else:
 			if tab == "inventory" and not shelf: shelf = "effects"
 			elif not shelf:
@@ -349,8 +346,8 @@ func _add_auto() -> void:
 			royal_entry(node)
 
 
-func show_vault(decor: bool = false) -> void:
-	shelf = "decor" if decor else "chests"
+func show_vault() -> void:
+	shelf = "chests"
 	_change_area("powerups")
 
 
@@ -365,7 +362,7 @@ func _add_inventory() -> void:
 	if shelf.is_empty():
 		shelf = "effects" if available else "chests"
 		for tier: String in ChestInventory.TIERS:
-			if game.progress.inventory.stock(tier) > 0 or save.inventoryChests[tier] > 0:
+			if game.progress.inventory.total(tier) > 0:
 				shelf = "chests"
 	if tab != "inventory" and not available and shelf == "effects":
 		shelf = "chests"
@@ -377,14 +374,8 @@ func _add_inventory() -> void:
 	vault = VaultPanel.new(self)
 	if shelf == "chest_store":
 		vault.build_store()
-	elif shelf == "decor":
-		vault.build_collection()
 	elif shelf == "chests":
 		vault.build_chests()
-		_add_rewards()
-		var decor := button(body, tr("VAULT_tab_decor"), show_vault.bind(true))
-		decor.name = "VaultTab_decor"
-		MenuArt.decorate(decor, "decor")
 	else:
 		_add_effects()
 		_purchase_history()
@@ -442,28 +433,13 @@ func _add_effects() -> void:
 	if tab != "inventory": add_reward_offers()
 
 
-func _add_rewards() -> void:
-	for tier: String in ChestInventory.TIERS:
-		if save.inventoryChests[tier] == 0:
-			continue
-		if odds_labels.is_empty():
-			text_line(body, tr("VAULT_rewards"), 17, PanelEntry.MINT)
-		var row := vault.stock_row("chest_" + tier, tr("P_" + tier), data.CHEST_ASSET[tier])
-		row.describe(tr("P_stock") % [save.inventoryChests[tier], save.inventoryKeys[tier]])
-		row.button(dispatch.bind("chest_open", tier), tr("P_open"), &"Accent")
-		row.action.accessibility_name = tr("P_open") + " · " + row.heading.text
-		if game.platform.premium() and game.can_reward("chest_repeat", tier):
-			button(body, tr("EX_reroll"), dispatch.bind("chest_repeat", tier))
-		vault.add_odds(body, tier, row)
-
-
 func _fingerprint() -> int:
 	# Avoid repeating the advisor's production comparisons on passive balance ticks.
 	match area:
 		"auto": return hash([Expansion.auto_level(save),save.journey.queue,save.autoBuyUnlocked, save.autoBuyEnabled, save.autoBuyStrategy, save.autoBuyPreferences])
 		"powerups":
 			return hash([game.progress.journey.active_boost(game.now),save.journey.get("stock",{}),save.journey.passBoosts,game.production.pps.m>0,save.purchaseLedger if tab == "inventory" else {},save.autoBuyUnlocked,save.autoBuyEnabled,save.removeAds,maxi(save.journey.starterBoost,save.journey.boostUntil)>game.now,save.journey.previewTier, save.journey.previewRoll,save.journey.limits,game.platform.premium(), save.activeBoosts, save.inventoryChests,
-				save.inventoryKeys, save.wardrobePurchases, save.vault.stars, save.vault.owned, save.vault.declined,
+				save.inventoryKeys, save.wardrobePurchases, save.vault.stars, save.vault.spent,
 				save.vault.bankMinutes, save.vault.bankBoost])
 		"premium": return hash([game.platform.products(game.now), save.removeAds,save.journey.season])
 		"production", "upgrades", "quick":
@@ -556,9 +532,6 @@ func _quantity_style(btn: Button, selected: bool) -> void:
 func _update_inventory() -> void:
 	if shelf in ["chest_store", "chests"]:
 		vault.refresh_chests()
-		return
-	if shelf == "decor":
-		vault.refresh_collection()
 		return
 	var shared_end := maxi(save.journey.starterBoost, save.journey.boostUntil)
 	if shared_end > game.now:

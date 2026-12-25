@@ -40,7 +40,7 @@ static func decode(raw: Dictionary, now_ms: int) -> Dictionary:
 		for key: String in SaveSchema.V4_FIELDS + SaveSchema.PERK_FIELDS + SaveSchema.STORE_FIELDS:
 			data.erase(key)
 	else:
-		if not raw.vault is Dictionary or not ChestInventory.valid(data.vault):
+		if not raw.vault is Dictionary or not ChestInventory.upgrade(data.vault):
 			return {}
 		if not raw.campaign is Dictionary or not RoomCampaign.valid(raw.campaign):
 			return {}
