@@ -180,7 +180,7 @@ func _update_flush_strip() -> void:
 			flush_button.text = action + "   ·   +" + Big.of(preview.flushPowerGain).fmt() + (" FP" if flush_button.disabled else " FP   ›")
 	elif campaign and EraRules.chapter(save) == 2 and save.flushCount == EraRules.END[1]:
 		flush_meter.value = 1.0
-		flush_caption.text = tr("ERA_soon_bar")
+		flush_caption.text = tr("ERA_soon_bar") % [EraRules.chapter(save), save.flushCount]
 	else:
 		var ratio: float = preview.runPPEarned.div(preview.requiredPP).num()
 		flush_meter.value = ratio

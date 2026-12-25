@@ -25,6 +25,7 @@ var seed_value := 42
 var estimate := false
 var half_target: Big
 var recovered := -1
+var purchases := {}
 
 
 func _initialize() -> void:
@@ -38,6 +39,12 @@ func _initialize() -> void:
 		quit(1)
 		return
 	EraRules.enable(state)
+	if "baseline" in args:
+		# Reference extension with the old R02 price book, all gates open
+		# through F90 and none of the three post-steam generators.
+		data = data.duplicate(true)
+		data.GENERATORS = data.GENERATORS.filter(func(g: Dictionary) -> bool:
+			return g.get("chapter") != 2 or g.unlockFlushCount == 0)
 	if "milestone25" in args:
 		data = data.duplicate(true)
 		for generator: Dictionary in data.GENERATORS:
@@ -50,7 +57,8 @@ func _initialize() -> void:
 	session_end = session
 	print("chapter,flush,active_s,elapsed_s,attempt_s,first_buy_s,request,pps,recovered_s")
 	while active < 300000:
-		if state.era.chapter == 2 and state.flushCount == 19:
+		if state.era.chapter == 2 and state.flushCount == EraRules.END[1]:
+			print("PURCHASES ", JSON.stringify(purchases))
 			print("DONE ", mode, " ", cps, " ", session, " ", seed_value, " max_first_buy_s=",slowest_buy, " ", JSON.stringify(first))
 			quit()
 			return
@@ -147,11 +155,22 @@ func _shop() -> void:
 	for i: int in range(data.GENERATORS.size()-1,-1,-1):
 		var id: String = data.GENERATORS[i].id
 		if not economy.unlocked(id) or economy.cost(id).gt(state.currentPP): continue
+		var before := economy.production(clock) if id.begins_with("era_") and not first.has(id) else {}
+		var funds := Big.of(state.currentPP)
 		if economy.buy(id,10000):
 			if first_buy < 0:
 				first_buy = active - round_start
 				slowest_buy = maxi(slowest_buy, first_buy)
 			if not first.has(id):
 				first[id] = [state.era.chapter,state.flushCount,active-round_start]
+				if not before.is_empty():
+					var after := economy.production(clock)
+					var gain: Big = after.pps.sub(before.pps)
+					var price := funds.sub(state.currentPP)
+					purchases[id] = {
+						"chapter":state.era.chapter, "flush":state.flushCount, "active_s":active,
+						"elapsed_s":int((clock-START)/1000), "quantity":economy.level(id),
+						"cost":price.num(), "pps_gain":gain.num(), "payback_s":price.div(gain).num()
+					}
 			used += 1
 			if used == 3: return

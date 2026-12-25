@@ -377,15 +377,18 @@ func refresh(detail: bool) -> void:
 	var daily: int = j.dailyContracts if jobs.reached(5) else save.dailyChallenges.filter(func(d: Dictionary)->bool: return d.claimed).size()
 	targets[0].text = tr("EX_quick")+" %d/180"%j.shortTaps
 	targets[1].text = tr("EX_day")+" %d/%d"%[mini(daily,3 if jobs.reached(5) else 1),3 if jobs.reached(5) else 1]
-	targets[2].text = "Flush %d/%d"%[save.flushCount,jobs.long_target()]
-	if save.has("era"):
-		var target := jobs.long_target()
-		if target > 100:
-			targets[2].text = "Σ %d" % save.era.total
-		else:
-			targets[2].text = "Flush %d/%d" % [mini(j.bestFlush,target),target]
+	var target := jobs.long_target()
+	var lifetime := save.has("era") and target > 100
+	if lifetime:
+		targets[2].text = "Σ %d" % save.era.total
+		if target <= EraRules.reachable_total(save):
+			targets[2].text = "Σ %d/%d" % [mini(save.era.total, target), target]
+	else:
+		var count: int = mini(j.bestFlush, target) if save.has("era") else save.flushCount
+		targets[2].text = "Flush %d/%d" % [count, target]
+	var hints := ["EX_goal_short", "EX_goal_daily" if jobs.reached(5) else "EX_early_daily", "ERA_total" if lifetime else "EX_goal_long"]
 	for i: int in 3:
-		targets[i].tooltip_text = tr(["EX_goal_short","EX_goal_daily" if jobs.reached(5) else "EX_early_daily","EX_goal_long"][i])
+		targets[i].tooltip_text = tr(hints[i])
 		targets[i].accessibility_name = targets[i].tooltip_text+" "+targets[i].text
 	if j.frame: heading.add_theme_stylebox_override("panel",GameStyle.box(GameStyle.RAIL,12,5,GameStyle.HONEY))
 	var remaining := maxi(j.starterBoost,j.boostUntil)-game.now

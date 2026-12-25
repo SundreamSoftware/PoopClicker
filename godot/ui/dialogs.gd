@@ -274,7 +274,7 @@ func animate(tier: String, reward: Dictionary) -> void:
 		again = _open_next.bind(tier, reveal)
 	reveal.setup(tier, reward, game.save.settings.reducedMotion, game.save, again)
 	if tier == "flush" and game.save.has("era"):
-		if EraRules.chapter(game.save) == 1 and game.save.flushCount in EraRules.GATES:
+		if game.save.flushCount in EraRules.gates(game.save):
 			reveal.title.text = tr("ERA_flood")
 			reveal.footer.text = tr(EraRules.epoch_name(game.save))
 

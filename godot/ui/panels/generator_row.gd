@@ -38,7 +38,8 @@ func _init(id: String, caption: String, callback: Callable) -> void:
 	emblem.add_theme_constant_override("separation",1)
 	line.add_child(emblem)
 	line.move_child(emblem,0)
-	mark.texture = glyph(SLOT.get(id, 22))
+	mark.texture = EraArt.generator_icon(id)
+	if mark.texture == null: mark.texture = glyph(SLOT.get(id, 22))
 	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mark.custom_minimum_size = Vector2(54,50)

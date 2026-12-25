@@ -126,6 +126,32 @@ class CloudTests(unittest.TestCase):
                       discovered=[1], generators=['era_leaves'], total=0, scientific=False,
                       rewards=[]))
 
+    @patch('cloud.identity', return_value='a'*64)
+    def test_r02_stale_v6_cannot_replace_new_flood(self, _):
+        db, fs = MagicMock(), MagicMock()
+        fs.transactional.side_effect = lambda fn: fn
+        doc = db.collection.return_value.document.return_value
+        tx = db.transaction.return_value
+        self.enable_era()
+        self.s.update(cloudRevision=1, flushCount=19)
+        self.s['era'].update(chapter=2, current=30, total=119, rooms=list(range(26, 31)),
+                             discovered=list(range(1, 31)), generators=['era_steam'])
+        old = self.put(self.empty)
+        old['blob'] = self.envelope()
+        doc.get.return_value.to_dict.return_value = old
+        self.s['cloudRevision'] = old['revision']
+        stale = dict(player=self.player, code='test', base=old['revision'], blob=self.envelope())
+        self.s['flushCount'] = 20
+        self.s['era'].update(current=31, total=120, rooms=list(range(26, 32)),
+                             discovered=list(range(1, 32)), generators=['era_steam', 'era_piston'])
+        fresh = self.envelope()
+        result = exchange(db, None, fs, dict(stale, blob=fresh))
+        self.assertEqual(result, dict(player=self.player, revision=3, saved=True))
+        doc.get.return_value.to_dict.return_value = tx.set.call_args.args[1]
+        tx.set.reset_mock()
+        self.assertEqual(exchange(db, None, fs, stale), dict(player=self.player, revision=3, blob=fresh))
+        tx.set.assert_not_called()
+
     def test_era_wallet_and_receipt_upgrade(self):
         old = self.buy()
         old.pop('schemaVersion')  # Before schema markers were stored alongside revisions.

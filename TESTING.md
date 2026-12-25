@@ -1,10 +1,11 @@
 # Native game verification
 
-## Era pilot
+## R01 and R02 through F90
 
-- [x] Run the configured main scene through 119 Flushes and one Prestige, force write errors before each Flood, F100 and Prestige, and replay every action. Check the persisted state after every successful transition and verify the 30 distinct, anchored images in `godot/tests/era_campaign.gd`.
+- [x] Run the configured main scene through 190 Flushes and one Prestige. Force write errors before all seven Floods, F100, Prestige and the three lifetime rewards. Replay every action. Check the persisted state after every successful transition and verify the 45 distinct, anchored images in `godot/tests/era_campaign.gd`.
 - [x] Check PP upgrade retention, zero production, active stock timers, both ad counters, GTP debt, purchase history, old cycles, bad imports and recovery in `era_save.gd` and `cloud_sync.gd`.
-- [x] Check six generator unlocks, PP upgrade availability, MAX, AutoBuy, boost isolation, the 15-room cap and large amounts in `era_balance.gd`. Reproduce the [campaign replay](docs/ERA_BALANCE.md) separately from CI.
+- [x] Check nine chapter generator unlocks, PP upgrade availability, MAX, AutoBuy, boost isolation, the 15-room bonus cap and large amounts in `era_balance.gd`. Reproduce the [campaign replay](docs/ERA_BALANCE.md) separately from CI.
+- [x] Load a synthetic R02 F19 save from `d37b86c`, fail and retry the F20 transition, verify the 100 GTP credit once at lifetime 150 and reject a stale cloud revision.
 - [x] Check PL and EN, cancellation, confirmation, notation and final cap in `era_interface.gd` at 320×568 and 390×844. With a display, run each of the following from the Godot directory using an existing private output folder.
 
 ```sh
@@ -12,7 +13,7 @@ godot --fixed-fps 30 --script tests/era_interface.gd -- --capture /path/to/frame
 godot --fixed-fps 30 --script tests/era_campaign.gd -- --capture /path/to/frames
 ```
 
-- [ ] Before enabling the Android build, verify the [dual-version server](PLAY_CLOUD.md#campaign-pilot-rollout) on staging. Upgrade a real v5 profile and repeat offline, rewarded callbacks and restore on two Android devices. Verify an older build cannot upload v5 over v6.
+- [ ] Before release, repeat the [cloud checks](PLAY_CLOUD.md#campaign-pilot-rollout) on two Android devices. Upgrade v5 and v6 F19 profiles, verify offline and rewarded callbacks, and check restore after F20 with both clients updated. Verify stale writes from the old build are rejected.
 
 ## Legacy flush-only toilets and independent boost inventory
 

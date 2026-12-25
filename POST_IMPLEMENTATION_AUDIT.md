@@ -1,5 +1,27 @@
 # POST_IMPLEMENTATION_AUDIT
 
+## R02 eras 2–4 · 2026-12-25
+
+Baseline `d37b86c` from PR #37. The route now reaches R02 F90. I checked the
+15 new IDs, PL and EN names, eras and unlock thresholds against rows 31–45
+in the toilet catalogue. The old F19 cap is preserved as a save fixture.
+
+| Verification | Observed result |
+|---|---|
+| Campaign on Xorg/Mesa, Godot 4.7.2 | 1,540 checks passed. The project entry scene displayed 45 distinct seats. All 190 Flushes and one Prestige persisted. Failed writes and repeated actions granted no duplicate items or GTP. |
+| Interface on Xorg/Mesa | 1,004 checks passed in PL and EN at 320×568 and 390×844. Checked the Flood previews, reset confirmation and cancellation, nine chapter generator icons, milestone rewards and the F90 limit. |
+| Regression and reference | Six GUT suites passed, including 323 economy vectors. The four Node reference checks passed. The original catalogue stayed unchanged. |
+| Economy | [Seeded replay and comparisons](docs/ERA_BALANCE.md). At 4 taps/s with three 10-minute sessions daily, the baseline and final runs both reached R01 F100 in 570 active minutes and R02 F19 in 640. R02 F90 took 935 min 40 s in the final run. |
+| Saves and Play | 26 backend tests and 15 Play tooling tests passed. The F19 fixture continued at F20. Crediting 100 GTP at lifetime 150 changed a debt of 23 to a balance of 77 exactly once. |
+
+With mocked Firestore and player identity, the old client could not replace
+any of the 71 newer checkpoints from F20 to F90 on a stale revision. I repeated
+the check with and without purchases of the three new generators. This checks
+revision handling. The server does not validate individual campaign unlocks.
+Both clients use v6, so update all devices before going beyond F19. A local
+downgrade is unsupported. Real device restore, billing and live services were
+outside these tests. No release or backend deployment was performed.
+
 ## Era pilot · 2026-12-25
 
 Baseline `edc39f2` on `master`. The branch entry scene enables R01 through

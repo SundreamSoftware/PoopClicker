@@ -11,7 +11,10 @@
     {"id":"era_cooper", "chapter":1, "unlockFlushCount":45, "baseCost":550000000, "baseProduction":270000, "costGrowth":1.15},
     {"id":"era_faience", "chapter":1, "unlockFlushCount":70, "baseCost":6e11, "baseProduction":9.5e7, "costGrowth":1.15},
     {"id":"era_plumber", "chapter":1, "unlockFlushCount":91, "baseCost":9e14, "baseProduction":5.3e10, "costGrowth":1.15},
-    {"id":"era_steam", "chapter":2, "unlockFlushCount":0, "baseCost":65, "baseProduction":1, "costGrowth":1.15}
+    {"id":"era_steam", "chapter":2, "unlockFlushCount":0, "baseCost":65, "baseProduction":1, "costGrowth":1.15},
+    {"id":"era_piston", "chapter":2, "unlockFlushCount":20, "baseCost":48000, "baseProduction":235, "costGrowth":1.15},
+    {"id":"era_crew", "chapter":2, "unlockFlushCount":45, "baseCost":3.2e8, "baseProduction":185000, "costGrowth":1.15},
+    {"id":"era_technician", "chapter":2, "unlockFlushCount":70, "baseCost":2.2e11, "baseProduction":4.3e7, "costGrowth":1.15}
   ],
   "tiers": {
     "plunger_intern":[15,0.12,0],

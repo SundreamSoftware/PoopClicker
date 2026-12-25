@@ -621,7 +621,9 @@ ERA_prestige_bar,Prestige   ·   R02   ·   ×%d,Prestige   ·   R02   ·   ×%d
 ERA_gate100,Prestige at F100,Prestige przy F100
 ERA_finish_event,Finish the event before Prestige.,Zakończ wydarzenie przed Prestige.
 ERA_total,Flushes across all chapters,Spłukania we wszystkich rozdziałach
-ERA_soon_bar,R02   ·   F19   ·   More eras soon,R02   ·   F19   ·   Kolejne epoki wkrótce
+ERA_lifetime_at,%d total Flushes,Łącznie %d spłukań
+ERA_m175,Title and tap effect,Tytuł i efekt tapnięcia
+ERA_soon_bar,R%02d   ·   F%d   ·   More eras soon,R%02d   ·   F%d   ·   Kolejne epoki wkrótce
 ERA_soon,More eras coming soon,Kolejne epoki wkrótce
 ERA_limit,Chapter 2 is available through F%d.,Rozdział 2 jest dostępny do F%d.
 ERA_wait,You can keep playing in this era. Your progress will carry over.,Możesz dalej grać w tej epoce. Zachowasz swoje postępy.

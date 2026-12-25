@@ -28,5 +28,20 @@
   {"id": 27, "chapter": 2, "flush": 2, "legacy": "copper"},
   {"id": 28, "chapter": 2, "flush": 5},
   {"id": 29, "chapter": 2, "flush": 10, "legacy": "stadium_loo"},
-  {"id": 30, "chapter": 2, "flush": 15}
+  {"id": 30, "chapter": 2, "flush": 15},
+  {"id": 31, "chapter": 2, "flush": 20},
+  {"id": 32, "chapter": 2, "flush": 25},
+  {"id": 33, "chapter": 2, "flush": 30, "legacy": "reservoir"},
+  {"id": 34, "chapter": 2, "flush": 35, "legacy": "delta"},
+  {"id": 35, "chapter": 2, "flush": 40},
+  {"id": 36, "chapter": 2, "flush": 45, "legacy": "home_bathroom"},
+  {"id": 37, "chapter": 2, "flush": 50, "legacy": "chrono_chamber"},
+  {"id": 38, "chapter": 2, "flush": 55, "legacy": "neon_arcade_stall"},
+  {"id": 39, "chapter": 2, "flush": 60},
+  {"id": 40, "chapter": 2, "flush": 65},
+  {"id": 41, "chapter": 2, "flush": 70},
+  {"id": 42, "chapter": 2, "flush": 75},
+  {"id": 43, "chapter": 2, "flush": 80},
+  {"id": 44, "chapter": 2, "flush": 84},
+  {"id": 45, "chapter": 2, "flush": 88}
 ]
