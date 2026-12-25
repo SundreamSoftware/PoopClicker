@@ -216,6 +216,7 @@ func _desktop() -> void:
 	state.generators.plunger_intern = 1
 	var before: Big = economy.production(NOW).pps
 	_check(platform.apply_boost("income_boost", NOW, economy, progress), "income boost")
+	_check(state.journey.limits.income_boost == 1 and state.journey.limits.ad_tap == 1, "legacy grant counts both effects")
 	_check(economy.production(NOW).pps.cmp(before.mul(2)) == 0, "income doubles")
 	_check(platform.cooldown("income_boost", NOW) == 1800000, "30 min gate")
 	_check(not platform.can_apply("income_boost", NOW + 1799999) and platform.can_apply("income_boost", NOW + 1800000), "boost boundary")

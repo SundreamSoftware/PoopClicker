@@ -286,6 +286,13 @@ func _stock_offer(kind: String, index: int, price: int) -> void:
 	row.button(dispatch.bind("stock_buy", kind, index), "%d GTP" % price, &"Primary")
 	row.action.disabled = not book.can_stock(kind, index)
 	row.action.accessibility_name = row.heading.text + " · " + row.action.text
+	if index == 0 and kind in Expansion.STOCK_LABELS:
+		# Keep both ways to get this 15-minute item inside its card.
+		var stack := VBoxContainer.new()
+		row.add_child(stack)
+		row.line.reparent(stack, false)
+		var reward := ad_item(stack, "ad_tap" if kind == "tap" else "ad_x2")
+		reward.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _supply() -> void:
@@ -298,9 +305,6 @@ func _supply() -> void:
 		stock_section(kind)
 		for i: int in r.boostMinutes.size():
 			_stock_offer(kind, i, r.boostPrices[i])
-	# Keep one reward placement and its existing cooldown for both items.
-	var pair := entry("ad_pair", tr("EX_pair"), book.stock_title("tap", 0) + "\n" + book.stock_title("production", 0))
-	ad_item(pair.column, "ad_x2")
 	stock_section("skip")
 	for i: int in [3, 4, 0, 1, 2]:
 		_stock_offer("skip", i, r.skipPrices[i])

@@ -96,7 +96,8 @@ func _reward_stock(path: String) -> void:
 	slot.receive("loaded",1)
 	check(game.act("ad_x2"),"open reward")
 	slot.receive("closed",1)
-	check(game.stock_ad_wait("ad_x2") == 0 and game.save.journey.stock.is_empty() and not game.save.journey.limits.has("ad_x2"),"cancel costs no quota")
+	check(game.stock_ad_wait("ad_x2") == 0 and game.save.journey.stock.is_empty()
+			and not game.save.journey.limits.has("income_boost"), "cancel costs no quota")
 	var store := JourneyPage.new()
 	var chests := ShopPage.new()
 	chests.shelf = "chest_store"
@@ -111,52 +112,82 @@ func _reward_stock(path: String) -> void:
 	service._refresh_ads()
 	var serial := 3
 	for round_index in 5:
-		for placement: String in Journey.REWARD_ITEMS:
+		var start := game.now
+		for placement: String in ["ad_x2", "ad_tap", "ad_skip", "ad_regular"]:
 			slot.receive("loaded",serial)
-			check(game.act(placement),"independent reward " + placement)
+			var page: PanelPage = chests if placement == "ad_regular" else store
+			page.refresh()
+			check(not page._reward_buttons[placement].disabled, "ready " + placement)
+			page._reward_buttons[placement].pressed.emit()
+			check(slot.showing(), "independent reward " + placement)
+			slot.receive("earned",serial - 1)
 			slot.receive("earned",serial)
 			slot.receive("earned",serial)
 			slot.receive("closed",serial)
 			serial += 1
 			check(game.stock_ad_wait(placement) == 60_000, "one minute after earned")
-			if serial == 4:
+			if placement == "ad_x2":
+				check(game.save.journey.stock.production0 == round_index + 1
+						and game.save.journey.stock.get("tap0", 0) == round_index
+						and game.can_reward("ad_tap"), "production keeps tap available")
+			if placement == "ad_tap":
+				check(game.save.journey.stock.tap0 == round_index + 1
+						and game.save.journey.stock.production0 == round_index + 1,
+						"one item per ad despite duplicate callbacks")
+			if round_index == 0 and placement == "ad_x2":
 				var reload_save := SaveStore.new(path).restore(game.now)
 				check(reload_save.rewardedCooldowns.stockReadyAt.ad_x2 == game.now + 60_000, "cooldown persisted")
-				check(reload_save.rewardedCooldowns.stockReadyAt.ad_regular == 0, "independent on restore")
+				check(reload_save.rewardedCooldowns.stockReadyAt.ad_regular == 0
+						and reload_save.rewardedCooldowns.stockReadyAt.ad_tap == 0
+						and not reload_save.journey.limits.has("ad_tap"), "independent on restore")
 				var legacy := reload_save.duplicate(true)
 				legacy.rewardedCooldowns.erase("stockReadyAt")
 				check(SaveMigration.decode(legacy,game.now).rewardedCooldowns.stockReadyAt.ad_x2 == 0, "previous save")
 			if round_index == 0:
-				store.refresh()
-				chests.refresh()
-				var page: PanelPage = chests if placement == "ad_regular" else store
+				page.refresh()
 				var claim: Button = page._reward_buttons[placement]
 				check(claim.disabled and claim.text.contains("1:00"),"visible countdown " + placement)
 			game.now += 1000
-		game.now += 56_999
+		game.now = start + 59_999
 		slot.receive("loaded",serial)
 		check(not game.act("ad_x2"), "blocked at 59.999 s")
 		game.now += 1
 		store.refresh()
-		check(game.stock_ad_wait("ad_x2") == 0 and game.stock_ad_wait("ad_skip") == 1000, "separate expiry")
+		check(game.stock_ad_wait("ad_x2") == 0 and game.stock_ad_wait("ad_tap") == 1000
+				and game.stock_ad_wait("ad_skip") == 2000, "separate expiry")
 		check(store._reward_buttons.ad_x2.disabled == (round_index == 4), "button updates at expiry")
-		game.now += 2000
+		game.now += 3000
 	for placement: String in Journey.REWARD_ITEMS:
-		check(game.save.journey.limits.get(Journey.reward_key(placement))==5 and not game.can_reward(placement),"five rewards maximum")
+		check(game.save.journey.limits.get(Journey.reward_key(placement)) == 5
+				and not game.act(placement) and slot.ready(), "sixth ad blocked before display " + placement)
 	store.free()
 	chests.free()
 	check(not service.can_apply("income_boost",game.now), "direct reward shares daily cap")
 	var restored := SaveStore.new(path).restore(game.now)
-	check(restored.journey.stock.get("timed0")==5 and restored.journey.stock.get("skip3")==5 and restored.inventoryChests.regular==5,"stock survives restart")
+	var stock: Dictionary = restored.journey.stock
+	check(stock.size() == 3 and stock.get("tap0") == 5 and stock.get("production0") == 5
+			and stock.get("skip3") == 5 and restored.inventoryChests.regular == 5, "stock survives restart")
 	var saved_book := Journey.new(restored, Economy.new(restored, game.catalog))
-	check(saved_book.units("tap", 0) == 5 and saved_book.units("production", 0) == 5, "one pair per earned ad")
+	check(not saved_book.capped("tap_boost") and not saved_book.capped("boost"), "activation caps unaffected")
 	check(saved_book.act("stock_use", "tap", 0, game.now) and saved_book.units("tap", 0) == 4
 			and saved_book.units("production", 0) == 5 and not saved_book.active_boost(game.now, "production"),
 			"ad stock usable independently before first generator")
 	check(restored.inventoryKeys.regular==0 and restored.journey.limits.ad_skip==5,"no key and saved limit")
-	game.progress.journey.rotate(NOW+DAY)
+	game.now = NOW + DAY
+	game.progress.journey.rotate(game.now)
 	for placement: String in Journey.REWARD_ITEMS:
 		check(game.can_reward(placement),"UTC reset " + placement)
+	for i: int in 5:
+		slot.receive("loaded",serial)
+		check(game.act("ad_tap"), "tap-only ad")
+		slot.receive("earned",serial)
+		slot.receive("closed",serial)
+		serial += 1
+		game.now += 60_000
+	check(not game.can_reward("ad_tap") and game.can_reward("ad_x2") and not service.can_apply("income_boost", game.now),
+			"five tap ads block only tap and the legacy combined grant")
+	check(game.save.journey.stock.tap0 == 10 and game.save.journey.stock.production0 == 5
+			and not game.save.journey.limits.has("income_boost"), "tap-only ads leave production at five remaining")
 	service.queue_free()
 	game = null
 

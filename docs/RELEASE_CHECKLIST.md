@@ -23,7 +23,8 @@ Use [the configuration guide](../PLAY_INTERNAL_PL.md) and a test-only device or 
 
 ## Android ads
 
-- [ ] On a registered test device earn each of the three inventory rewards five times. Check independent 1:00 countdowns, remaining counts, restart, UTC rollover and unavailable inventory. Cancel before earning and verify no debit.
+- [x] Run the local ad bridge through both 15-minute boost buttons. Check one item per completed ad, distinct counters, minute timers, sixth attempts, UTC reset and migration of the old paired reward.
+- [ ] On a registered Android test device, earn each of the four rewards five times. Exhaust Double Tap first and verify five Double Production claims remain on a fresh day. Check the skip and chest quotas, cancel before earning and restart during a countdown.
 - [ ] Confirm the first four Flush results with ads loaded. Expect three impressions at most, none on the fourth or outside the Flush flow. Verify ad removal and a fresh session.
 
 Repeat for the current build. The store-check workflow runs both plain JVM ad tests.

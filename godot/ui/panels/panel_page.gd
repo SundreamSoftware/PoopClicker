@@ -105,12 +105,13 @@ func state_card(icon: Texture2D, title: String, hint: String) -> void:
 	text_line(stack, hint, 15, GameStyle.INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
-func ad_item(parent: Control, placement: String) -> void:
+func ad_item(parent: Control, placement: String) -> Button:
 	var claim := button(parent, "", dispatch.bind(placement), &"Accent")
 	claim.name = "Reward_" + placement
 	claim.add_theme_font_size_override("font_size", 13)
 	_reward_buttons[placement] = claim
 	_refresh_stock_button(placement, claim)
+	return claim
 
 
 func refresh_stock_ads() -> void:
@@ -130,7 +131,8 @@ func _refresh_stock_button(placement: String, claim: Button) -> void:
 	elif not ready:
 		label = tr("V_loading_ad" if game.platform.ads.rewarded.loading() else "V_no_ad")
 	claim.text = tr("V_tomorrow") if remaining <= 0 else label + "   ·   " + tr("V_left") % remaining
-	claim.accessibility_name = claim.text
+	var offer := entries.get(Journey.REWARD_ITEMS[placement]) as PanelEntry
+	claim.accessibility_name = offer.heading.text + " · " + claim.text if offer else claim.text
 
 
 func section(key: String) -> Label:

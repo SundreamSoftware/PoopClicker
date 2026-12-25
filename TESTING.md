@@ -213,7 +213,7 @@ cold restart. It does not purchase anything or exercise a live billing account.
 
 ### Flush strip and stock rewards
 - Panel UX checks progress, exact preview FP and non-destructive navigation to confirmation.
-- Retention simulates cancelled, completed and duplicate rewarded callbacks, per-item limits, persisted inventory, the shared immediate ×2 cap and UTC rollover.
+- Retention exercises the four inventory ad buttons, cancellation, stale and duplicate callbacks, independent 60-second timers, fifth and sixth attempts, restart and UTC rollover. Persistence covers paired grants from Play 100024, split counts, an invalid timer and recovery from an older backup.
 - Expansion checks both short-skip payouts and bundle replay protection. Real rewarded ad delivery and Play purchases require separate device testing.
 
 ### Daily rewards and pack migration checklist

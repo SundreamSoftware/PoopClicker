@@ -1,5 +1,11 @@
 # Poop Clicker migration report
 
+## Separate rewarded boosts (base 223004b, Play 100024)
+
+In the original store, one simulated earned callback added a `timed0` pair and consumed one shared claim. The store now offers a 15-minute ad reward on each of the Double Tap and Double Production cards. The two quotas and minute timers are independent. Previous paired rewards count toward both quotas for the day they were earned. The save remains at schema 5.
+
+Godot 4.7.2 on Linux passed 299 headless retention checks, 321 rendered retention checks and 86 rendered panel checks. An isolated touch test passed 102 checks across Polish and English at 320×568, 360×800 and 1280×800. The test bridge supplied the earned callbacks. Live AdMob delivery and a Play upgrade on a physical Android device remain unverified.
+
 ## One chest draw per tier (base 31f4713, Play 100023)
 
 On the original build's source, a single simulated touch at 808 × 1680 produced no reel for any of the three room chests. Each of the three store chests had a 28-card reel. A second touch anywhere skipped either sequence. The Android smoke test previously stopped at the inventory tab.

@@ -302,7 +302,7 @@ func _authorized(placement: String, id: String, generation: int, request_day: St
 		return false
 	var granted: bool
 	match placement:
-		"ad_x2", "ad_skip", "ad_regular":
+		_ when Journey.REWARD_ITEMS.has(placement):
 			if request_day != ChallengeCalendar.date_key(now) or not can_reward(placement): return false
 			granted = Journey.grant_item(save, Journey.REWARD_ITEMS[placement])
 			if granted:

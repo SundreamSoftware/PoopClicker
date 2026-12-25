@@ -270,10 +270,13 @@ func _boost_inventory() -> void:
 				_expect(title.contains(_panels.tr("P_double_" + kind)) and title.contains(str([15, 30, 60][i])),
 					"localized stock offer " + language + " " + kind + str(i))
 		_expect(offers.tap2.get_index() < offers.production0.get_index()
-				and offers.production2.get_index() < offers.ad_pair.get_index(), "independent groups " + language)
-		_expect(not offers.has("timed0") and _panels.page._reward_buttons.has("ad_x2")
-				and offers.ad_pair.detail.text == offers.tap0.heading.text + "\n" + offers.production0.heading.text,
-				"one reward for two independent items " + language)
+				and offers.production2.get_index() < offers.skip3.get_index(), "independent groups " + language)
+		_expect(not offers.has("timed0") and not offers.has("ad_pair"), "no combined offer " + language)
+		for placement: String in ["ad_tap", "ad_x2"]:
+			var offer := offers.tap0 if placement == "ad_tap" else offers.production0
+			var claim := _panels.page._reward_buttons[placement]
+			_expect(offer.is_ancestor_of(claim) and claim.accessibility_name.contains(offer.heading.text)
+					and claim.text.contains(_panels.tr("V_left") % 5), "separate 15 min offer " + language + placement)
 	for slot: String in ["tap1", "production1", "tap1", "production1"]:
 		_press(slot)
 	_expect(_game.save.gtp == 0 and _game.save.activeBoosts.is_empty(), "four purchases without activation")
@@ -335,3 +338,14 @@ func _boost_inventory() -> void:
 	_press("tap0")
 	_expect(not bag.entries.has("tap0") and bag.entries.tap1.action.disabled and bag.entries.production1.action.disabled,
 			"each half used once")
+	if _game.platform.premium():
+		_panels.open("store")
+		var rewards := _panels.page._reward_buttons
+		for i: int in 5:
+			rewards.ad_tap.pressed.emit()
+		_expect(rewards.ad_tap.disabled and rewards.ad_tap.text == _panels.tr("V_tomorrow")
+				and not rewards.ad_x2.disabled and rewards.ad_x2.text.contains(_panels.tr("V_left") % 5),
+				"claiming five tap items leaves all production claims")
+		rewards.ad_x2.pressed.emit()
+		_expect(_game.progress.journey.units("tap", 0) == 5 and _game.progress.journey.units("production", 0) == 1
+				and rewards.ad_x2.text.contains(_panels.tr("V_left") % 4), "each claim button grants its own item")
