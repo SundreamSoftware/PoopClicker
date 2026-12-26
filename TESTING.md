@@ -1,21 +1,22 @@
 # Native game verification
 
-## Four chapters through R04 F100
+## Five chapters through R05 F100
 
-- [x] Run the configured main scene through 400 Flushes and three Prestiges. Force write errors before all 16 Floods, each F100, each Prestige and the six lifetime rewards. Replay every action. Check the persisted state after every successful transition and verify the 100 distinct, anchored images in `godot/tests/era_campaign.gd`.
+- [x] Run the configured main scene through 500 Flushes and four Prestiges. Force write errors before all 20 Floods, each F100, each Prestige and the six lifetime rewards. Replay every action. Check the persisted state after every successful transition and verify the 125 distinct, anchored images in `godot/tests/era_campaign.gd`.
 - [x] Check PP upgrade retention, zero production, active stock timers, both ad counters, GTP debt, purchase history, old cycles, bad imports and recovery in `era_save.gd` and `cloud_sync.gd`.
-- [x] Check 20 chapter generator unlocks, PP upgrade availability, MAX, AutoBuy, boost isolation, the 15-room bonus cap and large amounts in `era_balance.gd`. Reproduce the [campaign replay](docs/ERA_BALANCE.md) separately from CI.
+- [x] Check 25 chapter generator unlocks, PP upgrade availability, MAX, AutoBuy, boost isolation, the 15-room bonus cap and large amounts in `era_balance.gd`. Reproduce the [campaign replay](docs/ERA_BALANCE.md) separately from CI.
 - [x] Load a synthetic R02 F19 save from `d37b86c`, fail and retry the F20 transition, verify the 100 GTP credit once at lifetime 150 and reject a stale cloud revision.
 - [x] Continue the synthetic R02 F90 run from `4234d9d8` across F91 and the second Prestige through R03 F100. Check lifetime 200, 225 and 250 grants after reload and reject invalid chapter transitions.
 - [x] Load a synthetic R03 F100 save from `35cb0331`, retry a failed third Prestige, verify the ×1,000 factor and preserved account, then reload after buying each R04 generator and recover the R04 F100 backup.
-- [x] Check PL and EN, cancellation, confirmation, notation and final cap in `era_interface.gd` at 320×568 and 390×844. With a display, run each of the following from the Godot directory using an existing private output folder.
+- [x] Import the R04 F100 fixture from `49a29715`, force a failed write and retry the fourth Prestige. Verify that the player gains 5 GP only once, retains 477 GTP and starts R05 with a ×10,000 multiplier. Reload after buying each R05 generator and recover the final save from backup.
+- [x] Check all five album tabs in PL and EN, cancellation, confirmation, notation and final cap in `era_interface.gd` at 320×568 and 390×844. With a display, run each of the following from the Godot directory using an existing private output folder.
 
 ```sh
 godot --fixed-fps 30 --script tests/era_interface.gd -- --capture /path/to/frames
 godot --fixed-fps 30 --script tests/era_campaign.gd -- --capture /path/to/frames
 ```
 
-- [ ] Before release, repeat the [cloud checks](PLAY_CLOUD.md#campaign-pilot-rollout) on two Android devices. Upgrade v5 and v6 profiles at the old limits, verify offline and rewarded callbacks, and check restore after the third Prestige into R04 with both clients updated. Verify stale writes from the old build are rejected.
+- [ ] Before release, repeat the [cloud checks](PLAY_CLOUD.md#campaign-pilot-rollout) on two Android devices. Upgrade v5 and v6 profiles at the old limits, verify offline and rewarded callbacks, and check restore after the fourth Prestige into R05 with both clients updated. Verify stale writes from the old build are rejected.
 
 ## Legacy flush-only toilets and independent boost inventory
 

@@ -137,7 +137,7 @@ func _advance(action: String, gate: bool) -> bool:
 	var restored := SaveStore.new(path).restore(game.now)
 	_check(restored.get("era") == game.save.era and restored.flushPower == game.save.flushPower, label + " reload")
 	_check(restored.gtp == game.save.gtp, label + " wallet persisted")
-	_check(EraRules.reachable_total(game.save) == 400, label + " lifetime cap")
+	_check(EraRules.reachable_total(game.save) == 500, label + " lifetime cap")
 	var chapter := EraRules.chapter(game.save)
 	if action == "flush":
 		var f: int = game.save.flushCount
@@ -159,7 +159,7 @@ func _advance(action: String, gate: bool) -> bool:
 		_check(chapter == before.era.chapter + 1 and restored.flushCount == 0 and restored.flushPower == 0, label + " Prestige")
 		_check(restored.era.rooms == [25 * (chapter - 1) + 1] and restored.era.total == before.era.total, label + " restart")
 		_check(restored.journey.gpTotal == before.journey.gpTotal + 5 and restored.gtp == before.gtp, label + " GP and wallet")
-		_check(EraEconomy.multiplier(restored) == [1.0,10.0,100.0,1000.0][chapter - 1], label + " Prestige factor")
+		_check(EraEconomy.multiplier(restored) == [1.0,10.0,100.0,1000.0,10000.0][chapter - 1], label + " Prestige factor")
 		_check(restored.era.discovered.size() == 25 * (chapter - 1) + 1, label + " archived discoveries")
 		_check(restored.era.rewards == before.era.rewards, label + " milestone history retained")
 	await _room()
@@ -190,7 +190,7 @@ func _run() -> void:
 	game.completed.connect(_completed)
 	_check(not game.act("toilet","25"), "locked throne")
 	await _room()
-	for chapter: int in [1,2,3,4]:
+	for chapter: int in [1,2,3,4,5]:
 		for f: int in 100:
 			if f in [19,44,69,90]:
 				game.save.purchasedRunUpgrades.more_fiber = 1
@@ -206,16 +206,16 @@ func _run() -> void:
 		await _settle()
 		_check(app.dashboard.field._seat == first and game.act("toilet",str(25 * chapter)), "return to last seat")
 		await _settle()
-		if chapter < 4:
+		if chapter < 5:
 			_check(not game.act("toilet",str(25 * chapter + 1)), "next chapter locked")
 			if not await _advance("breakthrough",true): break
 			_check(not game.act("toilet",str(first)), "archived seat locked")
-	_check(seats.size() == 100 and commits == 403 and game.save.era.total == 400, "complete route")
+	_check(seats.size() == 125 and commits == 504 and game.save.era.total == 500, "complete route")
 	_check(game.save.era.rewards == [125,150,175,200,225,250] and game.save.gtp == 500, "milestones once")
-	_check(not game.act("breakthrough") and not game.act("toilet","101"), "no R05")
-	_check(game.save.era.current == 100 and game.save.era.discovered.size() == 100, "complete album")
-	_check(game.save.journey.gpTotal == 15 and game.save.journey.cycles == 3, "three Prestiges")
-	_check(EraRules.room_name(game.save) == "ERA_ROOM_100", "Intergalactic Throne")
+	_check(not game.act("breakthrough") and not game.act("toilet","126"), "no R06")
+	_check(game.save.era.current == 125 and game.save.era.discovered.size() == 125, "complete album")
+	_check(game.save.journey.gpTotal == 20 and game.save.journey.cycles == 4, "four Prestiges")
+	_check(EraRules.room_name(game.save) == "ERA_ROOM_125", "Heart of the Black Hole")
 	await _links()
 	app.queue_free()
 	await _settle()

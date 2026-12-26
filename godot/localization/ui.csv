@@ -264,6 +264,31 @@ ERA_ROOM_97,Andromeda Bridge,Most Andromedy
 ERA_ROOM_98,Beacon in the Void,Latarnia w pustce
 ERA_ROOM_99,Constellation Weaver,Tkacz gwiazdozbiorów
 ERA_ROOM_100,Intergalactic Throne,Intergalaktyczny tron
+ERA_ROOM_101,Astronomer’s Shift,Dyżur astronoma
+ERA_ROOM_102,Lens Chamber,Gabinet soczewek
+ERA_ROOM_103,Night Signals,Nocny nasłuch
+ERA_ROOM_104,Research Darkroom,Ciemnia badawcza
+ERA_ROOM_105,Gravity Trace,Ślad grawitacji
+ERA_ROOM_106,Magnetar Pole,Biegun magnetara
+ERA_ROOM_107,Pulsar Patrol,Pulsar na zmianie
+ERA_ROOM_108,Star Drop,Kropla gwiazdy
+ERA_ROOM_109,Cracked Crust,Pęknięta skorupa
+ERA_ROOM_110,Millisecond Beacon,Latarnia milisekund
+ERA_ROOM_111,Twin Sunsets,Dwa zachody
+ERA_ROOM_112,Common Center,Wspólny środek
+ERA_ROOM_113,Giant’s Sip,Łyk olbrzyma
+ERA_ROOM_114,Eclipse Minute,Minuta zaćmienia
+ERA_ROOM_115,The Last Dance,Ostatni taniec
+ERA_ROOM_116,First Ring,Pierwszy pierścień
+ERA_ROOM_117,Glowing Rim,Rozgrzana krawędź
+ERA_ROOM_118,Plasma Jet,Strumień plazmy
+ERA_ROOM_119,Gravity Mirror,Lustro grawitacji
+ERA_ROOM_120,Last Orbit,Ostatnia orbita
+ERA_ROOM_121,Edge of Light,Granica światła
+ERA_ROOM_122,Frozen Second,Zatrzymana sekunda
+ERA_ROOM_123,Redshift,Czerwone przesunięcie
+ERA_ROOM_124,Endless Thread,Nić bez końca
+ERA_ROOM_125,Heart of the Black Hole,Serce czarnej dziury
 ERA_AGE_1,Before inventions,Przed wynalazkami
 ERA_AGE_2,The first cities,Pierwsze miasta
 ERA_AGE_3,Middle Ages,Średniowiecze
@@ -284,10 +309,16 @@ ERA_AGE_17,Alien biospheres,Obce biosfery
 ERA_AGE_18,Galactic ports,Porty galaktyczne
 ERA_AGE_19,Stellar civilizations,Cywilizacje gwiezdne
 ERA_AGE_20,Intergalactic space,Przestrzeń międzygalaktyczna
+ERA_AGE_21,Observatory,Obserwatorium
+ERA_AGE_22,Neutron stars,Gwiazdy neutronowe
+ERA_AGE_23,Binary systems,Układy podwójne
+ERA_AGE_24,Accretion disk,Dysk akrecyjny
+ERA_AGE_25,Event horizon,Horyzont zdarzeń
 P_era_r1,R01 · Origins,R01 · Początki
 P_era_r2,R02 · Industry,R02 · Technika
 P_era_r3,R03 · Space,R03 · Kosmos
 P_era_r4,R04 · Galaxies,R04 · Galaktyki
+P_era_r5,R05 · Black hole,R05 · Czarna dziura
 ERA_album,Chapter %d/%d   ·   Collection %d/%d,Rozdział %d/%d   ·   Kolekcja %d/%d
 ERA_archived,Discovered · previous chapter,Odkryta · inny rozdział
 ERA_locked,Unlock at %s,Odblokuj przy %s

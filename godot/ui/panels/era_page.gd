@@ -14,9 +14,16 @@ func build() -> void:
 	for index: int in EraRules.END.size():
 		chapters.append("era_r%d" % (index + 1))
 	segments(chapters, "era_r%d" % _chapter, _show_chapter)
-	for key: String in chapters:
-		var tab_button := bar.find_child("Segment_" + key, true, false) as Button
+	# Keep all five translated labels and their touch targets on the 360 px layout.
+	var tabs := bar.get_child(-1) as HBoxContainer
+	tabs.add_theme_constant_override("separation", 3)
+	for tab_button: Button in tabs.get_children():
 		tab_button.text = tab_button.text.replace(" · ", "\n")
+		for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var style := tab_button.get_theme_stylebox(state).duplicate() as StyleBox
+			style.content_margin_left = 2
+			style.content_margin_right = 2
+			tab_button.add_theme_stylebox_override(state, style)
 	var available := 0
 	var seen := 0
 	for room: Dictionary in EraRules.ROUTE.data:
