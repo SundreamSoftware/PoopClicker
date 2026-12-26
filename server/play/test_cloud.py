@@ -126,24 +126,43 @@ class CloudTests(unittest.TestCase):
                       discovered=[1], generators=['era_leaves'], total=0, scientific=False,
                       rewards=[]))
 
-    @patch('cloud.identity', return_value='a'*64)
-    def test_r02_stale_v6_cannot_replace_new_flood(self, _):
-        db, fs = MagicMock(), MagicMock()
-        fs.transactional.side_effect = lambda fn: fn
-        doc = db.collection.return_value.document.return_value
-        tx = db.transaction.return_value
+    def test_r02_stale_v6_cannot_replace_new_flood(self):
         self.enable_era()
         self.s.update(cloudRevision=1, flushCount=19)
         self.s['era'].update(chapter=2, current=30, total=119, rooms=list(range(26, 31)),
                              discovered=list(range(1, 31)), generators=['era_steam'])
+        new = copy.deepcopy(self.s)
+        new['flushCount'] = 20
+        new['era'].update(current=31, total=120, rooms=list(range(26, 32)),
+                          discovered=list(range(1, 32)), generators=['era_steam', 'era_piston'])
+        self.check_v6_conflict(new)
+
+    def test_r03_stale_v6_cannot_replace_third_prestige(self):
+        self.enable_era()
+        self.s.update(cloudRevision=1, flushCount=100, gtp=477, cloudEarned=500, cloudSpent=23)
+        self.s['journey'].update(cycles=2, gpTotal=10)
+        self.s['era'].update(chapter=3, current=72, total=300, rooms=list(range(51, 76)),
+                             discovered=list(range(1, 76)), generators=['era_probe'],
+                             rewards=[125, 150, 175, 200, 225, 250])
+        new = copy.deepcopy(self.s)
+        new['flushCount'] = 0
+        new['journey'].update(cycles=3, gpTotal=15)
+        new['era'].update(chapter=4, current=76, rooms=[76], discovered=list(range(1, 77)))
+        self.check_v6_conflict(new)
+
+    @patch('cloud.identity', return_value='a'*64)
+    def check_v6_conflict(self, new, _):
+        db, fs = MagicMock(), MagicMock()
+        fs.transactional.side_effect = lambda fn: fn
+        doc = db.collection.return_value.document.return_value
+        tx = db.transaction.return_value
         old = self.put(self.empty)
         old['blob'] = self.envelope()
         doc.get.return_value.to_dict.return_value = old
         self.s['cloudRevision'] = old['revision']
         stale = dict(player=self.player, code='test', base=old['revision'], blob=self.envelope())
-        self.s['flushCount'] = 20
-        self.s['era'].update(current=31, total=120, rooms=list(range(26, 32)),
-                             discovered=list(range(1, 32)), generators=['era_steam', 'era_piston'])
+        self.s = new
+        self.s['cloudRevision'] = old['revision']
         fresh = self.envelope()
         result = exchange(db, None, fs, dict(stale, blob=fresh))
         self.assertEqual(result, dict(player=self.player, revision=3, saved=True))
@@ -152,11 +171,12 @@ class CloudTests(unittest.TestCase):
         self.assertEqual(exchange(db, None, fs, stale), dict(player=self.player, revision=3, blob=fresh))
         tx.set.assert_not_called()
 
-    def test_second_prestige_preserves_wallet_and_receipts(self):
+    def test_prestige_preserves_wallet_and_receipts(self):
         record = self.buy()
         self.enable_era()
         for chapter, flush, current, earned in ((2, 90, 45, 100), (2, 100, 50, 250),
-                                               (3, 0, 51, 250), (3, 50, 62, 500), (3, 100, 75, 500)):
+                                               (3, 0, 51, 250), (3, 50, 62, 500), (3, 100, 75, 500),
+                                               (4, 0, 76, 500), (4, 100, 100, 500)):
             total = (chapter - 1) * 100 + flush
             self.s.update(cloudRevision=record['revision'], flushCount=flush,
                           cloudEarned=earned, gtp=100 + earned)

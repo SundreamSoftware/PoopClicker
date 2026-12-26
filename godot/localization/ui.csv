@@ -239,6 +239,31 @@ ERA_ROOM_72,Charon Crossing,Przeprawa na Charona
 ERA_ROOM_73,Arrokoth Peanut,Orzech Arrokoth
 ERA_ROOM_74,The Last Buoy,Ostatnia boja
 ERA_ROOM_75,Heliopause Gate,Brama heliopauzy
+ERA_ROOM_76,Night Watch,Wachta nocna
+ERA_ROOM_77,Light Sail,Żagiel świetlny
+ERA_ROOM_78,Comet Tail,Warkocz komety
+ERA_ROOM_79,Milky Nebula,Mleczna mgławica
+ERA_ROOM_80,First Contact,Pierwszy kontakt
+ERA_ROOM_81,Giant Pitcher Plant,Dzbanecznik olbrzymi
+ERA_ROOM_82,Sky Reef,Rafa w przestworzach
+ERA_ROOM_83,Crystal Forest,Las kryształów
+ERA_ROOM_84,Mushroom Burrow,Nora pod grzybem
+ERA_ROOM_85,Planetary Lungs,Płuca planety
+ERA_ROOM_86,Border Control,Odprawa graniczna
+ERA_ROOM_87,Three Suns Bazaar,Targ trzech słońc
+ERA_ROOM_88,Pilots’ Cantina,Kantyna pilotów
+ERA_ROOM_89,Ring Shipyard,Stocznia pierścieniowa
+ERA_ROOM_90,Stellar Embassy,Ambasada gwiazd
+ERA_ROOM_91,City on a Sunbeam,Miasto na promieniu
+ERA_ROOM_92,Solar Collectors,Kolektory słońca
+ERA_ROOM_93,Planet Forge,Kuźnia planet
+ERA_ROOM_94,Library of Orbits,Biblioteka orbit
+ERA_ROOM_95,Council of a Thousand Worlds,Rada tysiąca światów
+ERA_ROOM_96,Off-Map Anchorage,Przystań poza mapą
+ERA_ROOM_97,Andromeda Bridge,Most Andromedy
+ERA_ROOM_98,Beacon in the Void,Latarnia w pustce
+ERA_ROOM_99,Constellation Weaver,Tkacz gwiazdozbiorów
+ERA_ROOM_100,Intergalactic Throne,Intergalaktyczny tron
 ERA_AGE_1,Before inventions,Przed wynalazkami
 ERA_AGE_2,The first cities,Pierwsze miasta
 ERA_AGE_3,Middle Ages,Średniowiecze
@@ -254,9 +279,15 @@ ERA_AGE_12,Moon base,Baza księżycowa
 ERA_AGE_13,Mars,Mars
 ERA_AGE_14,Giant planets’ moons,Księżyce olbrzymów
 ERA_AGE_15,Kuiper Belt,Pas Kuipera
+ERA_AGE_16,Between the stars,Między gwiazdami
+ERA_AGE_17,Alien biospheres,Obce biosfery
+ERA_AGE_18,Galactic ports,Porty galaktyczne
+ERA_AGE_19,Stellar civilizations,Cywilizacje gwiezdne
+ERA_AGE_20,Intergalactic space,Przestrzeń międzygalaktyczna
 P_era_r1,R01 · Origins,R01 · Początki
 P_era_r2,R02 · Industry,R02 · Technika
 P_era_r3,R03 · Space,R03 · Kosmos
+P_era_r4,R04 · Galaxies,R04 · Galaktyki
 ERA_album,Chapter %d/%d   ·   Collection %d/%d,Rozdział %d/%d   ·   Kolekcja %d/%d
 ERA_archived,Discovered · previous chapter,Odkryta · inny rozdział
 ERA_locked,Unlock at %s,Odblokuj przy %s

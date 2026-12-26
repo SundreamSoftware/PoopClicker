@@ -14,8 +14,9 @@ func _initialize() -> void:
 func run() -> void:
 	_round_trip(false)
 	_round_trip(true)
-	_campaign_conflict(19)
-	_campaign_conflict(90)
+	_campaign_conflict(2, 19, 2)
+	_campaign_conflict(2, 90, 3)
+	_campaign_conflict(3, 100, 4)
 	print("Cloud sync failures ",errors)
 	quit(errors)
 
@@ -99,24 +100,34 @@ func _upgrade_cloud(game: GameSession, cloud: CloudSaveService, player: String) 
 		"cloud preserves R02, room history and debt after restart")
 
 
-func _campaign_conflict(from_f: int) -> void:
+func _campaign_conflict(chapter: int, from_f: int, revision: int) -> void:
 	var service := PlatformService.new()
 	root.add_child(service)
 	var game := GameSession.new()
 	game.use_era = true
-	game.start(SaveStore.new("user://cloud-r02-%d.json" % Time.get_ticks_usec()),service,NOW)
+	var path := "user://cloud-r%d-%d.json" % [chapter,Time.get_ticks_usec()]
+	game.start(SaveStore.new(path),service,NOW)
 	var cloud := service.cloud
 	var bridge := PlatformSuite.TestBridge.new()
 	cloud.native = bridge
 	cloud.bind_session(game)
 	var player := "player".sha256_text()
-	var old := FileAccess.get_file_as_string("res://tests/era_r02_f%d.json" % from_f)
-	var revision := 2 if from_f == 19 else 3
+	var old := FileAccess.get_file_as_string("res://tests/era_r%02d_f%d.json" % [chapter,from_f])
 	cloud.reply({"id":1,"result":{"player":player,"revision":revision,"blob":old}})
 	check(game.import_text(old) and game.save.flushCount == from_f and game.save.cloudRevision == revision,
 		"restore original v6 F%d from cloud" % from_f)
 	var remote := game.save.duplicate(true)
-	check(EraRules.flush(remote), "remote device crosses R02 Flood after F%d" % from_f)
+	if chapter == 3:
+		# Force the real session transaction to fail before advancing the local slot.
+		var blocker := ProjectSettings.globalize_path(path + ".tmp")
+		var original := FileAccess.get_file_as_string(path)
+		check(DirAccess.make_dir_absolute(blocker) == OK, "block third Prestige write")
+		check(not game.act("breakthrough") and game.save == remote
+			and FileAccess.get_file_as_string(path) == original, "failed Prestige leaves R03 intact")
+		check(DirAccess.remove_absolute(blocker) == OK, "unblock third Prestige write")
+		check(EraRules.prestige(remote), "other device completes third Prestige")
+	else:
+		check(EraRules.flush(remote), "remote device crosses R02 Flood after F%d" % from_f)
 	if from_f == 90:
 		for i: int in range(92,101):
 			remote.runPPEarned = EraEconomy.requirement(remote).data()
@@ -132,8 +143,13 @@ func _campaign_conflict(from_f: int) -> void:
 	check(saved.era.scientific and saved.cloudRevision == revision+1, "persist accepted revision and settings")
 	if from_f == 19:
 		check(saved.flushCount == 20 and saved.era.current == 31 and saved.gtp == -23, "persist F20")
-	else:
+	elif from_f == 90:
 		check(saved.era.chapter == 3 and saved.era.current == 51 and saved.flushCount == 0
 			and saved.gtp == 227 and saved.era.total == 200 and saved.journey.cycles == 2
 			and saved.ownedSkins.count("void_poop") == 1, "persist R03 without replaying milestone 200")
+	else:
+		check(saved.era.chapter == 4 and saved.era.current == 76 and saved.era.discovered.size() == 76
+			and saved.flushCount == 0 and saved.era.total == 300 and saved.journey.cycles == 3
+			and saved.journey.gpTotal == 15 and saved.gtp == 477 and saved.equippedCostumeId == "void_poop"
+			and not game.act("breakthrough"), "restored R04 cannot repeat the third Prestige")
 	service.free()

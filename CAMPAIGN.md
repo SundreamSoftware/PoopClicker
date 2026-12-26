@@ -1,12 +1,12 @@
 # Room campaign and rewards
 
-## R01, R02 and R03
+## R01 through R04
 
 The project entry scene [campaign.tscn](godot/main/campaign.tscn) enables the chapter campaign.
 The base scene remains a fixture for the previous campaign. Previously converted
 v6 saves keep using the chapter rules even when opened through the base scene.
-The native route uses [75 stable catalogue IDs](godot/data/balance/eras.json)
-and [14 illustrated sheets](godot/assets/eras). Each room has its own seat
+The native route uses [100 stable catalogue IDs](godot/data/balance/eras.json)
+and [19 illustrated sheets](godot/assets/eras). Each room has its own seat
 anchor. The album shows all discoveries. Entering a new room selects it,
 and any unlocked seat in the current chapter can be selected again.
 
@@ -27,18 +27,25 @@ and any unlocked seat in the current chapter can be selected again.
 | R03 | Mars | 45, 50, 55, 60, 65 | Martian Agronomist |
 | R03 | Giant planets’ moons | 70, 75, 80, 84, 88 | Cryogenic Pump |
 | R03 | Kuiper Belt | 91, 94, 96, 98, 100 | Kuiper Probe |
+| R04 | Between the stars | 0, 2, 5, 10, 15 | Photon Drive |
+| R04 | Alien biospheres | 20, 25, 30, 35, 40 | Symbiotic Filter |
+| R04 | Galactic ports | 45, 50, 55, 60, 65 | Harbor Tug |
+| R04 | Stellar civilizations | 70, 75, 80, 84, 88 | Stellar Power Plant |
+| R04 | Intergalactic space | 91, 94, 96, 98, 100 | Galactic Relay |
 
 Every successful Flush clears PP, gross earnings, generators and their level
 milestones, and grants one F and one FP. At F20, F45, F70 and F91 in each
 chapter the same transaction is a Flood. It clears PP upgrades, advances the
 era and multiplies production and taps by another 1.5.
 
-R01 F100 opens the Royal Bathroom. R02 F100 opens the Rocket Lavatory.
-Players can stay in either room or confirm Prestige to open the next chapter.
+F100 opens the Royal Bathroom in R01, the Rocket Lavatory in R02 and the
+Heliopause Gate in R03. Players can stay in each room or confirm Prestige
+to open the next chapter.
 Prestige grants GP and resets PP, F, FP, Flood bonuses, generators, PP upgrades
-and active seats. The Prestige multiplier is ×10 in R02 and ×100 in R03.
-The Heliopause Gate opens at R03 F100. Purchases and play remain available
-there, with no reset into an unfinished chapter.
+and active seats. The Prestige multiplier is ×10 in R02, ×100 in R03 and
+×1,000 in R04. Night Watch opens at R04 F0. At R04 F100 players unlock
+the Intergalactic Throne and can keep buying and playing. The route ends
+there after 400 Flushes including 16 Floods and three separate Prestiges.
 
 On a new account the first three lifetime milestones after Prestige occur
 at R02 F25, F50 and F75. R02 F100 awards 150 GTP and the Void Poop costume

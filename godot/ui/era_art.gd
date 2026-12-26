@@ -23,7 +23,12 @@ const SEATS := [
 	Vector2(262,306), Vector2(253,308), Vector2(257,303), Vector2(274,306), Vector2(257,305),
 	Vector2(258,297), Vector2(256,301), Vector2(255,300), Vector2(271,311), Vector2(257,303),
 	Vector2(256,301), Vector2(256,301), Vector2(255,301), Vector2(256,301), Vector2(256,301),
-	Vector2(267,320), Vector2(145,320), Vector2(254,320), Vector2(267,303), Vector2(256,303)
+	Vector2(267,320), Vector2(145,320), Vector2(254,320), Vector2(267,303), Vector2(256,303),
+	Vector2(271,301), Vector2(256,302), Vector2(253,302), Vector2(271,303), Vector2(256,300),
+	Vector2(256,286), Vector2(255,285), Vector2(256,286), Vector2(257,267), Vector2(254,267),
+	Vector2(256,316), Vector2(256,316), Vector2(255,316), Vector2(257,307), Vector2(256,265),
+	Vector2(256,302), Vector2(256,302), Vector2(255,302), Vector2(256,293), Vector2(256,294),
+	Vector2(257,285), Vector2(256,285), Vector2(255,285), Vector2(257,287), Vector2(256,285)
 ]
 const TILE := 512
 const INSET := 4
@@ -31,6 +36,7 @@ const CHARON := 72
 const GENERATOR_SHEETS := {
 	"era_piston":6, "era_crew":7, "era_technician":8, "era_rocket":9,
 	"era_orbit":10, "era_lunar":11, "era_mars":12, "era_geyser":13, "era_probe":14,
+	"era_photon":15, "era_filter":16, "era_tug":17, "era_stellar":18, "era_relay":19,
 }
 
 
