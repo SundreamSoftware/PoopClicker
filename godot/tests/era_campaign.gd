@@ -44,7 +44,8 @@ func _capture(label: String) -> void:
 	_check(image.save_png(folder.path_join(label + ".png")) == OK, "capture " + label)
 
 
-func _album(count: int) -> void:
+func _album() -> void:
+	var count := 25
 	app.navigate("rooms")
 	await _settle()
 	var page := app.panels.page as EraPage
@@ -52,13 +53,16 @@ func _album(count: int) -> void:
 	if page:
 		_check(page.body.get_global_rect().end.x <= app.size.x + 1, "album width")
 		await _capture("album-%02d-%d" % [game.save.era.current,root.size.x])
-		if count == 20:
-			_check(page.entries.has("45") and not page.entries.has("46"), "R02 has four eras")
-			if game.save.flushCount < 88:
-				_check(page.entries["45"].action == null, "future toilet locked")
-			page._show_chapter("era_r1")
+		var chapter := EraRules.chapter(game.save)
+		var last := str(25 * chapter)
+		_check(page.entries.has(last) and not page.entries.has(str(25 * chapter + 1)), "album boundaries")
+		if game.save.flushCount < 100:
+			_check(page.entries[last].action == null, "future toilet locked")
+		for old: int in range(1, chapter):
+			page._show_chapter("era_r%d" % old)
 			await _settle()
-			_check(page.entries.size() == 25 and page.entries["25"].action == null, "archive")
+			var end := str(old * 25)
+			_check(page.entries.size() == count and page.entries.has(end) and page.entries[end].action == null, "archive R%d" % old)
 	app.navigate("play")
 	await _settle()
 
@@ -67,7 +71,7 @@ func _links() -> void:
 	root.size = Vector2i(320,568)
 	game.act("language","en")
 	await _settle()
-	await _album(20)
+	await _album()
 	app.navigate("repairs")
 	await _settle()
 	_check(app.panels.page is RoomPage, "original repairs")
@@ -96,7 +100,19 @@ func _room() -> void:
 	_check(key not in seats.values(), "unique picture %d" % id)
 	_check(Rect2(Vector2.ZERO, field.size).has_point(EraArt.seat(id,field.size)), "visible anchor")
 	seats[id] = key
-	if id in [1,25,30,31,36,41,45]: await _album(25 if id <= 25 else 20)
+	if id == EraArt.CHARON:
+		var original := root.size
+		for viewport: Vector2i in [Vector2i(320,568),Vector2i(800,720)]:
+			root.size = viewport
+			await _capture("charon-%d" % viewport.x)
+			var bounds := field.character.get_rect()
+			_check(bounds.position.x >= -1 and bounds.end.x <= field.size.x + 1, "Charon character in frame")
+			var region := (field.scene.texture as AtlasTexture).region
+			var album := EraArt.texture(id).region
+			_check(album.size.x == 504.0 and (region == album) == (field.size.x >= field.size.y), "Charon crop and thumbnail")
+		root.size = original
+		await _settle()
+	if id % 5 == 1 or id % 25 == 0: await _album()
 
 
 func _completed(action: String, _id: String) -> void:
@@ -121,19 +137,29 @@ func _advance(action: String, gate: bool) -> bool:
 	var restored := SaveStore.new(path).restore(game.now)
 	_check(restored.get("era") == game.save.era and restored.flushPower == game.save.flushPower, label + " reload")
 	_check(restored.gtp == game.save.gtp, label + " wallet persisted")
-	if action == "flush" and before.era.chapter == 2:
+	_check(EraRules.reachable_total(game.save) == 300, label + " lifetime cap")
+	var chapter := EraRules.chapter(game.save)
+	if action == "flush":
 		var f: int = game.save.flushCount
-		var gate_count := int(f >= 20) + int(f >= 45) + int(f >= 70)
-		_check(EraRules.floods(game.save) == gate_count, label + " R02 Flood count")
-		_check(EraRules.epoch_name(game.save) == "ERA_AGE_%d" % (6 + gate_count), label + " R02 era")
-		_check(EraRules.reachable_total(game.save) == 190, label + " R02 total cap")
-		if f in [20,45,70]:
-			_check(game.save.era.current == {20:31, 45:36, 70:41}[f], label + " Flood opens the first seat")
-			_check(game.save.purchasedRunUpgrades.is_empty(), label + " R02 clears PP upgrades")
-		if f in [25,50,75]:
-			_check(game.save.era.total in game.save.era.rewards, label + " lifetime reward persisted")
-			if f == 50:
-				_check(game.save.gtp == before.gtp + 100 and game.save.journey.extraSlot, "150 bonus once")
+		var gate_count := int(f >= 20) + int(f >= 45) + int(f >= 70) + int(f >= 91)
+		_check(EraRules.floods(game.save) == gate_count, label + " Flood count")
+		_check(EraRules.epoch_name(game.save) == "ERA_AGE_%d" % (5 * (chapter - 1) + gate_count + 1), label + " era")
+		if f in [20,45,70,91]:
+			_check(game.save.era.current == (chapter - 1) * 25 + gate_count * 5 + 1, label + " Flood first seat")
+			_check(game.save.purchasedRunUpgrades.is_empty(), label + " PP upgrades cleared")
+		var n: int = game.save.era.total
+		if n in [125,150,175,200,225,250]:
+			_check(n in restored.era.rewards and restored.journey.titles == before.journey.titles + 1, label + " milestone")
+			var grant: int = {150:100,200:150,250:250}.get(n,0)
+			_check(restored.gtp == before.gtp + grant, label + " credit exactly once")
+			if n == 150: _check(restored.journey.extraSlot, "150 bonus")
+			if n == 200: _check(restored.ownedSkins.count("void_poop") == 1, "200 costume")
+			if n == 250: _check(restored.journey.frame, "250 frame")
+	else:
+		_check(chapter == before.era.chapter + 1 and restored.flushCount == 0 and restored.flushPower == 0, label + " Prestige")
+		_check(restored.era.rooms == [25 * (chapter - 1) + 1] and restored.era.total == before.era.total, label + " restart")
+		_check(restored.journey.gpTotal == before.journey.gpTotal + 5 and restored.gtp == before.gtp, label + " GP and wallet")
+		_check(EraEconomy.multiplier(restored) == (10.0 if chapter == 2 else 100.0), label + " Prestige factor")
 	await _room()
 	return true
 
@@ -162,30 +188,30 @@ func _run() -> void:
 	game.completed.connect(_completed)
 	_check(not game.act("toilet","25"), "locked throne")
 	await _room()
-	for chapter: int in [1,2]:
-		for f: int in EraRules.END[chapter-1]:
-			if chapter == 2 and f in [19,44,69]:
+	for chapter: int in [1,2,3]:
+		for f: int in 100:
+			if f in [19,44,69,90]:
 				game.save.purchasedRunUpgrades.more_fiber = 1
-				_check(EraRules.is_flood(game.save), "preview R02 Flood after F%d" % f)
+				_check(EraRules.is_flood(game.save), "preview R%d Flood after F%d" % [chapter,f])
 			game.save.runPPEarned = game.economy.flush_requirement().data()
-			var retry := f in [19,44,69,90,99] or (chapter == 2 and f in [24,49,74])
+			var retry: bool = f in [19,44,69,90,99] or game.save.era.total + 1 in [125,150,175,200,225,250]
 			if not await _advance("flush", retry): break
 			_check(game.save.flushCount == f+1 and game.save.flushPower == f+1, "F and FP")
 		game.save.runPPEarned = Big.of("1e1000").data()
 		_check(not game.act("flush"), "chapter cap")
-		if chapter == 1:
-			_check(game.act("toilet","1"),"select earlier seat")
-			await _settle()
-			_check(app.dashboard.field._seat == 1 and game.act("toilet","25"), "return to throne")
+		var first := 25 * (chapter - 1) + 1
+		_check(game.act("toilet",str(first)), "select earlier seat")
+		await _settle()
+		_check(app.dashboard.field._seat == first and game.act("toilet",str(25 * chapter)), "return to last seat")
+		await _settle()
+		if chapter < 3:
+			_check(not game.act("toilet",str(25 * chapter + 1)), "next chapter locked")
 			if not await _advance("breakthrough",true): break
-			_check(not game.act("toilet","1"), "archived seat locked")
-	_check(seats.size() == 45 and commits == 191 and game.save.era.total == 190, "complete route")
-	_check(game.save.era.rewards == [125,150,175], "no duplicate or future milestones")
-	_check(not game.act("breakthrough") and not game.act("toilet","46"), "no R03 or R02 F91")
-	_check(game.act("toilet","31"), "select water tower after R02 F90")
-	await _settle()
-	_check(app.dashboard.field._seat == 31 and game.act("toilet","45"), "return to zero-G flight")
-	await _settle()
+			_check(not game.act("toilet",str(first)), "archived seat locked")
+	_check(seats.size() == 75 and commits == 302 and game.save.era.total == 300, "complete route")
+	_check(game.save.era.rewards == [125,150,175,200,225,250] and game.save.gtp == 500, "milestones once")
+	_check(not game.act("breakthrough") and not game.act("toilet","76"), "no R04")
+	_check(game.save.era.current == 75 and game.save.era.discovered.size() == 75, "complete album")
 	await _links()
 	app.queue_free()
 	await _settle()

@@ -209,6 +209,36 @@ ERA_ROOM_42,Polar Research Station,Polarna stacja badawcza
 ERA_ROOM_43,Jetliner Lavatory,Pod pokładem odrzutowca
 ERA_ROOM_44,Stratospheric Balloon,Balon stratosferyczny
 ERA_ROOM_45,Zero-G Test Flight,Lot paraboliczny
+ERA_ROOM_46,Prototype Hangar,Hangar prototypów
+ERA_ROOM_47,Astronaut Centrifuge,Wirówka dla astronautów
+ERA_ROOM_48,Pressure Test,Próba szczelności
+ERA_ROOM_49,Launch Tower,Wieża startowa
+ERA_ROOM_50,Rocket Lavatory,Toaleta rakietowa
+ERA_ROOM_51,Zero-G Stall,Kabina bez ciążenia
+ERA_ROOM_52,Docking Airlock,Śluza dokująca
+ERA_ROOM_53,Orbital Garden,Ogród na orbicie
+ERA_ROOM_54,Crew Centrifuge,Wirówka załogi
+ERA_ROOM_55,Observation Dome,Kopuła widokowa
+ERA_ROOM_56,Eagle Lander,Lądownik Orzeł
+ERA_ROOM_57,Silver Dust,Srebrny pył
+ERA_ROOM_58,Rover Stop,Przystanek łazika
+ERA_ROOM_59,Shadow Well,Studnia cienia
+ERA_ROOM_60,Earthrise,Wschód Ziemi
+ERA_ROOM_61,Rust Camp,Rdzawy obóz
+ERA_ROOM_62,Martian Brickworks,Cegielnia na Marsie
+ERA_ROOM_63,Pioneer Greenhouse,Szklarnia pionierów
+ERA_ROOM_64,Canyon Rim,Na krawędzi kanionu
+ERA_ROOM_65,Olympus Summit,Szczyt Olimpu
+ERA_ROOM_66,Sulfur Springs of Io,Siarkowe źródła Io
+ERA_ROOM_67,Ice Chamber,Lodowa komnata
+ERA_ROOM_68,Titan Harbor,Port na Tytanie
+ERA_ROOM_69,Enceladus Geyser,Gejzer Enceladusa
+ERA_ROOM_70,Beneath Triton’s Ice,Pod lodem Trytona
+ERA_ROOM_71,Pluto’s Heart,Serce Plutona
+ERA_ROOM_72,Charon Crossing,Przeprawa na Charona
+ERA_ROOM_73,Arrokoth Peanut,Orzech Arrokoth
+ERA_ROOM_74,The Last Buoy,Ostatnia boja
+ERA_ROOM_75,Heliopause Gate,Brama heliopauzy
 ERA_AGE_1,Before inventions,Przed wynalazkami
 ERA_AGE_2,The first cities,Pierwsze miasta
 ERA_AGE_3,Middle Ages,Średniowiecze
@@ -218,8 +248,15 @@ ERA_AGE_6,Age of steam,Wiek pary
 ERA_AGE_7,City waterworks,Miejskie wodociągi
 ERA_AGE_8,Home and city,Dom i miasto
 ERA_AGE_9,Extreme conditions,Ekstremalne warunki
+ERA_AGE_10,Space program,Program kosmiczny
+ERA_AGE_11,Orbital station,Stacja orbitalna
+ERA_AGE_12,Moon base,Baza księżycowa
+ERA_AGE_13,Mars,Mars
+ERA_AGE_14,Giant planets’ moons,Księżyce olbrzymów
+ERA_AGE_15,Kuiper Belt,Pas Kuipera
 P_era_r1,R01 · Origins,R01 · Początki
 P_era_r2,R02 · Industry,R02 · Technika
+P_era_r3,R03 · Space,R03 · Kosmos
 ERA_album,Chapter %d/%d   ·   Collection %d/%d,Rozdział %d/%d   ·   Kolekcja %d/%d
 ERA_archived,Discovered · previous chapter,Odkryta · inny rozdział
 ERA_locked,Unlock at %s,Odblokuj przy %s

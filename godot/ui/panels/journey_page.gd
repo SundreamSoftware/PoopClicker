@@ -106,7 +106,7 @@ func _jobs() -> void:
 		stage.highlight("R%02d   ·   F%d" % [EraRules.chapter(save), save.flushCount])
 		if game.flush_visible():
 			stage.button(switch_to.bind("flush"), tr("P_era"), &"Accent")
-		if EraRules.chapter(save) == 2:
+		if EraRules.chapter(save) > 1:
 			var reachable := EraRules.reachable_total(save)
 			for total: int in EraRules.LATE_REWARDS:
 				if total > reachable: break
@@ -235,15 +235,16 @@ func _ask(action: String) -> void:
 func _pipes() -> void:
 	var gain := book.gp_gain()
 	var pilot := save.has("era")
-	var intro := _heading(tr("ERA_prestige" if pilot else "EX_exit"),tr("ERA_pipes" if pilot else "EX_exit_info"),9)
+	var caption := tr("EX_exit_info")
+	if pilot:
+		caption = tr("ERA_pipes") % (EraRules.chapter(save) + 1) if EraRules.can_prestige(save) else tr("ERA_gp")
+	var intro := _heading(tr("ERA_prestige" if pilot else "EX_exit"),caption,9)
 	intro.highlight(tr("EX_cycle")%[1+j.cycles,j.gp,2*j.gpTotal])
 	intro.progress(save.flushCount/100.0 if not pilot else save.flushCount/float(EraRules.END[EraRules.chapter(save) - 1]))
 	if pilot:
 		intro.highlight("R%02d   ·   %d GP   ·   +%d%% PP" % [EraRules.chapter(save), j.gp, 2*j.gpTotal])
 		if EraRules.can_prestige(save):
 			button(body, tr("ERA_prestige"), switch_to.bind("flush"), &"Accent")
-		elif EraRules.chapter(save) == 2:
-			intro.describe(tr("ERA_gp"))
 	elif gain>0:
 		if confirm=="breakthrough":
 			text_line(body,tr("EX_reset_info"),15,GameStyle.HONEY)
@@ -263,7 +264,7 @@ func _pipes() -> void:
 		var generator: Dictionary = book.rules.generators[Expansion.BRANCHES.find(k)]
 		if pilot:
 			var gate := int(eco.income.generators[generator.id].unlockFlushCount)
-			row.highlight("%s   ·   R02   ·   F%d" % [tr(generator.name), gate], GameStyle.MUTED)
+			row.highlight("%s   ·   R%02d   ·   F%d" % [tr(generator.name), maxi(2, EraRules.chapter(save)), gate], GameStyle.MUTED)
 		else:
 			row.highlight(tr("EX_gen_unlock") % tr(generator.name), GameStyle.MUTED)
 	if j.titles: text_line(body,tr("EX_title")%[j.cycles+1,j.titles],17,GameStyle.HONEY)

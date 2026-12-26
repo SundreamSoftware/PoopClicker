@@ -1,12 +1,12 @@
 # Room campaign and rewards
 
-## R01 and the first four eras of R02
+## R01, R02 and R03
 
-The project entry scene [campaign.tscn](godot/main/campaign.tscn) enables the pilot.
+The project entry scene [campaign.tscn](godot/main/campaign.tscn) enables the chapter campaign.
 The base scene remains a fixture for the previous campaign. Previously converted
-v6 saves keep using the pilot rules even when opened through the base scene.
-The native route uses [45 stable catalogue IDs](godot/data/balance/eras.json)
-and [eight illustrated sheets](godot/assets/eras). Each room has its own seat
+v6 saves keep using the chapter rules even when opened through the base scene.
+The native route uses [75 stable catalogue IDs](godot/data/balance/eras.json)
+and [14 illustrated sheets](godot/assets/eras). Each room has its own seat
 anchor. The album shows all discoveries. Entering a new room selects it,
 and any unlocked seat in the current chapter can be selected again.
 
@@ -21,22 +21,30 @@ and any unlocked seat in the current chapter can be selected again.
 | R02 | City waterworks | 20, 25, 30, 35, 40 | Piston Pump |
 | R02 | Home and city | 45, 50, 55, 60, 65 | Renovation Crew |
 | R02 | Extreme conditions | 70, 75, 80, 84, 88 | Pressure Technician |
+| R02 | Space program | 91, 94, 96, 98, 100 | Rocket Engineer |
+| R03 | Orbital station | 0, 2, 5, 10, 15 | Orbital Mechanic |
+| R03 | Moon base | 20, 25, 30, 35, 40 | Lunar Miner |
+| R03 | Mars | 45, 50, 55, 60, 65 | Martian Agronomist |
+| R03 | Giant planets’ moons | 70, 75, 80, 84, 88 | Cryogenic Pump |
+| R03 | Kuiper Belt | 91, 94, 96, 98, 100 | Kuiper Probe |
 
 Every successful Flush clears PP, gross earnings, generators and their level
-milestones, and grants one F and one FP. At F20, F45 and F70 in both chapters
-and F91 in R01 the same transaction is a Flood. It clears PP upgrades,
-advances the era and multiplies production and taps by another 1.5.
-R01 F100 unlocks the Royal Bathroom. The player can stay there indefinitely.
-Confirming Prestige clears PP upgrades, F, FP, Flood bonuses and active seats,
-then grants GP and opens R02 at F0. A player returning at R02 F19 can
-continue their existing run and confirm the Flood at F20. The last room,
-Zero-G Test Flight, opens at F88. At R02 F90 purchases and play continue,
-but further resets are unavailable.
+milestones, and grants one F and one FP. At F20, F45, F70 and F91 in each
+chapter the same transaction is a Flood. It clears PP upgrades, advances the
+era and multiplies production and taps by another 1.5.
 
-On a new account the 125th, 150th and 175th lifetime Flushes occur at
-R02 F25, F50 and F75. They grant the existing account milestones once,
-including 100 GTP at 150. The local F counter still governs toilets and
-generators on imported saves with a higher lifetime total.
+R01 F100 opens the Royal Bathroom. R02 F100 opens the Rocket Lavatory.
+Players can stay in either room or confirm Prestige to open the next chapter.
+Prestige grants GP and resets PP, F, FP, Flood bonuses, generators, PP upgrades
+and active seats. The Prestige multiplier is ×10 in R02 and ×100 in R03.
+The Heliopause Gate opens at R03 F100. Purchases and play remain available
+there, with no reset into an unfinished chapter.
+
+On a new account the first three lifetime milestones after Prestige occur
+at R02 F25, F50 and F75. R02 F100 awards 150 GTP and the Void Poop costume
+at lifetime 200. R03 F25 increases the Pipe Master rank at 225 and F50 awards a frame and
+250 GTP at 250. These are one-time grants. Local F still governs toilets
+and generators on imported saves with a higher lifetime total.
 
 GTP, permanent upgrades, owned items, remaining stock timers, ad limits and
 discoveries belong to the account. The separate Renovation page uses the old

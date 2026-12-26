@@ -601,7 +601,7 @@ func _update_item(item: Dictionary) -> void:
 		if allowed:
 			var base := eco.generator_pps(id, level, game.now)
 			var delta := eco.generator_pps(id, level + amount, game.now).sub(base)
-			row.describe("%s PP/s  ·  +%s PP/s" % [base.fmt(), delta.fmt()])
+			row.describe("%s (+%s) PP/s" % [base.fmt(), delta.fmt()])
 			if area == "production" and save.buyMultiplierIndex >= data.ECONOMY.buyMultipliers.size():
 				row.action.text = tr("P_buy") + " ×%d\n%s" % [amount,cost.fmt()]
 		else:

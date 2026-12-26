@@ -17,18 +17,40 @@ const SEATS := [
 	Vector2(285,309), Vector2(255,310), Vector2(241,308),
 	Vector2(258,329), Vector2(256,327), Vector2(249,329), Vector2(260,313), Vector2(256,313),
 	Vector2(273,319), Vector2(264,319), Vector2(250,320), Vector2(278,319), Vector2(259,310),
-	Vector2(260,314), Vector2(254,314), Vector2(254,316), Vector2(265,305), Vector2(256,294)
+	Vector2(260,314), Vector2(254,314), Vector2(254,316), Vector2(265,305), Vector2(256,294),
+	Vector2(259,319), Vector2(255,319), Vector2(246,319), Vector2(260,290), Vector2(255,290),
+	Vector2(256,302), Vector2(256,305), Vector2(257,305), Vector2(258,251), Vector2(257,282),
+	Vector2(262,306), Vector2(253,308), Vector2(257,303), Vector2(274,306), Vector2(257,305),
+	Vector2(258,297), Vector2(256,301), Vector2(255,300), Vector2(271,311), Vector2(257,303),
+	Vector2(256,301), Vector2(256,301), Vector2(255,301), Vector2(256,301), Vector2(256,301),
+	Vector2(267,320), Vector2(145,320), Vector2(254,320), Vector2(267,303), Vector2(256,303)
 ]
 const TILE := 512
 const INSET := 4
-const GENERATOR_SHEETS := {"era_piston":6, "era_crew":7, "era_technician":8}
+const CHARON := 72
+const GENERATOR_SHEETS := {
+	"era_piston":6, "era_crew":7, "era_technician":8, "era_rocket":9,
+	"era_orbit":10, "era_lunar":11, "era_mars":12, "era_geyser":13, "era_probe":14,
+}
 
 
-static func texture(id: int) -> AtlasTexture:
+static func texture(id: int, viewport := Vector2.ZERO) -> AtlasTexture:
 	var i := id - 1
 	if i < 30:
 		return _tile(1 + floori(i / 6.0), i % 6)
-	return _tile(6 + floori((i - 30) / 5.0), (i - 30) % 5)
+	var tile := _tile(6 + floori((i - 30) / 5.0), (i - 30) % 5)
+	if id == CHARON:
+		tile.region.size.x = _charon_width(viewport)
+	return tile
+
+
+## Charon has two bowls. Keep the left one in frame on phones and both
+## bowls visible on wide screens and in the square collection thumbnail.
+static func _charon_width(viewport: Vector2) -> float:
+	var full := float(TILE - 2 * INSET)
+	if viewport.y <= 0: return full
+	var left_bowl := SEATS[CHARON - 1].x - INSET
+	return clampf(ceilf(full * viewport.x / viewport.y), left_bowl * 2.0, full)
 
 
 static func generator_icon(id: String) -> AtlasTexture:
@@ -47,4 +69,6 @@ static func _tile(sheet: int, slot: int) -> AtlasTexture:
 
 static func seat(id: int, viewport: Vector2) -> Vector2:
 	var scale := maxf(viewport.x, viewport.y) / (TILE - 2 * INSET)
-	return viewport * 0.5 + (SEATS[id - 1] - Vector2.ONE * TILE * 0.5) * scale
+	var center := Vector2.ONE * TILE * 0.5
+	if id == CHARON: center.x = INSET + _charon_width(viewport) * 0.5
+	return viewport * 0.5 + (SEATS[id - 1] - center) * scale

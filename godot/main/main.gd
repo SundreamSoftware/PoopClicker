@@ -173,12 +173,13 @@ func _update_flush_strip() -> void:
 	if ready:
 		flush_button.disabled = tab == "flush" and panels.page is PrestigePage and panels.page.confirming
 		if prestige:
-			flush_button.text = tr("ERA_prestige_bar") % int(EraEconomy.RULES.data.prestige)
+			var destination := EraRules.chapter(save) + 1
+			flush_button.text = tr("ERA_prestige_bar") % [destination, int(EraEconomy.prestige_factor(destination))]
 		else:
 			var action := tr("ERA_flood" if EraRules.is_flood(save) else "ERA_flush") if campaign else tr("U_flush")
 			if campaign: action += "  ·  F%d" % (save.flushCount + 1)
 			flush_button.text = action + "   ·   +" + Big.of(preview.flushPowerGain).fmt() + (" FP" if flush_button.disabled else " FP   ›")
-	elif campaign and EraRules.chapter(save) == 2 and save.flushCount == EraRules.END[1]:
+	elif campaign and EraRules.at_chapter_end(save) and not EraRules.has_next_chapter(save):
 		flush_meter.value = 1.0
 		flush_caption.text = tr("ERA_soon_bar") % [EraRules.chapter(save), save.flushCount]
 	else:
@@ -396,7 +397,7 @@ func _action(action: String, id: String) -> void:
 		"flush":
 			dialogs.animate("flush", {
 				"fp": game.last_flush_gain,
-				"crown": game.save.flushCount == 100 if game.save.has("era") else game.progress.rooms.crowned(),
+				"crown": (EraRules.chapter(game.save) == 1 and EraRules.at_chapter_end(game.save)) if game.save.has("era") else game.progress.rooms.crowned(),
 			})
 		"chest_open": dialogs.animate(id, game.progress.last_chest)
 		_ when action == "stock_buy" or Journey.REWARD_ITEMS.has(action): _toast("V_added")

@@ -34,17 +34,17 @@ func _initialize() -> void:
 	if args.size() > 1: cps = int(args[1])
 	if args.size() > 2: session = int(args[2])
 	if args.size() > 3: seed_value = int(args[3])
-	estimate = args.size() > 4 and args[4] == "estimate"
+	estimate = "estimate" in args
 	if mode not in ["free","tap","production","both"] or cps not in [1,4,10] or session < 10 or session % 10 or session > 28800:
 		quit(1)
 		return
 	EraRules.enable(state)
 	if "baseline" in args:
-		# Reference extension with the old R02 price book, all gates open
-		# through F90 and none of the three post-steam generators.
+		# Follow the full route with the price book from R02 F90.
+		# Remove only the new chapter generators, retaining all other effects.
 		data = data.duplicate(true)
 		data.GENERATORS = data.GENERATORS.filter(func(g: Dictionary) -> bool:
-			return g.get("chapter") != 2 or g.unlockFlushCount == 0)
+			return g.get("chapter", 1) == 1 or (g.chapter == 2 and g.unlockFlushCount < 91))
 	if "milestone25" in args:
 		data = data.duplicate(true)
 		for generator: Dictionary in data.GENERATORS:
@@ -57,7 +57,7 @@ func _initialize() -> void:
 	session_end = session
 	print("chapter,flush,active_s,elapsed_s,attempt_s,first_buy_s,request,pps,recovered_s")
 	while active < 300000:
-		if state.era.chapter == 2 and state.flushCount == EraRules.END[1]:
+		if state.era.chapter == EraRules.END.size() and state.flushCount == EraRules.END.back():
 			print("PURCHASES ", JSON.stringify(purchases))
 			print("DONE ", mode, " ", cps, " ", session, " ", seed_value, " max_first_buy_s=",slowest_buy, " ", JSON.stringify(first))
 			quit()
@@ -71,7 +71,7 @@ func _initialize() -> void:
 			print("%d,%d,%d,%d,%d,%d,%s,%s,%d" % [state.era.chapter, state.flushCount, active, (clock-START)/1000, active-round_start, first_buy, goal.fmt(), pps.fmt(), recovered])
 			half_target = pps.mul(.5) if int(state.flushCount) in EraRules.GATES else null
 			recovered = -1
-			if state.flushCount == 100:
+			if EraRules.can_prestige(state):
 				if not EraRules.prestige(state):
 					quit(1)
 					return

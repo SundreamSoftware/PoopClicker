@@ -14,7 +14,8 @@ func _initialize() -> void:
 func run() -> void:
 	_round_trip(false)
 	_round_trip(true)
-	_r02_conflict()
+	_campaign_conflict(19)
+	_campaign_conflict(90)
 	print("Cloud sync failures ",errors)
 	quit(errors)
 
@@ -98,7 +99,7 @@ func _upgrade_cloud(game: GameSession, cloud: CloudSaveService, player: String) 
 		"cloud preserves R02, room history and debt after restart")
 
 
-func _r02_conflict() -> void:
+func _campaign_conflict(from_f: int) -> void:
 	var service := PlatformService.new()
 	root.add_child(service)
 	var game := GameSession.new()
@@ -109,19 +110,30 @@ func _r02_conflict() -> void:
 	cloud.native = bridge
 	cloud.bind_session(game)
 	var player := "player".sha256_text()
-	var old := FileAccess.get_file_as_string("res://tests/era_r02_f19.json")
-	cloud.reply({"id":1,"result":{"player":player,"revision":2,"blob":old}})
-	check(game.import_text(old) and game.save.flushCount == 19 and game.save.cloudRevision == 2,
-		"restore original v6 F19 from cloud")
+	var old := FileAccess.get_file_as_string("res://tests/era_r02_f%d.json" % from_f)
+	var revision := 2 if from_f == 19 else 3
+	cloud.reply({"id":1,"result":{"player":player,"revision":revision,"blob":old}})
+	check(game.import_text(old) and game.save.flushCount == from_f and game.save.cloudRevision == revision,
+		"restore original v6 F%d from cloud" % from_f)
 	var remote := game.save.duplicate(true)
-	check(EraRules.flush(remote), "remote device crosses R02 F20")
+	check(EraRules.flush(remote), "remote device crosses R02 Flood after F%d" % from_f)
+	if from_f == 90:
+		for i: int in range(92,101):
+			remote.runPPEarned = EraEconomy.requirement(remote).data()
+			check(EraRules.flush(remote), "remote R02 F%d" % i)
+		check(EraRules.prestige(remote), "remote Prestige to R03")
 	var blob := game.store.export_json(remote)
-	check(cloud.sync_now(true,false), "stale F19 upload")
-	cloud.reply({"id":2,"result":{"player":player,"revision":3,"blob":blob}})
+	check(cloud.sync_now(true,false), "stale F%d upload" % from_f)
+	cloud.reply({"id":2,"result":{"player":player,"revision":revision+1,"blob":blob}})
 	check(not cloud.ready and not cloud.upload(old) and cloud.can_restore(blob)
-		and game.save.flushCount == 19 and game.save.cloudRevision == 2, "hold F19 until confirmed")
-	check(game.import_text(blob), "confirm newer R02 F20")
+		and game.save.flushCount == from_f and game.save.cloudRevision == revision, "hold F%d until confirmed" % from_f)
+	check(game.import_text(blob), "confirm newer campaign save")
 	var saved := game.store.restore(NOW)
-	check(saved.flushCount == 20 and saved.era.current == 31 and saved.cloudRevision == 3
-		and saved.era.scientific and saved.gtp == -23, "persist F20 and accepted revision")
+	check(saved.era.scientific and saved.cloudRevision == revision+1, "persist accepted revision and settings")
+	if from_f == 19:
+		check(saved.flushCount == 20 and saved.era.current == 31 and saved.gtp == -23, "persist F20")
+	else:
+		check(saved.era.chapter == 3 and saved.era.current == 51 and saved.flushCount == 0
+			and saved.gtp == 227 and saved.era.total == 200 and saved.journey.cycles == 2
+			and saved.ownedSkins.count("void_poop") == 1, "persist R03 without replaying milestone 200")
 	service.free()

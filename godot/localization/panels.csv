@@ -405,8 +405,8 @@ EX_m100,Royal Bathroom · Breakthrough · +50% production,Królewska łazienka �
 EX_m125,Third helper and +10 pp offline,Trzeci pomocnik i +10 pkt proc. offline
 EX_m150,"Title, extra contract and 100 GTP","Tytuł, dodatkowy kontrakt i 100 GTP"
 EX_m175,Tap effect and +5% FP,Efekt tapnięcia i +5% FP
-EX_m200,Void skin and 150 GTP,Skórka Otchłani i 150 GTP
-EX_m225,Sewer engineer title,Tytuł inżyniera Kanałów
+EX_m200,Void Poop costume and 150 GTP,Kostium „Kupa z pustki” i 150 GTP
+EX_m225,Higher Pipe Master rank,Wyższa ranga mistrza rur
 EX_m250,"Frame, title and 250 GTP","Ramka, tytuł i 250 GTP"
 EX_quick,Taps,Tapy
 EX_day,Today,Dziś
@@ -617,28 +617,29 @@ P_scientific,Scientific,Naukowy
 ERA_flush,Flush,Flush
 ERA_flood,Flood,Flood
 ERA_prestige,Prestige,Prestige
-ERA_prestige_bar,Prestige   ·   R02   ·   ×%d,Prestige   ·   R02   ·   ×%d
-ERA_gate100,Prestige at F100,Prestige przy F100
+ERA_prestige_bar,Prestige   ·   R%02d   ·   ×%d,Prestige   ·   R%02d   ·   ×%d
+ERA_gate_prestige,Prestige at F%d,Prestige przy F%d
 ERA_finish_event,Finish the event before Prestige.,Zakończ wydarzenie przed Prestige.
 ERA_total,Flushes across all chapters,Spłukania we wszystkich rozdziałach
 ERA_lifetime_at,%d total Flushes,Łącznie %d spłukań
 ERA_m175,Title and tap effect,Tytuł i efekt tapnięcia
+ERA_void_unlock,%d%% collection or 200 total Flushes,%d%% kolekcji lub łącznie 200 spłukań
 ERA_soon_bar,R%02d   ·   F%d   ·   More eras soon,R%02d   ·   F%d   ·   Kolejne epoki wkrótce
 ERA_soon,More eras coming soon,Kolejne epoki wkrótce
-ERA_limit,Chapter 2 is available through F%d.,Rozdział 2 jest dostępny do F%d.
+ERA_limit,Chapter %d is available through F%d.,Rozdział %d jest dostępny do F%d.
 ERA_wait,You can keep playing in this era. Your progress will carry over.,Możesz dalej grać w tej epoce. Zachowasz swoje postępy.
 ERA_next,FP increases production and tap power until Prestige.,FP zwiększają produkcję i siłę kliknięć do Prestige.
 ERA_change,Progression multiplier   ×%s  →  ×%s,Mnożnik postępu   ×%s  →  ×%s
 ERA_clear_flush,Reset PP and generators? Your upgrades stay.,Wyzerować PP i generatory? Zachowasz ulepszenia.
 ERA_clear_flood,"Reset PP, generators and PP upgrades? You keep FP and your toilets.","Wyzerować PP, generatory i ulepszenia za PP? Zachowasz FP i toalety."
-ERA_clear_prestige,"Reset PP, FP, generators, PP upgrades and Flood bonuses? Toilets move to your collection. You keep GTP and permanent purchases.","Wyzerować PP, FP, generatory, ulepszenia za PP i premie Flood? Toalety trafią do kolekcji. Zachowasz GTP i stałe zakupy."
-ERA_prestige_info,R02 · F0   ·   +%d GP   ·   Permanent ×%s,R02 · F0   ·   +%d GP   ·   Stałe ×%s
-ERA_complete,Chapter 1 complete · Prestige is optional,Rozdział 1 ukończony · Prestige jest dobrowolny
+ERA_clear_prestige,"Reset PP, FP, generators, PP upgrades and Flood bonuses? Keep your album, GTP and permanent purchases.","Wyzerować PP, FP, generatory, ulepszenia za PP i premie Flood? Toalety trafią do kolekcji. Zachowasz GTP i stałe zakupy."
+ERA_prestige_info,R%02d · F0   ·   +%d GP   ·   Permanent ×%s,R%02d · F0   ·   +%d GP   ·   Stałe ×%s
+ERA_complete,Chapter %d complete · Prestige is optional,Rozdział %d ukończony · Prestige jest dobrowolny
 ERA_factors,FP ×%s   ·   Flood ×%s   ·   Prestige ×%s,FP ×%s   ·   Flood ×%s   ·   Prestige ×%s
 ERA_multiplier,Current progression   ×%s,Mnożnik postępu   ×%s
 ERA_next_flood,Next Flood at F%d,Następny Flood przy F%d
 ERA_accept,Confirm %s,Potwierdź %s
-ERA_pipes,Prestige opens chapter 2. Golden pipes remain available after the reset.,Prestige otwiera rozdział 2. Złote rury pozostają po resecie.
+ERA_pipes,Prestige opens chapter %d. Golden pipes remain available after the reset.,Prestige otwiera rozdział %d. Złote rury pozostają po resecie.
 ERA_gp,Each GP permanently adds 2% production. The first level of a pipe unlocks a generator at its Flush milestone.,Każdy GP daje na stałe +2% produkcji. Pierwszy poziom rury odblokowuje generator po osiągnięciu podanego progu.
 ERA_pipe_unlock,Unlocks a generator,Odblokowuje generator
 ERA_fp,FP · Boosts production and taps until Prestige.,FP · Zwiększają produkcję i siłę kliknięć do Prestige.

@@ -152,6 +152,26 @@ class CloudTests(unittest.TestCase):
         self.assertEqual(exchange(db, None, fs, stale), dict(player=self.player, revision=3, blob=fresh))
         tx.set.assert_not_called()
 
+    def test_second_prestige_preserves_wallet_and_receipts(self):
+        record = self.buy()
+        self.enable_era()
+        for chapter, flush, current, earned in ((2, 90, 45, 100), (2, 100, 50, 250),
+                                               (3, 0, 51, 250), (3, 50, 62, 500), (3, 100, 75, 500)):
+            total = (chapter - 1) * 100 + flush
+            self.s.update(cloudRevision=record['revision'], flushCount=flush,
+                          cloudEarned=earned, gtp=100 + earned)
+            self.s['journey']['cycles'] = chapter - 1
+            self.s['era'].update(chapter=chapter, current=current, total=total,
+                                 rooms=list(range((chapter - 1) * 25 + 1, current + 1)),
+                                 discovered=list(range(1, current + 1)),
+                                 rewards=list(range(125, min(total, 250) + 1, 25)))
+            accepted = decode(self.envelope())
+            record, claimed = advance(record, accepted, lambda _: self.fail('unexpected receipt'))
+            self.assertEqual(claimed, [])
+            self.assertEqual(record['balance'], 100 + earned)
+            self.assertEqual(record['schemaVersion'], 6)
+            self.assertEqual(record['receipts'], {self.key: 'gtp_small'})
+
     def test_era_wallet_and_receipt_upgrade(self):
         old = self.buy()
         old.pop('schemaVersion')  # Before schema markers were stored alongside revisions.

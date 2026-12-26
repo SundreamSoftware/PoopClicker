@@ -14,7 +14,13 @@
     {"id":"era_steam", "chapter":2, "unlockFlushCount":0, "baseCost":65, "baseProduction":1, "costGrowth":1.15},
     {"id":"era_piston", "chapter":2, "unlockFlushCount":20, "baseCost":48000, "baseProduction":235, "costGrowth":1.15},
     {"id":"era_crew", "chapter":2, "unlockFlushCount":45, "baseCost":3.2e8, "baseProduction":185000, "costGrowth":1.15},
-    {"id":"era_technician", "chapter":2, "unlockFlushCount":70, "baseCost":2.2e11, "baseProduction":4.3e7, "costGrowth":1.15}
+    {"id":"era_technician", "chapter":2, "unlockFlushCount":70, "baseCost":2.2e11, "baseProduction":4.3e7, "costGrowth":1.15},
+    {"id":"era_rocket", "chapter":2, "unlockFlushCount":91, "baseCost":2.5e14, "baseProduction":1.95e10, "costGrowth":1.15},
+    {"id":"era_orbit", "chapter":3, "unlockFlushCount":0, "baseCost":55, "baseProduction":1.2, "costGrowth":1.15},
+    {"id":"era_lunar", "chapter":3, "unlockFlushCount":20, "baseCost":27000, "baseProduction":190, "costGrowth":1.15},
+    {"id":"era_mars", "chapter":3, "unlockFlushCount":45, "baseCost":1.9e8, "baseProduction":160000, "costGrowth":1.15},
+    {"id":"era_geyser", "chapter":3, "unlockFlushCount":70, "baseCost":1.9e11, "baseProduction":4.3e7, "costGrowth":1.15},
+    {"id":"era_probe", "chapter":3, "unlockFlushCount":91, "baseCost":2.2e14, "baseProduction":2e10, "costGrowth":1.15}
   ],
   "tiers": {
     "plunger_intern":[15,0.12,0],

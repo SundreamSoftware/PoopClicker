@@ -99,28 +99,29 @@ func _era_map() -> void:
 	row.button(switch_to.bind("rooms"), tr("P_open"), &"Accent")
 	var chapter := EraRules.chapter(save)
 	var gates := EraRules.gates(save)
-	if chapter == 1: gates.append(EraRules.END[0])
+	var limit: int = EraRules.END[chapter - 1]
+	if EraRules.has_next_chapter(save): gates.append(limit)
 	var next := EraRules.next_flood(save)
 	for i: int in gates.size():
 		var gate: int = gates[i]
-		var prestige := chapter == 1 and gate == EraRules.END[0]
+		var prestige := gate == limit and EraRules.has_next_chapter(save)
 		var transition := tr("ERA_prestige" if prestige else "ERA_flood")
-		var epoch := EraRules.epoch_key(2, 0) if prestige else EraRules.epoch_key(chapter, i + 1)
+		var epoch := EraRules.epoch_key(chapter + 1, 0) if prestige else EraRules.epoch_key(chapter, i + 1)
 		var stage := entry("gate%d" % gate, "F%d   ·   %s" % [gate, transition], tr(epoch))
 		stage.progress(float(count) / gate)
-		if count >= gate:
+		if count >= gate and not prestige:
 			stage.highlight(tr("P_complete"), GameStyle.MINT)
 		elif gate == next:
 			stage.highlight(tr("P_next"))
-	if chapter == 2:
-		entry("soon", tr("ERA_soon"), tr("ERA_limit") % EraRules.END[1])
+	if not EraRules.has_next_chapter(save):
+		entry("soon", tr("ERA_soon"), tr("ERA_limit") % [chapter, limit])
 
 
 func _era_run() -> void:
-	var prestige := EraRules.chapter(save) == 1 and count == EraRules.END[0]
+	var prestige := EraRules.at_chapter_end(save) and EraRules.has_next_chapter(save)
 	var flood := EraRules.is_flood(save)
 	var review := tr("ERA_prestige" if prestige else ("ERA_flood" if flood else "ERA_flush"))
-	var finished := EraRules.chapter(save) == 2 and count == EraRules.END[1]
+	var finished := EraRules.at_chapter_end(save) and not prestige
 	var preview := eco.flush_preview(game.now)
 	var current := entry("progress", tr(EraRules.epoch_name(save)), tr(EraRules.room_name(save)))
 	current.heading.add_theme_color_override("font_color", GameStyle.MINT)
@@ -129,15 +130,17 @@ func _era_run() -> void:
 		text_line(body, tr("ERA_wait"), 15, GameStyle.MUTED)
 	else:
 		var summary := entry("reward", review)
+		var after := number(preview.newGlobalMultiplier)
 		if prestige:
-			summary.describe(tr("ERA_prestige_info") % [game.progress.journey.gp_gain(), number(EraEconomy.RULES.data.prestige)])
+			var target := EraRules.chapter(save) + 1
+			after = number(EraEconomy.prestige_factor(target))
+			summary.describe(tr("ERA_prestige_info") % [target, game.progress.journey.gp_gain(), after])
 		else:
 			var gain := tr("P_fp") % Big.of(preview.flushPowerGain).fmt()
 			summary.heading.text = "%s   ·   F%d   ·   %s" % [review, count + 1, gain]
 			var destination := EraRules.epoch_key(EraRules.chapter(save), EraRules.floods(save) + 1) if flood else "ERA_next"
 			summary.describe(tr(destination))
 		var before := number(EraEconomy.multiplier(save))
-		var after := number(EraEconomy.RULES.data.prestige if prestige else preview.newGlobalMultiplier)
 		summary.highlight(tr("ERA_change") % [before, after])
 		if confirming:
 			var warning := "ERA_clear_prestige" if prestige else ("ERA_clear_flood" if flood else "ERA_clear_flush")
@@ -161,10 +164,10 @@ func _era_breakdown() -> void:
 	var next := EraRules.next_flood(save)
 	if next in EraRules.gates(save):
 		bonus.highlight(tr("ERA_next_flood") % next, GameStyle.MINT)
-	elif EraRules.chapter(save) == 2:
-		bonus.highlight(tr("ERA_limit") % EraRules.END[1], GameStyle.MINT)
+	elif not EraRules.has_next_chapter(save):
+		bonus.highlight(tr("ERA_limit") % [EraRules.chapter(save), next], GameStyle.MINT)
 	elif EraRules.can_advance(save):
-		bonus.highlight(tr("ERA_gate100"), GameStyle.MINT)
+		bonus.highlight(tr("ERA_gate_prestige") % next, GameStyle.MINT)
 
 
 func _display_group(group: String) -> void:
@@ -224,7 +227,7 @@ func refresh() -> void:
 		var prestige := EraRules.can_prestige(save)
 		entries.reward.action.disabled = not ((prestige and save.activeEvent == null) or preview.canFlush)
 		if prestige:
-			entries.progress.highlight(tr("ERA_complete" if save.activeEvent == null else "ERA_finish_event"))
+			entries.progress.highlight(tr("ERA_complete") % EraRules.chapter(save) if save.activeEvent == null else tr("ERA_finish_event"))
 			return
 		entries.progress.highlight("%s / %s PP" % [preview.runPPEarned.fmt(), preview.requiredPP.fmt()])
 		entries.progress.progress(preview.runPPEarned.div(preview.requiredPP).num())
