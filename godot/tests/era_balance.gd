@@ -1,6 +1,7 @@
 extends SceneTree
 ## Quote and progression checks without a save file or simulated player timing.
 const START := 1797249600000
+const PRICE_SCALES := [1.0, 9.5, 90.25, 857.375]
 var failures := 0
 
 
@@ -15,7 +16,7 @@ func _initialize() -> void:
 	var base := legacy.duplicate(true)
 	var data := EraEconomy.catalog()
 	EraEconomy.configure(data)
-	_check(legacy == base and data.GENERATORS.size() == 41, "isolated, idempotent catalog")
+	_check(legacy == base and data.GENERATORS.size() == 46, "isolated, idempotent catalog")
 	_check(data.ROYAL_FLUSH_NODES == base.ROYAL_FLUSH_NODES and data.IAP_PRODUCTS == base.IAP_PRODUCTS, "GTP and IAP unchanged")
 	_check(data.UPGRADES.size() == 56 and data.ROYAL_FLUSH_NODES.size() == 37, "existing upgrades")
 	_progression(data)
@@ -33,7 +34,7 @@ func _progression(data: Dictionary) -> void:
 	var seen := {}
 	var gates := 0
 	var max_price := Big.new()
-	for i: int in 300:
+	for i: int in 400:
 		var r := EraRules.chapter(s)
 		var f := int(s.flushCount)
 		var label := " R%d F%d" % [r, f]
@@ -47,12 +48,18 @@ func _progression(data: Dictionary) -> void:
 		if r == 2 and f == 90:
 			_check(is_equal_approx(threshold.num(), 4.75e16) and
 					is_equal_approx(eco.cost("era_technician").num(), 2.09e12), "R02 F90 prices")
+		if r == 3 and f == 99:
+			_check(is_equal_approx(threshold.num(), 1.805e20) and
+					is_equal_approx(eco.cost("era_probe").num(), 1.9855e16), "R03 F100 goal and probe price")
+		if r == 4 and f == 99:
+			_check(is_equal_approx(threshold.num(), 1.71475e21), "R04 F100 goal")
 		var new_tiers := 0
 		for row: Dictionary in EraEconomy.RULES.data.generators:
 			var unlocked: bool = row.chapter == r and f >= row.unlockFlushCount
 			_check(eco.unlocked(row.id) == unlocked, "gate " + row.id + label)
 			if not unlocked:
-				_check(not eco.buy(row.id), "reject locked purchase" + label)
+				s.currentPP = eco.cost(row.id).data()
+				_check(not eco.buy(row.id, 1) and eco.level(row.id) == 0, "funded but locked " + row.id + label)
 				continue
 			if f == row.unlockFlushCount:
 				new_tiers += 1
@@ -93,44 +100,48 @@ func _progression(data: Dictionary) -> void:
 			_check(is_equal_approx(Expansion.efficiency(s, START), .6 if s.era.total >= 125 else .5), "offline rate" + label)
 		if s.flushCount == 100:
 			_full_shop(s.duplicate(true), data)
-			if r == 2: _pipe_carryover(s.duplicate(true), data)
-			if r == 3: break
+			if r in [2,3]: _pipe_carryover(s.duplicate(true), data)
+			if r == 4: break
 			var journey := Journey.new(s, eco)
 			_check(journey.gp_gain() == 5 and journey.breakthrough(), "Prestige" + label)
 			_check(not journey.breakthrough() and s.journey.gp == 5 * r and s.journey.gpTotal == 5 * r, "GP once" + label)
-			var scale := 9.5 if r == 1 else 90.25
+			var scale: float = PRICE_SCALES[r]
 			_check(is_equal_approx(eco.cost("plunger_intern").num(), 15 * scale), "chapter price scale" + label)
 			_check(is_equal_approx(eco.cost("more_fiber").num(), 50 * scale), "chapter PP upgrade cost" + label)
-			_check(eco.flush_requirement().cmp(800 * scale) == 0, "chapter opening target" + label)
-			_check(is_equal_approx(eco.production(START).parts.prestige, 10 if r == 1 else 100), "prestige factor" + label)
+			_check(absf(eco.flush_requirement().num() - 800 * scale) < 1e-8, "chapter opening target" + label)
+			_check(is_equal_approx(eco.production(START).parts.prestige, pow(10, r)), "prestige factor" + label)
 			_check(s.flushCount == 0 and s.flushPower == 0 and s.purchasedRunUpgrades.is_empty(), "clean chapter start" + label)
 			max_price = Big.new()
-	_check(gates == 12 and seen.size() == 15 and s.era.total == 300 and s.flushCount == 100, "route completeness")
+	_check(gates == 16 and seen.size() == 20 and s.era.total == 400 and s.flushCount == 100, "route completeness")
 	_check(s.era.rewards == [125,150,175,200,225,250] and s.journey.offlineRanks == 1 and s.journey.extraSlot
 			and s.journey.fpRanks == 1 and s.journey.tapStyle and s.journey.frame and "void_poop" in s.ownedSkins,
 			"lifetime rewards")
 	_check(s.gtp == 500 and s.cloudEarned == 500 and s.journey.freeGtp == 0, "milestones outside the daily limit")
 	s.runPPEarned = eco.flush_requirement().data()
 	_check(not EraRules.can_advance(s) and not EraRules.is_flood(s) and not eco.flush(START)
-			and not EraRules.prestige(s) and eco.flush_preview(START).flushPowerGain == 0, "R03 F100 cap")
+			and not EraRules.prestige(s) and eco.flush_preview(START).flushPowerGain == 0, "R04 F100 cap")
 
 
 func _pipe_carryover(s: Dictionary, data: Dictionary) -> void:
 	var eco := Economy.new(s, data)
 	var book := Journey.new(s, eco)
+	var chapter := EraRules.chapter(s)
+	var total: int = s.journey.gpTotal
 	for id: String in Expansion.BRANCHES:
 		_check(book.act("pipe",id,0,START), "pipe rank " + id)
-	_check(s.journey.gp == 1 and s.journey.gpTotal == 5, "spendable and lifetime GP")
-	_check(book.gp_gain() == 5 and book.breakthrough() and s.journey.gp == 6 and s.journey.gpTotal == 10,
-			"second Prestige retains spent GP bonuses")
+	var available := total - Expansion.BRANCHES.size()
+	_check(s.journey.gp == available and s.journey.gpTotal == total, "spendable and lifetime GP")
+	_check(book.gp_gain() == 5 and book.breakthrough() and s.journey.gp == available + 5 and s.journey.gpTotal == total + 5,
+			"Prestige retains spent GP bonuses")
 	for id: String in ["start","harvest"]:
-		_check(not book.act("pipe",id,0,START) and s.journey.gp == 6, "no wasted GP in R03 " + id)
-	_check(is_equal_approx(eco.production(START).parts.journey, 1.2 * 1.1), "GP and pressure stack")
-	_check(is_equal_approx(eco.cost("era_orbit").num(), eco.income.generators.era_orbit.baseCost * 90.25 * .97),
-			"R03 discount on a chapter generator")
+		_check(not book.act("pipe",id,0,START) and s.journey.gp == available + 5, "no wasted GP on " + id)
+	_check(is_equal_approx(eco.production(START).parts.journey, (1.0 + .02 * (total + 5)) * 1.1), "GP and pressure stack")
+	var starter := "era_orbit" if chapter == 2 else "era_photon"
+	var regular: float = eco.income.generators[starter].baseCost * PRICE_SCALES[chapter]
+	_check(is_equal_approx(eco.cost(starter).num(), regular * .97), "discount on chapter generator " + starter)
 	for i: int in 12:
 		s.runPPEarned = eco.flush_requirement().data()
-		_check(eco.flush(START), "R03 pipe progression")
+		_check(eco.flush(START), "pipe progression")
 	for id: String in ["siphon","turbine","conduit","aqueduct"]:
 		_check(eco.unlocked(id), "pipe generator retained " + id)
 
@@ -161,7 +172,7 @@ func _new_generator(s: Dictionary, data: Dictionary, row: Dictionary, target: Bi
 	var test := s.duplicate(true)
 	var eco := Economy.new(test, data)
 	var price := eco.cost(id)
-	var scale := 9.5 if row.chapter == 2 else 90.25
+	var scale: float = PRICE_SCALES[int(row.chapter) - 1]
 	_check(is_equal_approx(price.num(), row.baseCost * scale) and price.lt(target.mul(.1)), "starter cost " + id)
 	var queued := test.duplicate(true)
 	queued.currentPP = price.data()
@@ -173,7 +184,7 @@ func _new_generator(s: Dictionary, data: Dictionary, row: Dictionary, target: Bi
 	auto.tick(START+100,100)
 	_check(auto.level(id) == 1 and Big.of(queued.currentPP).m == 0 and queued.journey.queue.is_empty(), "queued purchase " + id)
 	var first: Big = auto.production(START+100).pps
-	var expected: float = row.baseProduction * EraEconomy.multiplier(queued) * 1.5 * (1.1 if row.chapter == 2 else 1.2)
+	var expected: float = row.baseProduction * EraEconomy.multiplier(queued) * 1.5 * (1.0 + .02 * s.journey.gpTotal)
 	_check(is_equal_approx(first.num(), expected), "production with F100 and GP " + id)
 	_check(is_equal_approx(auto.cost(id).div(price).num(), 1.15), "price growth " + id)
 	test.buyMultiplierIndex = 3
@@ -241,7 +252,9 @@ func _purchase_paths(data: Dictionary) -> void:
 func _large_values(data: Dictionary) -> void:
 	# Two competing offers both overflow float. The second has the better ROI.
 	var c := data.duplicate(true)
-	c.GENERATORS = c.GENERATORS.slice(0,2)
+	# Use the two R01 starters even if a later chapter offers a cheaper generator.
+	c.GENERATORS = c.GENERATORS.filter(func(g: Dictionary) -> bool:
+		return g.id in ["plunger_intern","era_leaves"])
 	c.GENERATORS[0].baseCost = "1e940"
 	c.GENERATORS[0].baseProduction = "1e970"
 	c.GENERATORS[1].baseCost = "1e950"

@@ -782,3 +782,13 @@ era_geyser,Cryogenic Pump,Pompa kriogeniczna
 era_geyser_info,Collects water from the geysers of Enceladus.,Zbiera wodę z gejzerów Enceladusa.
 era_probe,Kuiper Probe,Sonda Kuipera
 era_probe_info,Maps the ice reserves beyond Neptune.,Mapuje złoża lodu za orbitą Neptuna.
+era_photon,Photon Drive,Napęd fotonowy
+era_photon_info,Uses light to propel the ship between stars.,Napędza statek światłem w drodze między gwiazdami.
+era_filter,Symbiotic Filter,Filtr symbiotyczny
+era_filter_info,Alien microbes purify the water and feed on waste.,Obce mikroby oczyszczają wodę i żywią się odpadami.
+era_tug,Harbor Tug,Holownik portowy
+era_tug_info,Tows water tankers into the orbital docks.,Wprowadza cysterny z wodą do doków orbitalnych.
+era_stellar,Stellar Power Plant,Elektrownia gwiezdna
+era_stellar_info,Harnesses starlight to power a planet's pumps.,Zasila pompy całej planety energią gwiazdy.
+era_relay,Galactic Relay,Przekaźnik galaktyczny
+era_relay_info,Coordinates flushes across distant galaxies.,Synchronizuje spłuczki w odległych galaktykach.

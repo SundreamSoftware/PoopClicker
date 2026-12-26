@@ -1,5 +1,30 @@
 # POST_IMPLEMENTATION_AUDIT
 
+## R04 · 2026-12-26
+
+The [internal release of PR #39](https://github.com/SundreamSoftware/PoopClicker/actions/runs/51942666015)
+uses `35cb0331` and version code 100028. That client ends at R03 F100.
+This branch adds the third Prestige and the route from Night Watch to the
+Intergalactic Throne. I compared IDs 76–100, PL and EN names, chapter,
+era, Flush thresholds and all five new generator names and gates with
+the 250-toilet workbook.
+
+| Verification | Observed result |
+|---|---|
+| Campaign on Godot 4.7.2, Xorg/Mesa | 4,045 checks passed. The project entry scene displayed 100 different anchored toilets and persisted 400 Flushes including 16 Floods, plus three Prestiges. The test funds each goal, forces write failures at the gates and retries the actions. At R04 F100 the player can use the album and cannot reset into R05. |
+| Interface | 4,132 headless and 4,404 Xorg/Mesa checks passed in PL and EN at 320×568 and 390×844. The test captured 272 screenshots and verified the ×1,000 preview, four album tabs, the final goal and all five R04 shop purchases at the exact price. |
+| Regression and reference | Six GUT suites passed, including 323 economy vectors. The four Node reference checks passed. The reference catalogue stayed unchanged. In eight simulations, all 2,400 steps through R03 matched the results from `35cb0331` for time, goals and reported production. |
+| Economy | In the [campaign replay](docs/ERA_BALANCE.md) at four taps/s during three 10-minute sessions per day, R04 took 324 active minutes. Removing the five new generators from the same route increased that time to 364 minutes. The test omits ads, events and spending GP or GTP. |
+| Persistence | 28 backend tests and 15 Play tooling tests passed. The original R03 F100 fixture kept its selected seat until Prestige. A failed write preserved the local state. After one successful Prestige the wallet stayed at 477 GTP and lifetime GP increased from 10 to 15. |
+
+With simulated player identity and Firestore, the v6 client saved and
+restored 202 R04 checkpoints across F0–F100 with and without the new
+generators. Stale writes could not replace them. The 100028 client refused
+the newer chapter and retained its local slot and revision. A separate
+check covered 36 histories with pre-campaign cycles. Update all clients
+on the account before the third Prestige. Two-device restore on live Play
+and real purchases remain unverified. R04 has not been published.
+
 ## R02 finale and R03 · 2026-12-26
 
 Baseline `4234d9d8` from PR #38, published to Google Play internal testing as

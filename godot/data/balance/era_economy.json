@@ -20,7 +20,12 @@
     {"id":"era_lunar", "chapter":3, "unlockFlushCount":20, "baseCost":27000, "baseProduction":190, "costGrowth":1.15},
     {"id":"era_mars", "chapter":3, "unlockFlushCount":45, "baseCost":1.9e8, "baseProduction":160000, "costGrowth":1.15},
     {"id":"era_geyser", "chapter":3, "unlockFlushCount":70, "baseCost":1.9e11, "baseProduction":4.3e7, "costGrowth":1.15},
-    {"id":"era_probe", "chapter":3, "unlockFlushCount":91, "baseCost":2.2e14, "baseProduction":2e10, "costGrowth":1.15}
+    {"id":"era_probe", "chapter":3, "unlockFlushCount":91, "baseCost":2.2e14, "baseProduction":2e10, "costGrowth":1.15},
+    {"id":"era_photon", "chapter":4, "unlockFlushCount":0, "baseCost":43, "baseProduction":2, "costGrowth":1.15},
+    {"id":"era_filter", "chapter":4, "unlockFlushCount":20, "baseCost":23500, "baseProduction":195, "costGrowth":1.15},
+    {"id":"era_tug", "chapter":4, "unlockFlushCount":45, "baseCost":1.75e8, "baseProduction":180000, "costGrowth":1.15},
+    {"id":"era_stellar", "chapter":4, "unlockFlushCount":70, "baseCost":1.65e11, "baseProduction":4.8e7, "costGrowth":1.15},
+    {"id":"era_relay", "chapter":4, "unlockFlushCount":91, "baseCost":2.05e14, "baseProduction":2.15e10, "costGrowth":1.15}
   ],
   "tiers": {
     "plunger_intern":[15,0.12,0],
