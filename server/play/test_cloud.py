@@ -138,16 +138,23 @@ class CloudTests(unittest.TestCase):
         self.check_v6_conflict(new)
 
     def test_r03_stale_v6_cannot_replace_third_prestige(self):
+        self.check_prestige_conflict(3, 72, 'era_probe')
+
+    def test_r04_stale_v6_cannot_replace_fourth_prestige(self):
+        self.check_prestige_conflict(4, 98, 'era_relay')
+
+    def check_prestige_conflict(self, chapter, seat, generator):
         self.enable_era()
         self.s.update(cloudRevision=1, flushCount=100, gtp=477, cloudEarned=500, cloudSpent=23)
-        self.s['journey'].update(cycles=2, gpTotal=10)
-        self.s['era'].update(chapter=3, current=72, total=300, rooms=list(range(51, 76)),
-                             discovered=list(range(1, 76)), generators=['era_probe'],
-                             rewards=[125, 150, 175, 200, 225, 250])
+        self.s['journey'].update(cycles=chapter - 1, gpTotal=5 * (chapter - 1))
+        first = chapter * 25 + 1
+        self.s['era'].update(chapter=chapter, current=seat, total=100 * chapter,
+                             rooms=list(range(first - 25, first)), discovered=list(range(1, first)),
+                             generators=[generator], rewards=[125, 150, 175, 200, 225, 250])
         new = copy.deepcopy(self.s)
         new['flushCount'] = 0
-        new['journey'].update(cycles=3, gpTotal=15)
-        new['era'].update(chapter=4, current=76, rooms=[76], discovered=list(range(1, 77)))
+        new['journey'].update(cycles=chapter, gpTotal=5 * chapter)
+        new['era'].update(chapter=chapter + 1, current=first, rooms=[first], discovered=list(range(1, first + 1)))
         self.check_v6_conflict(new)
 
     @patch('cloud.identity', return_value='a'*64)
@@ -176,7 +183,8 @@ class CloudTests(unittest.TestCase):
         self.enable_era()
         for chapter, flush, current, earned in ((2, 90, 45, 100), (2, 100, 50, 250),
                                                (3, 0, 51, 250), (3, 50, 62, 500), (3, 100, 75, 500),
-                                               (4, 0, 76, 500), (4, 100, 100, 500)):
+                                               (4, 0, 76, 500), (4, 100, 100, 500),
+                                               (5, 0, 101, 500), (5, 100, 125, 500)):
             total = (chapter - 1) * 100 + flush
             self.s.update(cloudRevision=record['revision'], flushCount=flush,
                           cloudEarned=earned, gtp=100 + earned)

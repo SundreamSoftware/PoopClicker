@@ -40,11 +40,11 @@ func _initialize() -> void:
 		return
 	EraRules.enable(state)
 	if "baseline" in args:
-		# Follow the full route with the price book from R03 F100.
+		# Follow the full route with the price book from R04 F100.
 		# Remove only the new chapter generators, retaining all other effects.
 		data = data.duplicate(true)
 		data.GENERATORS = data.GENERATORS.filter(func(g: Dictionary) -> bool:
-			return g.get("chapter", 1) < 4)
+			return g.get("chapter", 1) < 5)
 	if "milestone25" in args:
 		data = data.duplicate(true)
 		for generator: Dictionary in data.GENERATORS:

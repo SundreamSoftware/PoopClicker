@@ -25,7 +25,12 @@
     {"id":"era_filter", "chapter":4, "unlockFlushCount":20, "baseCost":23500, "baseProduction":195, "costGrowth":1.15},
     {"id":"era_tug", "chapter":4, "unlockFlushCount":45, "baseCost":1.75e8, "baseProduction":180000, "costGrowth":1.15},
     {"id":"era_stellar", "chapter":4, "unlockFlushCount":70, "baseCost":1.65e11, "baseProduction":4.8e7, "costGrowth":1.15},
-    {"id":"era_relay", "chapter":4, "unlockFlushCount":91, "baseCost":2.05e14, "baseProduction":2.15e10, "costGrowth":1.15}
+    {"id":"era_relay", "chapter":4, "unlockFlushCount":91, "baseCost":2.05e14, "baseProduction":2.15e10, "costGrowth":1.15},
+    {"id":"era_radio", "chapter":5, "unlockFlushCount":0, "baseCost":39, "baseProduction":2.4, "costGrowth":1.15},
+    {"id":"era_dynamo", "chapter":5, "unlockFlushCount":20, "baseCost":15000, "baseProduction":290, "costGrowth":1.15},
+    {"id":"era_tidal", "chapter":5, "unlockFlushCount":45, "baseCost":1.4e8, "baseProduction":225000, "costGrowth":1.15},
+    {"id":"era_rotor", "chapter":5, "unlockFlushCount":70, "baseCost":1.3e11, "baseProduction":5.4e7, "costGrowth":1.15},
+    {"id":"era_collector", "chapter":5, "unlockFlushCount":91, "baseCost":1.6e14, "baseProduction":2.45e10, "costGrowth":1.15}
   ],
   "tiers": {
     "plunger_intern":[15,0.12,0],

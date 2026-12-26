@@ -792,3 +792,13 @@ era_stellar,Stellar Power Plant,Elektrownia gwiezdna
 era_stellar_info,Harnesses starlight to power a planet's pumps.,Zasila pompy całej planety energią gwiazdy.
 era_relay,Galactic Relay,Przekaźnik galaktyczny
 era_relay_info,Coordinates flushes across distant galaxies.,Synchronizuje spłuczki w odległych galaktykach.
+era_radio,Radio Telescope,Radioteleskop
+era_radio_info,Listens for leaks in the observatory pipes.,Nasłuchuje szumu wycieków w rurach obserwatorium.
+era_dynamo,Pulsar Dynamo,Dynamo pulsara
+era_dynamo_info,Charges the pumps with each pulse from a neutron star.,Każdy impuls gwiazdy neutronowej zasila pompy.
+era_tidal,Tidal Turbine,Turbina pływowa
+era_tidal_info,Drives the pumps with the pull of two stars.,Napędza pompy siłą przyciągania dwóch gwiazd.
+era_rotor,Plasma Rotor,Wirnik plazmowy
+era_rotor_info,Spins in a jet of hot plasma above the disk.,Obraca się w strudze gorącej plazmy nad dyskiem.
+era_collector,Gravity Collector,Kolektor grawitacyjny
+era_collector_info,Pulls in the last drops of water at the event horizon.,Zbiera ostatnie krople wody na horyzoncie zdarzeń.

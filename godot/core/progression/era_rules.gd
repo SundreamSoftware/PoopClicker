@@ -5,7 +5,7 @@ extends RefCounted
 
 const ROUTE: JSON = preload("res://data/balance/eras.json")
 const GATES := [20, 45, 70, 91]
-const END := [100, 100, 100, 100]
+const END := [100, 100, 100, 100, 100]
 const LATE_REWARDS := [125, 150, 175, 200, 225, 250]
 
 

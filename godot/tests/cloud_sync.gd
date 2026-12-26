@@ -17,6 +17,7 @@ func run() -> void:
 	_campaign_conflict(2, 19, 2)
 	_campaign_conflict(2, 90, 3)
 	_campaign_conflict(3, 100, 4)
+	_campaign_conflict(4, 100, 5)
 	print("Cloud sync failures ",errors)
 	quit(errors)
 
@@ -117,15 +118,15 @@ func _campaign_conflict(chapter: int, from_f: int, revision: int) -> void:
 	check(game.import_text(old) and game.save.flushCount == from_f and game.save.cloudRevision == revision,
 		"restore original v6 F%d from cloud" % from_f)
 	var remote := game.save.duplicate(true)
-	if chapter == 3:
+	if from_f == 100:
 		# Force the real session transaction to fail before advancing the local slot.
 		var blocker := ProjectSettings.globalize_path(path + ".tmp")
 		var original := FileAccess.get_file_as_string(path)
-		check(DirAccess.make_dir_absolute(blocker) == OK, "block third Prestige write")
+		check(DirAccess.make_dir_absolute(blocker) == OK, "block R%02d Prestige write" % chapter)
 		check(not game.act("breakthrough") and game.save == remote
-			and FileAccess.get_file_as_string(path) == original, "failed Prestige leaves R03 intact")
-		check(DirAccess.remove_absolute(blocker) == OK, "unblock third Prestige write")
-		check(EraRules.prestige(remote), "other device completes third Prestige")
+			and FileAccess.get_file_as_string(path) == original, "failed Prestige leaves R%02d intact" % chapter)
+		check(DirAccess.remove_absolute(blocker) == OK, "unblock R%02d Prestige write" % chapter)
+		check(EraRules.prestige(remote), "other device completes R%02d Prestige" % chapter)
 	else:
 		check(EraRules.flush(remote), "remote device crosses R02 Flood after F%d" % from_f)
 	if from_f == 90:
@@ -148,8 +149,9 @@ func _campaign_conflict(chapter: int, from_f: int, revision: int) -> void:
 			and saved.gtp == 227 and saved.era.total == 200 and saved.journey.cycles == 2
 			and saved.ownedSkins.count("void_poop") == 1, "persist R03 without replaying milestone 200")
 	else:
-		check(saved.era.chapter == 4 and saved.era.current == 76 and saved.era.discovered.size() == 76
-			and saved.flushCount == 0 and saved.era.total == 300 and saved.journey.cycles == 3
-			and saved.journey.gpTotal == 15 and saved.gtp == 477 and saved.equippedCostumeId == "void_poop"
-			and not game.act("breakthrough"), "restored R04 cannot repeat the third Prestige")
+		var first := chapter * 25 + 1
+		check(saved.era.chapter == chapter + 1 and saved.era.current == first and saved.era.discovered.size() == first
+			and saved.flushCount == 0 and saved.era.total == chapter * 100 and saved.journey.cycles == chapter
+			and saved.journey.gpTotal == chapter * 5 and saved.gtp == 477 and saved.equippedCostumeId == "void_poop"
+			and not game.act("breakthrough"), "restored save cannot repeat R%02d Prestige" % chapter)
 	service.free()

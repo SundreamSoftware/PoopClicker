@@ -1,7 +1,12 @@
 extends SceneTree
 ## Quote and progression checks without a save file or simulated player timing.
 const START := 1797249600000
-const PRICE_SCALES := [1.0, 9.5, 90.25, 857.375]
+const PRICE_SCALES := [1.0, 9.5, 90.25, 857.375, 8145.0625]
+# Keyed by the current Flush count, as in the campaign's gross goals table.
+const R05_GOALS := {
+	0:6_516_050.0, 19:8_145_062_500.0, 44:4.07253125e13,
+	69:4.07253125e16, 90:4.07253125e19, 99:1.6290125e22
+}
 var failures := 0
 
 
@@ -16,7 +21,7 @@ func _initialize() -> void:
 	var base := legacy.duplicate(true)
 	var data := EraEconomy.catalog()
 	EraEconomy.configure(data)
-	_check(legacy == base and data.GENERATORS.size() == 46, "isolated, idempotent catalog")
+	_check(legacy == base and data.GENERATORS.size() == 51, "isolated, idempotent catalog")
 	_check(data.ROYAL_FLUSH_NODES == base.ROYAL_FLUSH_NODES and data.IAP_PRODUCTS == base.IAP_PRODUCTS, "GTP and IAP unchanged")
 	_check(data.UPGRADES.size() == 56 and data.ROYAL_FLUSH_NODES.size() == 37, "existing upgrades")
 	_progression(data)
@@ -34,7 +39,7 @@ func _progression(data: Dictionary) -> void:
 	var seen := {}
 	var gates := 0
 	var max_price := Big.new()
-	for i: int in 400:
+	for i: int in 500:
 		var r := EraRules.chapter(s)
 		var f := int(s.flushCount)
 		var label := " R%d F%d" % [r, f]
@@ -51,6 +56,8 @@ func _progression(data: Dictionary) -> void:
 		if r == 3 and f == 99:
 			_check(is_equal_approx(threshold.num(), 1.805e20) and
 					is_equal_approx(eco.cost("era_probe").num(), 1.9855e16), "R03 F100 goal and probe price")
+		if r == 5 and f in R05_GOALS:
+			_check(is_equal_approx(threshold.num(), R05_GOALS[f]), "R05 target" + label)
 		if r == 4 and f == 99:
 			_check(is_equal_approx(threshold.num(), 1.71475e21), "R04 F100 goal")
 		var new_tiers := 0
@@ -100,8 +107,8 @@ func _progression(data: Dictionary) -> void:
 			_check(is_equal_approx(Expansion.efficiency(s, START), .6 if s.era.total >= 125 else .5), "offline rate" + label)
 		if s.flushCount == 100:
 			_full_shop(s.duplicate(true), data)
-			if r in [2,3]: _pipe_carryover(s.duplicate(true), data)
-			if r == 4: break
+			if r in [2,3,4]: _pipe_carryover(s.duplicate(true), data)
+			if r == 5: break
 			var journey := Journey.new(s, eco)
 			_check(journey.gp_gain() == 5 and journey.breakthrough(), "Prestige" + label)
 			_check(not journey.breakthrough() and s.journey.gp == 5 * r and s.journey.gpTotal == 5 * r, "GP once" + label)
@@ -112,14 +119,14 @@ func _progression(data: Dictionary) -> void:
 			_check(is_equal_approx(eco.production(START).parts.prestige, pow(10, r)), "prestige factor" + label)
 			_check(s.flushCount == 0 and s.flushPower == 0 and s.purchasedRunUpgrades.is_empty(), "clean chapter start" + label)
 			max_price = Big.new()
-	_check(gates == 16 and seen.size() == 20 and s.era.total == 400 and s.flushCount == 100, "route completeness")
+	_check(gates == 20 and seen.size() == 25 and s.era.total == 500 and s.flushCount == 100, "route completeness")
 	_check(s.era.rewards == [125,150,175,200,225,250] and s.journey.offlineRanks == 1 and s.journey.extraSlot
 			and s.journey.fpRanks == 1 and s.journey.tapStyle and s.journey.frame and "void_poop" in s.ownedSkins,
 			"lifetime rewards")
 	_check(s.gtp == 500 and s.cloudEarned == 500 and s.journey.freeGtp == 0, "milestones outside the daily limit")
 	s.runPPEarned = eco.flush_requirement().data()
 	_check(not EraRules.can_advance(s) and not EraRules.is_flood(s) and not eco.flush(START)
-			and not EraRules.prestige(s) and eco.flush_preview(START).flushPowerGain == 0, "R04 F100 cap")
+			and not EraRules.prestige(s) and eco.flush_preview(START).flushPowerGain == 0, "R05 F100 cap")
 
 
 func _pipe_carryover(s: Dictionary, data: Dictionary) -> void:
@@ -136,7 +143,7 @@ func _pipe_carryover(s: Dictionary, data: Dictionary) -> void:
 	for id: String in ["start","harvest"]:
 		_check(not book.act("pipe",id,0,START) and s.journey.gp == available + 5, "no wasted GP on " + id)
 	_check(is_equal_approx(eco.production(START).parts.journey, (1.0 + .02 * (total + 5)) * 1.1), "GP and pressure stack")
-	var starter := "era_orbit" if chapter == 2 else "era_photon"
+	var starter: String = {2:"era_orbit", 3:"era_photon", 4:"era_radio"}[chapter]
 	var regular: float = eco.income.generators[starter].baseCost * PRICE_SCALES[chapter]
 	_check(is_equal_approx(eco.cost(starter).num(), regular * .97), "discount on chapter generator " + starter)
 	for i: int in 12:

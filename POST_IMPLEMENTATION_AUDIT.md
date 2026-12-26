@@ -1,5 +1,30 @@
 # POST_IMPLEMENTATION_AUDIT
 
+## R05 · 2026-12-26
+
+[Google Play Internal run 29](https://github.com/SundreamSoftware/PoopClicker/actions/runs/51947659384)
+published version 100029 from `49a29715` after the merge of PR #40. It ends
+at R04 F100. This separate branch unlocks the Observatory after a fourth
+Prestige. I matched the 25 IDs, English and Polish toilet names, eras,
+Flush thresholds and five generator names and gates against the 250-toilet
+workbook. Earlier generator definitions and prices are unchanged.
+
+| Verification | Observed result |
+|---|---|
+| Campaign | Godot 4.7.2 on Xorg/Mesa passed 5,064 checks in each of two runs. I compared 158 pairs of screenshots, including all 125 toilets. All pairs matched. The test funds each goal and forces write failures at the reset gates during 500 Flushes including 20 Floods, plus four Prestiges. R05 F100 keeps the album accessible and blocks progression to R06. |
+| Album and store | Five translated tabs overflowed on the narrow Polish layout. I reduced the gaps and horizontal padding. With all five tabs visible, PL and EN at 320×568 and 390×844 passed 5,948 headless checks and 6,296 Xorg/Mesa checks with 348 screenshots. Each of 20 pointer inputs opened the expected chapter. The tests purchased all five R05 generators through the shop. |
+| Regression | The full headless regression passed, including 4,906 campaign checks. All six GUT suites and four Node reference checks passed, including 323 economy vectors. The reference catalog did not change. |
+| Economy | At four taps/s during three 10-minute sessions per day, the [campaign replay](docs/ERA_BALANCE.md) took 285 min 30 s of active play in R05. Keeping the same route and omitting only the new generators took 330 min. Neither run included ads, events or spending GP or GTP. |
+| Saves | A synthetic 100029 account at R04 F100 retained its selected Beacon in the Void and purchases until confirmation. A forced write failure preserved the original file. The retry kept 477 GTP and increased lifetime GP from 15 to 20 once. All 29 backend tests and 15 Play tooling tests passed. |
+
+The save format remains v6. The new client loaded and rewrote 202 prior
+R04 checkpoints and restored 40 v5/v6 histories. With simulated sign-in
+and Firestore, new writes succeeded, retries were deduplicated and stale
+uploads were rejected at all 202 R05 checkpoints. These cover every F0–F100
+state with and without generator purchases. Version 100029 kept its local
+slot and revision when offered a later chapter. Real two-device sync
+remains a check for the production release. R05 has not been published.
+
 ## R04 · 2026-12-26
 
 The [internal release of PR #39](https://github.com/SundreamSoftware/PoopClicker/actions/runs/51942666015)
